@@ -1,0 +1,38 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_OWNER")
+}
+
+enum Papel {
+  ADMIN
+  ANALISTA
+}
+
+// Escritorio de contabilidade: o tenant. Isolamento por RLS (ver migration base).
+model Escritorio {
+  id       String    @id @default(uuid())
+  nome     String
+  criadoEm DateTime  @default(now())
+  usuarios Usuario[]
+}
+
+model Usuario {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id])
+  nome         String
+  // E-mail unico global: o login acha a linha pelo e-mail antes de saber o escritorio.
+  email        String     @unique
+  senhaHash    String
+  papel        Papel      @default(ANALISTA)
+  ativo        Boolean    @default(true)
+  criadoEm     DateTime   @default(now())
+
+  // Alvo de FK composta para tabelas filhas (sessao, etc.): garante o mesmo escritorio.
+  @@unique([id, escritorioId])
+}
