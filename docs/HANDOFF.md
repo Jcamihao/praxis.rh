@@ -10,8 +10,8 @@ Este documento é para quem continuar o projeto sem ter visto a conversa. Leia i
 
 - Caminho: `/home/caminhao/coding/praxis./praxis.rh/`. Git local, sem remoto.
 - Convenção de commit: mensagem curta em português, caminhos explícitos, linha de coautoria.
-- Estado: só documentação. Nenhum código.
-- **Branch de trabalho:** `main` (documentação inicial). Próxima: `feature/r0-base`, a criar a partir da `main` antes de escrever código. Ainda não enviada (sem remoto). Nenhum merge aguardando aprovação.
+- Estado: só documentação até a Tarefa 1 do plano do R0; a partir daí, código do R0 em andamento.
+- **Branch de trabalho:** `feature/r0-base`. Tipo: feature. Base: `main` (commit `76cc6e1`). Sem remoto, então não enviada. Nenhum merge aguardando aprovação do dono (só pedir quando o R0 fechar).
 
 ## 3. Stack (decidida, ainda não instalada)
 
