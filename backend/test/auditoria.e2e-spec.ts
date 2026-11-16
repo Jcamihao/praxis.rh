@@ -3,7 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import { AuditoriaService } from '../src/auditoria/auditoria.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { TenantPrismaService } from '../src/prisma/tenant-prisma.service';
-import { apagarEscritorios } from './acesso-owner';
+import { apagarEscritorios, comoOwner } from './acesso-owner';
 
 // Integracao com Postgres real: sem DATABASE_URL_OWNER falha alto, nunca pula.
 // Limpeza das linhas de teste usa o papel dono (apagarEscritorios), por isso o aviso.
@@ -167,5 +167,90 @@ describe('AuditoriaService com Postgres real', () => {
 
   it('sem contexto, zero linhas', async () => {
     expect(await app.auditoria.findMany()).toEqual([]);
+  });
+
+  it('INSERT exige escritorioId igual ao do contexto (sem usuário no contexto, usuarioId null)', async () => {
+    // createMany NAO usa RETURNING: com create, a policy de SELECT (escritorio = A) barraria a
+    // linha do B antes da de INSERT e o teste nao provaria a igualdade de escritorioId.
+    // Usuario null passa a checagem de usuario; so a igualdade de escritorioId barra aqui.
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.auditoria.createMany({
+          data: [
+            {
+              escritorioId: B,
+              usuarioId: null,
+              acao: 'CRIOU',
+              alvo: 'Usuario',
+            },
+          ],
+        }),
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it('FK composta barra usuarioId de outro escritório (erro de FK, não de RLS)', async () => {
+    // Contexto A + usuario UB: a policy de INSERT passa (ctx usuario = UB). So a FK composta
+    // (usuarioId, escritorioId) -> Usuario(id, escritorioId) pode barrar: UB nao e do escritorio A.
+    const erro = await tenant
+      .run(
+        A,
+        (tx) =>
+          auditoria.registrar(
+            tx,
+            { escritorioId: A, usuarioId: UB },
+            'LOGIN',
+            'Usuario',
+            UB,
+          ),
+        { usuarioId: UB },
+      )
+      .catch((e: unknown) => e as Error);
+    expect(erro).toBeInstanceOf(Error);
+    expect((erro as Error).message).toMatch(/foreign key/i);
+    expect((erro as Error).message).not.toMatch(/row-level security/);
+  });
+
+  it('FORCE RLS: dono sem contexto de escritório não vê linha alguma', async () => {
+    await tenant.run(
+      A,
+      (tx) =>
+        auditoria.registrar(
+          tx,
+          { escritorioId: A, usuarioId: UA },
+          'LOGIN',
+          'Usuario',
+          UA,
+        ),
+      { usuarioId: UA },
+    );
+    // comoOwner sem escritorio: o dono nao passa de RLS quando FORCE esta ativo.
+    const contagem = await comoOwner((tx) => tx.auditoria.count());
+    expect(contagem).toBe(0);
+  });
+
+  it('a flag app.limpeza_de_teste não libera DELETE para o app', async () => {
+    await tenant.run(
+      A,
+      (tx) =>
+        auditoria.registrar(
+          tx,
+          { escritorioId: A, usuarioId: UA },
+          'LOGIN',
+          'Usuario',
+          UA,
+        ),
+      { usuarioId: UA },
+    );
+    const antes = await tenant.run(A, (tx) => tx.auditoria.count());
+    expect(antes).toBeGreaterThan(0);
+    await expect(
+      tenant.run(A, async (tx) => {
+        await tx.$queryRaw`SELECT set_config('app.limpeza_de_teste', '1', true)`;
+        return tx.auditoria.deleteMany({ where: { escritorioId: A } });
+      }),
+    ).rejects.toThrow(/permission denied/);
+    const depois = await tenant.run(A, (tx) => tx.auditoria.count());
+    expect(depois).toBe(antes);
   });
 });
