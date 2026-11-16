@@ -23,16 +23,16 @@ Nada para rodar ainda. Quando existir código: variáveis de ambiente só por no
 
 ## 5. Planos
 
-- Spec: `docs/SPEC.md` (rascunho, aguarda revisão do dono).
+- Spec: `docs/SPEC.md` (aprovada pelo dono em 2026-11-16).
 - Roadmap de módulos: `../../rh-pesquisa/ROADMAP.md`.
 - Validação: `../../rh-pesquisa/validation-report.md` (veredito Fraco).
 - Protótipo de referência: `../../rh-pesquisa/prototipo/index.html`.
-- Plano em tarefas: ainda não escrito.
+- Plano do R0: `docs/superpowers/plans/2026-11-16-r0-base.md` (9 tarefas; aguarda revisão do dono). Planos de R1 a R3 só depois que o R0 fechar.
 - Fatias: R0 base de segurança, R1 fluxo com dado fictício, R2 cobrança e exportação, R3 dado real.
 
 ## 6. Onde parou
 
-Spec escrita. Falta: revisão da spec pelo dono, escrever o plano, criar a branch `feature/r0-base`, só então código. Nada verificado em ambiente, porque não há ambiente.
+Spec aprovada e plano do R0 escrito. Falta: dono revisar o plano, criar a branch `feature/r0-base` (Tarefa 1, Step 1), só então código. Nada verificado em ambiente, porque não há ambiente.
 
 ## 7. O que falta
 
