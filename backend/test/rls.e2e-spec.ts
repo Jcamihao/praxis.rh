@@ -88,7 +88,10 @@ describe('RLS por escritorio', () => {
     expect(depois.ativo).toBe(true);
   });
 
-  it('FK composta impede Usuario apontar para Escritorio de outro id', async () => {
+  // A FK aqui e SIMPLES (Usuario.escritorioId -> Escritorio.id). Uma FK composta de verdade
+  // so nasce nas tabelas filhas (Tarefa 7+), que apontam para UNIQUE(id, escritorioId) de
+  // Usuario: esse indice e testado no item "UNIQUE(id, escritorioId)" abaixo.
+  it('FK Usuario->Escritorio impede escritorioId inexistente', async () => {
     // Contexto e linha batem (WITH CHECK passa), mas o Escritorio nao existe: a FK barra.
     const novo = randomUUID();
     await expect(
@@ -111,6 +114,70 @@ describe('RLS por escritorio', () => {
     await expect(
       tenant.run(A, (tx) => tx.escritorio.deleteMany({ where: { id: A } })),
     ).rejects.toThrow(/permission denied/);
+  });
+
+  it('sem contexto, INSERT de Escritorio com id vazio é barrado (NULLIF)', async () => {
+    // Depois de um run, a conexao do pool devolve '' (set_config LOCAL). Sem NULLIF, '' = ''
+    // passaria na policy e a linha ficaria visivel sem contexto.
+    await tenant.run(A, (tx) => tx.escritorio.findMany());
+    await expect(
+      app.escritorio.createMany({ data: [{ id: '', nome: 'x' }] }),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.escritorio.createMany({ data: [{ id: '', nome: 'x' }] }),
+      ),
+    ).rejects.toThrow(/row-level security/);
+    expect(await app.escritorio.findMany()).toEqual([]);
+  });
+
+  it('WITH CHECK de Escritorio: sob contexto A, criar outro escritório é barrado', async () => {
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.escritorio.createMany({
+          data: [{ id: randomUUID(), nome: 'intruso' }],
+        }),
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it('login_lookup é só SELECT: sob runLogin não altera nem insere Usuario', async () => {
+    const r = await tenant.runLogin(emailA, (tx) =>
+      tx.usuario.updateMany({
+        where: { email: emailA },
+        data: { ativo: false },
+      }),
+    );
+    expect(r.count).toBe(0);
+    const depois = await tenant.run(A, (tx) =>
+      tx.usuario.findUniqueOrThrow({ where: { id: UA } }),
+    );
+    expect(depois.ativo).toBe(true);
+    await expect(
+      tenant.runLogin(emailA, (tx) =>
+        tx.usuario.createMany({
+          data: [usuario(B, randomUUID(), emailA)],
+        }),
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it('praxis_rh_app não consegue DELETE em Usuario', async () => {
+    await expect(
+      tenant.run(A, (tx) => tx.usuario.deleteMany({ where: { id: UA } })),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it('Usuario tem UNIQUE(id, escritorioId) (alvo das FKs compostas das filhas)', async () => {
+    const indices = await app.$queryRaw<{ colunas: string }[]>`
+      SELECT string_agg(a.attname::text, ',' ORDER BY k.ord) AS colunas
+      FROM pg_index i
+      JOIN pg_class c ON c.oid = i.indrelid
+      CROSS JOIN LATERAL unnest(i.indkey::int2[]) WITH ORDINALITY AS k(attnum, ord)
+      JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum
+      WHERE c.relname = 'Usuario' AND i.indisunique
+      GROUP BY i.indexrelid`;
+    expect(indices.map((i) => i.colunas)).toContain('id,escritorioId');
   });
 
   it('ENABLE e FORCE ativos nas duas tabelas (consulta a pg_class)', async () => {
