@@ -4,10 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-
-const raiz = execFileSync('git', ['rev-parse', '--show-toplevel'], {
-  encoding: 'utf8',
-}).trim();
+import { pathToFileURL } from 'node:url';
 
 // Os literais de PEM ficam quebrados em dois pedacos para o proprio script nao se achar.
 const PADROES = [
@@ -39,12 +36,8 @@ const ALLOWLIST = [
   {
     caminho: /^backend\/(?:test\/|src\/.*\.spec\.ts$)/,
     tipos: ['PRAXIS_RH_COM_VALOR', 'HEX64_EM_ATRIBUICAO'],
-    motivo: 'suites de teste usam segredos FALSOS de teste (SEGREDOS_CONHECIDOS)',
-  },
-  {
-    caminho: /^backend\/\.env\.example$/,
-    tipos: ['PRAXIS_RH_COM_VALOR'],
-    motivo: 'exemplo com valores vazios (so nomes)',
+    motivo:
+      'suites de teste usam segredos FALSOS de teste (SEGREDOS_CONHECIDOS)',
   },
   {
     caminho: /^docker\/initdb\/01-roles\.sql$|^docker-compose\.yml$/,
@@ -56,7 +49,8 @@ const ALLOWLIST = [
 const liberado = (arquivo, tipo) =>
   ALLOWLIST.some((a) => a.caminho.test(arquivo) && a.tipos.includes(tipo));
 
-function varrer(arquivos) {
+// Exportada para o teste (scripts/scan-segredos.test.mjs): recebe [{arquivo, conteudo}].
+export function varrer(arquivos) {
   const achados = [];
   for (const { arquivo, conteudo } of arquivos) {
     conteudo.split(/\r?\n/).forEach((linha, i) => {
@@ -70,32 +64,38 @@ function varrer(arquivos) {
   return achados;
 }
 
-const arquivos = [];
-for (const arquivo of execFileSync('git', ['ls-files', '-z'], {
-  cwd: raiz,
-  encoding: 'utf8',
-})
-  .split('\0')
-  .filter(Boolean)) {
-  const caminho = join(raiz, arquivo);
-  let st;
-  try {
-    st = statSync(caminho);
-  } catch {
-    continue; // listado mas apagado do disco
+// So roda quando executado direto (npm run scan:segredos); importar o modulo nao varre nada.
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const raiz = execFileSync('git', ['rev-parse', '--show-toplevel'], {
+    encoding: 'utf8',
+  }).trim();
+  const arquivos = [];
+  for (const arquivo of execFileSync('git', ['ls-files', '-z'], {
+    cwd: raiz,
+    encoding: 'utf8',
+  })
+    .split('\0')
+    .filter(Boolean)) {
+    const caminho = join(raiz, arquivo);
+    let st;
+    try {
+      st = statSync(caminho);
+    } catch {
+      continue; // listado mas apagado do disco
+    }
+    if (!st.isFile() || st.size > 2 * 1024 * 1024) continue;
+    const buf = readFileSync(caminho);
+    if (buf.includes(0)) continue; // binario
+    arquivos.push({ arquivo, conteudo: buf.toString('utf8') });
   }
-  if (!st.isFile() || st.size > 2 * 1024 * 1024) continue;
-  const buf = readFileSync(caminho);
-  if (buf.includes(0)) continue; // binario
-  arquivos.push({ arquivo, conteudo: buf.toString('utf8') });
-}
 
-const achados = varrer(arquivos);
-if (achados.length > 0) {
-  console.error(achados.join('\n'));
-  console.error(
-    `${achados.length} possivel(is) segredo(s). Valores nao sao impressos.`,
-  );
-  process.exit(1);
+  const achados = varrer(arquivos);
+  if (achados.length > 0) {
+    console.error(achados.join('\n'));
+    console.error(
+      `${achados.length} possivel(is) segredo(s). Valores nao sao impressos.`,
+    );
+    process.exit(1);
+  }
+  console.log(`scan:segredos ok (${arquivos.length} arquivos versionados)`);
 }
-console.log(`scan:segredos ok (${arquivos.length} arquivos versionados)`);
