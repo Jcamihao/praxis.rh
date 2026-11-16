@@ -1,0 +1,93 @@
+import { randomUUID } from 'node:crypto';
+import { ACOES, AuditoriaService, RECURSOS } from './auditoria.service';
+
+const ator = { escritorioId: randomUUID(), usuarioId: randomUUID() };
+
+function montar() {
+  const create = jest.fn<Promise<object>, [object]>(() => Promise.resolve({}));
+  const tx = { auditoria: { create } };
+  return { create, tx: tx as never, service: new AuditoriaService() };
+}
+
+describe('listas de auditoria', () => {
+  it('ACOES e RECURSOS têm exatamente os valores da tarefa 4', () => {
+    expect([...ACOES]).toEqual([
+      'LOGIN',
+      'SAIU',
+      'SAIU_DE_TODOS',
+      'REFRESH_REUSADO',
+      'CRIOU',
+    ]);
+    expect([...RECURSOS]).toEqual([
+      'Escritorio',
+      'Usuario',
+      'Sessao',
+      'ModuloEscritorio',
+    ]);
+  });
+});
+
+describe('AuditoriaService.registrar', () => {
+  it('monta a linha com escritorio e usuario do ator, acao e alvo, e mais nada', async () => {
+    const { create, tx, service } = montar();
+    await service.registrar(tx, ator, 'LOGIN', 'Usuario', ator.usuarioId);
+    expect(create).toHaveBeenCalledWith({
+      data: {
+        escritorioId: ator.escritorioId,
+        usuarioId: ator.usuarioId,
+        acao: 'LOGIN',
+        alvo: `Usuario:${ator.usuarioId}`,
+      },
+    });
+  });
+
+  it('sem recursoId, alvo é só o recurso', async () => {
+    const { create, tx, service } = montar();
+    await service.registrar(tx, ator, 'SAIU_DE_TODOS', 'Sessao');
+    expect(create).toHaveBeenCalledWith({
+      data: {
+        escritorioId: ator.escritorioId,
+        usuarioId: ator.usuarioId,
+        acao: 'SAIU_DE_TODOS',
+        alvo: 'Sessao',
+      },
+    });
+  });
+
+  it('usuarioId null (ator de sistema ou candidato) grava null', async () => {
+    const { create, tx, service } = montar();
+    await service.registrar(
+      tx,
+      { escritorioId: ator.escritorioId, usuarioId: null },
+      'REFRESH_REUSADO',
+      'Sessao',
+    );
+    expect(create).toHaveBeenCalledWith({
+      data: {
+        escritorioId: ator.escritorioId,
+        usuarioId: null,
+        acao: 'REFRESH_REUSADO',
+        alvo: 'Sessao',
+      },
+    });
+  });
+
+  it('ação ou recurso fora da lista lança', async () => {
+    const { create, tx, service } = montar();
+    await expect(
+      service.registrar(tx, ator, 'APAGOU' as never, 'Usuario'),
+    ).rejects.toThrow('auditoria: acao ou recurso invalido');
+    await expect(
+      service.registrar(tx, ator, 'LOGIN', 'Inexistente' as never),
+    ).rejects.toThrow('auditoria: acao ou recurso invalido');
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('erro do banco sobe (falha fechada: a transação da ação desfaz)', async () => {
+    const { create, tx, service } = montar();
+    create.mockRejectedValueOnce(new Error('banco caiu'));
+    await expect(
+      service.registrar(tx, ator, 'CRIOU', 'Escritorio', ator.escritorioId),
+    ).rejects.toThrow('banco caiu');
+  });
+});

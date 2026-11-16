@@ -28,11 +28,15 @@ export async function comoOwner<T>(
   }
 }
 
-// Limpeza das suites: Usuario antes de Escritorio (FK RESTRICT). Cada escritorio sob o proprio
-// contexto, para a policy de dono deixar apagar so as linhas dele.
+// Limpeza das suites: Auditoria antes de Usuario e Escritorio (FK RESTRICT). A trilha e
+// somente-acrescentar: a limpeza de teste e o UNICO desvio, pela flag app.limpeza_de_teste na
+// mesma transacao (ver migration da auditoria). Cada escritorio sob o proprio contexto.
 export async function apagarEscritorios(ids: string[]): Promise<void> {
   for (const id of ids) {
     await comoOwner(async (tx) => {
+      await tx.$queryRaw`SELECT set_config('app.limpeza_de_teste', '1', true)`;
+      await tx.auditoria.deleteMany({ where: { escritorioId: id } });
+      await tx.$queryRaw`SELECT set_config('app.limpeza_de_teste', '', true)`;
       await tx.usuario.deleteMany({ where: { escritorioId: id } });
       await tx.escritorio.deleteMany({ where: { id } });
     }, id);

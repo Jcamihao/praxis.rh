@@ -15,10 +15,11 @@ enum Papel {
 
 // Escritorio de contabilidade: o tenant. Isolamento por RLS (ver migration base).
 model Escritorio {
-  id       String    @id @default(uuid())
-  nome     String
-  criadoEm DateTime  @default(now())
-  usuarios Usuario[]
+  id         String      @id @default(uuid())
+  nome       String
+  criadoEm   DateTime    @default(now())
+  usuarios   Usuario[]
+  auditorias Auditoria[]
 }
 
 model Usuario {
@@ -34,5 +35,22 @@ model Usuario {
   criadoEm     DateTime   @default(now())
 
   // Alvo de FK composta para tabelas filhas (sessao, etc.): garante o mesmo escritorio.
+  auditorias Auditoria[]
+
   @@unique([id, escritorioId])
+}
+
+// Trilha de auditoria somente-acrescentar (ver migration). Sem nome, campo ou IP: so ids e constantes.
+model Auditoria {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  // Nulo = ator de sistema ou candidato. A FK composta so confere quando o usuario existe.
+  usuarioId    String?
+  usuario      Usuario?   @relation(fields: [usuarioId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  acao         String
+  alvo         String
+  em           DateTime   @default(now())
+
+  @@index([escritorioId, em])
 }
