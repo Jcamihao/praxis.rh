@@ -516,18 +516,25 @@ describe('chaveiro com varias chaves', () => {
   });
 
   it('kid fora do ambiente nunca cai para a chave atual', () => {
-    const k1 = multi(undefined, undefined, CHAVE_A).cifrar(ESC, 'x', AAD);
-    falha(() => multi(`k2:${CHAVE_B}`, 'k2').decifrar(ESC, k1, AAD));
-    // Mesmo material da atual (k1), mas o cabecalho diz k9: tem que falhar.
-    const k9 = multi(`k1:${CHAVE_A}`, 'k1')
-      .cifrar(ESC, 'x', AAD)
-      .replace('.k1.', '.k9.');
-    falha(() =>
-      multi(`k1:${CHAVE_A},k2:${CHAVE_B}`, 'k2').decifrar(ESC, k9, AAD),
-    );
-    falha(() =>
-      multi(`k1:${CHAVE_A},k2:${CHAVE_B}`, 'k2').recifrarValor(ESC, k9, AAD),
-    );
+    // Cifra de verdade com kid k9 e a MESMA chave que sera a atual do leitor (CHAVE_A).
+    // Se o leitor caisse para a atual, o GCM decifraria: so a falta do kid no ambiente impede.
+    const v = multi(`k9:${CHAVE_A}`, 'k9').cifrar(ESC, 'x', AAD);
+    expect(kidDe(v)).toBe('k9');
+    falha(() => multi(`k1:${CHAVE_A}`, 'k1').decifrar(ESC, v, AAD));
+    falha(() => multi(`k1:${CHAVE_A}`, 'k1').recifrarValor(ESC, v, AAD));
+  });
+
+  it('kid ausente com a mesma chave da atual: recifrarValor falha, nao migra', () => {
+    const v = multi(`k9:${CHAVE_A}`, 'k9').cifrar(ESC, 'x', AAD);
+    const c = multi(`k1:${CHAVE_A}`, 'k1');
+    let migrado: string | undefined;
+    try {
+      migrado = c.recifrarValor(ESC, v, AAD);
+    } catch {
+      migrado = undefined;
+    }
+    expect(migrado).toBeUndefined();
+    falha(() => c.recifrarValor(ESC, v, AAD));
   });
 
   it('cifrar com ATUAL k2 nao e lido por um servico so com k1', () => {
