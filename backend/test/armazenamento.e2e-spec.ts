@@ -114,7 +114,11 @@ describe('ArmazenamentoPostgres no banco real', () => {
     const copia = randomUUID();
     await tenant.run(A, (tx) =>
       tx.arquivo.create({
-        data: { id: copia, escritorioId: A, conteudoCifrado: crua },
+        data: {
+          id: copia,
+          escritorioId: A,
+          conteudoCifrado: new Uint8Array(crua),
+        },
       }),
     );
     await expect(

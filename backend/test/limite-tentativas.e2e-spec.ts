@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import bcrypt from 'bcrypt';
+import request from 'supertest';
 import { apagarEscritorios } from './acesso-owner';
 import {
   criarApp,
@@ -128,6 +129,48 @@ describe('limite de falhas por IP', () => {
   });
 });
 
+describe('limite sem confiar em cabecalho do cliente', () => {
+  it('X-Forwarded-For forjado nao zera o limite por IP (sem trust proxy)', async () => {
+    for (let i = 0; i < 20; i++) {
+      await request(app.getHttpServer())
+        .post('/auth/login')
+        .set('X-Forwarded-For', `198.51.100.${i}`)
+        .send({ email: `xff-${i}-${sufixo}@escritorio.com`, senha: 'x-errada' })
+        .expect(401);
+    }
+    const r = await request(app.getHttpServer())
+      .post('/auth/login')
+      .set('X-Forwarded-For', '203.0.113.99')
+      .send({ email: `xff-novo-${sufixo}@escritorio.com`, senha: 'x-errada' });
+    expect(r.status).toBe(429);
+  });
+
+  it('429 responde antes do bcrypt (bloqueado nao gasta hash)', async () => {
+    await falhar(emailAna, 5);
+    const spy = jest.spyOn(bcrypt, 'compare');
+    try {
+      await login(app, emailAna, SENHA_TESTE).expect(429);
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('rajada paralela do mesmo e-mail e IP: nunca 500, no maximo 6 passam (5 + 1 em andamento), resto 503/429', async () => {
+    const inexistente = `rajada${sufixo}@escritorio.com`;
+    const respostas = await Promise.all(
+      Array.from({ length: 12 }, () => login(app, inexistente, 'x-errada')),
+    );
+    const status = respostas.map((r) => r.status);
+    status.forEach((s) => expect([401, 429, 503]).toContain(s));
+    expect(status.filter((s) => s === 401).length).toBeLessThanOrEqual(6);
+    expect(status.filter((s) => s === 503).length).toBeGreaterThan(0);
+    respostas
+      .filter((r) => r.status === 503)
+      .forEach((r) => expect(r.headers['retry-after']).toBe('1'));
+  });
+});
+
 describe('teto de bcrypt em andamento', () => {
   it('2 em andamento no mesmo IP: a 3a recebe 503 com Retry-After: 1', async () => {
     const original = bcrypt.compare;
@@ -155,6 +198,49 @@ describe('teto de bcrypt em andamento', () => {
       soltar();
       expect((await p1).status).toBe(401);
       expect((await p2).status).toBe(401);
+    } finally {
+      soltar();
+      spy.mockRestore();
+    }
+  });
+  it('8 em andamento no total (IPs diferentes): a 9a recebe 503 com Retry-After: 1', async () => {
+    // So no teste: confia no X-Forwarded-For para simular 9 IPs de origem diferentes.
+    (
+      app.getHttpAdapter().getInstance() as unknown as {
+        set: (k: string, v: unknown) => void;
+      }
+    ).set('trust proxy', true);
+    const original = bcrypt.compare;
+    let soltar: () => void = () => undefined;
+    const portao = new Promise<void>((ok) => (soltar = ok));
+    const preso = async (a: string, b: string) => {
+      await portao;
+      return original(a, b);
+    };
+    const spy = jest
+      .spyOn(bcrypt, 'compare')
+      .mockImplementation(preso as never);
+    const de = (n: number) =>
+      request(app.getHttpServer())
+        .post('/auth/login')
+        .set('X-Forwarded-For', `198.51.100.${n}`)
+        .send({
+          email: `teto-${n}-${sufixo}@escritorio.com`,
+          senha: 'x-errada',
+        });
+    try {
+      const presas = Array.from({ length: 8 }, (_, i) =>
+        de(i + 1).then((r) => r),
+      );
+      for (let i = 0; i < 500 && spy.mock.calls.length < 8; i++) {
+        await new Promise((ok) => setTimeout(ok, 5));
+      }
+      expect(spy.mock.calls.length).toBe(8);
+      const nona = await de(9);
+      expect(nona.status).toBe(503);
+      expect(nona.headers['retry-after']).toBe('1');
+      soltar();
+      for (const r of await Promise.all(presas)) expect(r.status).toBe(401);
     } finally {
       soltar();
       spy.mockRestore();

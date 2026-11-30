@@ -134,6 +134,17 @@ describe('JwtAuthGuard', () => {
     });
   });
 
+  it('a consulta filtra por id E escritorioId do token (alem do RLS)', async () => {
+    const t = tokenDe({ sub: USUARIO, escritorioId: ESCRITORIO });
+    const { guard, ctx, findFirst } = montar(valido(), cookieCom(t));
+    await guard.canActivate(ctx);
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: USUARIO, escritorioId: ESCRITORIO },
+      }),
+    );
+  });
+
   it('token valido e usuario ativo: grava req.user com sessaoId null', async () => {
     const t = tokenDe({ sub: USUARIO, escritorioId: ESCRITORIO });
     const { guard, ctx, req } = montar(

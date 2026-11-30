@@ -26,7 +26,8 @@ function ctxDe(ip: string) {
 describe('TetoHashService', () => {
   it('limita a 8 operacoes em andamento no total', () => {
     const teto = new TetoHashService();
-    for (let i = 0; i < TETO_HASH; i++) {
+    expect(TETO_HASH).toBe(8);
+    for (let i = 0; i < 8; i++) {
       expect(teto.entrar(`10.0.${i}.1`)).toBe(true);
     }
     expect(teto.entrar('10.9.9.9')).toBe(false);
@@ -68,7 +69,7 @@ describe('TetoHashInterceptor', () => {
     const teto = new TetoHashService();
     const interceptor = new TetoHashInterceptor(teto);
     const next = { handle: () => travado() };
-    for (let i = 0; i < TETO_HASH; i++) {
+    for (let i = 0; i < 8; i++) {
       interceptor.intercept(ctxDe(`10.2.${i}.1`).ctx, next as never);
     }
     const nona = ctxDe('10.3.0.1');

@@ -84,7 +84,8 @@ function ehPessoal(senha: string, ctx: { email?: string; nome?: string }) {
     .some((w) => w.length >= 3 && !PARTICULAS.has(w) && contem(w));
 }
 
-// null = senha aceita. Ordem: o motivo mais simples de corrigir primeiro.
+// null = senha aceita. Ordem: o motivo mais simples de corrigir primeiro. O maximo de 72 BYTES do
+// bcrypt NAO e daqui: e do DTO (400). Toda rota que DEFINE senha (Tarefa 8) precisa de @Bytes(.., 72).
 export function avaliarSenha(
   senha: string,
   ctx: { email?: string; nome?: string },

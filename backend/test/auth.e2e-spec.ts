@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcrypt';
 import request from 'supertest';
 import { apagarEscritorios } from './acesso-owner';
@@ -253,5 +254,125 @@ describe('guards de acesso', () => {
   it('/saude responde 200 sem cookie', async () => {
     const res = await request(app.getHttpServer()).get('/saude').expect(200);
     expect(res.body).toEqual({ status: 'ok' });
+  });
+});
+
+describe('seguranca do token e do cookie', () => {
+  const cookieAcesso = (token: string) => `praxis_rh_acesso=${token}`;
+  const forjar = (payload: object, opcoes: object = {}) =>
+    app.get(JwtService, { strict: false }).sign(payload, opcoes);
+
+  it('cookie: Path=/, Max-Age de 15 min; resposta sem cache e sem token nem hash no corpo', async () => {
+    const res = await login(app, emailAna).expect(200);
+    const cookie = (res.headers['set-cookie'] as unknown as string[]).find(
+      (c) => c.startsWith('praxis_rh_acesso='),
+    );
+    expect(cookie).toMatch(/Path=\/(;|$)/);
+    expect(cookie).toMatch(/Max-Age=900(;|$)/);
+    expect(res.headers['cache-control']).toBe('no-store');
+    const corpo = JSON.stringify(res.body);
+    expect(corpo).not.toMatch(/eyJ|\$2[aby]\$|senha/i);
+  });
+
+  it('payload do JWT so tem sub, escritorioId, iat e exp (sem e-mail, papel nem hash)', async () => {
+    const res = await login(app, emailAna).expect(200);
+    const token = cookieDe(res).split('=')[1];
+    const payload = JSON.parse(
+      Buffer.from(token.split('.')[1], 'base64url').toString(),
+    ) as Record<string, unknown>;
+    expect(Object.keys(payload).sort()).toEqual([
+      'escritorioId',
+      'exp',
+      'iat',
+      'sub',
+    ]);
+    expect(payload.sub).toBe(ana.id);
+    expect(payload.escritorioId).toBe(escritorioA);
+  });
+
+  it('token assinado de verdade, mas com escritorioId de OUTRO escritorio: 401', async () => {
+    const token = forjar({ sub: ana.id, escritorioId: escritorioB });
+    await request(app.getHttpServer())
+      .get('/auth/eu')
+      .set('Cookie', cookieAcesso(token))
+      .expect(401);
+  });
+
+  it('token assinado de verdade, de usuario inexistente: 401', async () => {
+    const token = forjar({ sub: randomUUID(), escritorioId: escritorioA });
+    await request(app.getHttpServer())
+      .get('/auth/eu')
+      .set('Cookie', cookieAcesso(token))
+      .expect(401);
+  });
+
+  it('token de usuario ativo com escritorioId certo: 200 (controle dos testes acima)', async () => {
+    const token = forjar({ sub: ana.id, escritorioId: escritorioA });
+    await request(app.getHttpServer())
+      .get('/auth/eu')
+      .set('Cookie', cookieAcesso(token))
+      .expect(200);
+  });
+
+  it('token assinado com sub que nao e UUID: 401 (nunca 500 vindo do banco)', async () => {
+    const token = forjar({ sub: 'nao-e-uuid', escritorioId: escritorioA });
+    await request(app.getHttpServer())
+      .get('/auth/eu')
+      .set('Cookie', cookieAcesso(token))
+      .expect(401);
+  });
+
+  it('e-mail com mais de 254 caracteres: 400 antes de qualquer hash', async () => {
+    const spy = jest.spyOn(bcrypt, 'compare');
+    try {
+      await login(app, `${'a'.repeat(250)}@escritorio.com`).expect(400);
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('token expirado: 401', async () => {
+    const token = forjar(
+      { sub: ana.id, escritorioId: escritorioA },
+      { expiresIn: -10 },
+    );
+    await request(app.getHttpServer())
+      .get('/auth/eu')
+      .set('Cookie', cookieAcesso(token))
+      .expect(401);
+  });
+
+  it('token HS384 (mesmo segredo) e alg=none: 401 pela rota', async () => {
+    const hs384 = forjar(
+      { sub: ana.id, escritorioId: escritorioA },
+      { algorithm: 'HS384' },
+    );
+    const b64 = (o: object) =>
+      Buffer.from(JSON.stringify(o)).toString('base64url');
+    const none = `${b64({ alg: 'none', typ: 'JWT' })}.${b64({
+      sub: ana.id,
+      escritorioId: escritorioA,
+      exp: Math.floor(Date.now() / 1000) + 900,
+    })}.`;
+    for (const t of [hs384, none]) {
+      await request(app.getHttpServer())
+        .get('/auth/eu')
+        .set('Cookie', cookieAcesso(t))
+        .expect(401);
+    }
+  });
+
+  it('senha de 73 bytes: 400 antes do bcrypt (sem custo de hash); 72 bytes chega ao bcrypt', async () => {
+    const spy = jest.spyOn(bcrypt, 'compare');
+    try {
+      const longa = await login(app, emailAna, 'a'.repeat(73)).expect(400);
+      expect(JSON.stringify(longa.body)).not.toContain('aaaaaaaa');
+      expect(spy).not.toHaveBeenCalled();
+      await login(app, emailAna, 'a'.repeat(72)).expect(401);
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
