@@ -62,6 +62,20 @@ describe('RLS do Arquivo', () => {
     expect(await app.arquivo.findMany()).toEqual([]);
   });
 
+  // Defesa dupla: aqui o WHERE NAO filtra por escritorio, so o RLS segura. Se a policy de leitura
+  // ou de DELETE falhar, o codigo (que tambem filtra) mascararia o vazamento nos testes de ler/apagar.
+  it('sob contexto de B, o RLS sozinho esconde e protege a linha de A (SELECT e DELETE sem filtro de escritório)', async () => {
+    await expect(
+      tenant.run(B, (tx) => tx.arquivo.findMany({ where: { id: arquivoA } })),
+    ).resolves.toEqual([]);
+    await expect(
+      tenant.run(B, (tx) => tx.arquivo.deleteMany({ where: { id: arquivoA } })),
+    ).resolves.toEqual({ count: 0 });
+    await expect(
+      tenant.run(A, (tx) => tx.arquivo.findMany({ where: { id: arquivoA } })),
+    ).resolves.toHaveLength(1);
+  });
+
   it('praxis_rh_app não faz UPDATE em Arquivo', async () => {
     await expect(
       tenant.run(A, (tx) =>

@@ -93,6 +93,21 @@ describe('ArmazenamentoPostgres no banco real', () => {
     ).resolves.toBeNull();
   });
 
+  it('id malicioso ou mal formado vira parâmetro, não SQL: devolve null e a tabela segue de pé', async () => {
+    for (const id of ["' OR '1'='1", 'x\'; DROP TABLE "Arquivo"; --', '']) {
+      await expect(
+        tenant.run(A, (tx) => armazenamento.ler(tx, A, id)),
+      ).resolves.toBeNull();
+      await expect(
+        tenant.run(A, (tx) => armazenamento.apagar(tx, A, id)),
+      ).resolves.toBe(false);
+    }
+    const id = await tenant.run(A, (tx) => armazenamento.gravar(tx, A, PDF));
+    await expect(
+      tenant.run(A, (tx) => armazenamento.ler(tx, A, id)),
+    ).resolves.not.toBeNull();
+  });
+
   it('copiar o conteudoCifrado para outro id faz ler falhar', async () => {
     const id = await tenant.run(A, (tx) => armazenamento.gravar(tx, A, PDF));
     const crua = await colunaCrua(A, id);
