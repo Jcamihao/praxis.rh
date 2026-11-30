@@ -139,7 +139,9 @@ async function sessaoVencida(escritorioId: string, usuarioId: string) {
           usuarioId,
           familia: randomUUID(),
           hashRefresh: sha256(refresh),
-          expiraEm: new Date(Date.now() - 1000),
+          // Vencida por uma hora: o relogio do container do banco anda alguns segundos
+          // atras do da maquina, e um prazo 1 s no passado ainda valeria la.
+          expiraEm: new Date(Date.now() - 60 * 60 * 1000),
         },
       }),
     escritorioId,
