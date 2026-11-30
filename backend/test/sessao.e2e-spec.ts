@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
@@ -124,6 +124,27 @@ async function linhaDoRefresh(
   );
   if (!linha) throw new Error('linha da sessao nao encontrada');
   return linha;
+}
+
+// Linha de Sessao ja vencida, inserida pelo dono. Devolve o id e o refresh cru correspondente.
+async function sessaoVencida(escritorioId: string, usuarioId: string) {
+  const refresh = randomBytes(32).toString('base64url');
+  const id = randomUUID();
+  await comoOwner(
+    (tx) =>
+      tx.sessao.create({
+        data: {
+          id,
+          escritorioId,
+          usuarioId,
+          familia: randomUUID(),
+          hashRefresh: sha256(refresh),
+          expiraEm: new Date(Date.now() - 1000),
+        },
+      }),
+    escritorioId,
+  );
+  return { id, refresh };
 }
 
 describe('login cria a sessao e define os 3 cookies', () => {
@@ -280,17 +301,9 @@ describe('renovar (POST /auth/renovar)', () => {
   });
 
   it('refresh expirado: 401', async () => {
-    const res = await login(app, emailAna).expect(200);
-    const ultima = await linhaDoRefresh(escritorioA, ana.id, refreshDe(res));
-    await comoOwner(
-      (tx) =>
-        tx.sessao.update({
-          where: { id: ultima.id },
-          data: { expiraEm: new Date(Date.now() - 1000) },
-        }),
-      escritorioA,
-    );
-    await renovarCom(refreshDe(res)).expect(401);
+    // Linha ja vencida inserida pelo dono (expiraEm e imutavel para o app e para o dono).
+    const { refresh } = await sessaoVencida(escritorioA, ana.id);
+    await renovarCom(refresh).expect(401);
   });
 
   it('refresh revogado (logout antes): 401', async () => {
@@ -418,19 +431,19 @@ describe('sessao expirada ou usuario desativado derruba o acesso (JWT ainda vali
       .get('/auth/eu')
       .set('Cookie', cookiesSessao(res))
       .expect(200);
-    const propria = await linhaDoRefresh(escritorioA, ana.id, refreshDe(res));
-    await comoOwner(
-      (tx) =>
-        tx.sessao.update({
-          where: { id: propria.id },
-          data: { expiraEm: new Date(Date.now() - 1000) },
-        }),
-      escritorioA,
-    );
+    // Acesso com sessaoId de uma linha ja vencida (inserida pelo dono): o guard recusa.
+    const { id } = await sessaoVencida(escritorioA, ana.id);
+    const token = app
+      .get(JwtService, { strict: false })
+      .sign({ sub: ana.id, escritorioId: escritorioA, sessaoId: id });
+    await request(app.getHttpServer())
+      .get('/auth/eu')
+      .set('Cookie', `praxis_rh_acesso=${token}`)
+      .expect(401);
     await request(app.getHttpServer())
       .get('/auth/eu')
       .set('Cookie', cookiesSessao(res))
-      .expect(401);
+      .expect(200);
   });
 });
 

@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { TenantPrismaService } from '../src/prisma/tenant-prisma.service';
-import { apagarEscritorios } from './acesso-owner';
+import { apagarEscritorios, comoOwner } from './acesso-owner';
 
 // Integracao com Postgres real: sem DATABASE_URL_OWNER falha alto, nunca pula.
 if (!process.env.DATABASE_URL_OWNER) {
@@ -29,6 +29,7 @@ const A = randomUUID();
 const B = randomUUID();
 const UA = randomUUID();
 const UB = randomUUID();
+const UA2 = randomUUID();
 const HASH_A1 = sha(`a1-${sufixo}`);
 const HASH_A2 = sha(`a2-${sufixo}`);
 const HASH_B1 = sha(`b1-${sufixo}`);
@@ -310,5 +311,161 @@ describe('RLS de Sessao', () => {
     expect(p.cmd).toBe('SELECT');
     expect(p.qual).toContain('hashRefresh');
     expect(p.qual).toContain('NULLIF');
+  });
+
+  // ---- Barreira de imutabilidade (trigger sessao_barreira + INSERT ativo) ----
+
+  // Linha nova do A, criada pelo app (sob o contexto), com hash unico.
+  async function novaSessaoA(): Promise<string> {
+    const id = randomUUID();
+    await tenant.run(A, (tx) =>
+      tx.sessao.create({
+        data: {
+          id,
+          escritorioId: A,
+          usuarioId: UA,
+          familia: randomUUID(),
+          hashRefresh: sha(`bar-${id}`),
+          expiraEm: expira(),
+        },
+      }),
+    );
+    return id;
+  }
+  const atualizaApp = (id: string, data: Record<string, unknown>) =>
+    tenant.run(A, (tx) => tx.sessao.updateMany({ where: { id }, data }));
+
+  it('app nao volta revogadaEm a NULL (revogacao e final)', async () => {
+    const id = await novaSessaoA();
+    await atualizaApp(id, { revogadaEm: new Date() });
+    await expect(atualizaApp(id, { revogadaEm: null })).rejects.toThrow(
+      /UPDATE barrado/,
+    );
+  });
+
+  it('app nao volta usadoEm a NULL (refresh usado nao volta a valer)', async () => {
+    const id = await novaSessaoA();
+    await atualizaApp(id, { usadoEm: new Date() });
+    await expect(atualizaApp(id, { usadoEm: null })).rejects.toThrow(
+      /UPDATE barrado/,
+    );
+  });
+
+  it('app nao muda revogadaEm ja gravado (de um valor para outro)', async () => {
+    const id = await novaSessaoA();
+    const primeiro = new Date(Date.now() - 60_000);
+    await atualizaApp(id, { revogadaEm: primeiro });
+    await expect(atualizaApp(id, { revogadaEm: new Date() })).rejects.toThrow(
+      /UPDATE barrado/,
+    );
+  });
+
+  it('app nao muda usadoEm ja gravado (de um valor para outro)', async () => {
+    const id = await novaSessaoA();
+    await atualizaApp(id, { usadoEm: new Date(Date.now() - 60_000) });
+    await expect(atualizaApp(id, { usadoEm: new Date() })).rejects.toThrow(
+      /UPDATE barrado/,
+    );
+  });
+
+  it('revogar de NULL para um valor continua funcionando (1 linha)', async () => {
+    const id = await novaSessaoA();
+    const r = await atualizaApp(id, { revogadaEm: new Date() });
+    expect(r.count).toBe(1);
+    const [linha] = await tenant.run(A, (tx) =>
+      tx.sessao.findMany({ where: { id } }),
+    );
+    expect(linha.revogadaEm).toBeInstanceOf(Date);
+  });
+
+  it('dono nao altera hashRefresh, familia, expiraEm nem criadoEm (identidade e prazo)', async () => {
+    const id = await novaSessaoA();
+    for (const data of [
+      { hashRefresh: sha(`troca-${id}`) },
+      { familia: randomUUID() },
+      { expiraEm: new Date(Date.now() + 999_000) },
+      { criadoEm: new Date(0) },
+    ]) {
+      await expect(
+        comoOwner((tx) => tx.sessao.update({ where: { id }, data }), A),
+      ).rejects.toThrow(/UPDATE barrado/);
+    }
+  });
+
+  it('app nao muda usuarioId (mesmo escritorio, outro usuario) nem escritorioId', async () => {
+    const id = await novaSessaoA();
+    await expect(
+      comoOwner(
+        (tx) => tx.sessao.update({ where: { id }, data: { usuarioId: UA2 } }),
+        A,
+      ),
+    ).rejects.toThrow(/UPDATE barrado/);
+    // escritorioId pelo dono (o app nem tem grant nessa coluna): a trigger barra antes do RLS.
+    await expect(
+      comoOwner(
+        (tx) => tx.sessao.update({ where: { id }, data: { escritorioId: B } }),
+        A,
+      ),
+    ).rejects.toThrow(/UPDATE barrado/);
+  });
+
+  it('INSERT ja revogado e barrado (so nasce ativa)', async () => {
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.sessao.createMany({
+          data: [
+            {
+              escritorioId: A,
+              usuarioId: UA,
+              familia: randomUUID(),
+              hashRefresh: sha(`rev-${randomUUID()}`),
+              expiraEm: expira(),
+              revogadaEm: new Date(),
+            },
+          ],
+        }),
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it('INSERT ja usado e barrado (so nasce ativa)', async () => {
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.sessao.createMany({
+          data: [
+            {
+              escritorioId: A,
+              usuarioId: UA,
+              familia: randomUUID(),
+              hashRefresh: sha(`usd-${randomUUID()}`),
+              expiraEm: expira(),
+              usadoEm: new Date(),
+            },
+          ],
+        }),
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it('trigger sessao_barreira existe e esta habilitado (pg_trigger)', async () => {
+    const [t] = await app.$queryRaw<{ tgenabled: string }[]>`
+      SELECT tgenabled FROM pg_trigger
+      WHERE tgname = 'sessao_barreira' AND tgrelid = '"Sessao"'::regclass AND NOT tgisinternal`;
+    expect(t).toBeDefined();
+    expect(t.tgenabled).toBe('O');
+  });
+
+  it('bypass nao existe para o app: flag app.limpeza_de_teste nao libera UPDATE', async () => {
+    const id = await novaSessaoA();
+    await atualizaApp(id, { revogadaEm: new Date() });
+    await expect(
+      tenant.run(A, async (tx) => {
+        await tx.$queryRaw`SELECT set_config('app.limpeza_de_teste', '1', true)`;
+        return tx.sessao.updateMany({
+          where: { id },
+          data: { revogadaEm: null },
+        });
+      }),
+    ).rejects.toThrow(/UPDATE barrado/);
   });
 });
