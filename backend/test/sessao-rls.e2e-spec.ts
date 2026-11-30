@@ -378,9 +378,10 @@ describe('RLS de Sessao', () => {
     expect(linha.revogadaEm).toBeInstanceOf(Date);
   });
 
-  it('dono nao altera hashRefresh, familia, expiraEm nem criadoEm (identidade e prazo)', async () => {
+  it('dono nao altera id, hashRefresh, familia, expiraEm nem criadoEm (identidade e prazo)', async () => {
     const id = await novaSessaoA();
     for (const data of [
+      { id: randomUUID() },
       { hashRefresh: sha(`troca-${id}`) },
       { familia: randomUUID() },
       { expiraEm: new Date(Date.now() + 999_000) },
