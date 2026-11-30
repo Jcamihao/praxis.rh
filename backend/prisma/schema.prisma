@@ -15,13 +15,14 @@ enum Papel {
 
 // Escritorio de contabilidade: o tenant. Isolamento por RLS (ver migration base).
 model Escritorio {
-  id         String      @id @default(uuid())
+  id         String             @id @default(uuid())
   nome       String
-  criadoEm   DateTime    @default(now())
+  criadoEm   DateTime           @default(now())
   usuarios   Usuario[]
   auditorias Auditoria[]
   arquivos   Arquivo[]
   sessoes    Sessao[]
+  modulos    ModuloEscritorio[]
 }
 
 model Usuario {
@@ -88,4 +89,16 @@ model Sessao {
 
   @@index([escritorioId, usuarioId])
   @@index([familia])
+}
+
+// Modulo contratado pelo escritorio (Tarefa 8). Chave (escritorioId, modulo). Desligar so muda
+// `ativo`: a linha e o dado ficam. Lista fechada de modulos: CHECK na migration + MODULOS em
+// src/modulos/modulos.service.ts.
+model ModuloEscritorio {
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  modulo       String
+  ativo        Boolean    @default(false)
+
+  @@id([escritorioId, modulo])
 }

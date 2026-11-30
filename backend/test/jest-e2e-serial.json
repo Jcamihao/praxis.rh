@@ -6,7 +6,7 @@
   ],
   "rootDir": ".",
   "testEnvironment": "node",
-  "testRegex": "/(rls|auditoria-rls|armazenamento-rls|sessao-rls)\\.e2e-spec\\.ts$",
+  "testRegex": "/(rls|auditoria-rls|armazenamento-rls|sessao-rls|modulos-rls)\\.e2e-spec\\.ts$",
   "maxWorkers": 1,
   "setupFiles": [
     "<rootDir>/permite-segredo-de-teste.ts",

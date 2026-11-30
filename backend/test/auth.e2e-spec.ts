@@ -170,6 +170,7 @@ describe('guards de acesso', () => {
       email: emailAna,
       papel: 'ADMIN',
       escritorio: { id: escritorioA, nome: `A-${sufixo}` },
+      modulos: [],
     });
   });
 

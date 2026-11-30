@@ -14,6 +14,7 @@ function montar() {
     undefined as never,
     undefined as never,
     new LimiteTentativasService(),
+    undefined as never,
   );
   return { service, runLogin, findFirst };
 }

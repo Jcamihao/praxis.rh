@@ -12,6 +12,7 @@ import {
   chaveIp,
   LimiteTentativasService,
 } from '../limite-tentativas/limite-tentativas.guard';
+import { ModulosService } from '../modulos/modulos.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { SessaoService } from './sessao.service';
 import type { UsuarioAutenticado } from './jwt-auth.guard';
@@ -35,6 +36,7 @@ export class AuthService implements OnModuleInit {
     private readonly sessao: SessaoService,
     private readonly auditoria: AuditoriaService,
     private readonly limite: LimiteTentativasService,
+    private readonly modulos: ModulosService,
   ) {}
 
   // Hash falso com o MESMO custo: e-mail inexistente gasta o mesmo bcrypt que o real.
@@ -108,8 +110,8 @@ export class AuthService implements OnModuleInit {
   async eu({ usuarioId, escritorioId }: UsuarioAutenticado) {
     const perfil = await this.tenant.run(
       escritorioId,
-      (tx) =>
-        tx.usuario.findFirst({
+      async (tx) => {
+        const usuario = await tx.usuario.findFirst({
           where: { id: usuarioId, escritorioId },
           select: {
             id: true,
@@ -118,7 +120,12 @@ export class AuthService implements OnModuleInit {
             papel: true,
             escritorio: { select: { id: true, nome: true } },
           },
-        }),
+        });
+        if (!usuario) return null;
+        // Modulos ligados do escritorio do token (so ativos), para o front esconder o que nao contratou.
+        const modulos = await this.modulos.ativos(tx, escritorioId);
+        return { ...usuario, modulos };
+      },
       { usuarioId },
     );
     if (!perfil) throw credencialInvalida();
