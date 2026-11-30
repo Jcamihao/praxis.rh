@@ -21,6 +21,7 @@ model Escritorio {
   usuarios   Usuario[]
   auditorias Auditoria[]
   arquivos   Arquivo[]
+  sessoes    Sessao[]
 }
 
 model Usuario {
@@ -37,6 +38,7 @@ model Usuario {
 
   // Alvo de FK composta para tabelas filhas (sessao, etc.): garante o mesmo escritorio.
   auditorias Auditoria[]
+  sessoes    Sessao[]
 
   @@unique([id, escritorioId])
 }
@@ -66,4 +68,24 @@ model Arquivo {
   criadoEm        DateTime   @default(now())
 
   @@index([escritorioId])
+}
+
+// Sessao com refresh rotativo (Tarefa 7). Uma linha por geracao do refresh; `familia` = um login.
+// So o SHA-256 do refresh fica no banco (hashRefresh). `usadoEm` = geracao ja trocada (apresentar
+// de novo = reuso, revoga a familia). Ver migration 20261117150000_sessao.
+model Sessao {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  usuarioId    String
+  usuario      Usuario    @relation(fields: [usuarioId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  familia      String
+  hashRefresh  String     @unique
+  expiraEm     DateTime
+  usadoEm      DateTime?
+  revogadaEm   DateTime?
+  criadoEm     DateTime   @default(now())
+
+  @@index([escritorioId, usuarioId])
+  @@index([familia])
 }

@@ -8,6 +8,7 @@ import {
   criarEscritorio,
   criarUsuario,
   login,
+  ORIGEM_TESTE,
   prisma,
   SENHA_TESTE,
 } from './auth-fixtures';
@@ -134,12 +135,14 @@ describe('limite sem confiar em cabecalho do cliente', () => {
     for (let i = 0; i < 20; i++) {
       await request(app.getHttpServer())
         .post('/auth/login')
+        .set('Origin', ORIGEM_TESTE)
         .set('X-Forwarded-For', `198.51.100.${i}`)
         .send({ email: `xff-${i}-${sufixo}@escritorio.com`, senha: 'x-errada' })
         .expect(401);
     }
     const r = await request(app.getHttpServer())
       .post('/auth/login')
+      .set('Origin', ORIGEM_TESTE)
       .set('X-Forwarded-For', '203.0.113.99')
       .send({ email: `xff-novo-${sufixo}@escritorio.com`, senha: 'x-errada' });
     expect(r.status).toBe(429);
@@ -223,6 +226,7 @@ describe('teto de bcrypt em andamento', () => {
     const de = (n: number) =>
       request(app.getHttpServer())
         .post('/auth/login')
+        .set('Origin', ORIGEM_TESTE)
         .set('X-Forwarded-For', `198.51.100.${n}`)
         .send({
           email: `teto-${n}-${sufixo}@escritorio.com`,

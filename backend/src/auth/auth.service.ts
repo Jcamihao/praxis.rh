@@ -4,7 +4,6 @@ import {
   OnModuleInit,
   UnauthorizedException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcrypt';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { EMAIL_FORMATO, normalizarEmail } from '../comum/validacao';
@@ -14,7 +13,8 @@ import {
   LimiteTentativasService,
 } from '../limite-tentativas/limite-tentativas.guard';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
-import { UsuarioAutenticado } from './jwt-auth.guard';
+import { SessaoService } from './sessao.service';
+import type { UsuarioAutenticado } from './jwt-auth.guard';
 
 // Custo fixo em codigo (nao vem de env). Usado no hash falso do login.
 export const CUSTO_BCRYPT = 12;
@@ -32,7 +32,7 @@ export class AuthService implements OnModuleInit {
 
   constructor(
     private readonly tenant: TenantPrismaService,
-    private readonly jwt: JwtService,
+    private readonly sessao: SessaoService,
     private readonly auditoria: AuditoriaService,
     private readonly limite: LimiteTentativasService,
   ) {}
@@ -74,20 +74,23 @@ export class AuthService implements OnModuleInit {
       this.limite.registrarFalha([chaveEmail(email), chaveIp(ip)]);
       throw credencialInvalida();
     }
-    const acesso = await this.jwt.signAsync({
-      sub: usuario.id,
-      escritorioId: usuario.escritorioId,
-    });
-    await this.tenant.run(
+    // Login cria a familia de sessao e o LOGIN na auditoria, na mesma transacao.
+    const tokens = await this.tenant.run(
       usuario.escritorioId,
-      (tx) =>
-        this.auditoria.registrar(
+      async (tx) => {
+        const t = await this.sessao.criar(tx, {
+          escritorioId: usuario.escritorioId,
+          usuarioId: usuario.id,
+        });
+        await this.auditoria.registrar(
           tx,
           { escritorioId: usuario.escritorioId, usuarioId: usuario.id },
           'LOGIN',
           'Usuario',
           usuario.id,
-        ),
+        );
+        return t;
+      },
       { usuarioId: usuario.id },
     );
     return {
@@ -97,7 +100,7 @@ export class AuthService implements OnModuleInit {
         email: usuario.email,
         papel: usuario.papel,
       },
-      acesso,
+      tokens,
     };
   }
 

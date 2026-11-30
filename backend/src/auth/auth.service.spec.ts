@@ -58,7 +58,7 @@ describe('AuthService', () => {
         usuarioId: 'u1',
         escritorioId: 'e1',
         papel: 'ADMIN',
-        sessaoId: null,
+        sessaoId: 's1',
       }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(findFirst).toHaveBeenCalledWith(

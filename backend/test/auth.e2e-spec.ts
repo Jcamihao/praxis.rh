@@ -213,7 +213,7 @@ describe('guards de acesso', () => {
     await request(app.getHttpServer()).get('/teste/so-admin').expect(401);
   });
 
-  it('toda rota sem @Publica exige cookie; so /saude e /auth/login ficam abertas', async () => {
+  it('toda rota sem @Publica exige cookie; so /saude, /auth/login e /auth/renovar ficam abertas', async () => {
     const roteador = (
       app.getHttpAdapter().getInstance() as unknown as {
         router: {
@@ -245,8 +245,10 @@ describe('guards de acesso', () => {
       const res = await envia[metodo](caminho);
       if (res.status !== 401) naoAutenticadas.push(caminho);
     }
+    // Login e renovar sao publicas (renovar so checa Origin); saude e publica por natureza.
     expect([...new Set(naoAutenticadas)].sort()).toEqual([
       '/auth/login',
+      '/auth/renovar',
       '/saude',
     ]);
   });
@@ -259,8 +261,24 @@ describe('guards de acesso', () => {
 
 describe('seguranca do token e do cookie', () => {
   const cookieAcesso = (token: string) => `praxis_rh_acesso=${token}`;
+  // Sessao real da Ana (criada por um login): os tokens forjados abaixo apontam para ela, para
+  // que o motivo do 401 seja o que cada teste quer provar, e nao a falta de sessaoId.
+  let sessaoAna = '';
+  beforeAll(async () => {
+    const res = await login(app, emailAna).expect(200);
+    sessaoAna = (
+      JSON.parse(
+        Buffer.from(
+          cookieDe(res).split('=')[1].split('.')[1],
+          'base64url',
+        ).toString(),
+      ) as { sessaoId: string }
+    ).sessaoId;
+  });
   const forjar = (payload: object, opcoes: object = {}) =>
-    app.get(JwtService, { strict: false }).sign(payload, opcoes);
+    app
+      .get(JwtService, { strict: false })
+      .sign({ sessaoId: sessaoAna, ...payload }, opcoes);
 
   it('cookie: Path=/, Max-Age de 15 min; resposta sem cache e sem token nem hash no corpo', async () => {
     const res = await login(app, emailAna).expect(200);
@@ -274,7 +292,7 @@ describe('seguranca do token e do cookie', () => {
     expect(corpo).not.toMatch(/eyJ|\$2[aby]\$|senha/i);
   });
 
-  it('payload do JWT so tem sub, escritorioId, iat e exp (sem e-mail, papel nem hash)', async () => {
+  it('payload do JWT so tem sub, escritorioId, sessaoId, iat e exp (sem e-mail, papel nem hash)', async () => {
     const res = await login(app, emailAna).expect(200);
     const token = cookieDe(res).split('=')[1];
     const payload = JSON.parse(
@@ -284,6 +302,7 @@ describe('seguranca do token e do cookie', () => {
       'escritorioId',
       'exp',
       'iat',
+      'sessaoId',
       'sub',
     ]);
     expect(payload.sub).toBe(ana.id);

@@ -95,16 +95,40 @@ export async function criarUsuario(
   return { id, nome: dados.nome, email: dados.email, papel };
 }
 
+// Origin permitida nos testes (ver permite-segredo-de-teste.ts). Toda requisicao de teste manda.
+export const ORIGEM_TESTE = process.env.PRAXIS_RH_ORIGENS!;
+
 export const login = (
   app: NestExpressApplication,
   email: string,
   senha = SENHA_TESTE,
-) => request(app.getHttpServer()).post('/auth/login').send({ email, senha });
+) =>
+  request(app.getHttpServer())
+    .post('/auth/login')
+    .set('Origin', ORIGEM_TESTE)
+    .send({ email, senha });
 
-// Valor do cookie de acesso, no formato `praxis_rh_acesso=...` (pronto para o cabecalho Cookie).
-export function cookieDe(res: { headers: Record<string, unknown> }): string {
+// Valor de um cookie da resposta, no formato `nome=valor` (pronto para o cabecalho Cookie).
+export function cookieDe(
+  res: { headers: Record<string, unknown> },
+  nome = 'praxis_rh_acesso',
+): string {
   const linhas = (res.headers['set-cookie'] ?? []) as string[];
-  const achado = linhas.find((c) => c.startsWith('praxis_rh_acesso='));
-  if (!achado) throw new Error('cookie praxis_rh_acesso ausente');
+  const achado = linhas.find((c) => c.startsWith(`${nome}=`));
+  if (!achado) throw new Error(`cookie ${nome} ausente`);
   return achado.split(';')[0];
+}
+
+// Os tres cookies de sessao de uma resposta, juntos no cabecalho Cookie (sem os de limpeza).
+export function cookiesSessao(res: {
+  headers: Record<string, unknown>;
+}): string {
+  return ['praxis_rh_acesso', 'praxis_rh_refresh', 'praxis_rh_csrf']
+    .map((n) => cookieDe(res, n))
+    .join('; ');
+}
+
+// Valor do csrf (cookie legivel): o que o front manda no header x-csrf-token.
+export function csrfDe(res: { headers: Record<string, unknown> }): string {
+  return cookieDe(res, 'praxis_rh_csrf').split('=')[1];
 }

@@ -10,16 +10,14 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { isUUID } from 'class-validator';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
-
-// Nome do cookie de acesso (JWT de 15 min). Nunca vai no corpo da resposta.
-export const COOKIE_ACESSO = 'praxis_rh_acesso';
+import { COOKIE_ACESSO, lerCookie } from './cookies';
 
 export type UsuarioAutenticado = {
   usuarioId: string;
   escritorioId: string;
   papel: 'ADMIN' | 'ANALISTA';
-  // Null ate a Tarefa 7 (sessao com refresh). Depois, o id da linha de Sessao.
-  sessaoId: string | null;
+  // Id da linha de Sessao (claim sessaoId do JWT). Conferido no banco a cada requisicao.
+  sessaoId: string;
 };
 
 type Req = {
@@ -36,24 +34,7 @@ export const UsuarioAtual = createParamDecorator(
     ctx.switchToHttp().getRequest<Req>().user,
 );
 
-// Cookie por nome. Repetido: vale o primeiro. Valor mal codificado = ausente.
-export function lerCookie(
-  cabecalho: string | undefined,
-  nome: string,
-): string | undefined {
-  for (const parte of (cabecalho ?? '').split(';')) {
-    const i = parte.indexOf('=');
-    if (i < 0 || parte.slice(0, i).trim() !== nome) continue;
-    try {
-      return decodeURIComponent(parte.slice(i + 1).trim()) || undefined;
-    } catch {
-      return undefined;
-    }
-  }
-  return undefined;
-}
-
-type Payload = { sub?: unknown; escritorioId?: unknown };
+type Payload = { sub?: unknown; escritorioId?: unknown; sessaoId?: unknown };
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -74,32 +55,51 @@ export class JwtAuthGuard implements CanActivate {
     if (!token) throw new UnauthorizedException();
     // Assinatura, algoritmo (HS256, de opcoesJwt) e expiracao. Qualquer erro = 401, sem banco.
     const p = await this.jwt.verifyAsync<Payload>(token).catch(() => null);
-    if (!p || !isUUID(p.sub) || !isUUID(p.escritorioId)) {
+    if (
+      !p ||
+      !isUUID(p.sub) ||
+      !isUUID(p.escritorioId) ||
+      !isUUID(p.sessaoId)
+    ) {
       throw new UnauthorizedException();
     }
-    const { sub: usuarioId, escritorioId } = p as {
-      sub: string;
-      escritorioId: string;
-    };
-    // A cada requisicao: usuario e escritorio frescos do banco, sob o escritorio do token.
-    const usuario = await this.tenant.run(
+    const usuarioId = p.sub as string;
+    const escritorioId = p.escritorioId as string;
+    const sessaoId = p.sessaoId as string;
+    // A cada requisicao, no banco, sob o escritorio do token: usuario ativo do mesmo escritorio E a
+    // sessao DESTE usuario ainda valida (nao revogada e no prazo). Logout ou desativacao valem na hora.
+    const ok = await this.tenant.run(
       escritorioId,
-      (tx) =>
-        tx.usuario.findFirst({
+      async (tx) => {
+        const usuario = await tx.usuario.findFirst({
           where: { id: usuarioId, escritorioId },
           select: { id: true, escritorioId: true, papel: true, ativo: true },
-        }),
+        });
+        if (
+          !usuario ||
+          !usuario.ativo ||
+          usuario.escritorioId !== escritorioId
+        ) {
+          return null;
+        }
+        const sessao = await tx.sessao.findFirst({
+          where: { id: sessaoId, usuarioId, escritorioId },
+          select: { revogadaEm: true, expiraEm: true },
+        });
+        if (!sessao || sessao.revogadaEm || sessao.expiraEm <= new Date()) {
+          return null;
+        }
+        return usuario;
+      },
       { usuarioId },
     );
-    // Desativado, sumido ou de outro escritorio = mesmo 401.
-    if (!usuario || !usuario.ativo || usuario.escritorioId !== escritorioId) {
-      throw new UnauthorizedException();
-    }
+    // Desativado, sumido, de outro escritorio, sessao revogada ou vencida = mesmo 401.
+    if (!ok) throw new UnauthorizedException();
     req.user = {
-      usuarioId: usuario.id,
-      escritorioId: usuario.escritorioId,
-      papel: usuario.papel,
-      sessaoId: null,
+      usuarioId: ok.id,
+      escritorioId: ok.escritorioId,
+      papel: ok.papel,
+      sessaoId,
     };
     return true;
   }
