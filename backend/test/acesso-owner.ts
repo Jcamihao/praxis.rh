@@ -37,6 +37,8 @@ export async function apagarEscritorios(ids: string[]): Promise<void> {
       await tx.$queryRaw`SELECT set_config('app.limpeza_de_teste', '1', true)`;
       await tx.auditoria.deleteMany({ where: { escritorioId: id } });
       await tx.$queryRaw`SELECT set_config('app.limpeza_de_teste', '', true)`;
+      // Arquivo nao tem trigger: a policy tenant_isolation (FOR ALL) ja cobre o DELETE do dono.
+      await tx.arquivo.deleteMany({ where: { escritorioId: id } });
       await tx.usuario.deleteMany({ where: { escritorioId: id } });
       await tx.escritorio.deleteMany({ where: { id } });
     }, id);

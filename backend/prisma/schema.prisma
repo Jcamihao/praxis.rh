@@ -20,6 +20,7 @@ model Escritorio {
   criadoEm   DateTime    @default(now())
   usuarios   Usuario[]
   auditorias Auditoria[]
+  arquivos   Arquivo[]
 }
 
 model Usuario {
@@ -53,4 +54,16 @@ model Auditoria {
   em           DateTime   @default(now())
 
   @@index([escritorioId, em])
+}
+
+// Documento cifrado (armazenamento, Tarefa 5). Guarda a string v1... como bytes UTF-8; o id e gerado
+// pelo app antes de cifrar, porque entra no AAD. Sem tamanho nem tipo: quem chama valida.
+model Arquivo {
+  id              String     @id @default(uuid())
+  escritorioId    String
+  escritorio      Escritorio @relation(fields: [escritorioId], references: [id])
+  conteudoCifrado Bytes
+  criadoEm        DateTime   @default(now())
+
+  @@index([escritorioId])
 }

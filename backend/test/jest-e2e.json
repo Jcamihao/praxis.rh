@@ -9,7 +9,7 @@
   "testRegex": ".e2e-spec.ts$",
   "testPathIgnorePatterns": [
     "/node_modules/",
-    "/(rls|auditoria-rls)\\.e2e-spec\\.ts$"
+    "/(rls|auditoria-rls|armazenamento-rls)\\.e2e-spec\\.ts$"
   ],
   "setupFiles": [
     "<rootDir>/permite-segredo-de-teste.ts",
