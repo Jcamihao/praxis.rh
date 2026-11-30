@@ -104,4 +104,10 @@ describe('ModuloGuard', () => {
     );
     expect(run).not.toHaveBeenCalled();
   });
+
+  it('erro de banco na consulta: o guard falha fechado (rejeita, nunca devolve true)', async () => {
+    const { guard, ctx, run } = montar('ADMISSAO', true);
+    (run as jest.Mock).mockRejectedValueOnce(new Error('banco fora'));
+    await expect(guard.canActivate(ctx)).rejects.toThrow('banco fora');
+  });
 });

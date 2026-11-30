@@ -128,6 +128,34 @@ describe('RLS de ModuloEscritorio', () => {
   });
 });
 
+describe('integridade da tabela ModuloEscritorio', () => {
+  it('FK para Escritorio: linha de escritorio inexistente e recusada (mesmo com o contexto dele)', async () => {
+    const fantasma = randomUUID();
+    await expect(
+      tenant.run(
+        fantasma,
+        (tx) =>
+          tx.$executeRaw`INSERT INTO "ModuloEscritorio" ("escritorioId", "modulo", "ativo")
+          VALUES (${fantasma}, 'PESSOAS', true)`,
+      ),
+    ).rejects.toThrow(/ModuloEscritorio_escritorioId_fkey/);
+  });
+
+  it('FK usa ON DELETE RESTRICT (catalogo): apagar escritorio nunca apaga modulos em cascata', async () => {
+    const [fk] = await prisma.$queryRaw<{ deltype: string }[]>`
+      SELECT confdeltype::text AS deltype FROM pg_constraint
+      WHERE conrelid = '"ModuloEscritorio"'::regclass AND contype = 'f'`;
+    expect(fk.deltype).toBe('r');
+  });
+
+  it('modulo gravado sem informar ativo nasce DESLIGADO (default false)', async () => {
+    const [col] = await prisma.$queryRaw<{ padrao: string | null }[]>`
+      SELECT column_default AS padrao FROM information_schema.columns
+      WHERE table_name = 'ModuloEscritorio' AND column_name = 'ativo'`;
+    expect(col.padrao).toBe('false');
+  });
+});
+
 describe('privilegios do praxis_rh_app em ModuloEscritorio', () => {
   it('SELECT e INSERT sim; DELETE, TRUNCATE e UPDATE de tabela inteira nao', async () => {
     const [g] = await prisma.$queryRaw<
