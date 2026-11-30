@@ -81,9 +81,10 @@ describe('SessaoService.criar (login)', () => {
     expect(dados.hashRefresh).toBe(sha(t.refresh));
     expect(JSON.stringify(dados)).not.toContain(t.refresh);
     expect(dados).toMatchObject({ escritorioId: ESC, usuarioId: USR });
-    expect((dados.expiraEm as Date).getTime() - Date.now()).toBeGreaterThan(
-      6 * 24 * 3600_000,
-    );
+    const resta = (dados.expiraEm as Date).getTime() - Date.now();
+    // Login vale 7 dias: nem menos de 6 dias e 23 h, nem mais que 7 dias.
+    expect(resta).toBeGreaterThan(7 * 24 * 3600_000 - 3600_000);
+    expect(resta).toBeLessThanOrEqual(7 * 24 * 3600_000);
   });
 
   it('o JWT de acesso carrega sub, escritorioId e sessaoId (o id da linha criada)', async () => {
@@ -133,6 +134,14 @@ describe('SessaoService.renovar', () => {
     expect(marca.data.usadoEm).toBeInstanceOf(Date);
     const nova = argsDe(tx.sessao.create).data;
     expect(nova.familia).toBe(FAM);
+    // A rotacao herda o prazo da familia: nao estende (sem sessao eterna).
+    const atual = ativa();
+    expect((nova.expiraEm as Date).getTime()).toBeLessThanOrEqual(
+      atual.expiraEm.getTime() + 1000,
+    );
+    expect((nova.expiraEm as Date).getTime()).toBeGreaterThanOrEqual(
+      atual.expiraEm.getTime() - 1000,
+    );
     expect(nova.hashRefresh).toBe(sha(r!.refresh));
     expect(r!.refresh).not.toBe(refresh);
   });
@@ -204,6 +213,10 @@ describe('SessaoService.sair e sairDeTodos (filtros)', () => {
       revogadaEm: null,
     });
     expect(filtro.data.revogadaEm).toBeInstanceOf(Date);
+    // A busca da familia tambem filtra por escritorio e usuario (nao so pelo id da sessao).
+    expect(argsDe(tx.sessao.findFirst)).toMatchObject({
+      where: { id: SESS, escritorioId: ESC, usuarioId: USR },
+    });
     expect(auditoria.registrar).toHaveBeenCalledWith(
       tx,
       { escritorioId: ESC, usuarioId: USR },

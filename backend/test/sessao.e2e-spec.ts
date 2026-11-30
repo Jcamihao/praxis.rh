@@ -53,6 +53,26 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
+// Os 3 cookies voltam vazios, com validade no passado e o mesmo Path de quando foram criados.
+// (Sem exigir os 3 nomes, "apagou tudo" passaria no vazio quando nenhum Set-Cookie vem.)
+function expectCookiesApagados(res: { headers: Record<string, unknown> }) {
+  const c = atributos(res);
+  expect(Object.keys(c).sort()).toEqual([
+    'praxis_rh_acesso',
+    'praxis_rh_csrf',
+    'praxis_rh_refresh',
+  ]);
+  for (const { valor, attrs } of Object.values(c)) {
+    expect(valor).toBe('');
+    expect(attrs.some((a) => a.startsWith('expires=thu, 01 jan 1970'))).toBe(
+      true,
+    );
+  }
+  expect(c.praxis_rh_refresh.attrs).toContain('path=/auth');
+  expect(c.praxis_rh_acesso.attrs).toContain('path=/');
+  expect(c.praxis_rh_csrf.attrs).toContain('path=/');
+}
+
 // Lista de atributos de um Set-Cookie: nome -> { valor, atributos em minusculas }.
 function atributos(res: { headers: Record<string, unknown> }) {
   const linhas = (res.headers['set-cookie'] ?? []) as string[];
@@ -90,6 +110,20 @@ async function sessoesDe(escritorioId: string, usuarioId: string) {
       }),
     escritorioId,
   );
+}
+
+// A linha da geracao atual de um refresh, achada pelo hash (nunca "a ultima por criadoEm": o relogio
+// do container pode andar para tras e embaralhar a ordem).
+async function linhaDoRefresh(
+  escritorioId: string,
+  usuarioId: string,
+  refresh: string,
+) {
+  const linha = (await sessoesDe(escritorioId, usuarioId)).find(
+    (s) => s.hashRefresh === sha256(refresh),
+  );
+  if (!linha) throw new Error('linha da sessao nao encontrada');
+  return linha;
 }
 
 describe('login cria a sessao e define os 3 cookies', () => {
@@ -142,13 +176,112 @@ describe('renovar (POST /auth/renovar)', () => {
     const r2 = refreshDe(res2);
     expect(r2).not.toBe(r1);
     expect(cookiesSessao(res2)).toContain('praxis_rh_acesso=');
+    expect(res2.headers['cache-control']).toBe('no-store');
     await renovarCom(r1).expect(401);
+  });
+
+  it('a rotacao herda o prazo da familia (7 dias a partir do login, sem estender)', async () => {
+    const res1 = await login(app, emailAna).expect(200);
+    const res2 = await renovarCom(refreshDe(res1)).expect(204);
+    const res3 = await renovarCom(refreshDe(res2)).expect(204);
+    const primeira = await linhaDoRefresh(escritorioA, ana.id, refreshDe(res1));
+    const linhas = (await sessoesDe(escritorioA, ana.id)).filter(
+      (s) => s.familia === primeira.familia,
+    );
+    expect(linhas).toHaveLength(3);
+    for (const l of linhas) {
+      expect(l.expiraEm.getTime()).toBe(primeira.expiraEm.getTime());
+    }
+    const resta = primeira.expiraEm.getTime() - Date.now();
+    expect(resta).toBeGreaterThan(7 * 24 * 3600_000 - 60_000);
+    // Folga de 10 min no teto: o relogio do container ja andou para tras alguns segundos.
+    expect(resta).toBeLessThanOrEqual(7 * 24 * 3600_000 + 600_000);
+    expect(refreshDe(res3)).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  });
+
+  it('refresh de outro escritorio renova no escritorio dele (dono vem da linha, nunca do cliente)', async () => {
+    const res1 = await login(app, emailFora).expect(200);
+    const res2 = await renovarCom(refreshDe(res1)).expect(204);
+    const eu = await request(app.getHttpServer())
+      .get('/auth/eu')
+      .set('Cookie', cookiesSessao(res2))
+      .expect(200);
+    expect(eu.body).toMatchObject({
+      email: emailFora,
+      escritorio: { id: escritorioB },
+    });
+  });
+
+  it('sem cookie de refresh, refresh invalido ou so em header/corpo: 401 (nunca 500)', async () => {
+    const res = await login(app, emailAna).expect(200);
+    const r = refreshDe(res);
+    const post = () =>
+      request(app.getHttpServer())
+        .post('/auth/renovar')
+        .set('Origin', ORIGEM_TESTE);
+    await post().expect(401);
+    await post().set('Cookie', 'praxis_rh_refresh=curto').expect(401);
+    await post()
+      .set('Cookie', `praxis_rh_refresh=${'A'.repeat(43)}`)
+      .expect(401);
+    // O refresh so vale no cookie: header ou corpo nao servem.
+    await post().set('x-refresh', r).expect(401);
+    await post().set('Authorization', `Bearer ${r}`).expect(401);
+    await post().send({ refresh: r }).expect(401);
+    // O refresh verdadeiro continua valendo (nada acima gastou a geracao).
+    await renovarCom(r).expect(204);
+  });
+
+  it('usuario desativado depois do login: renovar devolve 401', async () => {
+    const email = `des-ses${sufixo}@escritorio.com`;
+    const des = await criarUsuario(escritorioA, { nome: 'Des', email });
+    const res = await login(app, email).expect(200);
+    await comoOwner(
+      (tx) =>
+        tx.usuario.update({ where: { id: des.id }, data: { ativo: false } }),
+      escritorioA,
+    );
+    await renovarCom(refreshDe(res)).expect(401);
+  });
+
+  it('renovacao espera a linha travada por outra transacao e depois ve a geracao ja usada (401)', async () => {
+    // Deterministico (sem depender de corrida): outra transacao segura a linha com FOR UPDATE,
+    // marca usadoEm e solta. A renovacao tem de esperar e cair no reuso, nunca emitir um refresh novo.
+    const res = await login(app, emailOutro).expect(200);
+    const r = refreshDe(res);
+    let soltar!: () => void;
+    const segurar = new Promise<void>((ok) => (soltar = ok));
+    let travou!: () => void;
+    const aviso = new Promise<void>((ok) => (travou = ok));
+    const outraTx = tenant.run(
+      escritorioA,
+      async (tx) => {
+        await tx.$queryRaw`SELECT "id" FROM "Sessao" WHERE "hashRefresh" = ${sha256(r)} FOR UPDATE`;
+        travou();
+        await segurar;
+        await tx.sessao.updateMany({
+          where: { hashRefresh: sha256(r) },
+          data: { usadoEm: new Date() },
+        });
+      },
+      { usuarioId: outro.id },
+    );
+    await aviso;
+    let resolvida = false;
+    const pedido = renovarCom(r).then((x) => {
+      resolvida = true;
+      return x;
+    });
+    await new Promise((ok) => setTimeout(ok, 500));
+    expect(resolvida).toBe(false);
+    soltar();
+    await outraTx;
+    expect((await pedido).status).toBe(401);
   });
 
   it('refresh expirado: 401', async () => {
     const res = await login(app, emailAna).expect(200);
-    const sessoes = await sessoesDe(escritorioA, ana.id);
-    const ultima = sessoes[sessoes.length - 1];
+    const ultima = await linhaDoRefresh(escritorioA, ana.id, refreshDe(res));
     await comoOwner(
       (tx) =>
         tx.sessao.update({
@@ -193,12 +326,25 @@ describe('renovar (POST /auth/renovar)', () => {
   });
 
   it('duas renovacoes simultaneas com o mesmo refresh: exatamente uma 204 e a outra 401', async () => {
-    const res = await login(app, outro.email ? emailOutro : emailOutro).expect(
-      200,
-    );
+    const res = await login(app, emailOutro).expect(200);
     const r = refreshDe(res);
     const [a, b] = await Promise.all([renovarCom(r), renovarCom(r)]);
     expect([a.status, b.status].sort()).toEqual([204, 401]);
+    // Regra atual (igual ao psi): a corrida perdida conta como reuso e mata a familia inteira,
+    // inclusive a geracao que ganhou. Fixa o comportamento: mudar isso tem de ser decisao deliberada.
+    const vencedor = a.status === 204 ? a : b;
+    const familia = (await sessoesDe(escritorioA, outro.id)).filter(
+      (s) => s.hashRefresh === sha256(r),
+    )[0].familia;
+    const geracoes = (await sessoesDe(escritorioA, outro.id)).filter(
+      (s) => s.familia === familia,
+    );
+    expect(geracoes).toHaveLength(2);
+    expect(geracoes.every((s) => s.revogadaEm !== null)).toBe(true);
+    await request(app.getHttpServer())
+      .get('/auth/eu')
+      .set('Cookie', cookiesSessao(vencedor))
+      .expect(401);
   });
 });
 
@@ -215,8 +361,7 @@ describe('sair e sair-de-todos', () => {
       .set('Cookie', cookiesSessao(res))
       .set('x-csrf-token', csrfDe(res))
       .expect(204);
-    const apagados = Object.values(atributos(saida)).map((c) => c.valor);
-    expect(apagados.every((v) => v === '')).toBe(true);
+    expectCookiesApagados(saida);
     await request(app.getHttpServer())
       .get('/auth/eu')
       .set('Cookie', cookiesSessao(res))
@@ -229,12 +374,14 @@ describe('sair e sair-de-todos', () => {
     const colega = await login(app, emailOutro).expect(200);
     const deOutroEscritorio = await login(app, emailFora).expect(200);
 
-    await request(app.getHttpServer())
+    const saida = await request(app.getHttpServer())
       .post('/auth/sair-de-todos')
       .set('Origin', ORIGEM_TESTE)
       .set('Cookie', cookiesSessao(aparelho1))
       .set('x-csrf-token', csrfDe(aparelho1))
       .expect(204);
+    expectCookiesApagados(saida);
+    expect(saida.headers['cache-control']).toBe('no-store');
 
     await request(app.getHttpServer())
       .get('/auth/eu')
@@ -261,6 +408,29 @@ describe('sair e sair-de-todos', () => {
       (s) => !s.revogadaEm,
     );
     expect(ativasDeFora.length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('sessao expirada ou usuario desativado derruba o acesso (JWT ainda valido)', () => {
+  it('expiraEm no passado: a requisicao seguinte recebe 401', async () => {
+    const res = await login(app, emailAna).expect(200);
+    await request(app.getHttpServer())
+      .get('/auth/eu')
+      .set('Cookie', cookiesSessao(res))
+      .expect(200);
+    const propria = await linhaDoRefresh(escritorioA, ana.id, refreshDe(res));
+    await comoOwner(
+      (tx) =>
+        tx.sessao.update({
+          where: { id: propria.id },
+          data: { expiraEm: new Date(Date.now() - 1000) },
+        }),
+      escritorioA,
+    );
+    await request(app.getHttpServer())
+      .get('/auth/eu')
+      .set('Cookie', cookiesSessao(res))
+      .expect(401);
   });
 });
 

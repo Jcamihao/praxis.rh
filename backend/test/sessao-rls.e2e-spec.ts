@@ -110,6 +110,91 @@ describe('RLS de Sessao', () => {
     expect(nenhuma).toEqual([]);
   });
 
+  it('runRefresh sem dono nao altera nem trava linha: UPDATE afeta 0 linhas e FOR UPDATE nao ve nada', async () => {
+    const r = await tenant.runRefresh(HASH_A1, async (tx) => ({
+      upd: await tx.sessao.updateMany({
+        where: { hashRefresh: HASH_A1 },
+        data: { revogadaEm: new Date() },
+      }),
+      travadas: await tx.$queryRaw<
+        { id: string }[]
+      >`SELECT "id" FROM "Sessao" WHERE "hashRefresh" = ${HASH_A1} FOR UPDATE`,
+    }));
+    expect(r.upd.count).toBe(0);
+    expect(r.travadas).toEqual([]);
+    const intacta = await tenant.run(A, (tx) =>
+      tx.sessao.findMany({ where: { hashRefresh: HASH_A1 } }),
+    );
+    expect(intacta[0].revogadaEm).toBeNull();
+  });
+
+  it('runRefresh sem dono nao insere sessao (nem no escritorio da linha achada)', async () => {
+    await expect(
+      tenant.runRefresh(HASH_A1, (tx) =>
+        tx.sessao.createMany({
+          data: [
+            {
+              escritorioId: A,
+              usuarioId: UA,
+              familia: randomUUID(),
+              hashRefresh: sha(`sem-dono-${sufixo}`),
+              expiraEm: expira(),
+            },
+          ],
+        }),
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it('hashRefresh e UNICO: repetir o hash de outra linha e barrado', async () => {
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.sessao.createMany({
+          data: [
+            {
+              escritorioId: A,
+              usuarioId: UA,
+              familia: randomUUID(),
+              hashRefresh: HASH_A1,
+              expiraEm: expira(),
+            },
+          ],
+        }),
+      ),
+    ).rejects.toThrow(/unique/i);
+  });
+
+  it('praxis_rh_app: UPDATE so em usadoEm e revogadaEm, em TODAS as colunas; sem TRUNCATE/REFERENCES/TRIGGER; sem BYPASSRLS nem superuser', async () => {
+    const colunas = await app.$queryRaw<
+      { attname: string }[]
+    >`SELECT a.attname FROM pg_attribute a
+      WHERE a.attrelid = '"Sessao"'::regclass AND a.attnum > 0 AND NOT a.attisdropped
+        AND has_column_privilege('praxis_rh_app', a.attrelid, a.attnum, 'UPDATE')
+      ORDER BY a.attname`;
+    expect(colunas.map((c) => c.attname)).toEqual(['revogadaEm', 'usadoEm']);
+    const [p] = await app.$queryRaw<
+      {
+        trunc: boolean;
+        ref: boolean;
+        trg: boolean;
+        bypass: boolean;
+        super: boolean;
+      }[]
+    >`SELECT
+        has_table_privilege('praxis_rh_app', '"Sessao"', 'TRUNCATE') AS trunc,
+        has_table_privilege('praxis_rh_app', '"Sessao"', 'REFERENCES') AS ref,
+        has_table_privilege('praxis_rh_app', '"Sessao"', 'TRIGGER') AS trg,
+        (SELECT rolbypassrls FROM pg_roles WHERE rolname = 'praxis_rh_app') AS bypass,
+        (SELECT rolsuper FROM pg_roles WHERE rolname = 'praxis_rh_app') AS super`;
+    expect(p).toEqual({
+      trunc: false,
+      ref: false,
+      trg: false,
+      bypass: false,
+      super: false,
+    });
+  });
+
   it('WITH CHECK: sob o contexto A, inserir sessao com escritorioId do B e barrado', async () => {
     await expect(
       tenant.run(A, (tx) =>

@@ -123,6 +123,38 @@ describe('CsrfGuard: requisicao autenticada por cookie (POST)', () => {
     expect(() => guard.canActivate(ctx)).toThrow(ForbiddenException);
   });
 
+  it('sem cookie csrf E sem header csrf (cookie de acesso presente): 403 (ausente nao casa com ausente)', () => {
+    const { guard, ctx } = montar('POST', {
+      origin: ORIGEM,
+      cookie: 'praxis_rh_acesso=jwt',
+    });
+    expect(() => guard.canActivate(ctx)).toThrow(ForbiddenException);
+  });
+
+  it.each([
+    [
+      'subdominio que contem a origem como sufixo',
+      'https://evil.app.exemplo.com',
+    ],
+    ['esquema diferente', 'http://app.exemplo.com'],
+    ['porta diferente', 'https://app.exemplo.com:8443'],
+    ['barra no fim', 'https://app.exemplo.com/'],
+    ['caixa diferente', 'HTTPS://APP.EXEMPLO.COM'],
+    ['espaco no fim', 'https://app.exemplo.com '],
+    ['origem seguida de caminho', 'https://app.exemplo.com/x'],
+  ])('Origin com %s: 403 (comparacao exata)', (_n, origem) => {
+    const { guard, ctx } = montar('POST', autenticado({ origin: origem }));
+    expect(() => guard.canActivate(ctx)).toThrow(ForbiddenException);
+  });
+
+  it('Origin repetida (array): 403', () => {
+    const { guard, ctx } = montar(
+      'POST',
+      autenticado({ origin: [ORIGEM, ORIGEM] }),
+    );
+    expect(() => guard.canActivate(ctx)).toThrow(ForbiddenException);
+  });
+
   it('Origin "null": 403', () => {
     const { guard, ctx } = montar('POST', autenticado({ origin: 'null' }));
     expect(() => guard.canActivate(ctx)).toThrow(ForbiddenException);

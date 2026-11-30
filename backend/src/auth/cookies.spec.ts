@@ -118,4 +118,13 @@ describe('novoToken', () => {
     expect(a).toHaveLength(43);
     expect(novoToken()).not.toBe(a);
   });
+
+  it('sem baixa entropia: 300 tokens todos distintos e com bytes variados', () => {
+    const tokens = Array.from({ length: 300 }, () => novoToken());
+    expect(new Set(tokens).size).toBe(300);
+    // 32 bytes aleatorios tem ~30 valores distintos; padding fixo ou 1 byte aleatorio fica bem abaixo.
+    for (const t of tokens.slice(0, 20)) {
+      expect(new Set(Buffer.from(t, 'base64url')).size).toBeGreaterThan(16);
+    }
+  });
 });
