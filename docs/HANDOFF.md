@@ -51,6 +51,8 @@ Ver seção 13 da spec. Pergunte, não decida.
 
 ## 10. Regras do dono
 
+- **Regras de git:** `master` = produção, `develop` = testes; nunca commit direto de feature em nenhuma das duas. Demanda nova abre `feat/<nome>` (ou `fix/<nome>`) a partir de `develop`; ao terminar, merge `--no-ff` em `develop` e a branch de trabalho é apagada; merge em `master` só a pedido explícito do dono. Repo novo nasce com `master` + `develop`. Em `Leke/` a principal é `main`, sem `develop`.
+- **Branch de trabalho (2026-11-30):** `feature/r0-base` (prefixo antigo, mantido), tipo feat, base `develop`, sem remoto (push não feito).
 - Nunca push, deploy nem segredo no chat sem pedido. Sem remoto: não criar remoto sozinho.
 - Feature nova em branch `feature/<nome>`; merge na principal só com aprovação do dono.
 - Dev com subagente haiku, revisão com sonnet; item de segurança sempre com revisor sonnet.
