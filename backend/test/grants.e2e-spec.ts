@@ -31,7 +31,7 @@ async function temPrivilegioEmColuna(
 
 async function temPrivilegioDeTabela(
   tabela: string,
-  privilegio: 'UPDATE' | 'DELETE',
+  privilegio: 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE',
 ) {
   const [linha] = await prisma.$queryRaw<{ ok: boolean }[]>`
     SELECT has_table_privilege(${PAPEL}, ${`"${tabela}"`}, ${privilegio}) AS ok`;
@@ -95,6 +95,36 @@ describe('grants do papel praxis_rh_app', () => {
 
     it('DELETE negado', async () => {
       expect(await temPrivilegioDeTabela('Escritorio', 'DELETE')).toBe(false);
+    });
+  });
+});
+
+describe('grants do papel praxis_rh_app (R1: pessoa)', () => {
+  describe('Pessoa', () => {
+    it('SELECT e INSERT na tabela', async () => {
+      expect(await temPrivilegioDeTabela('Pessoa', 'SELECT')).toBe(true);
+      expect(await temPrivilegioDeTabela('Pessoa', 'INSERT')).toBe(true);
+    });
+
+    it('UPDATE so em cpf, rg, nascimento, endereco e telefone (conferido em todas as colunas)', async () => {
+      expect(await colunasComUpdate('Pessoa')).toEqual([
+        'cpf',
+        'endereco',
+        'nascimento',
+        'rg',
+        'telefone',
+      ]);
+    });
+
+    it('UPDATE negado na tabela inteira e na coluna nome', async () => {
+      expect(await temPrivilegioDeTabela('Pessoa', 'UPDATE')).toBe(false);
+      expect(await temPrivilegioEmColuna('Pessoa', 'nome', 'UPDATE')).toBe(
+        false,
+      );
+    });
+
+    it('DELETE negado', async () => {
+      expect(await temPrivilegioDeTabela('Pessoa', 'DELETE')).toBe(false);
     });
   });
 });

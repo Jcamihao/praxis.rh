@@ -26,6 +26,7 @@ describe('listas de auditoria', () => {
       'ModuloEscritorio',
       'EmpresaCliente',
       'ModeloDocumentos',
+      'Pessoa',
     ]);
   });
 });
