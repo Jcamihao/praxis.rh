@@ -42,6 +42,9 @@ Detalhes em `backend/README.md`. Resumo:
 - Roadmap de módulos, validação e protótipo ficam em `rh-pesquisa/`, que **não está nesta máquina** (nem `marca/`, nem `praxis.psi/`). O handoff antigo apontava para `../../rh-pesquisa`.
 - Fatias: R0 base de segurança (feito, aguarda merge), R1 fluxo com dado fictício, R2 cobrança e exportação, R3 dado real.
 
+- Contrato da API do R1 (rotas, corpos, erros e pontos em aberto): `docs/CONTRATO-R1.md`.
+- Briefing das telas do R1 para o Claude Design (painel e área do candidato): `docs/TELAS-R1.md`.
+
 ## 6. Onde parou
 
 R0 completo em código e testes e mergeado na `develop` (testes rodados de novo na `develop` em 2026-12-01: unitários 284, e2e 118 e seriais 67 passando; build e lint limpos). A Tarefa 9 entregou `escritorio:criar`, `fluxo-r0.e2e`, `grants.e2e`, README e `.env.example`. A revisão de mutantes (tarefas 2 a 9) está em `docs/MUTANTES-R0.md`. Ambiente: nenhum banco nem servidor ficou rodando; portas 5437 e 3917 livres. Autores: dev em haiku, revisão em sonnet 5.5, conferência do agente principal.
