@@ -17,6 +17,7 @@ export const RECURSOS = [
   'ModuloEscritorio',
   'EmpresaCliente',
   'ModeloDocumentos',
+  'Pessoa',
 ] as const;
 export type AcaoAuditoria = (typeof ACOES)[number];
 export type RecursoAuditado = (typeof RECURSOS)[number];

@@ -26,6 +26,7 @@ model Escritorio {
   empresas    EmpresaCliente[]
   modelos     ModeloDocumentos[]
   itensModelo ItemModelo[]
+  pessoas     Pessoa[]
 }
 
 model Usuario {
@@ -144,4 +145,23 @@ model ItemModelo {
   ordem        Int
 
   @@unique([modeloId, tipo])
+}
+
+// Pessoa do escritorio (R1, Task 3). Toda coluna de dado e texto cifrado (v1...), cifrado pelo app com
+// AAD aadDe('Pessoa', coluna, id, escritorioId). So o nome e obrigatorio; o resto vem do candidato.
+// Lista de colunas cifradas: src/pessoas/campos.ts. Ver migration 20261201110000_pessoa.
+model Pessoa {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  nome         String
+  cpf          String?
+  rg           String?
+  nascimento   String?
+  endereco     String?
+  telefone     String?
+  criadoEm     DateTime   @default(now())
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, criadoEm])
 }
