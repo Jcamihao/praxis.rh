@@ -21,7 +21,8 @@
     "db:generate": "prisma generate",
     "scan:segredos": "node scripts/scan-segredos.mjs",
     "test:scan": "node --test scripts/scan-segredos.test.mjs",
-    "chave:gerar": "node scripts/gerar-chave.mjs"
+    "chave:gerar": "node scripts/gerar-chave.mjs",
+    "escritorio:criar": "node dist/ferramentas/criar-escritorio.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

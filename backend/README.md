@@ -1,0 +1,55 @@
+# praxis.rh backend (R0: base de seguranca)
+
+Backend NestJS 11 com Prisma 6 e Postgres 16. Nenhuma tela de negocio ainda: login, isolamento por escritorio (RLS), cifra, auditoria, modulos e armazenamento.
+
+## Banco de desenvolvimento
+
+Na raiz do repositorio:
+
+```
+docker compose up -d
+```
+
+Sobe o Postgres 16 em `127.0.0.1:5437` (so local). Os papeis `praxis_rh_owner` e `praxis_rh_app` sao criados no primeiro start por `docker/initdb/01-roles.sql`. As senhas desse arquivo sao publicas e valem so para a maquina de desenvolvimento.
+
+Depois, aplique as migrations com o papel dono:
+
+```
+cd backend
+DATABASE_URL_OWNER=... npm run db:migrate
+```
+
+## Variaveis de ambiente
+
+O backend nao le `.env` sozinho. Copie `backend/.env.example` para `backend/.env`, preencha e exporte as variaveis no shell antes de rodar. Nomes:
+
+- `DATABASE_URL`: papel `praxis_rh_app` (runtime, sujeito a RLS).
+- `DATABASE_URL_OWNER`: papel `praxis_rh_owner` (migrations, criacao de escritorio, limpeza de teste).
+- `PRAXIS_RH_MASTER_KEY`, `PRAXIS_RH_MASTER_KEYS`, `PRAXIS_RH_MASTER_KEY_ATUAL`: chave mestra da cifra (ou chaveiro com rotacao).
+- `PRAXIS_RH_JWT_SECRET`: segredo do JWT.
+- `PRAXIS_RH_ORIGENS`: origens do front, separadas por virgula.
+- `PRAXIS_RH_ADMIN_SENHA`: senha do primeiro admin, so para o comando de criar escritorio.
+- `PRAXIS_RH_PERMITE_SEGREDO_DE_TESTE`: so para testes automatizados. Nunca em producao.
+
+Gere chaves com `npm run chave:gerar` (chave mestra) ou `openssl rand -base64 48` (JWT). Nunca commite o valor.
+
+## Comandos
+
+- `npm run build`: compila para `dist/`.
+- `npm run lint` e `npm run format:check`: estilo.
+- `npx jest`: testes unitarios.
+- `npm run test:e2e`: testes de integracao (exige Postgres e as variaveis acima). O grupo serial (RLS, auditoria, sessao, armazenamento, modulos) roda junto.
+- `npm run scan:segredos`: procura segredo nos arquivos versionados.
+
+## Criar escritorio
+
+Nao existe cadastro publico de escritorio: a criacao e so por linha de comando, feita pelo dono da operacao.
+
+```
+npm run build
+read -rs PRAXIS_RH_ADMIN_SENHA && export PRAXIS_RH_ADMIN_SENHA
+npm run escritorio:criar -- --nome "Nome do escritorio" --email "admin@exemplo.com" --nome-admin "Nome do admin"
+unset PRAXIS_RH_ADMIN_SENHA
+```
+
+A senha entra pela variavel de ambiente (nunca por argumento, para nao ir ao historico do shell). O comando imprime so os ids. Se o e-mail ja existir, nada e criado.
