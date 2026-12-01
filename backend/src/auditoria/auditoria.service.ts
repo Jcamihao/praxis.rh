@@ -8,12 +8,15 @@ export const ACOES = [
   'SAIU_DE_TODOS',
   'REFRESH_REUSADO',
   'CRIOU',
+  'ALTEROU',
 ] as const;
 export const RECURSOS = [
   'Escritorio',
   'Usuario',
   'Sessao',
   'ModuloEscritorio',
+  'EmpresaCliente',
+  'ModeloDocumentos',
 ] as const;
 export type AcaoAuditoria = (typeof ACOES)[number];
 export type RecursoAuditado = (typeof RECURSOS)[number];

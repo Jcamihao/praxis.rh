@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuditoriaModule } from './auditoria/auditoria.module';
+import { EmpresasModule } from './empresas/empresas.module';
 import { AuthModule } from './auth/auth.module';
 import { LimiteTentativasModule } from './limite-tentativas/limite-tentativas.module';
 import { ModulosModule } from './modulos/modulos.module';
@@ -13,6 +14,7 @@ import { SaudeController } from './saude/saude.controller';
     LimiteTentativasModule,
     ModulosModule,
     AuthModule,
+    EmpresasModule,
   ],
   controllers: [SaudeController],
 })

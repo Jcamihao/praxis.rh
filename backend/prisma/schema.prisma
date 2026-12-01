@@ -15,14 +15,17 @@ enum Papel {
 
 // Escritorio de contabilidade: o tenant. Isolamento por RLS (ver migration base).
 model Escritorio {
-  id         String             @id @default(uuid())
-  nome       String
-  criadoEm   DateTime           @default(now())
-  usuarios   Usuario[]
-  auditorias Auditoria[]
-  arquivos   Arquivo[]
-  sessoes    Sessao[]
-  modulos    ModuloEscritorio[]
+  id          String             @id @default(uuid())
+  nome        String
+  criadoEm    DateTime           @default(now())
+  usuarios    Usuario[]
+  auditorias  Auditoria[]
+  arquivos    Arquivo[]
+  sessoes     Sessao[]
+  modulos     ModuloEscritorio[]
+  empresas    EmpresaCliente[]
+  modelos     ModeloDocumentos[]
+  itensModelo ItemModelo[]
 }
 
 model Usuario {
@@ -101,4 +104,44 @@ model ModuloEscritorio {
   ativo        Boolean    @default(false)
 
   @@id([escritorioId, modulo])
+}
+
+// Empresa-cliente do escritorio (R1, Task 2). CNPJ so digitos, unico por escritorio.
+model EmpresaCliente {
+  id           String             @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio         @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  nome         String
+  cnpj         String
+  criadoEm     DateTime           @default(now())
+  modelos      ModeloDocumentos[]
+
+  @@unique([escritorioId, cnpj])
+  @@unique([id, escritorioId])
+}
+
+// Modelo de documentos de uma empresa: um por empresa (ver migration 20261201100000).
+model ModeloDocumentos {
+  id               String         @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio     @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId String         @unique
+  empresa          EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  itens            ItemModelo[]
+
+  @@unique([id, escritorioId])
+}
+
+// Tipo de documento exigido por um modelo. Sem repeticao de tipo dentro do mesmo modelo.
+model ItemModelo {
+  id           String           @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio       @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  modeloId     String
+  modelo       ModeloDocumentos @relation(fields: [modeloId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  tipo         String
+  obrigatorio  Boolean
+  ordem        Int
+
+  @@unique([modeloId, tipo])
 }
