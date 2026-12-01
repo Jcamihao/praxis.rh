@@ -3,10 +3,13 @@ import {
   Controller,
   Get,
   Header,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { RequerModulo } from '../modulos/requer-modulo';
@@ -55,5 +58,64 @@ export class AdmissoesController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.admissoes.obter(usuario.escritorioId, id);
+  }
+
+  @Post(':id/documentos/:docId/aprovar')
+  @HttpCode(HttpStatus.OK)
+  @SEM_CACHE()
+  aprovar(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('docId', ParseUUIDPipe) docId: string,
+  ) {
+    return this.admissoes.aprovar(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      id,
+      docId,
+    );
+  }
+
+  @Post(':id/documentos/:docId/ilegivel')
+  @HttpCode(HttpStatus.OK)
+  @SEM_CACHE()
+  marcarIlegivel(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('docId', ParseUUIDPipe) docId: string,
+  ) {
+    return this.admissoes.marcarIlegivel(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      id,
+      docId,
+    );
+  }
+
+  @Get(':id/documentos/:docId/arquivo')
+  @SEM_CACHE()
+  @Header('X-Content-Type-Options', 'nosniff')
+  async lerArquivo(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('docId', ParseUUIDPipe) docId: string,
+  ): Promise<StreamableFile> {
+    const { bytes, mime } = await this.admissoes.lerArquivo(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      id,
+      docId,
+    );
+    return new StreamableFile(bytes, { type: mime, disposition: 'attachment' });
+  }
+
+  @Post(':id/cancelar')
+  @HttpCode(HttpStatus.OK)
+  @SEM_CACHE()
+  cancelar(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.admissoes.cancelar(usuario.escritorioId, usuario.usuarioId, id);
   }
 }

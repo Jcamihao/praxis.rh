@@ -23,7 +23,10 @@ export type EntradaEstado = {
   documentos: DocumentoResumo[];
 };
 
-const ESTADOS_FINAIS: readonly StatusAdmissao[] = ['COMPLETA', 'CANCELADA'];
+export const ESTADOS_FINAIS: readonly StatusAdmissao[] = [
+  'COMPLETA',
+  'CANCELADA',
+];
 
 // Funcao pura: recalcula o estado a partir dos dados e dos documentos obrigatorios.
 // COMPLETA e CANCELADA nao mudam aqui. Modelo sem obrigatorio conta como "todos" (every vazio = true).

@@ -6,11 +6,11 @@ import {
 import type { Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import {
-  calcularStatus,
   type StatusAdmissao,
   type StatusDocumento,
 } from '../admissoes/estado-admissao';
 import { diasAteInicio } from '../admissoes/painel';
+import { recalcularEstado } from '../admissoes/recalcular-estado';
 import { travarAdmissao } from '../admissoes/trava-admissao';
 import { DocumentosService } from '../documentos/documentos.service';
 import { hashDoToken } from '../links/link-candidato.service';
@@ -19,7 +19,6 @@ import { CAMPOS_CANDIDATO } from '../pessoas/campos';
 import {
   type DadosCandidato,
   type DadosPessoa,
-  dadosPreenchidos,
   PessoasService,
 } from '../pessoas/pessoas.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
@@ -263,30 +262,8 @@ export class AdmissaoPublicaService {
   }
 
   // Estado da admissao recalculado a partir de dados e documentos. Grava so se mudou.
-  private async recalcularStatus(
-    tx: Tx,
-    ctx: Contexto,
-  ): Promise<StatusAdmissao> {
-    const pessoa = await this.pessoas.ler(tx, ctx.escritorioId, ctx.pessoaId);
-    const documentos = await tx.documentoEnviado.findMany({
-      where: { admissaoId: ctx.admissaoId, escritorioId: ctx.escritorioId },
-      select: { obrigatorio: true, status: true },
-    });
-    const status = calcularStatus({
-      atual: ctx.status,
-      dadosPreenchidos: dadosPreenchidos(pessoa),
-      documentos: documentos.map((d) => ({
-        obrigatorio: d.obrigatorio,
-        status: d.status as StatusDocumento,
-      })),
-    });
-    if (status !== ctx.status) {
-      await tx.admissao.updateMany({
-        where: { id: ctx.admissaoId, escritorioId: ctx.escritorioId },
-        data: { status },
-      });
-    }
-    return status;
+  private recalcularStatus(tx: Tx, ctx: Contexto): Promise<StatusAdmissao> {
+    return recalcularEstado(tx, this.pessoas, ctx);
   }
 
   private async montarDto(tx: Tx, ctx: Contexto): Promise<AdmissaoPublicaDto> {

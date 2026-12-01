@@ -13,6 +13,10 @@ export const ACOES = [
   'REVOGOU_LINK',
   'SALVOU_DADOS',
   'ENVIOU_DOCUMENTO',
+  'APROVOU',
+  'MARCOU_ILEGIVEL',
+  'LEU_DOCUMENTO',
+  'CANCELOU',
 ] as const;
 export const RECURSOS = [
   'Escritorio',

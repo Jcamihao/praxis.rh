@@ -30,17 +30,7 @@ export class LinkCandidatoService {
     admissaoId: string,
     agora: Date,
   ): Promise<{ token: string; expiraEm: Date }> {
-    const { count } = await tx.linkCandidato.updateMany({
-      where: {
-        admissaoId,
-        escritorioId: ator.escritorioId,
-        revogadoEm: null,
-      },
-      data: { revogadoEm: agora },
-    });
-    if (count > 0) {
-      await this.auditoria.registrar(tx, ator, 'REVOGOU_LINK', 'LinkCandidato');
-    }
+    await this.revogarAtivos(tx, ator, admissaoId, agora);
     const { token, hash } = gerarToken();
     const expiraEm = new Date(agora.getTime() + VALIDADE_MS);
     const { id } = await tx.linkCandidato.create({
@@ -54,5 +44,25 @@ export class LinkCandidatoService {
     });
     await this.auditoria.registrar(tx, ator, 'GEROU_LINK', 'LinkCandidato', id);
     return { token, expiraEm };
+  }
+
+  // Revoga os links vigentes da admissao. A trilha so registra quando havia algum.
+  async revogarAtivos(
+    tx: Tx,
+    ator: Ator,
+    admissaoId: string,
+    agora: Date,
+  ): Promise<void> {
+    const { count } = await tx.linkCandidato.updateMany({
+      where: {
+        admissaoId,
+        escritorioId: ator.escritorioId,
+        revogadoEm: null,
+      },
+      data: { revogadoEm: agora },
+    });
+    if (count > 0) {
+      await this.auditoria.registrar(tx, ator, 'REVOGOU_LINK', 'LinkCandidato');
+    }
   }
 }
