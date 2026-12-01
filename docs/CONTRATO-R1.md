@@ -412,7 +412,7 @@ Só o nome. CPF, RG, nascimento, endereço e telefone são preenchidos pelo cand
 - Papel: todos. Módulo: ADMISSAO. Corpo: vazio.
 - Só aceita documento ENVIADO. Efeito: status APROVADO; preenche `conferidoPor` e `conferidoEm`; recalcula o estado da admissão (pode virar COMPLETA) com lock de linha; audita `APROVOU`.
 - Sucesso: 200 com AdmissaoDetalheDto atualizado.
-- Erros: 401, 403 (CSRF; módulo), 404 (admissão ou documento não existe neste escritório, ou documento de outra admissão), 409 (documento não está ENVIADO; texto a definir, proposta `documento nao esta para conferir`; ou admissão CANCELADA).
+- Erros: 401, 403 (CSRF; módulo), 404 (admissão ou documento não existe neste escritório, ou documento de outra admissão), 409 (documento não está ENVIADO: `documento nao esta para conferir`; ou admissão COMPLETA ou CANCELADA: `admissao fechada`).
 
 ### 5.13 POST /admissoes/:id/documentos/:docId/ilegivel
 
