@@ -4,7 +4,7 @@ Este documento é para quem continuar o projeto sem ter visto a conversa. Leia i
 
 ## Ponto de retomada imediato
 
-O backend do R0 está completo (Tarefas 1 a 9 do plano), commitado em `feature/r0-base`, com gates verdes e mutantes revisados. **O R0 aguarda a aprovação do dono para o merge.** Não faça merge nem push sem a resposta explícita dele. Depois da aprovação, o próximo passo é o plano do R1 (ainda não escrito).
+O backend do R0 está completo (Tarefas 1 a 9 do plano), com gates verdes e mutantes revisados. **Em 2026-12-01 o dono aprovou e o R0 foi mergeado (`--no-ff`, commit `531fe58`) na `develop` local.** Não houve push: a `develop` só existe local. O próximo passo é o plano do R1 (ainda não escrito), em uma branch `feat/` nova a partir da `develop`.
 
 ## 1. Projeto
 
@@ -14,8 +14,8 @@ O backend do R0 está completo (Tarefas 1 a 9 do plano), commitado em `feature/r
 
 - Caminho local: `/home/caminhao/coding/praxis.rh`. Remoto: `git@github.com:Jcamihao/praxis.rh.git`. No remoto existe só `feature/r0-base`.
 - Convenção de commit: Conventional Commits em português, caminhos explícitos, linha de coautoria. Esta máquina não tem identidade git global; os commits de 2026-12-01 usaram `-c user.name/user.email` por comando, com a autoria dos commits anteriores.
-- **Branch de trabalho:** `feature/r0-base` (prefixo antigo `feature/`, mantido). Tipo: feat. Base: `develop`. Existem `feature/r0-base` no remoto e `develop` só local (criada em 2026-12-01 no mesmo commit `63c677a`, ainda sem push; o remoto não tem `develop`, `master` nem `main`). Os 3 commits de 2026-12-01 (`8fd95cb`, `8ce14fc`, `1985271`) e os docs desta atualização não foram enviados.
-- Merge aguardando aprovação do dono: `feature/r0-base` para `develop`.
+- **Branch de trabalho:** nenhuma aberta; o R0 está integrado. Branch atual: `develop` (local, sem push). `feature/r0-base` já está mergeada na `develop` e ainda existe local e no remoto (única branch do remoto; não foi apagada porque não houve PR e a regra do dono proíbe apagar remota sem pedido). Os commits de 2026-12-01 (`8fd95cb`, `8ce14fc`, `1985271`, `5f9a183`, `17e9dc0` e o merge `531fe58`) não foram enviados ao remoto.
+- Próxima demanda: abrir `feat/<nome>` a partir da `develop` e registrar aqui.
 
 ## 3. Stack
 
@@ -44,13 +44,13 @@ Detalhes em `backend/README.md`. Resumo:
 
 ## 6. Onde parou
 
-R0 completo em código e testes. A Tarefa 9 entregou `escritorio:criar`, `fluxo-r0.e2e`, `grants.e2e`, README e `.env.example`. A revisão de mutantes (tarefas 2 a 9) está em `docs/MUTANTES-R0.md`. Ambiente: nenhum banco nem servidor ficou rodando; portas 5437 e 3917 livres. Autores: dev em haiku, revisão em sonnet 5.5, conferência do agente principal.
+R0 completo em código e testes e mergeado na `develop` (testes rodados de novo na `develop` em 2026-12-01: unitários 284, e2e 118 e seriais 67 passando; build e lint limpos). A Tarefa 9 entregou `escritorio:criar`, `fluxo-r0.e2e`, `grants.e2e`, README e `.env.example`. A revisão de mutantes (tarefas 2 a 9) está em `docs/MUTANTES-R0.md`. Ambiente: nenhum banco nem servidor ficou rodando; portas 5437 e 3917 livres. Autores: dev em haiku, revisão em sonnet 5.5, conferência do agente principal.
 
 **NÃO verificado:** corrida real do `FOR UPDATE` da renovação de sessão (só unitário mata esse mutante); queda no meio de um commit; testes repetidos 15 ou 30 vezes; outros fusos (não há lógica de data); teste de carga; backup provado; MFA (fora do escopo da v1); grants de Sessao, Arquivo, Auditoria e ModuloEscritorio só pelos testes das próprias tarefas.
 
 ## 7. O que falta
 
-1. Dono aprova o merge de `feature/r0-base` em `develop`. Depois: merge `--no-ff`, testes na `develop` e atualização deste handoff. Push só a pedido.
+1. (Feito em 2026-12-01) Merge do R0 na `develop`. Push da `develop` e da `feature/r0-base` só a pedido do dono.
 2. Plano do R1 (cadastro de empresa-cliente e modelo de documentos, criar admissão, link do candidato, painel do DP) e contrato back-front. R1 exige backend e frontend: usar subagentes com contrato em arquivo compartilhado.
 3. Frontend Angular 20 (não iniciado).
 4. Em paralelo, sem depender do código: conversa do dono com quem opera o DP e com o sócio (perguntas em `rh-pesquisa/validation-report.md`).
@@ -62,10 +62,9 @@ Ver seção 12 da spec. Principais: hipótese não validada (veredito Fraco), da
 
 ## 9. Decisões abertas do dono
 
-- Aprovar o merge do R0 em `develop`.
 - Ver seção 13 da spec. Pergunte, não decida.
 - Onde hospedar o ambiente de teste a partir do R1.
-- Criar `develop` no remoto (hoje só existe local) quando o R0 for mergeado.
+- Enviar a `develop` ao remoto (hoje só existe local) e decidir o destino da `feature/r0-base` remota.
 
 ## 10. Regras do dono
 
