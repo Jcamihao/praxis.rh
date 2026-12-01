@@ -17,12 +17,15 @@ describe('listas de auditoria', () => {
       'SAIU_DE_TODOS',
       'REFRESH_REUSADO',
       'CRIOU',
+      'ALTEROU',
     ]);
     expect([...RECURSOS]).toEqual([
       'Escritorio',
       'Usuario',
       'Sessao',
       'ModuloEscritorio',
+      'EmpresaCliente',
+      'ModeloDocumentos',
     ]);
   });
 });

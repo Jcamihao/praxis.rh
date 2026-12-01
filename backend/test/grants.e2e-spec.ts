@@ -98,3 +98,48 @@ describe('grants do papel praxis_rh_app', () => {
     });
   });
 });
+
+describe('grants do papel praxis_rh_app (R1: empresa e modelo)', () => {
+  describe('EmpresaCliente', () => {
+    it('UPDATE negado na tabela e em nenhuma coluna', async () => {
+      expect(await temPrivilegioDeTabela('EmpresaCliente', 'UPDATE')).toBe(
+        false,
+      );
+      expect(await colunasComUpdate('EmpresaCliente')).toEqual([]);
+    });
+
+    it('DELETE negado', async () => {
+      expect(await temPrivilegioDeTabela('EmpresaCliente', 'DELETE')).toBe(
+        false,
+      );
+    });
+  });
+
+  describe('ModeloDocumentos', () => {
+    it('UPDATE negado na tabela e em nenhuma coluna', async () => {
+      expect(await temPrivilegioDeTabela('ModeloDocumentos', 'UPDATE')).toBe(
+        false,
+      );
+      expect(await colunasComUpdate('ModeloDocumentos')).toEqual([]);
+    });
+
+    it('DELETE negado', async () => {
+      expect(await temPrivilegioDeTabela('ModeloDocumentos', 'DELETE')).toBe(
+        false,
+      );
+    });
+  });
+
+  describe('ItemModelo', () => {
+    it('UPDATE so em obrigatorio e ordem (conferido em todas as colunas)', async () => {
+      expect(await colunasComUpdate('ItemModelo')).toEqual([
+        'obrigatorio',
+        'ordem',
+      ]);
+    });
+
+    it('DELETE permitido (substituir o modelo apaga os itens antigos)', async () => {
+      expect(await temPrivilegioDeTabela('ItemModelo', 'DELETE')).toBe(true);
+    });
+  });
+});
