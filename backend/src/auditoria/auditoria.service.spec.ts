@@ -18,6 +18,8 @@ describe('listas de auditoria', () => {
       'REFRESH_REUSADO',
       'CRIOU',
       'ALTEROU',
+      'GEROU_LINK',
+      'REVOGOU_LINK',
     ]);
     expect([...RECURSOS]).toEqual([
       'Escritorio',
@@ -27,6 +29,8 @@ describe('listas de auditoria', () => {
       'EmpresaCliente',
       'ModeloDocumentos',
       'Pessoa',
+      'Admissao',
+      'LinkCandidato',
     ]);
   });
 });

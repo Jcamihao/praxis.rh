@@ -173,3 +173,60 @@ describe('grants do papel praxis_rh_app (R1: empresa e modelo)', () => {
     });
   });
 });
+
+describe('grants do papel praxis_rh_app (R1: admissao, documento e link)', () => {
+  describe('Admissao', () => {
+    it('SELECT e INSERT na tabela, sem DELETE', async () => {
+      expect(await temPrivilegioDeTabela('Admissao', 'SELECT')).toBe(true);
+      expect(await temPrivilegioDeTabela('Admissao', 'INSERT')).toBe(true);
+      expect(await temPrivilegioDeTabela('Admissao', 'DELETE')).toBe(false);
+    });
+
+    it('UPDATE so em status (conferido em todas as colunas)', async () => {
+      expect(await colunasComUpdate('Admissao')).toEqual(['status']);
+    });
+  });
+
+  describe('DocumentoEnviado', () => {
+    it('SELECT e INSERT na tabela, sem DELETE', async () => {
+      expect(await temPrivilegioDeTabela('DocumentoEnviado', 'SELECT')).toBe(
+        true,
+      );
+      expect(await temPrivilegioDeTabela('DocumentoEnviado', 'INSERT')).toBe(
+        true,
+      );
+      expect(await temPrivilegioDeTabela('DocumentoEnviado', 'DELETE')).toBe(
+        false,
+      );
+    });
+
+    it('UPDATE so nas colunas de envio e conferencia (conferido em todas as colunas)', async () => {
+      expect(await colunasComUpdate('DocumentoEnviado')).toEqual([
+        'arquivoId',
+        'conferidoEm',
+        'conferidoPor',
+        'enviadoEm',
+        'mime',
+        'status',
+        'tamanho',
+      ]);
+    });
+  });
+
+  describe('LinkCandidato', () => {
+    it('SELECT e INSERT na tabela, sem DELETE', async () => {
+      expect(await temPrivilegioDeTabela('LinkCandidato', 'SELECT')).toBe(true);
+      expect(await temPrivilegioDeTabela('LinkCandidato', 'INSERT')).toBe(true);
+      expect(await temPrivilegioDeTabela('LinkCandidato', 'DELETE')).toBe(
+        false,
+      );
+    });
+
+    it('UPDATE so em revogadoEm e usadoEm (hashToken e expiraEm nunca mudam)', async () => {
+      expect(await colunasComUpdate('LinkCandidato')).toEqual([
+        'revogadoEm',
+        'usadoEm',
+      ]);
+    });
+  });
+});
