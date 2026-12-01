@@ -1,0 +1,100 @@
+import { PrismaClient } from '@prisma/client';
+
+// Privilegios do papel do app (praxis_rh_app) sobre as tabelas do R0. Consulta o catalogo do
+// Postgres: falha se alguem der UPDATE ou DELETE a mais na migration.
+const prisma = new PrismaClient({
+  datasources: { db: { url: process.env.DATABASE_URL! } },
+});
+const PAPEL = 'praxis_rh_app';
+
+afterAll(async () => {
+  await prisma.$disconnect();
+});
+
+async function colunasDe(tabela: string): Promise<string[]> {
+  const linhas = await prisma.$queryRaw<{ coluna: string }[]>`
+    SELECT column_name AS coluna FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = ${tabela}
+    ORDER BY ordinal_position`;
+  return linhas.map((l) => l.coluna);
+}
+
+async function temPrivilegioEmColuna(
+  tabela: string,
+  coluna: string,
+  privilegio: 'UPDATE',
+) {
+  const [linha] = await prisma.$queryRaw<{ ok: boolean }[]>`
+    SELECT has_column_privilege(${PAPEL}, ${`"${tabela}"`}, ${coluna}, ${privilegio}) AS ok`;
+  return linha.ok;
+}
+
+async function temPrivilegioDeTabela(
+  tabela: string,
+  privilegio: 'UPDATE' | 'DELETE',
+) {
+  const [linha] = await prisma.$queryRaw<{ ok: boolean }[]>`
+    SELECT has_table_privilege(${PAPEL}, ${`"${tabela}"`}, ${privilegio}) AS ok`;
+  return linha.ok;
+}
+
+async function colunasComUpdate(tabela: string): Promise<string[]> {
+  const colunas = await colunasDe(tabela);
+  const com: string[] = [];
+  for (const c of colunas) {
+    if (await temPrivilegioEmColuna(tabela, c, 'UPDATE')) com.push(c);
+  }
+  return com.sort();
+}
+
+describe('grants do papel praxis_rh_app', () => {
+  it('conecta como praxis_rh_app', async () => {
+    const [linha] = await prisma.$queryRaw<
+      { usuario: string }[]
+    >`SELECT current_user AS usuario`;
+    expect(linha.usuario).toBe(PAPEL);
+  });
+
+  describe('Usuario', () => {
+    it('UPDATE de coluna so em senhaHash e ativo (conferido em todas as colunas)', async () => {
+      expect(await colunasComUpdate('Usuario')).toEqual(['ativo', 'senhaHash']);
+    });
+
+    it('information_schema confirma as mesmas duas colunas', async () => {
+      const linhas = await prisma.$queryRaw<{ coluna: string }[]>`
+        SELECT column_name AS coluna FROM information_schema.column_privileges
+        WHERE table_schema = 'public' AND table_name = 'Usuario'
+          AND grantee = ${PAPEL} AND privilege_type = 'UPDATE'
+        ORDER BY column_name`;
+      expect(linhas.map((l) => l.coluna)).toEqual(['ativo', 'senhaHash']);
+    });
+
+    it.each(['papel', 'escritorioId', 'email', 'nome'])(
+      'UPDATE negado na coluna %s',
+      async (coluna) => {
+        expect(await temPrivilegioEmColuna('Usuario', coluna, 'UPDATE')).toBe(
+          false,
+        );
+      },
+    );
+
+    it('UPDATE negado na tabela inteira', async () => {
+      expect(await temPrivilegioDeTabela('Usuario', 'UPDATE')).toBe(false);
+    });
+
+    it('DELETE negado', async () => {
+      expect(await temPrivilegioDeTabela('Usuario', 'DELETE')).toBe(false);
+    });
+  });
+
+  describe('Escritorio', () => {
+    it('UPDATE negado na tabela e em nenhuma coluna', async () => {
+      expect(await temPrivilegioDeTabela('Escritorio', 'UPDATE')).toBe(false);
+      expect(await colunasComUpdate('Escritorio')).toEqual([]);
+    });
+
+    it('DELETE negado', async () => {
+      expect(await temPrivilegioDeTabela('Escritorio', 'DELETE')).toBe(false);
+    });
+  });
+});
