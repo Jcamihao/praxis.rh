@@ -59,10 +59,16 @@ describe('ArmazenamentoPostgres no banco real', () => {
     const cinco = Buffer.alloc(5 * 1024 * 1024);
     for (let i = 0; i < cinco.length; i++) cinco[i] = (i * 31 + 7) & 0xff;
     for (const dados of [Buffer.alloc(0), cinco]) {
-      const id = await tenant.run(A, (tx) =>
-        armazenamento.gravar(tx, A, dados),
+      const id = await tenant.run(
+        A,
+        (tx) => armazenamento.gravar(tx, A, dados),
+        {
+          timeoutMs: 20000,
+        },
       );
-      const lido = await tenant.run(A, (tx) => armazenamento.ler(tx, A, id));
+      const lido = await tenant.run(A, (tx) => armazenamento.ler(tx, A, id), {
+        timeoutMs: 20000,
+      });
       expect(lido).not.toBeNull();
       expect(Buffer.compare(lido as Buffer, dados)).toBe(0);
     }

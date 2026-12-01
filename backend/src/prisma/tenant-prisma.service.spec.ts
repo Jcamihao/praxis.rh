@@ -60,6 +60,23 @@ describe('TenantPrismaService (sem banco)', () => {
     });
   });
 
+  it('timeoutMs sobe o timeout da transacao; valor fora de 1 a 30000 e rejeitado sem abrir transacao', async () => {
+    const { tenant, $transaction } = criar();
+    $transaction.mockResolvedValue('ok');
+    await tenant.run(UUID, () => Promise.resolve(1), { timeoutMs: 20000 });
+    expect($transaction).toHaveBeenCalledWith(expect.any(Function), {
+      timeout: 20000,
+      maxWait: 2000,
+    });
+    $transaction.mockClear();
+    for (const ruim of [0, -1, 30001, 1.5, Number.NaN]) {
+      await expect(
+        tenant.run(UUID, () => Promise.resolve(1), { timeoutMs: ruim }),
+      ).rejects.toThrow('timeoutMs invalido');
+    }
+    expect($transaction).not.toHaveBeenCalled();
+  });
+
   it('run poe app.current_escritorio_id e, com usuarioId, app.current_usuario_id', async () => {
     const usuarioId = '0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d';
     const { tenant, sets } = comTx();

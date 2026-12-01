@@ -13,6 +13,8 @@ type Dono = { escritorioId: string; usuarioId: string };
 type AssumirDono = (dono: Dono) => Promise<void>;
 
 const OPCOES_TX = { timeout: 5000, maxWait: 2000 };
+// Teto do timeout pedido por quem grava arquivo grande (5 MB cifrado leva mais de 5 s sob carga).
+const TIMEOUT_MAXIMO_MS = 30000;
 const HASH_RE = /^[0-9a-f]{64}$/;
 // Formato simples de e-mail e limite de 254 (RFC). A normalizacao (trim + minusculas) e de quem chama.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -24,22 +26,33 @@ export class TenantPrismaService {
   run<T>(
     escritorioId: string,
     fn: Fn<T>,
-    opcoes?: { usuarioId?: string },
+    opcoes?: { usuarioId?: string; timeoutMs?: number },
   ): Promise<T> {
     // Valida antes de tocar o banco. A mensagem nao ecoa o valor.
+    const timeout = opcoes?.timeoutMs ?? OPCOES_TX.timeout;
+    if (
+      !Number.isInteger(timeout) ||
+      timeout < 1 ||
+      timeout > TIMEOUT_MAXIMO_MS
+    ) {
+      return Promise.reject(new Error('timeoutMs invalido'));
+    }
     if (!isUUID(escritorioId))
       return Promise.reject(new Error('escritorioId invalido'));
     const usuarioId = opcoes?.usuarioId;
     if (usuarioId !== undefined && !isUUID(usuarioId)) {
       return Promise.reject(new Error('usuarioId invalido'));
     }
-    return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT set_config('app.current_escritorio_id', ${escritorioId}, true)`;
-      if (usuarioId !== undefined) {
-        await tx.$queryRaw`SELECT set_config('app.current_usuario_id', ${usuarioId}, true)`;
-      }
-      return fn(tx);
-    }, OPCOES_TX);
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT set_config('app.current_escritorio_id', ${escritorioId}, true)`;
+        if (usuarioId !== undefined) {
+          await tx.$queryRaw`SELECT set_config('app.current_usuario_id', ${usuarioId}, true)`;
+        }
+        return fn(tx);
+      },
+      { ...OPCOES_TX, timeout },
+    );
   }
 
   // So para o login: abre a policy login_lookup (SELECT em Usuario pelo e-mail).
