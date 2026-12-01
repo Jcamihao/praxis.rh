@@ -24,7 +24,7 @@ Todos os erros têm o campo `message`. Os erros já existentes no R0 vêm do Nes
 {"statusCode": 403, "message": "Modulo nao contratado"}
 ```
 
-Exceção do plano: as respostas de link inválido (404) e de admissão fechada (409) têm exatamente o corpo abaixo, sem `statusCode`. Ver seção 10, ponto 1.
+As respostas de link inválido (404) e de admissão fechada (409) seguem o mesmo formato do Nest; o que é fixo e testado é o status e o `message`. Ver seção 10, ponto 1.
 
 ### 1.2 Autenticação e CSRF (fluxo para o frontend)
 
@@ -156,7 +156,6 @@ Inclui tudo de AdmissaoPainelDto, mais:
     "endereco": "Rua Exemplo, 100, Centro",
     "telefone": "11999990000"
   },
-  "conferidoEm": null,
   "documentos": [
     {
       "id": "00000000-0000-4000-8000-0000000000d1",
@@ -535,8 +534,8 @@ Erros de limite (429) também levam os três.
 | 403 | `Forbidden resource` | papel insuficiente (ex.: ANALISTA em PUT modelo) |
 | 403 | `Modulo nao contratado` | módulo desligado |
 | 404 | `nao encontrado` (proposta) | recurso não existe neste escritório |
-| 404 | `{"message":"link invalido"}` | link público inválido (sem statusCode) |
-| 409 | `admissao fechada` (sem statusCode) | escrita pública em admissão fechada |
+| 404 | `link invalido` | link público inválido |
+| 409 | `admissao fechada` | escrita pública em admissão fechada |
 | 409 | textos a definir | estados de documento e admissão |
 | 413 | Nest padrão (a confirmar) | upload acima de 5 MB ou JSON acima de 1 MB |
 | 415 | `tipo de arquivo nao aceito` (proposta) | conteúdo fora de PDF, JPEG e PNG |
@@ -560,7 +559,7 @@ Decididas pelo agente principal como escolhas de implementação, sem mudar o qu
 11. **Nome da policy:** `link_por_hash` (o design dizia `link_lookup`; vale o plano).
 12. **`EXPORTADA`:** fora do R1 (R2).
 13. **`GET /empresas/:id/modelo`:** todos os papéis.
-14. **Quem conferiu:** o detalhe mostra `conferidoEm` e não o nome de quem conferiu. Se a tela precisar do nome, entra depois como campo novo.
+14. **Quem conferiu:** o detalhe não mostra nem `conferidoEm` nem o nome de quem conferiu (os dois ficam no banco). Se a tela precisar, entram depois como campos novos.
 
 ## 11. Sequência de conferência
 
