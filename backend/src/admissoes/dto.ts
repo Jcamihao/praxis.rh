@@ -1,0 +1,91 @@
+import { Transform } from 'class-transformer';
+import {
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+} from 'class-validator';
+import { PaginacaoDto } from '../comum/paginacao';
+import {
+  STATUS_ADMISSAO,
+  type StatusAdmissao,
+  type StatusDocumento,
+} from './estado-admissao';
+
+// Espacos nas pontas saem antes de validar: cargo so com espacos vira vazio e e recusado.
+const aparado = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
+
+export class CriarAdmissaoDto {
+  @IsUUID()
+  empresaClienteId!: string;
+
+  @IsUUID()
+  pessoaId!: string;
+
+  @Transform(aparado)
+  @IsString()
+  @Length(1, 80)
+  cargo!: string;
+
+  // Formato AAAA-MM-DD (400). Data que nao existe, como 2026-02-30, e 422 no service.
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  dataInicio!: string;
+}
+
+export class ListarAdmissoesDto extends PaginacaoDto {
+  @IsOptional()
+  @IsIn(STATUS_ADMISSAO)
+  status?: StatusAdmissao;
+}
+
+export type CriadaDto = {
+  id: string;
+  token: string;
+  linkExpiraEm: string;
+};
+
+export type LinkDto = {
+  token: string;
+  linkExpiraEm: string;
+};
+
+export type AdmissaoPainelDto = {
+  id: string;
+  empresaNome: string;
+  pessoaNome: string;
+  cargo: string;
+  dataInicio: string;
+  status: StatusAdmissao;
+  diasAteInicio: number;
+  pendentes: number;
+  paraConferir: number;
+};
+
+export type PessoaDetalheDto = {
+  id: string;
+  nome: string;
+  cpf: string | null;
+  rg: string | null;
+  nascimento: string | null;
+  endereco: string | null;
+  telefone: string | null;
+};
+
+export type DocumentoDetalheDto = {
+  id: string;
+  tipo: string;
+  obrigatorio: boolean;
+  status: StatusDocumento;
+  mime: string | null;
+  tamanho: number | null;
+  enviadoEm: string | null;
+};
+
+export type AdmissaoDetalheDto = AdmissaoPainelDto & {
+  empresaClienteId: string;
+  pessoa: PessoaDetalheDto;
+  documentos: DocumentoDetalheDto[];
+};

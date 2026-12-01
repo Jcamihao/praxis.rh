@@ -72,6 +72,16 @@ export class ModelosService {
     await gravarItens(tx, escritorioId, modelo.id, TIPOS_PADRAO);
   }
 
+  // Itens do modelo na transacao de quem chama (criar admissao copia o modelo no mesmo commit).
+  async itensDoModelo(
+    tx: Tx,
+    escritorioId: string,
+    empresaId: string,
+  ): Promise<ItemModeloDto[]> {
+    const modelo = await buscarModelo(tx, escritorioId, empresaId);
+    return modelo.itens;
+  }
+
   obter(escritorioId: string, empresaId: string): Promise<ItemModeloDto[]> {
     return this.tenant.run(escritorioId, async (tx) => {
       const modelo = await buscarModelo(tx, escritorioId, empresaId);

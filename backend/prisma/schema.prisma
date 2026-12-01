@@ -15,18 +15,21 @@ enum Papel {
 
 // Escritorio de contabilidade: o tenant. Isolamento por RLS (ver migration base).
 model Escritorio {
-  id          String             @id @default(uuid())
-  nome        String
-  criadoEm    DateTime           @default(now())
-  usuarios    Usuario[]
-  auditorias  Auditoria[]
-  arquivos    Arquivo[]
-  sessoes     Sessao[]
-  modulos     ModuloEscritorio[]
-  empresas    EmpresaCliente[]
-  modelos     ModeloDocumentos[]
-  itensModelo ItemModelo[]
-  pessoas     Pessoa[]
+  id                 String             @id @default(uuid())
+  nome               String
+  criadoEm           DateTime           @default(now())
+  usuarios           Usuario[]
+  auditorias         Auditoria[]
+  arquivos           Arquivo[]
+  sessoes            Sessao[]
+  modulos            ModuloEscritorio[]
+  empresas           EmpresaCliente[]
+  modelos            ModeloDocumentos[]
+  itensModelo        ItemModelo[]
+  pessoas            Pessoa[]
+  admissoes          Admissao[]
+  documentosEnviados DocumentoEnviado[]
+  linksCandidato     LinkCandidato[]
 }
 
 model Usuario {
@@ -42,8 +45,10 @@ model Usuario {
   criadoEm     DateTime   @default(now())
 
   // Alvo de FK composta para tabelas filhas (sessao, etc.): garante o mesmo escritorio.
-  auditorias Auditoria[]
-  sessoes    Sessao[]
+  auditorias           Auditoria[]
+  sessoes              Sessao[]
+  admissoesCriadas     Admissao[]
+  documentosConferidos DocumentoEnviado[]
 
   @@unique([id, escritorioId])
 }
@@ -66,12 +71,14 @@ model Auditoria {
 // Documento cifrado (armazenamento, Tarefa 5). Guarda a string v1... como bytes UTF-8; o id e gerado
 // pelo app antes de cifrar, porque entra no AAD. Sem tamanho nem tipo: quem chama valida.
 model Arquivo {
-  id              String     @id @default(uuid())
+  id              String             @id @default(uuid())
   escritorioId    String
-  escritorio      Escritorio @relation(fields: [escritorioId], references: [id])
+  escritorio      Escritorio         @relation(fields: [escritorioId], references: [id])
   conteudoCifrado Bytes
-  criadoEm        DateTime   @default(now())
+  criadoEm        DateTime           @default(now())
+  documentos      DocumentoEnviado[]
 
+  @@unique([id, escritorioId])
   @@index([escritorioId])
 }
 
@@ -117,6 +124,8 @@ model EmpresaCliente {
   criadoEm     DateTime           @default(now())
   modelos      ModeloDocumentos[]
 
+  admissoes Admissao[]
+
   @@unique([escritorioId, cnpj])
   @@unique([id, escritorioId])
 }
@@ -161,7 +170,73 @@ model Pessoa {
   endereco     String?
   telefone     String?
   criadoEm     DateTime   @default(now())
+  admissoes    Admissao[]
 
   @@unique([id, escritorioId])
   @@index([escritorioId, criadoEm])
+}
+
+// Admissao de um candidato a uma vaga (R1, Task 4). Status em CHECK (ver migration 20261201120000);
+// a regra de transicao fica em src/admissoes/estado-admissao.ts. Mudanca de link e de estado: lock na linha.
+model Admissao {
+  id               String             @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio         @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId String
+  empresa          EmpresaCliente     @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  pessoaId         String
+  pessoa           Pessoa             @relation(fields: [pessoaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  cargo            String
+  dataInicio       DateTime           @db.Date
+  status           String
+  criadoPorId      String
+  criadoPor        Usuario            @relation(fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime           @default(now())
+  documentos       DocumentoEnviado[]
+  links            LinkCandidato[]
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, criadoEm])
+}
+
+// Documento exigido por uma admissao, copiado do modelo da empresa. Um por tipo por admissao.
+// O arquivo (cifrado) fica em Arquivo; mime, tamanho e datas vem do envio do candidato.
+model DocumentoEnviado {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  admissaoId   String
+  admissao     Admissao   @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  tipo         String
+  obrigatorio  Boolean
+  status       String
+  mime         String?
+  tamanho      Int?
+  arquivoId    String?
+  arquivo      Arquivo?   @relation(fields: [arquivoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  enviadoEm    DateTime?
+  conferidoPor String?
+  conferidor   Usuario?   @relation(fields: [conferidoPor, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  conferidoEm  DateTime?
+
+  @@unique([id, escritorioId])
+  @@unique([admissaoId, tipo])
+}
+
+// Link do candidato: so o SHA-256 do token fica no banco (hashToken). Revogado ou expirado = invalido.
+// Policy de leitura publica (link_por_hash) entra na Task 5.
+model LinkCandidato {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  admissaoId   String
+  admissao     Admissao   @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  hashToken    String     @unique
+  expiraEm     DateTime
+  revogadoEm   DateTime?
+  usadoEm      DateTime?
+  criadoEm     DateTime   @default(now())
+
+  @@unique([id, escritorioId])
+  @@index([admissaoId])
 }
