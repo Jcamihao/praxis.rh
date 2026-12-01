@@ -1,13 +1,13 @@
-# praxis.rh: handoff (passagem de bastão, estado em 2026-12-01, fim da tarde)
+# praxis.rh: handoff (passagem de bastão, estado em 2026-12-01, noite: Task 7 concluida)
 
 Este documento é para quem continuar o projeto sem ter visto a conversa. Leia inteiro antes de mexer.
 
 ## Ponto de retomada imediato
 
-1. A branch de trabalho é `feat/r1-fluxo` (base `develop`). As Tasks 1 a 6 do plano do R1 estão **commitadas** (último commit `92ddf21`).
-2. A **Task 7 está pela metade e NÃO commitada**, no working tree: (A) refatoração SOLID que extrai `ConferenciaService` de `AdmissoesService` (arquivos `backend/src/admissoes/conferencia.service.ts` e `.spec.ts`, mais mudanças em `admissoes.controller.ts`, `admissoes.module.ts`, `admissoes.service.ts` e `admissoes.service.spec.ts`) e (B) o teste `backend/test/fluxo-r1.e2e-spec.ts`, que acabou de ser iniciado. O dev (haiku) foi interrompido pelo dono e pode ter deixado a parte A incompleta. **Antes de continuar:** conferir `git status`, rodar build, lint e os testes de `src/admissoes`, e checar que nenhum `it` se perdeu na extração (os testes de conferência saíram de `admissoes.service.spec.ts` e devem estar em `conferencia.service.spec.ts`: conte com `git show HEAD:backend/src/admissoes/admissoes.service.spec.ts | grep -c "  it("` contra a soma dos dois arquivos). Se a extração estiver quebrada ou duvidosa, `git diff` mostra o que mudou e `git stash` guarda o trabalho.
-3. Depois: terminar a Task 7 (fluxo completo, mutantes, `curl`, `docs/MUTANTES-R1.md`, este handoff) e **perguntar ao dono** se aprova o merge de `feat/r1-fluxo` na `develop`. Sem aprovação explícita, sem merge.
-4. O dono fará as telas no Claude Design a partir de `docs/CONTRATO-R1.md` e `docs/TELAS-R1.md`. Esses dois arquivos já estão prontos.
+1. A branch de trabalho é `feat/r1-fluxo` (base `develop`). **Tasks 1 a 7 do plano do R1 concluidas.** O R1 backend esta fechado e espera uma unica coisa: **a resposta do dono à pergunta "O R1 terminou. Você aprova o merge de `feat/r1-fluxo` na `develop` ou quer acrescentar algo?"**. Sem aprovacao explicita, sem merge.
+2. O que a Task 7 entregou: extracao do `ConferenciaService` de `AdmissoesService` (SOLID, comportamento e contrato inalterados, revisada pelo Sonnet com mutantes), `backend/test/fluxo-r1.e2e-spec.ts` (fluxo ponta a ponta em dois escritorios, verde nos tres fusos), integracao real com `curl` (sem senha nem token no log do app), `docs/MUTANTES-R1.md`, README com as rotas do R1 e SPEC marcando o R1. Tres commits: refactor, test e docs (ver `git log`).
+3. Se o dono aprovar: merge `--no-ff` na `develop`, rodar os gates na `develop` (em lotes, regra de carga), atualizar este handoff. Push so a pedido (nada do R1 foi ao remoto; `develop` so existe local).
+4. O dono fará as telas no Claude Design a partir de `docs/CONTRATO-R1.md` e `docs/TELAS-R1.md` (prontos desde a Task 1).
 
 ## 1. Projeto
 
@@ -20,7 +20,7 @@ Este documento é para quem continuar o projeto sem ter visto a conversa. Leia i
 - **Branch de trabalho:** `feat/r1-fluxo`. Tipo: feat. Base: `develop` (que já contém o R0, merge `531fe58`). Remoto: não enviada. `develop` só existe local.
 - `feature/r0-base` já está mergeada na `develop` e continua local e no remoto (não foi apagada: não houve PR e a regra do dono proíbe apagar remota sem pedido).
 - Arquivos não versionados de propósito: `CLAUDE.md`, `.claude/` e `graphify-out/` (gerados pelo graphify). Decisão pendente do dono: versionar ou não o `graphify-out/`.
-- Commits do R1 (todos em `feat/r1-fluxo`): design `9eeb1d0`, plano `4762240`, contrato e telas `64b033f`; Task 2 `8d8d7f3` e `f66a795`; fix de timeout `9252950`; Task 3 `f07e91e` e `fc93672`; Task 4 `5b9728a`, `c492873` e `6f83725`; Task 5 `2ab579e`, `118b9e9` e `564d43c`; Task 6 `53e5656`, `21e47a5` e `92ddf21`.
+- Commits do R1 (todos em `feat/r1-fluxo`): design `9eeb1d0`, plano `4762240`, contrato e telas `64b033f`; Task 2 `8d8d7f3` e `f66a795`; fix de timeout `9252950`; Task 3 `f07e91e` e `fc93672`; Task 4 `5b9728a`, `c492873` e `6f83725`; Task 5 `2ab579e`, `118b9e9` e `564d43c`; Task 6 `53e5656`, `21e47a5` e `92ddf21`; handoff do fim da tarde `000f38f`; Task 7 `3500671` (refactor), `e024af5` (test) e o `docs(r1)` deste arquivo.
 
 ## 3. Stack
 
@@ -37,8 +37,8 @@ Detalhes em `backend/README.md`. Resumo:
 - Criar escritório e primeiro admin: `PRAXIS_RH_ADMIN_SENHA=... npm run escritorio:criar -- --nome "..." --email "..." --nome-admin "..."` (precisa de `npm run build`). Imprime só ids. Não existe cadastro público de escritório (decisão do dono).
 - **Números verdes mais recentes (2026-12-01):**
   - Task 5, conferidos pelo agente principal (sonnet 5.5) com a suíte inteira: unitários 36 suítes e 404 testes; e2e 13 suítes e 214 testes; seriais 9 suítes e 119 testes; `curl` real do fluxo público ok.
-  - Task 6: o dev reportou 422 unitários, 233 e2e e 119 seriais; o revisor sonnet rodou tudo em lotes e achou tudo verde; o agente principal repetiu em lotes: `src/admissoes` 57, `publico` 12, `links` 7, `auditoria` 6, e2e `conferencia` 20, `publico` 35, `admissoes` 18, scan ok. **Não há uma rodada completa da suíte depois da Task 6 feita por mim**, por causa da regra de carga.
-  - Task 7 (parte A e B): **sem números**, trabalho incompleto.
+  - Task 6: o dev reportou 422 unitários, 233 e2e e 119 seriais; o revisor sonnet rodou tudo em lotes e achou tudo verde; o agente principal repetiu em lotes: `src/admissoes` 57, `publico` 12, `links` 7, `auditoria` 6, e2e `conferencia` 20, `publico` 35, `admissoes` 18, scan ok.
+  - Task 7 (concluída pelo agente principal Qwen 3.8 Flash Next com revisor Sonnet 5.5, em lotes, um arquivo por vez): build, lint, `format:check` e `scan:segredos` ok; `src/admissoes` 60 testes em arquivos separados (controller 1, service 9, conferencia 29, estado 14, painel 6, trava 2); e2e `fluxo-r1` 12 testes verdes em `America/Sao_Paulo`, `UTC` e `Asia/Tokyo` (o revisor também rodou em `Pacific/Kiritimati`); e2e `admissoes` 18, `conferencia` 20, `publico` 35 verdes pós-refator; `curl` real do fluxo completo até COMPLETA, com auditoria conferida via owner e sem senha nem token (cru ou hash) no log do app. **Não houve rodada completa da suíte após a Task 7** (regra de carga): os arquivos fora dos citados não foram re-executados desde a Task 6, e a extração só toca `src/admissoes` e o módulo.
 - Armadilhas: `jest --maxWorkers` junto de `--runInBand` dá erro no jest 30; o `npm` avisa que os scripts de instalação de `bcrypt` e `prisma` não foram aprovados, mas build e testes passam; `POST /auth/renovar` não exige CSRF (só Origin permitida); rotas `/publico/*` são isentas de CSRF por `@SemCsrf()` (decisão registrada no contrato).
 
 ## 5. Planos
@@ -59,22 +59,21 @@ Detalhes em `backend/README.md`. Resumo:
 - Task 5 ★: rotas públicas do candidato (`GET /publico/admissao`, `PUT .../dados`, `PUT .../documentos/:tipo`), policy `link_por_hash`, upload de até 5 MB (PDF, JPEG, PNG por bytes), limites por IP (20 falhas em 15 min) e por link (20 envios por hora), triagem antes do multer, três cabeçalhos de segurança. 41 mutantes, 38 mortos e 3 equivalentes justificados.
 - Task 6: aprovar, marcar ilegível, ler arquivo, cancelar; `recalcularEstado` compartilhado com a rota pública. 17 mutantes mortos.
 
-**Em andamento (não commitado):** Task 7 partes A e B, ver "Ponto de retomada imediato".
+**Concluído na Task 7 (nesta sessão):** extração do `ConferenciaService` aprovada pelo revisor Sonnet (fiel ao `HEAD`, 34 testes preservados, sem ciclo de dependência, contrato inalterado); 3 testes unitários novos fechando lacunas achadas por mutantes (ordem das guardas trava→documento, `count 0` do `updateMany`, armazenamento nulo); `fluxo-r1.e2e-spec.ts` com 12 testes (fluxo completo A, contagem exata da auditoria, recibo com dados do candidato, pós-COMPLETA leitura 200 e escrita 409 nas duas portas, isolamento de B em 404/409 e buscas vazias sem filtro de alvo, cancelamento 404, vazamento de `hashToken`/`v1.`/token cru/ids de escritório); `curl` real; `docs/MUTANTES-R1.md`.
 
 **NÃO verificado:**
 - Corrida real do `FOR NO KEY UPDATE` dos e2e de conferência (só o SQL é testado por unitário; a guarda do `updateMany` mascara o resto).
-- Queda no meio de um commit; testes repetidos 15 ou 30 vezes (só `publico.e2e` rodou 15 vezes); e2e em outros fusos (só unitários de data nos três fusos; `fluxo-r1` ainda não rodou).
+- Queda no meio de um commit; testes repetidos 15 ou 30 vezes (só `publico.e2e` rodou 15 vezes; `fluxo-r1` rodou uma vez por fuso: São Paulo, UTC e Tóquio, mais o revisor em Kiritimati).
 - Memória real sob uploads simultâneos; comportamento atrás de proxy; igualdade de tempo de resposta entre casos de link inválido.
 - Teste de carga, backup provado, MFA (fora da v1).
 - Cabeçalhos de segurança públicos por `curl` direto (provados só por e2e e mutantes).
 
 ## 7. O que falta
 
-1. Terminar a Task 7: validar ou refazer a extração do `ConferenciaService` (SOLID, sem mudar contrato nem comportamento), concluir `fluxo-r1.e2e-spec.ts` (dois escritórios, fluxo completo, isolamento, auditoria, sem vazamento de `hashToken`, `v1.` ou token cru; rodar nos três fusos), revisão sonnet com mutantes sobre a extração, integração real com `curl` do fluxo completo, `docs/MUTANTES-R1.md`, números verdes neste handoff e R1 marcado na SPEC.
-2. Perguntar ao dono, em frase completa, se aprova o merge de `feat/r1-fluxo` na `develop`. Depois: merge `--no-ff`, testes na `develop` e atualizar este handoff. Push só a pedido.
-3. O dono leva `docs/CONTRATO-R1.md` e `docs/TELAS-R1.md` ao Claude Design para as telas.
-4. Em paralelo, sem depender do código: conversa do dono com quem opera o DP e com o sócio.
-5. Depois do R1: planos do R2 (mensagem de cobrança, novo link com contagem, exportação CSV) e do R3 (dado real).
+1. **Perguntar ao dono, em frase completa, se aprova o merge de `feat/r1-fluxo` na `develop`** — pergunta feita e registrada aqui; resposta pendente (o dono estava fora). Depois: merge `--no-ff`, testes na `develop` em lotes e atualizar este handoff. Push só a pedido.
+2. O dono leva `docs/CONTRATO-R1.md` e `docs/TELAS-R1.md` ao Claude Design para as telas.
+3. Em paralelo, sem depender do código: conversa do dono com quem opera o DP e com o sócio.
+4. Depois do R1: planos do R2 (mensagem de cobrança, novo link com contagem, exportação CSV) e do R3 (dado real).
 
 ## 8. Desafios e riscos
 
@@ -89,7 +88,7 @@ Detalhes em `backend/README.md`. Resumo:
 
 ## 9. Decisões abertas do dono
 
-- Aprovar o merge do R1 na `develop` (quando a Task 7 terminar).
+- **Aprovar o merge do R1 na `develop` — pergunta feita em 2026-12-01, resposta pendente (dono fora). Nada foi mergeado nem enviado ao remoto.**
 - Enviar a `develop` ao remoto (hoje só local) e decidir o destino da `feature/r0-base` remota.
 - Versionar ou não o `graphify-out/`, o `CLAUDE.md` e o `.claude/` gerados pelo graphify.
 - Campos reais do candidato e lista real de documentos (hoje: 7 tipos suposição minha; obrigatórios todos menos `FOTO_3X4` e `TITULO_ELEITOR`; telefone só aceita dígitos e máscara, sem `+`).
