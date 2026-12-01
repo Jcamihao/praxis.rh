@@ -489,7 +489,7 @@ Erros de limite (429) também levam os três.
 - Erros:
   - 400: formato, campo extra, campo ausente.
   - 404: link inválido (6.2).
-  - 409: `admissao fechada` (admissão COMPLETA ou CANCELADA, ou link revogado/expirado é 404 e não 409; ver seção 10).
+  - 409: `admissao fechada` (só admissão COMPLETA com link vigente). Admissão CANCELADA, link revogado ou expirado é 404 `link invalido` (cancelar revoga o link).
   - 422: `cpf invalido` (sem eco do valor); data de nascimento no futuro ou inexistente (texto a definir).
   - 429: limite de falhas de token (IP).
 
@@ -502,7 +502,7 @@ Erros de limite (429) também levam os três.
 - Erros:
   - 400: arquivo vazio (0 byte), ou campo `arquivo` ausente (texto a definir).
   - 404: link inválido (6.2); ou `tipo` fora do modelo da admissão (texto a definir; proposta: `link invalido` não é usado aqui, para não confundir com token).
-  - 409: `admissao fechada` (admissão COMPLETA ou CANCELADA); ou documento já APROVADO (texto a definir, proposta `documento ja aprovado`).
+  - 409: `admissao fechada` (admissão COMPLETA com link vigente; CANCELADA é 404 `link invalido`); ou documento já APROVADO (`documento ja aprovado`).
   - 413: arquivo acima de 5 MB (5.242.880 bytes).
   - 415: tipo não reconhecido pelo conteúdo (não é PDF, JPEG ou PNG).
   - 429: limite de envios por link (20 por hora) ou de falhas de token por IP.
