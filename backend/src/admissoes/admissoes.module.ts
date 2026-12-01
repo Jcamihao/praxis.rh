@@ -6,10 +6,11 @@ import { ModelosService } from '../modelos/modelos.service';
 import { PessoasModule } from '../pessoas/pessoas.module';
 import { AdmissoesController } from './admissoes.controller';
 import { AdmissoesService } from './admissoes.service';
+import { ConferenciaService } from './conferencia.service';
 
 @Module({
   imports: [ArmazenamentoModule, AuditoriaModule, PessoasModule, LinksModule],
   controllers: [AdmissoesController],
-  providers: [AdmissoesService, ModelosService],
+  providers: [AdmissoesService, ConferenciaService, ModelosService],
 })
 export class AdmissoesModule {}

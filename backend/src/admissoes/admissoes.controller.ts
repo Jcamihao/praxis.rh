@@ -14,6 +14,7 @@ import {
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { AdmissoesService } from './admissoes.service';
+import { ConferenciaService } from './conferencia.service';
 import { CriarAdmissaoDto, ListarAdmissoesDto } from './dto';
 
 // Toda resposta do painel traz dado pessoal ou o token do link: nunca cacheada.
@@ -22,7 +23,10 @@ const SEM_CACHE = () => Header('Cache-Control', 'no-store');
 @RequerModulo('ADMISSAO')
 @Controller('admissoes')
 export class AdmissoesController {
-  constructor(private readonly admissoes: AdmissoesService) {}
+  constructor(
+    private readonly admissoes: AdmissoesService,
+    private readonly conferencia: ConferenciaService,
+  ) {}
 
   @Post()
   @SEM_CACHE()
@@ -68,7 +72,7 @@ export class AdmissoesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('docId', ParseUUIDPipe) docId: string,
   ) {
-    return this.admissoes.aprovar(
+    return this.conferencia.aprovar(
       usuario.escritorioId,
       usuario.usuarioId,
       id,
@@ -84,7 +88,7 @@ export class AdmissoesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('docId', ParseUUIDPipe) docId: string,
   ) {
-    return this.admissoes.marcarIlegivel(
+    return this.conferencia.marcarIlegivel(
       usuario.escritorioId,
       usuario.usuarioId,
       id,
@@ -100,7 +104,7 @@ export class AdmissoesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('docId', ParseUUIDPipe) docId: string,
   ): Promise<StreamableFile> {
-    const { bytes, mime } = await this.admissoes.lerArquivo(
+    const { bytes, mime } = await this.conferencia.lerArquivo(
       usuario.escritorioId,
       usuario.usuarioId,
       id,
@@ -116,6 +120,10 @@ export class AdmissoesController {
     @UsuarioAtual() usuario: UsuarioAutenticado,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.admissoes.cancelar(usuario.escritorioId, usuario.usuarioId, id);
+    return this.conferencia.cancelar(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      id,
+    );
   }
 }

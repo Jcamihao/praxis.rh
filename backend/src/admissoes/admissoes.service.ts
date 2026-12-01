@@ -1,15 +1,10 @@
 import {
   ConflictException,
-  Inject,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import {
-  ARMAZENAMENTO_DOCUMENTO,
-  type ArmazenamentoDocumento,
-} from '../armazenamento/armazenamento-documento';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { ModelosService } from '../modelos/modelos.service';
 import { type DadosPessoa, PessoasService } from '../pessoas/pessoas.service';
@@ -27,21 +22,13 @@ import {
 } from './dto';
 import {
   type DocumentoResumo,
-  ESTADOS_FINAIS,
   type StatusAdmissao,
   type StatusDocumento,
 } from './estado-admissao';
 import { montarItemPainel } from './painel';
-import { type AdmissaoEmJogo, recalcularEstado } from './recalcular-estado';
 import { travarAdmissao } from './trava-admissao';
 
 type Tx = Prisma.TransactionClient;
-type Transicao = {
-  destino: StatusDocumento;
-  origens: StatusDocumento[];
-  acao: 'APROVOU' | 'MARCOU_ILEGIVEL';
-};
-type ArquivoLido = { bytes: Buffer; mime: string };
 
 const SELECAO_PAINEL = {
   id: true,
@@ -140,45 +127,6 @@ function paraDocumento(doc: {
   };
 }
 
-// Trava a admissao e recusa se ela ja esta fechada (COMPLETA ou CANCELADA). Devolve o estado sob o lock.
-async function travarAdmissaoAberta(
-  tx: Tx,
-  escritorioId: string,
-  admissaoId: string,
-): Promise<AdmissaoEmJogo> {
-  const status = await travarAdmissao(tx, escritorioId, admissaoId);
-  if (ESTADOS_FINAIS.includes(status)) {
-    throw new ConflictException('admissao fechada');
-  }
-  const linha = await tx.admissao.findFirst({
-    where: { id: admissaoId, escritorioId },
-    select: { pessoaId: true },
-  });
-  if (!linha) throw new NotFoundException('nao encontrado');
-  return { escritorioId, admissaoId, pessoaId: linha.pessoaId, status };
-}
-
-// Documento da propria admissao: o mesmo id de outra admissao do escritorio e 404.
-async function lerDocumentoDaAdmissao(
-  tx: Tx,
-  escritorioId: string,
-  admissaoId: string,
-  documentoId: string,
-) {
-  const documento = await tx.documentoEnviado.findFirst({
-    where: { id: documentoId, admissaoId, escritorioId },
-    select: { id: true, status: true, arquivoId: true, mime: true },
-  });
-  if (!documento) throw new NotFoundException('nao encontrado');
-  return documento;
-}
-
-function motivoRecusa(atual: string, destino: StatusDocumento): string {
-  return atual === 'APROVADO' && destino === 'APROVADO'
-    ? 'documento ja aprovado'
-    : 'documento nao esta para conferir';
-}
-
 @Injectable()
 export class AdmissoesService {
   constructor(
@@ -187,8 +135,6 @@ export class AdmissoesService {
     private readonly modelos: ModelosService,
     private readonly pessoas: PessoasService,
     private readonly links: LinkCandidatoService,
-    @Inject(ARMAZENAMENTO_DOCUMENTO)
-    private readonly armazenamento: ArmazenamentoDocumento,
   ) {}
 
   // Admissao, documentos (um PENDENTE por item do modelo), link e auditoria: uma transacao.
@@ -318,171 +264,8 @@ export class AdmissoesService {
     );
   }
 
-  // Aprova um documento ENVIADO. Devolve o detalhe lido na mesma transacao (recibo do que foi gravado).
-  aprovar(
-    escritorioId: string,
-    usuarioId: string,
-    admissaoId: string,
-    documentoId: string,
-  ): Promise<AdmissaoDetalheDto> {
-    return this.conferirDocumento(
-      escritorioId,
-      usuarioId,
-      admissaoId,
-      documentoId,
-      {
-        destino: 'APROVADO',
-        origens: ['ENVIADO'],
-        acao: 'APROVOU',
-      },
-    );
-  }
-
-  // Marca um documento como ilegivel: o candidato precisa reenviar.
-  marcarIlegivel(
-    escritorioId: string,
-    usuarioId: string,
-    admissaoId: string,
-    documentoId: string,
-  ): Promise<AdmissaoDetalheDto> {
-    return this.conferirDocumento(
-      escritorioId,
-      usuarioId,
-      admissaoId,
-      documentoId,
-      {
-        destino: 'ILEGIVEL',
-        origens: ['ENVIADO', 'APROVADO'],
-        acao: 'MARCOU_ILEGIVEL',
-      },
-    );
-  }
-
-  // Bytes do arquivo do documento, com LEU_DOCUMENTO gravado na mesma transacao da leitura.
-  lerArquivo(
-    escritorioId: string,
-    usuarioId: string,
-    admissaoId: string,
-    documentoId: string,
-  ): Promise<ArquivoLido> {
-    return this.tenant.run(
-      escritorioId,
-      async (tx) => {
-        const documento = await lerDocumentoDaAdmissao(
-          tx,
-          escritorioId,
-          admissaoId,
-          documentoId,
-        );
-        const bytes =
-          documento.arquivoId === null
-            ? null
-            : await this.armazenamento.ler(
-                tx,
-                escritorioId,
-                documento.arquivoId,
-              );
-        if (bytes === null || documento.mime === null) {
-          throw new NotFoundException('nao encontrado');
-        }
-        await this.auditoria.registrar(
-          tx,
-          { escritorioId, usuarioId },
-          'LEU_DOCUMENTO',
-          'Admissao',
-          admissaoId,
-        );
-        return { bytes, mime: documento.mime };
-      },
-      { usuarioId },
-    );
-  }
-
-  // Cancela a admissao e revoga todos os links vigentes. COMPLETA ou CANCELADA: 409.
-  cancelar(
-    escritorioId: string,
-    usuarioId: string,
-    admissaoId: string,
-  ): Promise<AdmissaoDetalheDto> {
-    return this.tenant.run(
-      escritorioId,
-      async (tx) => {
-        await travarAdmissaoAberta(tx, escritorioId, admissaoId);
-        await tx.admissao.updateMany({
-          where: { id: admissaoId, escritorioId },
-          data: { status: 'CANCELADA' },
-        });
-        const ator = { escritorioId, usuarioId };
-        await this.links.revogarAtivos(tx, ator, admissaoId, new Date());
-        await this.auditoria.registrar(
-          tx,
-          ator,
-          'CANCELOU',
-          'Admissao',
-          admissaoId,
-        );
-        return this.lerDetalhe(tx, escritorioId, admissaoId);
-      },
-      { usuarioId },
-    );
-  }
-
-  private conferirDocumento(
-    escritorioId: string,
-    usuarioId: string,
-    admissaoId: string,
-    documentoId: string,
-    transicao: Transicao,
-  ): Promise<AdmissaoDetalheDto> {
-    return this.tenant.run(
-      escritorioId,
-      async (tx) => {
-        const admissao = await travarAdmissaoAberta(
-          tx,
-          escritorioId,
-          admissaoId,
-        );
-        const documento = await lerDocumentoDaAdmissao(
-          tx,
-          escritorioId,
-          admissaoId,
-          documentoId,
-        );
-        if (!transicao.origens.includes(documento.status as StatusDocumento)) {
-          throw new ConflictException(
-            motivoRecusa(documento.status, transicao.destino),
-          );
-        }
-        const { count } = await tx.documentoEnviado.updateMany({
-          where: {
-            id: documentoId,
-            escritorioId,
-            status: { in: transicao.origens },
-          },
-          data: {
-            status: transicao.destino,
-            conferidoPor: usuarioId,
-            conferidoEm: new Date(),
-          },
-        });
-        if (count !== 1) {
-          throw new ConflictException('documento nao esta para conferir');
-        }
-        await recalcularEstado(tx, this.pessoas, admissao);
-        await this.auditoria.registrar(
-          tx,
-          { escritorioId, usuarioId },
-          transicao.acao,
-          'Admissao',
-          admissaoId,
-        );
-        return this.lerDetalhe(tx, escritorioId, admissaoId);
-      },
-      { usuarioId },
-    );
-  }
-
-  private async lerDetalhe(
+  // Usado por ConferenciaService para devolver o recibo do que foi gravado.
+  async lerDetalhe(
     tx: Tx,
     escritorioId: string,
     id: string,
