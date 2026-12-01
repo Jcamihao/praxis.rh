@@ -207,3 +207,40 @@ describe('lista de origens (PRAXIS_RH_ORIGENS)', () => {
     expect(OrigemApenas()).toBeDefined();
   });
 });
+
+describe('CsrfGuard: @SemCsrf (rotas publicas do candidato)', () => {
+  it('sem cookie de acesso e sem CSRF nem Origin: passa', () => {
+    const reflector = new Reflector();
+    jest
+      .spyOn(reflector, 'getAllAndOverride')
+      .mockImplementation((chave: unknown) =>
+        chave === 'semCsrf' ? true : undefined,
+      );
+    const req = { method: 'PUT', headers: {} };
+    const ctx = {
+      getHandler: () => undefined,
+      getClass: () => undefined,
+      switchToHttp: () => ({ getRequest: () => req }),
+    } as unknown as ExecutionContext;
+    expect(new CsrfGuard(reflector).canActivate(ctx)).toBe(true);
+  });
+
+  it('com cookie de acesso de analista no mesmo pedido e sem x-csrf-token: passa', () => {
+    const reflector = new Reflector();
+    jest
+      .spyOn(reflector, 'getAllAndOverride')
+      .mockImplementation((chave: unknown) =>
+        chave === 'semCsrf' ? true : undefined,
+      );
+    const req = {
+      method: 'PUT',
+      headers: { cookie: 'praxis_rh_acesso=jwt-de-analista' },
+    };
+    const ctx = {
+      getHandler: () => undefined,
+      getClass: () => undefined,
+      switchToHttp: () => ({ getRequest: () => req }),
+    } as unknown as ExecutionContext;
+    expect(new CsrfGuard(reflector).canActivate(ctx)).toBe(true);
+  });
+});

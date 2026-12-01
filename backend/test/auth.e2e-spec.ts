@@ -246,10 +246,14 @@ describe('guards de acesso', () => {
       const res = await envia[metodo](caminho);
       if (res.status !== 401) naoAutenticadas.push(caminho);
     }
-    // Login e renovar sao publicas (renovar so checa Origin); saude e publica por natureza.
+    // Login e renovar sao publicas (renovar so checa Origin); saude e publica por natureza;
+    // as rotas do candidato (@Publica, sem cookie) respondem 404 link invalido ou 400, nunca 401.
     expect([...new Set(naoAutenticadas)].sort()).toEqual([
       '/auth/login',
       '/auth/renovar',
+      '/publico/admissao',
+      '/publico/admissao/dados',
+      '/publico/admissao/documentos/:tipo',
       '/saude',
     ]);
   });

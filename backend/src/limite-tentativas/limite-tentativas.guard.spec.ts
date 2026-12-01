@@ -135,3 +135,17 @@ describe('LimiteLoginGuard', () => {
     ).toBeUndefined();
   });
 });
+
+describe('LimiteTentativasService: janela por chave', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('registrarFalha com janela de 1 hora mantem a chave por 1 hora', () => {
+    const s = new LimiteTentativasService();
+    s.registrarFalha(['pub-link:x'], 60 * 60 * 1000);
+    jest.advanceTimersByTime(16 * 60 * 1000);
+    expect(s.restante('pub-link:x', 1)).toBeGreaterThan(0);
+    jest.advanceTimersByTime(45 * 60 * 1000);
+    expect(s.restante('pub-link:x', 1)).toBe(0);
+  });
+});

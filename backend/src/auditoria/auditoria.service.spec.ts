@@ -20,6 +20,8 @@ describe('listas de auditoria', () => {
       'ALTEROU',
       'GEROU_LINK',
       'REVOGOU_LINK',
+      'SALVOU_DADOS',
+      'ENVIOU_DOCUMENTO',
     ]);
     expect([...RECURSOS]).toEqual([
       'Escritorio',
