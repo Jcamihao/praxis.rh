@@ -53,3 +53,11 @@ unset PRAXIS_RH_ADMIN_SENHA
 ```
 
 A senha entra pela variavel de ambiente (nunca por argumento, para nao ir ao historico do shell). O comando imprime so os ids. Se o e-mail ja existir, nada e criado.
+
+## IP do cliente e limites (rota publica)
+
+Os limites de tentativa (login e link do candidato: 20 falhas de token por IP em 15 min) usam `req.ip`.
+O app NAO define `trust proxy`: atras de proxy reverso, `req.ip` e o IP do proxy e todos os candidatos
+dividem o mesmo contador (20 falhas de qualquer um bloqueiam todos). Antes de publicar atras de proxy,
+configurar `trust proxy` com o salto exato do proxy (nunca `true`, senao `X-Forwarded-For` forjado
+contorna o limite). Contadores em memoria: valem para 1 instancia.

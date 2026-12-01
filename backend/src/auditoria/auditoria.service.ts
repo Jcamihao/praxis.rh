@@ -11,6 +11,8 @@ export const ACOES = [
   'ALTEROU',
   'GEROU_LINK',
   'REVOGOU_LINK',
+  'SALVOU_DADOS',
+  'ENVIOU_DOCUMENTO',
 ] as const;
 export const RECURSOS = [
   'Escritorio',

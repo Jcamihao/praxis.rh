@@ -7,6 +7,7 @@ import { LimiteTentativasModule } from './limite-tentativas/limite-tentativas.mo
 import { PessoasModule } from './pessoas/pessoas.module';
 import { ModulosModule } from './modulos/modulos.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { PublicoModule } from './publico/publico.module';
 import { SaudeController } from './saude/saude.controller';
 
 @Module({
@@ -19,6 +20,7 @@ import { SaudeController } from './saude/saude.controller';
     EmpresasModule,
     PessoasModule,
     AdmissoesModule,
+    PublicoModule,
   ],
   controllers: [SaudeController],
 })
