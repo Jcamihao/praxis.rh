@@ -48,6 +48,15 @@ function montar(inicial: Inicial) {
       ? Promise.reject(new Error('falha de gravacao'))
       : Promise.resolve({});
   });
+  const findFirst = jest.fn(() => {
+    eventos.push('leitura');
+    return Promise.resolve({
+      cargo: 'Analista',
+      dataInicio: new Date('2027-01-04T00:00:00.000Z'),
+      pessoaId,
+      empresa: inicial.empresaAusente ? null : { nome: 'Praxis Ltda' },
+    });
+  });
   const tx = {
     $queryRaw: jest.fn(() => {
       eventos.push('trava');
@@ -56,15 +65,7 @@ function montar(inicial: Inicial) {
       );
     }),
     admissao: {
-      findFirst: jest.fn(() => {
-        eventos.push('leitura');
-        return Promise.resolve({
-          cargo: 'Analista',
-          dataInicio: new Date('2027-01-04T00:00:00.000Z'),
-          pessoaId,
-          empresa: inicial.empresaAusente ? null : { nome: 'Praxis Ltda' },
-        });
-      }),
+      findFirst,
       updateMany,
     },
     auditoria: { create: auditoriaCreate },
@@ -88,6 +89,7 @@ function montar(inicial: Inicial) {
   return {
     service,
     estado,
+    findFirst,
     updateMany,
     auditoriaCreate,
     pessoasLer,
@@ -154,6 +156,30 @@ describe('ExportacaoService.exportar: COMPLETA', () => {
       'update',
       'auditoria',
     ]);
+  });
+
+  it('le a admissao filtrando por id e escritorio do token', async () => {
+    const { service, findFirst } = montar({ status: 'COMPLETA' });
+    await service.exportar(escritorioId, usuarioId, admissaoId);
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: admissaoId, escritorioId }),
+      }),
+    );
+  });
+
+  it('a marca filtra por id, escritorio e status COMPLETA', async () => {
+    const { service, updateMany } = montar({ status: 'COMPLETA' });
+    await service.exportar(escritorioId, usuarioId, admissaoId);
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: admissaoId,
+          escritorioId,
+          status: 'COMPLETA',
+        }),
+      }),
+    );
   });
 
   it('le a pessoa pelo servico de pessoas, no escritorio do token', async () => {

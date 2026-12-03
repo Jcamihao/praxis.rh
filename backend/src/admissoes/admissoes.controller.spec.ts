@@ -1,18 +1,25 @@
+import { ParseUUIDPipe, StreamableFile } from '@nestjs/common';
 import { AdmissoesController } from './admissoes.controller';
-import { StreamableFile } from '@nestjs/common';
 import { type UsuarioAutenticado } from '../auth/jwt-auth.guard';
+import { LimiteExcedidoFilter } from '../comum/limite-excedido';
 import { type ExportacaoService } from '../exportacao/exportacao.service';
 
 const HEADERS = '__headers__';
 
 type Cabecalho = { name: string; value: string };
 
-function cabecalhosDe(nomeDoMetodo: string): Record<string, string> {
-  const metodo: unknown = Object.getOwnPropertyDescriptor(
+function metodoDe(nomeDoMetodo: string): object {
+  return Object.getOwnPropertyDescriptor(
     AdmissoesController.prototype,
     nomeDoMetodo,
-  )?.value;
-  const lista = Reflect.getMetadata(HEADERS, metodo as object) as Cabecalho[];
+  )?.value as object;
+}
+
+function cabecalhosDe(nomeDoMetodo: string): Record<string, string> {
+  const lista = Reflect.getMetadata(
+    HEADERS,
+    metodoDe(nomeDoMetodo),
+  ) as Cabecalho[];
   return Object.fromEntries(lista.map((c) => [c.name, c.value]));
 }
 
@@ -59,5 +66,22 @@ describe('AdmissoesController.exportar', () => {
     const cabecalhos = cabecalhosDe('exportar');
     expect(cabecalhos['X-Content-Type-Options']).toBe('nosniff');
     expect(cabecalhos['Cache-Control']).toBe('no-store');
+  });
+
+  it('responde 200 e aplica o filtro de limite (LimiteExcedidoFilter)', () => {
+    expect(Reflect.getMetadata('__httpCode__', metodoDe('exportar'))).toBe(200);
+    expect(
+      Reflect.getMetadata('__exceptionFilters__', metodoDe('exportar')),
+    ).toContain(LimiteExcedidoFilter);
+  });
+
+  it('o parametro id passa por ParseUUIDPipe', () => {
+    const argumentos = Reflect.getMetadata(
+      '__routeArguments__',
+      AdmissoesController,
+      'exportar',
+    ) as Record<string, { index: number; pipes: unknown[] }>;
+    const idDaRota = Object.values(argumentos).find((a) => a.index === 1);
+    expect(idDaRota?.pipes).toContain(ParseUUIDPipe);
   });
 });
