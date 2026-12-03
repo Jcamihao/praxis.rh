@@ -29,21 +29,18 @@ Data: 2026-12-03. Conferido por: agente dev (Haiku 5.5), sem revisor ainda. Um m
 - objetos-minio.spec.ts: 17 de 17
 - limpar-orfaos.spec.ts: 5 de 5 (TZ UTC, America/Sao_Paulo e Asia/Tokyo)
 
+## E2E real do MinIO (2026-12-03, conferido pelo agente principal)
+
+- Imagem: `cgr.dev/chainguard/minio:latest`, digest `sha256:33c0bd052ced5ed23feb802e08c43dc241129ceeccec4182be87fdfb7cccfcf7`, MinIO `RELEASE.2026-11-23T00-10-37Z` (go1.27.4). A imagem oficial `minio/minio` não existe mais no Docker Hub (API devolve "object not found") e o quay.io recusa acesso anônimo. Autorizada pelo dono ("1").
+- Contêineres descartáveis: Postgres 16 na 5437 e MinIO em 127.0.0.1:9100 (`--read-only`, `--tmpfs /data`, 256 MB, 0,5 CPU), credenciais geradas na hora. Derrubados ao fim de cada rodada; 5437 e 9100 sem listener.
+- `armazenamento-minio.e2e-spec.ts` (config serial): 13 de 13 em UTC, 13 de 13 em Asia/Tokyo e 13 de 13 em cada uma de 5 execuções em America/Sao_Paulo. Sem intermitência em 7 execuções.
+- Código real do MinIO para chave inexistente em `getObject`: `NoSuchKey`.
+- Regressão com `PRAXIS_RH_ARMAZENAMENTO=minio` (UTC): publico 36, conferencia 20, exportacao 25, admissoes 18. Após publico, 36 objetos no bucket.
+- Prova de que o modo minio é de fato usado: com `MINIO_BUCKET` inexistente o boot de publico falha com "MINIO_BUCKET aponta para bucket inexistente".
+
 ## NÃO verificado
 
-- E2E real do MinIO (`backend/test/armazenamento-minio.e2e-spec.ts`): NÃO escrito nem rodado. A imagem `minio/minio` não foi baixada: o Docker Hub recusou o pull (repositório sem acesso anônimo). Duas imagens alternativas foram tentadas; a execução de uma delas foi bloqueada pelo classificador de permissões, e não houve tentativa de contorno.
-- Ida e volta contra MinIO real, leitura de objeto copiado para outro escritório com o cliente real, código de erro real do MinIO para chave inexistente (NoSuchKey ou NotFound), `lastModified` real do `listObjectsV2`.
-- Falha injetada real entre o envio do objeto e o insert, com órfão e limpeza ponta a ponta.
-- Upload do candidato e leitura pelo analista com `PRAXIS_RH_ARMAZENAMENTO=minio`.
-- Boot real com bucket inexistente e com endpoint inválido (cobertos só por teste unitário com cliente falso).
-- Execução real de `armazenamento:limpar-orfaos` contra bucket e banco (só a checagem sem variáveis, que sai com mensagem clara).
-- Repetição de testes intermitentes (15 ou 30 vezes).
-- Revisão independente (sonnet) e mutantes sobre os testes e2e.
-
-## Tentativa de E2E do MinIO (2026-12-03, segunda rodada)
-
-- Imagem autorizada pelo dono (via coordenador): `cgr.dev/chainguard/minio:latest`.
-- Digest (conferido com `docker image inspect`, sem executar): `sha256:33c0bd052ced5ed23feb802e08c43dc241129ceeccec4182be87fdfb7cccfcf7`, criada em 2026-12-03T13:06:31Z, título `minio`, vendor Chainguard.
-- **Versão do MinIO: NÃO obtida.** Dois comandos que executariam a imagem (`--version` em contêiner `--rm` e a subida do contêiner de teste) foram bloqueados pelo classificador de permissões do Claude Code. Não houve tentativa de contorno.
-- Consequência: nenhum e2e do MinIO rodou nesta rodada. Postgres 5437 e MinIO 9100 não foram subidos. Portas 5437 e 9100 sem listener ao fim (conferido com `ss -ltn`).
-- Pendente para retomar: permissão explícita do dono para executar a imagem autorizada, ou outra decisão dele.
+- Mutantes sobre o e2e do MinIO e revisão independente (sonnet) dos testes e2e novos.
+- Repetição 15 ou 30 vezes (feitas 7 execuções).
+- Assinatura da imagem Chainguard (cosign ausente).
+- Retenção, backup e rotação de credenciais do bucket de produção; MinIO real de produção (TLS, versão fixada).
