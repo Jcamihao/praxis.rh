@@ -2,7 +2,7 @@
   "moduleFileExtensions": ["js", "json", "ts"],
   "rootDir": ".",
   "testEnvironment": "node",
-  "testRegex": "/(rls|auditoria-rls|armazenamento-rls|sessao-rls|modulos-rls|empresas-rls|pessoas-rls|admissoes-rls|publico-rls|exportacao-falha|exportacao-trava)\\.e2e-spec\\.ts$",
+  "testRegex": "/(rls|auditoria-rls|armazenamento-rls|sessao-rls|modulos-rls|empresas-rls|pessoas-rls|admissoes-rls|publico-rls|exportacao-falha|exportacao-trava|armazenamento-minio)\\.e2e-spec\\.ts$",
   "maxWorkers": 1,
   "setupFiles": [
     "<rootDir>/permite-segredo-de-teste.ts",
