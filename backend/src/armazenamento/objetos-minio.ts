@@ -29,7 +29,8 @@ const FALHA = {
   listar: 'falha ao listar objetos no armazenamento',
   bucket: 'falha ao verificar o bucket do armazenamento (MINIO_BUCKET)',
 };
-const CODIGO_NAO_ENCONTRADO = 'NoSuchKey';
+// Codigos da API S3 que significam 'objeto nao existe': viram null. Qualquer outro e erro.
+const CODIGOS_NAO_ENCONTRADO: readonly string[] = ['NoSuchKey', 'NotFound'];
 
 // Unico arquivo que importa o pacote minio.
 export class ObjetosMinio implements RepositorioObjetos, OnModuleInit {
@@ -130,6 +131,6 @@ function ehNaoEncontrado(erro: unknown): boolean {
   return (
     typeof erro === 'object' &&
     erro !== null &&
-    (erro as { code?: unknown }).code === CODIGO_NAO_ENCONTRADO
+    CODIGOS_NAO_ENCONTRADO.includes(String((erro as { code?: unknown }).code))
   );
 }

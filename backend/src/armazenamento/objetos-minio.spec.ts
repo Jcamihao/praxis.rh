@@ -88,6 +88,25 @@ describe('ObjetosMinio', () => {
     });
   });
 
+  describe('codigos de nao encontrado', () => {
+    it.each(['NoSuchKey', 'NotFound'])('%s devolve null', async (codigo) => {
+      const { cliente, mocks } = montarCliente();
+      mocks.getObject.mockRejectedValue(erroComCodigo(codigo));
+      await expect(
+        new ObjetosMinio(cliente, BUCKET).obter(CHAVE),
+      ).resolves.toBeNull();
+    });
+
+    it('outro codigo de erro vira erro fixo, sem o codigo nem a credencial', async () => {
+      const { cliente, mocks } = montarCliente();
+      mocks.getObject.mockRejectedValue(erroComCodigo('AccessDenied'));
+      const msg = await mensagemDe(
+        new ObjetosMinio(cliente, BUCKET).obter(CHAVE),
+      );
+      expect(msg).toBe('falha ao ler objeto no armazenamento');
+    });
+  });
+
   describe('remover', () => {
     it('remove o objeto do bucket', async () => {
       const { cliente, mocks } = montarCliente();

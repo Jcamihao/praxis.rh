@@ -1,10 +1,7 @@
-import { Module } from '@nestjs/common';
+import { DynamicModule, Module, Provider } from '@nestjs/common';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
 import { CriptografiaService } from '../criptografia/criptografia.service';
-import {
-  ARMAZENAMENTO_DOCUMENTO,
-  ArmazenamentoDocumento,
-} from './armazenamento-documento';
+import { ARMAZENAMENTO_DOCUMENTO } from './armazenamento-documento';
 import { ArmazenamentoMinio } from './armazenamento-minio';
 import { ArmazenamentoPostgres } from './armazenamento-postgres';
 import {
@@ -14,49 +11,44 @@ import {
 import { criarObjetosMinio } from './objetos-minio';
 import { REPOSITORIO_OBJETOS, RepositorioObjetos } from './repositorio-objetos';
 
-export const CONFIG_ARMAZENAMENTO = 'CONFIG_ARMAZENAMENTO';
-
-// Modo postgres: o repositorio fica null e o cliente MinIO nunca e criado (nao exige MINIO_*).
-// Modo minio: o adaptador e criado aqui e o Nest chama o onModuleInit dele no boot (bucket checado).
-function fabricarRepositorioObjetos(
-  config: ConfigArmazenamento,
-): RepositorioObjetos | null {
-  return config.modo === 'minio' ? criarObjetosMinio(config) : null;
-}
-
-function fabricarArmazenamento(
-  config: ConfigArmazenamento,
-  criptografia: CriptografiaService,
-  objetos: RepositorioObjetos | null,
-): ArmazenamentoDocumento {
-  if (config.modo === 'postgres')
-    return new ArmazenamentoPostgres(criptografia);
-  if (objetos === null) {
-    throw new Error('repositorio de objetos ausente no modo minio');
+// Uma unica escolha, pelo modo. No modo minio o adaptador entra como provider registrado: so assim
+// o Nest chama o onModuleInit dele no boot (checagem do bucket). No modo postgres ele nao existe.
+function provedoresDe(config: ConfigArmazenamento): Provider[] {
+  if (config.modo === 'postgres') {
+    return [
+      { provide: ARMAZENAMENTO_DOCUMENTO, useClass: ArmazenamentoPostgres },
+    ];
   }
-  return new ArmazenamentoMinio(criptografia, objetos);
-}
-
-// A escolha e feita por PRAXIS_RH_ARMAZENAMENTO; quem usa o token nao sabe qual implementacao recebe.
-@Module({
-  imports: [CriptografiaModule],
-  providers: [
-    {
-      provide: CONFIG_ARMAZENAMENTO,
-      useFactory: (): ConfigArmazenamento =>
-        lerConfigArmazenamento(process.env),
-    },
+  return [
     {
       provide: REPOSITORIO_OBJETOS,
-      inject: [CONFIG_ARMAZENAMENTO],
-      useFactory: fabricarRepositorioObjetos,
+      useFactory: () => criarObjetosMinio(config),
     },
     {
       provide: ARMAZENAMENTO_DOCUMENTO,
-      inject: [CONFIG_ARMAZENAMENTO, CriptografiaService, REPOSITORIO_OBJETOS],
-      useFactory: fabricarArmazenamento,
+      inject: [CriptografiaService, REPOSITORIO_OBJETOS],
+      useFactory: (
+        criptografia: CriptografiaService,
+        objetos: RepositorioObjetos,
+      ) => new ArmazenamentoMinio(criptografia, objetos),
     },
-  ],
-  exports: [ARMAZENAMENTO_DOCUMENTO],
-})
-export class ArmazenamentoModule {}
+  ];
+}
+
+// Uso: ArmazenamentoModule.register() UMA vez, no AppModule. Global: os consumidores injetam
+// ARMAZENAMENTO_DOCUMENTO sem importar nada. Nest nao deduplica modulos dinamicos, por isso um so
+// registro (um so adaptador de objetos). A config e lida na chamada (process.env).
+@Module({})
+export class ArmazenamentoModule {
+  static register(
+    config: ConfigArmazenamento = lerConfigArmazenamento(process.env),
+  ): DynamicModule {
+    return {
+      module: ArmazenamentoModule,
+      global: true,
+      imports: [CriptografiaModule],
+      providers: provedoresDe(config),
+      exports: [ARMAZENAMENTO_DOCUMENTO],
+    };
+  }
+}

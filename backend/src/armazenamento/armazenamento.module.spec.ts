@@ -1,10 +1,14 @@
+import { Inject, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ArmazenamentoMinio } from './armazenamento-minio';
 import { ArmazenamentoPostgres } from './armazenamento-postgres';
-import { ARMAZENAMENTO_DOCUMENTO } from './armazenamento-documento';
+import {
+  ARMAZENAMENTO_DOCUMENTO,
+  ArmazenamentoDocumento,
+} from './armazenamento-documento';
 import { ArmazenamentoModule } from './armazenamento.module';
 import { ObjetosMinio } from './objetos-minio';
-import { REPOSITORIO_OBJETOS } from './repositorio-objetos';
+import { REPOSITORIO_OBJETOS, RepositorioObjetos } from './repositorio-objetos';
 
 // Chave de teste sem entrar na lista de segredos conhecidos (nao precisa de permissao de teste).
 const CHAVE =
@@ -28,9 +32,21 @@ function limparEnvArmazenamento(): void {
   }
 }
 
-function compilarModulo() {
-  return Test.createTestingModule({ imports: [ArmazenamentoModule] }).compile();
+async function compilarModulo() {
+  return Test.createTestingModule({
+    imports: [ArmazenamentoModule.register()],
+  }).compile();
 }
+
+class ConsumidorDeArmazenamento {
+  constructor(
+    @Inject(ARMAZENAMENTO_DOCUMENTO)
+    readonly armazenamento: ArmazenamentoDocumento,
+  ) {}
+}
+
+@Module({ providers: [ConsumidorDeArmazenamento] })
+class ConsumidorModule {}
 
 describe('ArmazenamentoModule (seleção por ambiente)', () => {
   const original = process.env.PRAXIS_RH_MASTER_KEY;
@@ -52,7 +68,9 @@ describe('ArmazenamentoModule (seleção por ambiente)', () => {
     expect(ref.get(ARMAZENAMENTO_DOCUMENTO, { strict: false })).toBeInstanceOf(
       ArmazenamentoPostgres,
     );
-    expect(ref.get(REPOSITORIO_OBJETOS, { strict: false })).toBeNull();
+    expect(() =>
+      ref.get<RepositorioObjetos>(REPOSITORIO_OBJETOS, { strict: false }),
+    ).toThrow();
   });
 
   it('modo minio entrega ArmazenamentoMinio sobre ObjetosMinio', async () => {
@@ -110,5 +128,21 @@ describe('ArmazenamentoModule (seleção por ambiente)', () => {
     expect(erro?.message).toBe('MINIO_ENDPOINT invalida: confira host e porta');
     expect(erro?.message).not.toContain('usuario');
     expect(erro?.message).not.toContain('segredo');
+  });
+
+  it('módulo global: consumidor que não importa o armazenamento recebe o mesmo adaptador, com um só onModuleInit', async () => {
+    process.env.PRAXIS_RH_ARMAZENAMENTO = 'minio';
+    Object.assign(process.env, VARIAVEIS_MINIO);
+    const onInit = jest
+      .spyOn(ObjetosMinio.prototype, 'onModuleInit')
+      .mockResolvedValue();
+    const ref = await Test.createTestingModule({
+      imports: [ArmazenamentoModule.register(), ConsumidorModule],
+    }).compile();
+    await ref.init();
+    expect(onInit).toHaveBeenCalledTimes(1);
+    expect(
+      ref.get(ConsumidorDeArmazenamento, { strict: false }).armazenamento,
+    ).toBeInstanceOf(ArmazenamentoMinio);
   });
 });

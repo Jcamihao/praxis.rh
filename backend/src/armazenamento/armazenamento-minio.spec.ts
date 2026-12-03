@@ -196,6 +196,22 @@ describe('ArmazenamentoMinio', () => {
     expect(obter).not.toHaveBeenCalled();
   });
 
+  it('linha MINIO com conteudo cifrado preenchido lança erro fixo e não busca objeto', async () => {
+    const { armazenamento, tx, linhas, obter } = montar();
+    const id = randomUUID();
+    linhas.push({
+      id,
+      escritorioId: ESC,
+      conteudoCifrado: Buffer.from('v1.k1.x'),
+      local: 'MINIO',
+      criadoEm: new Date(),
+    });
+    await expect(armazenamento.ler(tx, ESC, id)).rejects.toThrow(
+      /fora do MinIO/,
+    );
+    expect(obter).not.toHaveBeenCalled();
+  });
+
   it('objeto copiado para outro id do mesmo escritório não decifra', async () => {
     const { armazenamento, tx, mapa, linhas } = montar();
     const id = await armazenamento.gravar(tx, ESC, PDF);

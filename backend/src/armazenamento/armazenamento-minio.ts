@@ -1,14 +1,10 @@
 import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import {
-  aadDe,
-  CriptografiaService,
-} from '../criptografia/criptografia.service';
+import { CriptografiaService } from '../criptografia/criptografia.service';
+import { aadDoArquivo } from './aad-arquivo';
 import type { ArmazenamentoDocumento } from './armazenamento-documento';
 import type { RepositorioObjetos } from './repositorio-objetos';
 
-const TABELA = 'Arquivo';
-const COLUNA = 'conteudoCifrado';
 const LOCAL_MINIO = 'MINIO';
 // Mensagens fixas: nunca trazem chave, endpoint, credencial nem o erro original do repositorio.
 const FALHA = {
@@ -44,7 +40,7 @@ export class ArmazenamentoMinio implements ArmazenamentoDocumento {
     const cifrado = this.criptografia.cifrarBytes(
       escritorioId,
       dados,
-      aadDe(TABELA, COLUNA, id, escritorioId),
+      aadDoArquivo(id, escritorioId),
     );
     await this.enviar(
       chaveDoObjeto(escritorioId, id),
@@ -64,11 +60,11 @@ export class ArmazenamentoMinio implements ArmazenamentoDocumento {
     // WHERE com escritorioId alem do RLS: defesa dupla.
     const linha = await tx.arquivo.findFirst({ where: { id, escritorioId } });
     if (!linha) return null;
-    if (linha.local !== LOCAL_MINIO || linha.conteudoCifrado) {
+    if (linha.local !== LOCAL_MINIO || linha.conteudoCifrado !== null) {
       throw new Error(FALHA.foraDoMinio);
     }
     const cifrado = await this.buscar(chaveDoObjeto(escritorioId, id));
-    const aad = aadDe(TABELA, COLUNA, id, escritorioId);
+    const aad = aadDoArquivo(id, escritorioId);
     return this.criptografia.decifrarBytes(
       escritorioId,
       cifrado.toString('utf8'),

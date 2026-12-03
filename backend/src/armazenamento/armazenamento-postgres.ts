@@ -1,14 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import {
-  aadDe,
-  CriptografiaService,
-} from '../criptografia/criptografia.service';
+import { CriptografiaService } from '../criptografia/criptografia.service';
+import { aadDoArquivo } from './aad-arquivo';
 import type { ArmazenamentoDocumento } from './armazenamento-documento';
 
-const TABELA = 'Arquivo';
-const COLUNA = 'conteudoCifrado';
 const LOCAL_POSTGRES = 'POSTGRES';
 const FORA_DO_POSTGRES =
   'documento guardado fora do Postgres: este armazenamento nao le esse local';
@@ -25,7 +21,7 @@ export class ArmazenamentoPostgres implements ArmazenamentoDocumento {
     dados: Buffer,
   ): Promise<string> {
     const id = randomUUID();
-    const aad = aadDe(TABELA, COLUNA, id, escritorioId);
+    const aad = aadDoArquivo(id, escritorioId);
     const cifrado = this.criptografia.cifrarBytes(escritorioId, dados, aad);
     await tx.arquivo.create({
       data: {
@@ -51,7 +47,7 @@ export class ArmazenamentoPostgres implements ArmazenamentoDocumento {
     if (linha.local !== LOCAL_POSTGRES || linha.conteudoCifrado === null) {
       throw new Error(FORA_DO_POSTGRES);
     }
-    const aad = aadDe(TABELA, COLUNA, id, escritorioId);
+    const aad = aadDoArquivo(id, escritorioId);
     const valor = Buffer.from(linha.conteudoCifrado).toString('utf8');
     return this.criptografia.decifrarBytes(escritorioId, valor, aad);
   }
