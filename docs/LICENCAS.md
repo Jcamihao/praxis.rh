@@ -31,3 +31,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Fontes Red Hat Display e Red Hat Text
+
+Arquivos: `frontend/src/assets/fonts/RedHatDisplay-Variable.ttf`, `RedHatText-Variable.ttf` (TTF variável, pesos 100–900 e 300–700).
+
+- **Origem:** repositório `google/fonts` (Google Fonts), baixadas em 2026-12-03 de `https://raw.githubusercontent.com/google/fonts/main/ofl/redhatdisplay/RedHatDisplay[wght].ttf` e `.../redhattext/RedHatText[wght].ttf`, reposicionadas como `RedHatDisplay-Variable.ttf` e `RedHatText-Variable.ttf`. Mantidas em local; sem CDN.
+- **Licenca:** SIL Open Font License 1.1, Copyright 2024 The Red Hat Project Authors (`https://github.com/RedHatOfficial/RedHatFont`). Os textos integrais do aviso acompanham os arquivos em `frontend/src/assets/fonts/OFL-RedHatDisplay.txt` e `OFL-RedHatText.txt`, que também seguem junto em qualquer redistribuição das fontes.
+- **Uso no projeto:** tipografia do painel (Red Hat Display 700/900 em títulos e números; Red Hat Text 400/500/700 na interface), conforme a marca Praxis. A OFL não exige nada além de manter o aviso junto das fontes; modificações nas fontes exigiriam nome diferente.

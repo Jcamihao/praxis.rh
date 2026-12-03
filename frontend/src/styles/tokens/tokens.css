@@ -1,0 +1,34 @@
+/*
+ * Tokens do design "C · Editorial" (Praxis).
+ *
+ * Origem: docs/PROMPT-CLAUDE-DESIGN.md (seção 2, referência visual aprovada) e
+ * docs/TELAS-R1.md. O pacote .dc.html do Claude Design ainda não está nesta
+ * máquina; quando chegar, copiar os tokens originais para cá e conferir
+ * divergências (ver frontend/design/README.md).
+ */
+
+:root {
+  /* Cores (proporção 60/30/10: preto e branco dominam, azul é acento). */
+  --prax-preto: #0b0b0c;
+  --prax-branco: #ffffff;
+  --prax-fundo: #f4f4f2;
+  --prax-azul: #38b6ff; /* só em gráficos, botões, pontos e títulos grandes */
+  --prax-cinza: #55555a; /* texto secundário */
+  --prax-apoio-1: #ededea;
+  --prax-apoio-2: #dededa; /* divisórias */
+  --prax-apoio-3: #c9c9c5; /* borda de botão secundário */
+  --prax-apoio-4: #b4b4b8;
+  --prax-pill: #1a1a1c; /* fundo da navegação em pílula sobre o preto */
+
+  /* Tipografia. */
+  --prax-fonte-titulo: 'Red Hat Display', sans-serif; /* 900 e 700 */
+  --prax-fonte-texto: 'Red Hat Text', sans-serif; /* 400, 500 e 700 */
+
+  /* Forma e ritmo. */
+  --prax-raio-cartao: 20px;
+  --prax-raio-pill: 999px;
+  --prax-barrativa-ativa: 3px; /* barra azul do filtro ativo */
+  --prax-bolinha: 9px; /* ponto de status (nunca só cor: sempre com texto) */
+  --prax-alvo-toque: 44px;
+  --prax-padding-mobile: 20px;
+}

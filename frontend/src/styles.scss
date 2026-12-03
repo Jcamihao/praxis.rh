@@ -1,0 +1,36 @@
+/* Estilos globais: tokens e tipografia do design "C · Editorial".
+ * Os tokens e as fontes entram como arquivos .css proprio no array `styles`
+ * do angular.json (antes deste arquivo), mantendo o formato do pacote de design. */
+
+html {
+  box-sizing: border-box;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+body {
+  margin: 0;
+  background: var(--prax-fundo);
+  color: var(--prax-preto);
+  font-family: var(--prax-fonte-texto);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--prax-fonte-titulo);
+  color: var(--prax-preto);
+}
+
+/* Contraste AA e foco visível (exigência do design; nunca remover). */
+:focus-visible {
+  outline: 2px solid var(--prax-azul);
+  outline-offset: 2px;
+}
