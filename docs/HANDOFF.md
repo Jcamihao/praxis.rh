@@ -4,6 +4,7 @@ Este documento é para quem continuar o projeto sem ter visto a conversa. Leia i
 
 ## Ponto de retomada imediato
 
+0a. **R3 MinIO em andamento (2026-12-03), branch `feat/r3-minio`, local, não enviada ao remoto.** Feito e com commits: porta de objetos, adaptador MinIO, coluna `local`, `ArmazenamentoMinio` e seleção por `PRAXIS_RH_ARMAZENAMENTO`, comando `armazenamento:limpar-orfaos` com testes, `docs/MUTANTES-MINIO.md`. **Bloqueio:** a imagem `minio/minio` não baixa do Docker Hub sem login; os e2e do MinIO (Task 4) não rodaram. Próximo passo é o dono decidir qual imagem usar (ver seção 6).
 0. **R2 (backend) pronto, conferido e MERGEADO na `develop` com `--no-ff` (merge `0ef0726`, 2026-12-03, aprovado pelo dono com "sim")**; branch `feat/r2-exportacao` (19 commits, de `aa24c32` a `abe4f92`) continua local. **Remoto conferido com `git ls-remote` em 2026-12-03: `origin/develop` existe em `3d1071c` (o R1 foi enviado pelo dono; o handoff antigo dizia o contrário); o merge do R2 está só local (`develop` 21 commits à frente). Não enviei nada.** Entrega: `POST /admissoes/:id/exportar` (CSV com BOM, CRLF e proteção contra fórmula; COMPLETA vira EXPORTADA; baixar de novo permitido), limite de 30 por usuário por hora, auditoria `EXPOROU` na mesma transação, `linksGerados` e `exportadoEm` no detalhe. Contrato em `docs/CONTRATO-R2.md`, delta de telas em `docs/TELAS-R2.md`, mutantes e números em `docs/MUTANTES-R2.md`. Gates conferidos antes do merge (a árvore do merge é idêntica à da branch, sem conflito). Prompt de todas as telas para o Claude Design: `docs/PROMPT-CLAUDE-DESIGN.md` (não versionado até o dono decidir).
 1. **O dono aprovou o merge e ele foi feito**: `feat/r1-fluxo` mergeada na `develop` com `--no-ff` (merge `6a05d92`, 2026-12-03). Gates conferidos na `develop` em lotes (um arquivo por vez): build, lint, `format:check` e `scan:segredos` ok; unitários de `src/admissoes` 60 (controller 1, service 9, conferencia 29, estado 14, painel 6, trava 2); e2e `fluxo-r1` 12, `conferencia` 20, `admissoes` 18, `publico` 35; seriais `admissoes-rls` 17 e `publico-rls` 9. Banco de teste novo (`praxis-rh-t7`, porta 5437 — o de sábado morreu com o reboot; Docker Desktop precisou ser ligado). **Nada enviado ao remoto** (push só a pedido; `develop` e `feat/r1-fluxo` só existem local).
 2. Decisões do dono que ficam: enviar (ou não) a `develop` e a branch ao remoto e destino da `feature/r0-base` remota; versionar ou não `graphify-out/`, `CLAUDE.md` e `.claude/`; apagar ou manter `feat/r1-fluxo` local (a regra proíbe apagar remota sem pedido; a local ainda não existe no remoto).
@@ -18,6 +19,7 @@ Este documento é para quem continuar o projeto sem ter visto a conversa. Leia i
 
 - Caminho local: `/home/caminhao/coding/praxis.rh`. Remoto: `git@github.com:Jcamihao/praxis.rh.git`. O remoto tem só `feature/r0-base` (conferido com `git ls-remote` em 2026-12-01). **Nada do R0 mergeado nem do R1 foi enviado ao remoto.**
 - Convenção de commit: Conventional Commits em português, caminhos explícitos, linha de coautoria. Esta máquina não tem identidade git global: os commits usaram `git -c user.name=... -c user.email=...` com a autoria dos commits anteriores do repo.
+- **Branch de trabalho (R3):** `feat/r3-minio`, tipo feature, base `develop`, só local (não está no remoto). Não foi feito merge.
 - **Branch de trabalho:** nenhuma aberta; `feat/r2-exportacao` mergeada na `develop` (`0ef0726`, só local). Anterior: `feat/r1-fluxo`, **mergeada na `develop` em 2026-12-03 (merge `6a05d92`)**. Base era `develop` (que já continha o R0, merge `531fe58`). Remoto: nenhuma das duas enviada; `develop` e `feat/r1-fluxo` só existem local. A branch local pode ser apagada a pedido; no remoto ela nunca existiu.
 - `feature/r0-base` já está mergeada na `develop` e continua local e no remoto (não foi apagada: não houve PR e a regra do dono proíbe apagar remota sem pedido).
 - Arquivos não versionados de propósito: `CLAUDE.md`, `.claude/` e `graphify-out/` (gerados pelo graphify). Decisão pendente do dono: versionar ou não o `graphify-out/`.
@@ -69,6 +71,8 @@ Detalhes em `backend/README.md`. Resumo:
 - Teste de carga, backup provado, MFA (fora da v1).
 - Cabeçalhos de segurança públicos por `curl` direto (provados só por e2e e mutantes).
 
+**R3 MinIO (2026-12-03, Task 4):** regressão de DI conferida no Postgres descartável (porta 5437, migrations até `20261203200000_arquivo_local`): boot 2 testes, publico 36, admissoes 18, conferencia 20, exportacao 25, armazenamento 13, armazenamento-rls 8 (config serial), grants 29, tudo verde. Unitários de `src/armazenamento` (6 specs, 67 testes) e `src/ferramentas` (2 specs, 17 testes) verdes; mutantes 11 de 11 mortos (ver `docs/MUTANTES-MINIO.md`). Build verde. **NÃO verificado:** e2e real do MinIO (imagem indisponível), falha injetada real, órfão ponta a ponta, boot com bucket errado real.
+
 ## 7. O que falta
 
 1. ~~Perguntar ao dono sobre o merge~~ **Feito: o dono aprovou (2026-12-03), merge `--no-ff` executado (`6a05d92`), gates conferidos na `develop` em lotes, handoff atualizado.** Push continua pendente de pedido explícito.
@@ -76,8 +80,13 @@ Detalhes em `backend/README.md`. Resumo:
 3. Em paralelo, sem depender do código: conversa do dono com quem opera o DP e com o sócio.
 4. ~~Merge do R2~~ **Feito (`0ef0726`).** Falta: o dono decidir o push da `develop`, levar o prompt ao Claude Design e liberar o planejamento do R3 (dado real).
 
+5. **R3 MinIO:** escrever o e2e do MinIO quando houver imagem disponível (ou decidir outra). Depois: revisão sonnet, mutantes do e2e, `graphify update .`, lint e format. Só então decidir merge na `develop` (pedido do dono).
+
 ## 8. Desafios e riscos
 
+- **MinIO (R3):** gravação não é atômica com o banco. Objeto vai antes da linha: falha depois do envio deixa órfão, que sai só na limpeza (1 hora de idade mínima). Apagar tira só a linha (o objeto vira órfão até a limpeza). Retenção e backup do bucket: em aberto. Credenciais só por variável de ambiente; erro e log não trazem endpoint nem chave.
+- **Modos não se leem:** `postgres` e `minio` não leem o dado um do outro. Trocar o modo exige reenvio. Hoje só há dado fictício.
+- **Imagem MinIO:** `minio/minio` não está disponível no Docker Hub sem login (2026-12-03). Decidir a fonte da imagem de teste.
 - Hipótese de produto não validada (veredito Fraco), dado pessoal sensível, papéis da LGPD indefinidos, sem MFA nem antivírus na v1 (spec, seção 12).
 - **`trust proxy` não configurado:** atrás de proxy, todos os candidatos dividem um contador de IP e 20 falhas de qualquer um bloqueiam todos. Decisão de infraestrutura na hora de hospedar (README tem a orientação).
 - Contadores de limite em memória (login, candidato e exportação 30 por hora por usuário): valem para uma instância só; na exportação, 404, 409 e 500 também gastam cota.
