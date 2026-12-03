@@ -27,6 +27,8 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-floating-promises': 'warn',
       '@typescript-eslint/no-unsafe-argument': 'warn',
+      // Validators.required etc. do Angular são estáticos e não usam this.
+      '@typescript-eslint/unbound-method': ['error', { ignoreStatic: true }],
       'prettier/prettier': ['error', { endOfLine: 'auto' }],
     },
   },

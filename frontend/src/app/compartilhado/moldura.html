@@ -1,0 +1,19 @@
+<header class="topo">
+  <a class="logo" routerLink="/">praxis<span class="dominio">.rh</span></a>
+
+  <nav class="pill" aria-label="Navegação principal">
+    @if (sessao.temModulo('ADMISSAO')) {
+      <a routerLink="/admissoes" routerLinkActive="ativa">Admissões</a>
+      <a routerLink="/empresas" routerLinkActive="ativa">Empresas</a>
+    }
+  </nav>
+
+  <div class="usuario">
+    <span class="nome">{{ nome() }}</span>
+    <span class="papel">{{ papel() }}</span>
+    <button type="button" class="sair" (click)="sairDoSistema()">Sair</button>
+  </div>
+</header>
+<main class="conteudo">
+  <router-outlet />
+</main>

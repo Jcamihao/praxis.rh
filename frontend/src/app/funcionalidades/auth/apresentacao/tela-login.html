@@ -1,0 +1,37 @@
+<main class="login">
+  <section class="cartao" aria-labelledby="titulo">
+    <h1 id="titulo">praxis<span class="dominio">.rh</span></h1>
+    <p class="subtitulo">Painel do escritório</p>
+
+    <form [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+      <label>
+        E-mail
+        <input
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          autocapitalize="none"
+          required
+        />
+      </label>
+
+      <label>
+        Senha
+        <input
+          type="password"
+          formControlName="senha"
+          autocomplete="current-password"
+          required
+        />
+      </label>
+
+      @if (erro(); as mensagem) {
+        <p class="erro" role="alert">{{ mensagem }}</p>
+      }
+
+      <button type="submit" class="acao" [disabled]="enviando()">
+        {{ enviando() ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
+  </section>
+</main>
