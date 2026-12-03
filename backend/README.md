@@ -62,7 +62,7 @@ A senha entra pela variavel de ambiente (nunca por argumento, para nao ir ao his
 O contrato completo (corpos, erros, DTOs) esta em `../docs/CONTRATO-R1.md`. Resumo:
 
 - Painel (sessao JWT + CSRF + modulo ligado): `POST/GET /empresas`, `PUT /empresas/:id/modelo`,
-  `POST /pessoas`, `POST /pessoas/buscar`, `POST/GET /admissoes`, `GET /admissoes/:id`,
+  `POST /pessoas`, `POST /pessoas/buscar`, `POST/GET /admissoes`, `POST /admissoes/buscar`, `GET /admissoes/:id`,
   `POST /admissoes/:id/link`, `POST /admissoes/:id/documentos/:docId/aprovar`, `.../ilegivel`,
   `GET .../documentos/:docId/arquivo`, `POST /admissoes/:id/cancelar`.
 - Publico (header `x-link-token`, sem sessao; isentas de CSRF por decisao registrada no contrato,
