@@ -31,6 +31,7 @@ O backend nao le `.env` sozinho. Copie `backend/.env.example` para `backend/.env
 - `PRAXIS_RH_ADMIN_SENHA`: senha do primeiro admin, so para o comando de criar escritorio.
 - `PRAXIS_RH_PERMITE_SEGREDO_DE_TESTE`: so para testes automatizados. Nunca em producao.
 - `PRAXIS_RH_ARMAZENAMENTO`: `postgres` (padrao, bytes na tabela `Arquivo`) ou `minio` (bytes cifrados no bucket).
+- Limitacao aceita: cada modo le so o que ele mesmo gravou. Trocar `PRAXIS_RH_ARMAZENAMENTO` exige reenvio dos documentos (hoje so ha dado ficticio).
 - Com `PRAXIS_RH_ARMAZENAMENTO=minio`, obrigatorias: `MINIO_ENDPOINT`, `MINIO_PORT`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET` (bucket privado, precisa existir no boot) e `MINIO_USE_SSL` (`true` ou `false`). Falta de variavel derruba o boot citando so o nome.
 
 Gere chaves com `npm run chave:gerar` (chave mestra) ou `openssl rand -base64 48` (JWT). Nunca commite o valor.
