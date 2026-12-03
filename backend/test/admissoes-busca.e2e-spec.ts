@@ -294,3 +294,94 @@ describe('termo buscado nao vaza para log nem auditoria', () => {
     expect(JSON.stringify(trilha)).not.toContain(TERMO_SECRETO);
   });
 });
+
+describe('paginacao, teto e aparo do termo', () => {
+  it('pagina 0 e limite 51 devolvem 400', async () => {
+    await buscar(sessaoAdm, { termo: '', pagina: 0 }).expect(400);
+    await buscar(sessaoAdm, { termo: '', limite: 51 }).expect(400);
+  });
+
+  it('120 caracteres com espacos nas pontas passam; 121 sem espacos falha', async () => {
+    await buscar(sessaoAdm, { termo: `   ${'x'.repeat(120)}   ` }).expect(200);
+    await buscar(sessaoAdm, { termo: 'x'.repeat(121) }).expect(400);
+  });
+
+  it('pagina 2 do filtrado devolve o segundo achado, com total do filtrado', async () => {
+    const r = await buscar(sessaoAdm, {
+      termo: 'acme',
+      limite: 1,
+      pagina: 2,
+    }).expect(200);
+    expect(corpoDe(r).total).toBe(2);
+    expect(ITENS(r).map((i) => i.pessoaNome)).toEqual(['José Silva']);
+  });
+
+  it('com teto injetado menor que o total, a busca ve so as mais recentes', async () => {
+    const servico = app.get(AdmissoesService, { strict: false });
+    const consulta = Object.assign(new BuscarAdmissoesDto(), {
+      termo: '',
+      limite: 20,
+      pagina: 1,
+    });
+    const resultado = await servico.buscar(A, consulta, 1);
+    expect(resultado.total).toBe(1);
+    expect(resultado.itens.map((i) => i.pessoaNome)).toEqual(['Maria Teste']);
+    expect(resultado.limitado).toBe(true);
+  });
+});
+
+describe('limite de buscas por usuario', () => {
+  const emailLia = `lia-${sufixo}@escritorio.com`;
+  let sessaoLia: Sessao;
+
+  beforeAll(async () => {
+    await criarUsuario(A, { nome: 'Lia A', email: emailLia });
+    sessaoLia = await sessaoDe(emailLia);
+  });
+
+  it('61a busca do mesmo usuario no minuto: 429 com Retry-After e a mensagem padrao', async () => {
+    for (let i = 0; i < 60; i++) {
+      await buscar(sessaoLia, { termo: 'jose' }).expect(200);
+    }
+    const r = await buscar(sessaoLia, { termo: 'jose' }).expect(429);
+    expect(Number(r.headers['retry-after'])).toBeGreaterThanOrEqual(1);
+    expect(corpoDe(r).message).toBe('Muitas tentativas. Tente mais tarde.');
+  });
+
+  it('outro usuario do mesmo escritorio nao e afetado', async () => {
+    await buscar(sessaoAna, { termo: 'maria' }).expect(200);
+  });
+});
+
+describe('modulo ADMISSAO desligado', () => {
+  it('POST /admissoes/buscar: 403 com a mensagem do modulo', async () => {
+    await tenant.run(
+      A,
+      (tx) =>
+        modulos.desligar(
+          tx,
+          { escritorioId: A, usuarioId: admA.id },
+          'ADMISSAO',
+        ),
+      { usuarioId: admA.id },
+    );
+    try {
+      const r = await buscar(sessaoAdm, { termo: 'jose' }).expect(403);
+      expect(r.body).toEqual({
+        statusCode: 403,
+        message: 'Modulo nao contratado',
+      });
+    } finally {
+      await tenant.run(
+        A,
+        (tx) =>
+          modulos.ligar(
+            tx,
+            { escritorioId: A, usuarioId: admA.id },
+            'ADMISSAO',
+          ),
+        { usuarioId: admA.id },
+      );
+    }
+  });
+});
