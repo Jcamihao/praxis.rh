@@ -18,7 +18,11 @@ import { ExportacaoService } from '../exportacao/exportacao.service';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { AdmissoesService } from './admissoes.service';
 import { ConferenciaService } from './conferencia.service';
-import { CriarAdmissaoDto, ListarAdmissoesDto } from './dto';
+import {
+  BuscarAdmissoesDto,
+  CriarAdmissaoDto,
+  ListarAdmissoesDto,
+} from './dto';
 
 // Toda resposta do painel traz dado pessoal ou o token do link: nunca cacheada.
 const SEM_CACHE = () => Header('Cache-Control', 'no-store');
@@ -57,6 +61,16 @@ export class AdmissoesController {
     @Query() consulta: ListarAdmissoesDto,
   ) {
     return this.admissoes.listar(usuario.escritorioId, consulta);
+  }
+
+  @Post('buscar')
+  @HttpCode(HttpStatus.OK)
+  @SEM_CACHE()
+  buscar(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Body() consulta: BuscarAdmissoesDto,
+  ) {
+    return this.admissoes.buscar(usuario.escritorioId, consulta);
   }
 
   @Get(':id')

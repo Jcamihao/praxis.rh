@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { hojeEmSaoPaulo } from '../comum/datas';
 import { validarCpf } from '../comum/documentos-br';
+import { normalizarParaBusca } from '../comum/normalizar-busca';
 import { CriptografiaService } from '../criptografia/criptografia.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import {
@@ -42,15 +43,6 @@ const SELECAO_LEITURA = {
   endereco: true,
   telefone: true,
 } as const;
-
-// Sem acento e sem diferenca de caixa: a comparacao da busca.
-function normalizarParaBusca(texto: string): string {
-  return texto
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim();
-}
 
 // As mensagens nunca trazem o valor digitado.
 function textoValido(valor: string, campo: string): string {

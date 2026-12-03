@@ -13,12 +13,14 @@ import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import {
   type AdmissaoDetalheDto,
   type AdmissaoPainelDto,
+  type BuscarAdmissoesDto,
   type CriadaDto,
   type CriarAdmissaoDto,
   type DocumentoDetalheDto,
   type LinkDto,
   type ListarAdmissoesDto,
   type PessoaDetalheDto,
+  type ResultadoBuscaAdmissoesDto,
 } from './dto';
 import {
   ESTADOS_FINAIS,
@@ -26,6 +28,7 @@ import {
   type StatusAdmissao,
   type StatusDocumento,
 } from './estado-admissao';
+import { combinaTermo, TETO_BUSCA } from './busca';
 import { montarItemPainel } from './painel';
 import { travarAdmissao } from './trava-admissao';
 
@@ -87,6 +90,38 @@ async function conferirVinculos(
     select: { id: true },
   });
   if (!empresa || !pessoa) throw new NotFoundException('nao encontrado');
+}
+
+function filtroPorStatus(escritorioId: string, status?: StatusAdmissao) {
+  return { escritorioId, ...(status ? { status } : {}) };
+}
+
+type LinhaPainelBanco = {
+  id: string;
+  cargo: string;
+  dataInicio: Date;
+  status: string;
+  empresa: { nome: string };
+  documentos: { obrigatorio: boolean; status: string }[];
+};
+
+function paraItemPainel(
+  linha: LinhaPainelBanco,
+  pessoaNome: string,
+  agora: Date,
+): AdmissaoPainelDto {
+  return montarItemPainel(
+    {
+      id: linha.id,
+      cargo: linha.cargo,
+      dataInicio: linha.dataInicio,
+      status: linha.status as StatusAdmissao,
+      empresaNome: linha.empresa.nome,
+      pessoaNome,
+      documentos: resumoDocumentos(linha.documentos),
+    },
+    agora,
+  );
 }
 
 function resumoDocumentos(
@@ -225,10 +260,7 @@ export class AdmissoesService {
     escritorioId: string,
     consulta: ListarAdmissoesDto,
   ): Promise<{ itens: AdmissaoPainelDto[]; total: number }> {
-    const filtro = {
-      escritorioId,
-      ...(consulta.status ? { status: consulta.status } : {}),
-    };
+    const filtro = filtroPorStatus(escritorioId, consulta.status);
     return this.tenant.run(escritorioId, async (tx) => {
       const linhas = await tx.admissao.findMany({
         where: filtro,
@@ -242,22 +274,43 @@ export class AdmissoesService {
       const itens: AdmissaoPainelDto[] = [];
       for (const linha of linhas) {
         const pessoa = await this.pessoas.ler(tx, escritorioId, linha.pessoaId);
-        itens.push(
-          montarItemPainel(
-            {
-              id: linha.id,
-              cargo: linha.cargo,
-              dataInicio: linha.dataInicio,
-              status: linha.status as StatusAdmissao,
-              empresaNome: linha.empresa.nome,
-              pessoaNome: pessoa.nome,
-              documentos: resumoDocumentos(linha.documentos),
-            },
-            agora,
-          ),
-        );
+        itens.push(paraItemPainel(linha, pessoa.nome, agora));
       }
       return { itens, total };
+    });
+  }
+
+  // Le as mais recentes (ate o teto), filtra por nome do candidato ou da empresa e pagina o filtrado.
+  // O teto vem do servico, nunca do cliente: o padrao e TETO_BUSCA.
+  buscar(
+    escritorioId: string,
+    consulta: BuscarAdmissoesDto,
+    teto: number = TETO_BUSCA,
+  ): Promise<ResultadoBuscaAdmissoesDto> {
+    return this.tenant.run(escritorioId, async (tx) => {
+      const linhas = await tx.admissao.findMany({
+        where: filtroPorStatus(escritorioId, consulta.status),
+        orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }],
+        take: teto,
+        select: SELECAO_PAINEL,
+      });
+      const achadas: { linha: LinhaPainelBanco; pessoaNome: string }[] = [];
+      for (const linha of linhas) {
+        const pessoa = await this.pessoas.ler(tx, escritorioId, linha.pessoaId);
+        if (combinaTermo(consulta.termo, pessoa.nome, linha.empresa.nome)) {
+          achadas.push({ linha, pessoaNome: pessoa.nome });
+        }
+      }
+      const agora = new Date();
+      const inicio = (consulta.pagina - 1) * consulta.limite;
+      const pagina = achadas.slice(inicio, inicio + consulta.limite);
+      return {
+        itens: pagina.map(({ linha, pessoaNome }) =>
+          paraItemPainel(linha, pessoaNome, agora),
+        ),
+        total: achadas.length,
+        limitado: linhas.length === teto,
+      };
     });
   }
 
