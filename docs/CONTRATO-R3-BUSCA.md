@@ -21,7 +21,9 @@ Atualizado em 2026-12-03. Base: `docs/CONTRATO-R1.md` (identidade, CSRF, módulo
 | 200 | Busca feita (inclusive sem resultado) | ver §3 |
 | 400 | `termo` ausente, com mais de 120 caracteres, tipo errado ou campo extra | mensagem de validação do Nest |
 | 401 | Sem sessão válida | padrão do Nest (`Unauthorized`) |
+| 400 | `pagina` menor que 1, `limite` fora de 1 a 50 (ou não inteiro) | mensagem de validação do Nest |
 | 403 | Sem CSRF, ou escritório sem o módulo `ADMISSAO` | `Modulo nao contratado` no caso do módulo |
+| 429 | Mais de 60 buscas do mesmo usuário no minuto | `Muitas tentativas. Tente mais tarde.` + cabeçalho `Retry-After` (segundos) |
 
 Erros não ecoam o termo digitado.
 
@@ -47,6 +49,13 @@ Erros não ecoam o termo digitado.
 - Paginação: feita em memória, sobre o resultado filtrado.
 - O teto não sai do cliente: é fixo no serviço.
 
-## 5. Acima do teto
+## 5. Limite de buscas
+
+- Teto de **60 buscas por usuário por minuto**. A janela começa na primeira busca e vale 60 segundos; passada a janela, o contador zera.
+- A 61ª busca dentro da janela responde 429 com `Retry-After` (segundos até liberar). Outro usuário do mesmo escritório não é afetado.
+- Conta só requisição que passou da validação (400) e da autenticação (401/403): pedido inválido não gasta o limite.
+- Contador em memória, por instância do backend, o mesmo mecanismo do limite de exportação.
+
+## 6. Acima do teto
 
 Se a leitura chega a 500 linhas, pode haver admissão mais antiga que não entrou na busca. A resposta traz `limitado: true`. Não é erro: é o aviso para refinar o termo ou o status.
