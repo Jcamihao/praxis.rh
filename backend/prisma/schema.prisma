@@ -47,7 +47,8 @@ model Usuario {
   // Alvo de FK composta para tabelas filhas (sessao, etc.): garante o mesmo escritorio.
   auditorias           Auditoria[]
   sessoes              Sessao[]
-  admissoesCriadas     Admissao[]
+  admissoesCriadas     Admissao[]   @relation("AdmissaoCriadaPor")
+  admissoesExportadas  Admissao[]   @relation("AdmissaoExportadaPor")
   documentosConferidos DocumentoEnviado[]
 
   @@unique([id, escritorioId])
@@ -190,8 +191,11 @@ model Admissao {
   dataInicio       DateTime           @db.Date
   status           String
   criadoPorId      String
-  criadoPor        Usuario            @relation(fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoPor        Usuario            @relation("AdmissaoCriadaPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
   criadoEm         DateTime           @default(now())
+  exportadoEm      DateTime?
+  exportadoPorId   String?
+  exportadoPor     Usuario?           @relation("AdmissaoExportadaPor", fields: [exportadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
   documentos       DocumentoEnviado[]
   links            LinkCandidato[]
 

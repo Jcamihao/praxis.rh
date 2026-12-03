@@ -10,8 +10,11 @@ import {
   Post,
   Query,
   StreamableFile,
+  UseFilters,
 } from '@nestjs/common';
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
+import { LimiteExcedidoFilter } from '../comum/limite-excedido';
+import { ExportacaoService } from '../exportacao/exportacao.service';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { AdmissoesService } from './admissoes.service';
 import { ConferenciaService } from './conferencia.service';
@@ -26,6 +29,7 @@ export class AdmissoesController {
   constructor(
     private readonly admissoes: AdmissoesService,
     private readonly conferencia: ConferenciaService,
+    private readonly exportacao: ExportacaoService,
   ) {}
 
   @Post()
@@ -111,6 +115,25 @@ export class AdmissoesController {
       docId,
     );
     return new StreamableFile(bytes, { type: mime, disposition: 'attachment' });
+  }
+
+  @Post(':id/exportar')
+  @HttpCode(HttpStatus.OK)
+  @SEM_CACHE()
+  @Header('X-Content-Type-Options', 'nosniff')
+  @UseFilters(LimiteExcedidoFilter)
+  async exportar(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<StreamableFile> {
+    const { csv, nomeArquivo } = await this.exportacao.exportar(
+      { escritorioId: usuario.escritorioId, usuarioId: usuario.usuarioId },
+      id,
+    );
+    return new StreamableFile(Buffer.from(csv, 'utf8'), {
+      type: 'text/csv; charset=utf-8',
+      disposition: `attachment; filename="${nomeArquivo}"`,
+    });
   }
 
   @Post(':id/cancelar')

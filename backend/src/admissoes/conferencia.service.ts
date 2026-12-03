@@ -27,7 +27,7 @@ type Transicao = {
 };
 type ArquivoLido = { bytes: Buffer; mime: string };
 
-// Trava a admissao e recusa se ela ja esta fechada (COMPLETA ou CANCELADA). Devolve o estado sob o lock.
+// Trava a admissao e recusa se ela ja esta em estado final (ESTADOS_FINAIS). Devolve o estado sob o lock.
 async function travarAdmissaoAberta(
   tx: Tx,
   escritorioId: string,
@@ -158,7 +158,7 @@ export class ConferenciaService {
     );
   }
 
-  // Cancela a admissao e revoga todos os links vigentes. COMPLETA ou CANCELADA: 409.
+  // Cancela a admissao e revoga todos os links vigentes. Estado final (ESTADOS_FINAIS): 409.
   cancelar(
     escritorioId: string,
     usuarioId: string,

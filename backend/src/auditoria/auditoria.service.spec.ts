@@ -26,6 +26,7 @@ describe('listas de auditoria', () => {
       'MARCOU_ILEGIVEL',
       'LEU_DOCUMENTO',
       'CANCELOU',
+      'EXPOROU',
     ]);
     expect([...RECURSOS]).toEqual([
       'Escritorio',

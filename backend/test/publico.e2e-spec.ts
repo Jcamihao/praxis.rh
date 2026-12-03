@@ -570,6 +570,24 @@ describe('PUT /publico/admissao/documentos/:tipo', () => {
     expect(corpo(r).message).toBe('admissao fechada');
   });
 
+  it('EXPORTADA: 409 admissao fechada no envio; GET mostra aberta=false', async () => {
+    const adm = await novaAdmissao();
+    await comoOwner(
+      (tx) =>
+        tx.admissao.update({
+          where: { id: adm.id },
+          data: { status: 'EXPORTADA' },
+        }),
+      A,
+    );
+    const r = await enviar(adm.token, 'RG_CNH', PDF).expect(409);
+    expect(corpo(r).message).toBe('admissao fechada');
+    const leitura = await publico('get', '/publico/admissao', adm.token).expect(
+      200,
+    );
+    expect(corpo(leitura).aberta).toBe(false);
+  });
+
   it('link antigo depois de novo link: 404 (o novo vale)', async () => {
     const adm = await novaAdmissao();
     await escrever(sAna, 'post', `/admissoes/${adm.id}/link`).expect(201);

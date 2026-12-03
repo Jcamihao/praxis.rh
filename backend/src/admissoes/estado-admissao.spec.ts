@@ -1,5 +1,7 @@
 import {
   calcularStatus,
+  ESTADOS_FINAIS,
+  STATUS_ADMISSAO,
   type DocumentoResumo,
   type EntradaEstado,
 } from './estado-admissao';
@@ -115,6 +117,19 @@ describe('calcularStatus', () => {
         entrada({ atual: 'COMPLETA', documentos: [doc('PENDENTE')] }),
       ),
     ).toBe('COMPLETA');
+  });
+
+  it('EXPORTADA continua EXPORTADA, mesmo com documento pendente', () => {
+    expect(
+      calcularStatus(
+        entrada({ atual: 'EXPORTADA', documentos: [doc('PENDENTE')] }),
+      ),
+    ).toBe('EXPORTADA');
+  });
+
+  it('EXPORTADA e estado final e existe na lista de status', () => {
+    expect(STATUS_ADMISSAO).toContain('EXPORTADA');
+    expect(ESTADOS_FINAIS).toContain('EXPORTADA');
   });
 
   it('CANCELADA continua CANCELADA, mesmo com tudo aprovado', () => {

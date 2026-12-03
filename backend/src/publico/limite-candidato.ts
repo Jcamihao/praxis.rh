@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { LimiteTentativasService } from '../limite-tentativas/limite-tentativas.guard';
-import { LimitePublicoException } from './limite-publico';
+import { LimiteExcedidoException } from '../comum/limite-excedido';
 
 // Limites do candidato (contrato 6.4 e 6.6). Falha de token conta por IP; cada envio conta por link.
 const MAX_FALHAS_TOKEN_IP = 20;
@@ -33,6 +33,6 @@ export class LimiteCandidato {
 
   private exigir(chave: string, maximo: number): void {
     const espera = this.limite.restante(chave, maximo);
-    if (espera > 0) throw new LimitePublicoException(espera);
+    if (espera > 0) throw new LimiteExcedidoException(espera);
   }
 }

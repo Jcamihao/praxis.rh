@@ -105,6 +105,8 @@ function montarConferencia(
           status: estado.status,
           empresa: { nome: 'Empresa Teste' },
           documentos: estado.documentos,
+          exportadoEm: null,
+          _count: { links: 1 },
         }),
       ),
       updateMany: jest.fn(({ data }: { data: { status: string } }) => {
@@ -192,6 +194,21 @@ describe('ConferenciaService.aprovar', () => {
     expect(estado.status).toBe('COMPLETA');
   });
 
+  it('o recibo de aprovar traz linksGerados e exportadoEm nulo', async () => {
+    const { service } = montarConferencia({
+      status: 'EM_CONFERENCIA',
+      documentos: [documento(DOC_CPF, 'CPF', 'ENVIADO')],
+    });
+    const recibo = await service.aprovar(
+      escritorioId,
+      usuarioId,
+      admissaoId,
+      DOC_CPF,
+    );
+    expect(recibo.linksGerados).toBe(1);
+    expect(recibo.exportadoEm).toBeNull();
+  });
+
   it('grava conferidoPor e conferidoEm do usuario autenticado', async () => {
     const { service, estado } = montarConferencia({
       status: 'EM_CONFERENCIA',
@@ -263,7 +280,7 @@ describe('ConferenciaService.aprovar', () => {
 
   // A trava da admissao vem antes da leitura do documento: fechada + documento
   // inexistente e 409 admissao fechada, nunca 404 (a ordem das guardas e contrato).
-  it.each(['COMPLETA', 'CANCELADA'])(
+  it.each(['COMPLETA', 'EXPORTADA', 'CANCELADA'])(
     'admissao %s com documento inexistente: 409 admissao fechada, nao 404',
     async (status) => {
       const { service } = montarConferencia({
@@ -563,7 +580,7 @@ describe('ConferenciaService.cancelar', () => {
     });
   });
 
-  it.each(['COMPLETA', 'CANCELADA'])(
+  it.each(['COMPLETA', 'EXPORTADA', 'CANCELADA'])(
     'admissao %s: 409 admissao fechada e nenhum link revogado',
     async (status) => {
       const { service, linkUpdateMany } = montarConferencia({

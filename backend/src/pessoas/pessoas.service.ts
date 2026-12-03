@@ -1,3 +1,4 @@
+import { diaCivil } from '../comum/datas';
 import {
   BadRequestException,
   Injectable,
@@ -73,10 +74,7 @@ function nascimentoValido(valor: string): string {
   if (!DATA_RE.test(valor))
     throw new BadRequestException('nascimento invalido');
   const data = new Date(`${valor}T00:00:00Z`);
-  if (
-    Number.isNaN(data.getTime()) ||
-    data.toISOString().slice(0, 10) !== valor
-  ) {
+  if (Number.isNaN(data.getTime()) || diaCivil(data) !== valor) {
     throw new UnprocessableEntityException('nascimento invalido');
   }
   if (valor >= hojeEmSaoPaulo()) {

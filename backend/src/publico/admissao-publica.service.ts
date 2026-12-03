@@ -1,3 +1,4 @@
+import { diaCivil } from '../comum/datas';
 import {
   BadRequestException,
   ConflictException,
@@ -6,6 +7,7 @@ import {
 import type { Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import {
+  ESTADOS_FINAIS,
   type StatusAdmissao,
   type StatusDocumento,
 } from '../admissoes/estado-admissao';
@@ -180,7 +182,7 @@ export class AdmissaoPublicaService {
           if (!opcoes.escrita) return fn(tx, ctx);
           await travarAdmissao(tx, ctx.escritorioId, ctx.admissaoId);
           const travado = await this.abrirLink(tx, hash, assumirDono);
-          if (travado.status === 'COMPLETA') {
+          if (ESTADOS_FINAIS.includes(travado.status)) {
             throw new ConflictException('admissao fechada');
           }
           return fn(tx, travado);
@@ -276,13 +278,8 @@ export class AdmissaoPublicaService {
     return {
       empresaNome: ctx.empresaNome,
       cargo: ctx.cargo,
-      diasAteInicio: diasAteInicio(
-        ctx.dataInicio.toISOString().slice(0, 10),
-        new Date(),
-      ),
-      aberta:
-        ctx.status === 'AGUARDANDO_CANDIDATO' ||
-        ctx.status === 'EM_CONFERENCIA',
+      diasAteInicio: diasAteInicio(diaCivil(ctx.dataInicio), new Date()),
+      aberta: !ESTADOS_FINAIS.includes(ctx.status),
       dados: paraDadosPublicos(pessoa),
       documentos: documentos.map((d) => ({
         tipo: d.tipo,

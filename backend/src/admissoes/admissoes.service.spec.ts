@@ -9,6 +9,7 @@ import { ModelosService } from '../modelos/modelos.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { PessoasService } from '../pessoas/pessoas.service';
 import { LinkCandidatoService } from '../links/link-candidato.service';
+import type { Prisma } from '@prisma/client';
 import { AdmissoesService } from './admissoes.service';
 
 const escritorioId = randomUUID();
@@ -205,7 +206,7 @@ describe('AdmissoesService.novoLink', () => {
     expect(link.token).toHaveLength(43);
   });
 
-  it.each(['COMPLETA', 'CANCELADA'])(
+  it.each(['COMPLETA', 'EXPORTADA', 'CANCELADA'])(
     'admissao %s: 409 e nenhum link novo',
     async (status) => {
       const { service, linksCriar } = montar({ statusAtual: status });
@@ -222,5 +223,71 @@ describe('AdmissoesService.novoLink', () => {
       service.novoLink(escritorioId, usuarioId, admissaoId),
     ).rejects.toThrow(NotFoundException);
     expect(linksCriar).not.toHaveBeenCalled();
+  });
+});
+
+describe('AdmissoesService.lerDetalhe: linksGerados e exportadoEm', () => {
+  const LINHA = {
+    id: admissaoId,
+    pessoaId,
+    empresaClienteId: empresaId,
+    cargo: 'Auxiliar administrativo',
+    dataInicio: new Date('2026-12-15T00:00:00.000Z'),
+    status: 'EXPORTADA',
+    empresa: { nome: 'Praxis Ltda' },
+    documentos: [],
+    _count: { links: 2 },
+    exportadoEm: new Date('2026-12-02T15:30:00.000Z'),
+  };
+  const PESSOA = {
+    id: pessoaId,
+    nome: 'Maria Teste',
+    cpf: null,
+    rg: null,
+    nascimento: null,
+    endereco: null,
+    telefone: null,
+  };
+
+  function montarLeitura(linha: unknown) {
+    const tx = {
+      admissao: { findFirst: jest.fn(() => Promise.resolve(linha)) },
+    };
+    const pessoas = { ler: jest.fn(() => Promise.resolve(PESSOA)) };
+    const service = new AdmissoesService(
+      {} as TenantPrismaService,
+      new AuditoriaService(),
+      {} as ModelosService,
+      pessoas as unknown as PessoasService,
+      {} as LinkCandidatoService,
+    );
+    return { service, tx };
+  }
+
+  it('conta todos os links gerados, inclusive revogados, e devolve exportadoEm em ISO', async () => {
+    const { service, tx } = montarLeitura(LINHA);
+    const dto = await service.lerDetalhe(
+      tx as unknown as Prisma.TransactionClient,
+      escritorioId,
+      admissaoId,
+    );
+    expect(dto.linksGerados).toBe(2);
+    expect(dto.exportadoEm).toBe('2026-12-02T15:30:00.000Z');
+  });
+
+  it('exportadoEm nulo quando a admissao ainda nao foi exportada', async () => {
+    const { service, tx } = montarLeitura({
+      ...LINHA,
+      status: 'COMPLETA',
+      exportadoEm: null,
+      _count: { links: 0 },
+    });
+    const dto = await service.lerDetalhe(
+      tx as unknown as Prisma.TransactionClient,
+      escritorioId,
+      admissaoId,
+    );
+    expect(dto.linksGerados).toBe(0);
+    expect(dto.exportadoEm).toBeNull();
   });
 });

@@ -1,13 +1,14 @@
-# praxis.rh: handoff (passagem de bastão, estado em 2026-12-03: R1 mergeado na develop)
+# praxis.rh: handoff (passagem de bastão, estado em 2026-12-03: R1 na develop; R2 pronto na branch `feat/r2-exportacao`, aguardando merge)
 
 Este documento é para quem continuar o projeto sem ter visto a conversa. Leia inteiro antes de mexer.
 
 ## Ponto de retomada imediato
 
+0. **R2 (backend) pronto e conferido, NÃO mergeado:** branch `feat/r2-exportacao` (base `develop`, 19 commits, de `aa24c32` a `68d201f`, mais o fechamento em docs). Entrega: `POST /admissoes/:id/exportar` (CSV com BOM, CRLF e proteção contra fórmula; COMPLETA vira EXPORTADA; baixar de novo permitido), limite de 30 por usuário por hora, auditoria `EXPOROU` na mesma transação, `linksGerados` e `exportadoEm` no detalhe. Contrato em `docs/CONTRATO-R2.md`, delta de telas em `docs/TELAS-R2.md`, mutantes e números em `docs/MUTANTES-R2.md`. **Falta só a pergunta do merge ao dono** (só vale "sim, pode fazer o merge"). Prompt de todas as telas para o Claude Design: `docs/PROMPT-CLAUDE-DESIGN.md` (não versionado até o dono decidir).
 1. **O dono aprovou o merge e ele foi feito**: `feat/r1-fluxo` mergeada na `develop` com `--no-ff` (merge `6a05d92`, 2026-12-03). Gates conferidos na `develop` em lotes (um arquivo por vez): build, lint, `format:check` e `scan:segredos` ok; unitários de `src/admissoes` 60 (controller 1, service 9, conferencia 29, estado 14, painel 6, trava 2); e2e `fluxo-r1` 12, `conferencia` 20, `admissoes` 18, `publico` 35; seriais `admissoes-rls` 17 e `publico-rls` 9. Banco de teste novo (`praxis-rh-t7`, porta 5437 — o de sábado morreu com o reboot; Docker Desktop precisou ser ligado). **Nada enviado ao remoto** (push só a pedido; `develop` e `feat/r1-fluxo` só existem local).
 2. Decisões do dono que ficam: enviar (ou não) a `develop` e a branch ao remoto e destino da `feature/r0-base` remota; versionar ou não `graphify-out/`, `CLAUDE.md` e `.claude/`; apagar ou manter `feat/r1-fluxo` local (a regra proíbe apagar remota sem pedido; a local ainda não existe no remoto).
 3. O dono leva `docs/CONTRATO-R1.md` e `docs/TELAS-R1.md` ao Claude Design para as telas do R1.
-4. Depois das telas (ou antes, se o dono quiser): plano do R2 (cobrança, novo link com contagem, exportação CSV) a partir de `docs/SPEC.md`.
+4. Depois das telas: R3 (dado real). O R2 de backend já está feito (item 0). A mensagem de cobrança fica no front (spec).
 
 ## 1. Projeto
 
@@ -17,7 +18,7 @@ Este documento é para quem continuar o projeto sem ter visto a conversa. Leia i
 
 - Caminho local: `/home/caminhao/coding/praxis.rh`. Remoto: `git@github.com:Jcamihao/praxis.rh.git`. O remoto tem só `feature/r0-base` (conferido com `git ls-remote` em 2026-12-01). **Nada do R0 mergeado nem do R1 foi enviado ao remoto.**
 - Convenção de commit: Conventional Commits em português, caminhos explícitos, linha de coautoria. Esta máquina não tem identidade git global: os commits usaram `git -c user.name=... -c user.email=...` com a autoria dos commits anteriores do repo.
-- **Branch de trabalho:** `feat/r1-fluxo`, **mergeada na `develop` em 2026-12-03 (merge `6a05d92`)**. Base era `develop` (que já continha o R0, merge `531fe58`). Remoto: nenhuma das duas enviada; `develop` e `feat/r1-fluxo` só existem local. A branch local pode ser apagada a pedido; no remoto ela nunca existiu.
+- **Branch de trabalho atual:** `feat/r2-exportacao` (base `develop`, só local, não mergeada). Anterior: `feat/r1-fluxo`, **mergeada na `develop` em 2026-12-03 (merge `6a05d92`)**. Base era `develop` (que já continha o R0, merge `531fe58`). Remoto: nenhuma das duas enviada; `develop` e `feat/r1-fluxo` só existem local. A branch local pode ser apagada a pedido; no remoto ela nunca existiu.
 - `feature/r0-base` já está mergeada na `develop` e continua local e no remoto (não foi apagada: não houve PR e a regra do dono proíbe apagar remota sem pedido).
 - Arquivos não versionados de propósito: `CLAUDE.md`, `.claude/` e `graphify-out/` (gerados pelo graphify). Decisão pendente do dono: versionar ou não o `graphify-out/`.
 - Commits do R1 (todos em `feat/r1-fluxo`): design `9eeb1d0`, plano `4762240`, contrato e telas `64b033f`; Task 2 `8d8d7f3` e `f66a795`; fix de timeout `9252950`; Task 3 `f07e91e` e `fc93672`; Task 4 `5b9728a`, `c492873` e `6f83725`; Task 5 `2ab579e`, `118b9e9` e `564d43c`; Task 6 `53e5656`, `21e47a5` e `92ddf21`; handoff do fim da tarde `000f38f`; Task 7 `3500671` (refactor), `e024af5` (test) e o `docs(r1)` deste arquivo.
@@ -73,13 +74,15 @@ Detalhes em `backend/README.md`. Resumo:
 1. ~~Perguntar ao dono sobre o merge~~ **Feito: o dono aprovou (2026-12-03), merge `--no-ff` executado (`6a05d92`), gates conferidos na `develop` em lotes, handoff atualizado.** Push continua pendente de pedido explícito.
 2. O dono leva `docs/CONTRATO-R1.md` e `docs/TELAS-R1.md` ao Claude Design para as telas.
 3. Em paralelo, sem depender do código: conversa do dono com quem opera o DP e com o sócio.
-4. Depois do R1: planos do R2 (mensagem de cobrança, novo link com contagem, exportação CSV) e do R3 (dado real).
+4. Perguntar ao dono sobre o merge de `feat/r2-exportacao` na `develop` (R2 backend pronto) e, depois, planejar o R3 (dado real).
 
 ## 8. Desafios e riscos
 
 - Hipótese de produto não validada (veredito Fraco), dado pessoal sensível, papéis da LGPD indefinidos, sem MFA nem antivírus na v1 (spec, seção 12).
 - **`trust proxy` não configurado:** atrás de proxy, todos os candidatos dividem um contador de IP e 20 falhas de qualquer um bloqueiam todos. Decisão de infraestrutura na hora de hospedar (README tem a orientação).
-- Contadores de limite em memória: valem para uma instância só.
+- Contadores de limite em memória (login, candidato e exportação 30 por hora por usuário): valem para uma instância só; na exportação, 404, 409 e 500 também gastam cota.
+- **CSV da exportação sai com CPF, RG e endereço em texto aberto** (aceito pela spec, "com a guarda do analista"): o app só limita, audita e avisa na tela; o arquivo baixado fica fora do sistema. O apóstrofo da proteção contra fórmula aparece literalmente na célula (ex.: telefone com `+`).
+- Git: em 2026-12-03 uma queda da máquina deixou 8 objetos vazios em `.git`; foram removidos (sem perda, o conteúdo estava no disco) e o ref do branch voltou ao último commit válido. `git fsck` limpo desde então. Se repetir: conferir `git fsck` antes de seguir.
 - Uploads sem login ainda podem ocupar até ~5 MB de memória por requisição antes de o link ser validado: precisa de limite de taxa ou conexões no proxy ou WAF.
 - Tempo de resposta de link cancelado ou com módulo desligado é um pouco maior que o de token inexistente (só vazaria para quem já tem o token de 256 bits).
 - A listagem de admissões decifra a pessoa linha a linha (até 50): custo a observar.
@@ -107,4 +110,4 @@ Detalhes em `backend/README.md`. Resumo:
 
 ## 11. Onde estão os detalhes
 
-Spec: `docs/SPEC.md`. Design e plano do R1: `docs/superpowers/specs/` e `docs/superpowers/plans/`. Contrato: `docs/CONTRATO-R1.md`. Telas: `docs/TELAS-R1.md`. Mutantes do R0: `docs/MUTANTES-R0.md`. Licenças: `docs/LICENCAS.md`. Como rodar o backend: `backend/README.md`. Grafo de código: `graphify-out/` (rodar `graphify query "<pergunta>"` antes de caçar no código; `graphify update .` depois de alterar código).
+Spec: `docs/SPEC.md`. Design e plano do R1: `docs/superpowers/specs/` e `docs/superpowers/plans/`. Contrato: `docs/CONTRATO-R1.md`. Telas: `docs/TELAS-R1.md`. Mutantes do R0: `docs/MUTANTES-R0.md`; do R2: `docs/MUTANTES-R2.md`; contrato e telas do R2: `docs/CONTRATO-R2.md` e `docs/TELAS-R2.md`; design e plano do R2: `docs/superpowers/specs/2026-12-03-r2-exportacao-design.md` e `docs/superpowers/plans/2026-12-03-r2-exportacao.md`. Licenças: `docs/LICENCAS.md`. Como rodar o backend: `backend/README.md`. Grafo de código: `graphify-out/` (rodar `graphify query "<pergunta>"` antes de caçar no código; `graphify update .` depois de alterar código).
