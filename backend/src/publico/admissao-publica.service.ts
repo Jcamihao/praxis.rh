@@ -1,3 +1,4 @@
+import { diaCivil } from '../comum/datas';
 import {
   BadRequestException,
   ConflictException,
@@ -277,10 +278,7 @@ export class AdmissaoPublicaService {
     return {
       empresaNome: ctx.empresaNome,
       cargo: ctx.cargo,
-      diasAteInicio: diasAteInicio(
-        ctx.dataInicio.toISOString().slice(0, 10),
-        new Date(),
-      ),
+      diasAteInicio: diasAteInicio(diaCivil(ctx.dataInicio), new Date()),
       aberta: !ESTADOS_FINAIS.includes(ctx.status),
       dados: paraDadosPublicos(pessoa),
       documentos: documentos.map((d) => ({

@@ -1,3 +1,4 @@
+import { diaCivil } from '../comum/datas';
 import { hojeEmSaoPaulo } from '../comum/datas';
 import type { AdmissaoPainelDto } from './dto';
 import type { DocumentoResumo, StatusAdmissao } from './estado-admissao';
@@ -42,7 +43,7 @@ export function montarItemPainel(
   linha: LinhaPainel,
   agora: Date,
 ): AdmissaoPainelDto {
-  const dataInicio = linha.dataInicio.toISOString().slice(0, 10);
+  const dataInicio = diaCivil(linha.dataInicio);
   return {
     id: linha.id,
     empresaNome: linha.empresaNome,

@@ -11,6 +11,7 @@ import { LimiteExportacao } from './limite-exportacao';
 const escritorioId = randomUUID();
 const usuarioId = randomUUID();
 const admissaoId = randomUUID();
+const ator = { escritorioId, usuarioId };
 const pessoaId = randomUUID();
 const AGORA = new Date('2026-12-03T12:00:00.000Z');
 const PESSOA = {
@@ -125,11 +126,7 @@ describe('ExportacaoService.exportar: COMPLETA', () => {
     const { service, estado, updateMany, auditoriaCreate } = montar({
       status: 'COMPLETA',
     });
-    const resultado = await service.exportar(
-      escritorioId,
-      usuarioId,
-      admissaoId,
-    );
+    const resultado = await service.exportar(ator, admissaoId);
     expect(updateMany).toHaveBeenCalledWith({
       where: { id: admissaoId, escritorioId, status: 'COMPLETA' },
       data: {
@@ -153,7 +150,7 @@ describe('ExportacaoService.exportar: COMPLETA', () => {
 
   it('segue a ordem trava, leitura, pessoa, update e auditoria', async () => {
     const { service } = montar({ status: 'COMPLETA' });
-    await service.exportar(escritorioId, usuarioId, admissaoId);
+    await service.exportar(ator, admissaoId);
     expect(eventos).toEqual([
       'trava',
       'leitura',
@@ -165,7 +162,7 @@ describe('ExportacaoService.exportar: COMPLETA', () => {
 
   it('le a admissao filtrando por id e escritorio do token', async () => {
     const { service, findFirst } = montar({ status: 'COMPLETA' });
-    await service.exportar(escritorioId, usuarioId, admissaoId);
+    await service.exportar(ator, admissaoId);
     expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: casandoCom({ id: admissaoId, escritorioId }),
@@ -175,7 +172,7 @@ describe('ExportacaoService.exportar: COMPLETA', () => {
 
   it('a marca filtra por id, escritorio e status COMPLETA', async () => {
     const { service, updateMany } = montar({ status: 'COMPLETA' });
-    await service.exportar(escritorioId, usuarioId, admissaoId);
+    await service.exportar(ator, admissaoId);
     expect(updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: casandoCom({ id: admissaoId, escritorioId, status: 'COMPLETA' }),
@@ -185,7 +182,7 @@ describe('ExportacaoService.exportar: COMPLETA', () => {
 
   it('le a pessoa pelo servico de pessoas, no escritorio do token', async () => {
     const { service, pessoasLer } = montar({ status: 'COMPLETA' });
-    await service.exportar(escritorioId, usuarioId, admissaoId);
+    await service.exportar(ator, admissaoId);
     expect(pessoasLer).toHaveBeenCalledWith(
       expect.anything(),
       escritorioId,
@@ -195,7 +192,7 @@ describe('ExportacaoService.exportar: COMPLETA', () => {
 
   it('usa um unico tenant.run com o usuario do token', async () => {
     const { service, tenantRun } = montar({ status: 'COMPLETA' });
-    await service.exportar(escritorioId, usuarioId, admissaoId);
+    await service.exportar(ator, admissaoId);
     expect(tenantRun).toHaveBeenCalledTimes(1);
     expect(tenantRun).toHaveBeenCalledWith(escritorioId, expect.any(Function), {
       usuarioId,
@@ -207,18 +204,16 @@ describe('ExportacaoService.exportar: COMPLETA', () => {
       status: 'COMPLETA',
       updateCount: 0,
     });
-    const erro = await erroDe(
-      service.exportar(escritorioId, usuarioId, admissaoId),
-    );
+    const erro = await erroDe(service.exportar(ator, admissaoId));
     expect(erro).toBeInstanceOf(ConflictException);
     expect(auditoriaCreate).not.toHaveBeenCalled();
   });
 
   it('falha na auditoria propaga o erro e nao devolve CSV', async () => {
     const { service } = montar({ status: 'COMPLETA', auditoriaFalha: true });
-    await expect(
-      service.exportar(escritorioId, usuarioId, admissaoId),
-    ).rejects.toThrow('falha de gravacao');
+    await expect(service.exportar(ator, admissaoId)).rejects.toThrow(
+      'falha de gravacao',
+    );
   });
 });
 
@@ -227,11 +222,7 @@ describe('ExportacaoService.exportar: EXPORTADA (baixar de novo)', () => {
     const { service, updateMany, auditoriaCreate } = montar({
       status: 'EXPORTADA',
     });
-    const resultado = await service.exportar(
-      escritorioId,
-      usuarioId,
-      admissaoId,
-    );
+    const resultado = await service.exportar(ator, admissaoId);
     expect(updateMany).not.toHaveBeenCalled();
     expect(auditoriaCreate).toHaveBeenCalledTimes(1);
     expect(resultado.csv).toContain(CSV_LINHA);
@@ -243,9 +234,7 @@ describe('ExportacaoService.exportar: estados e inexistencia', () => {
     '%s: 409 "admissao nao esta completa" sem ler a pessoa',
     async (status) => {
       const { service, pessoasLer, auditoriaCreate } = montar({ status });
-      const erro = await erroDe(
-        service.exportar(escritorioId, usuarioId, admissaoId),
-      );
+      const erro = await erroDe(service.exportar(ator, admissaoId));
       expect(erro).toBeInstanceOf(ConflictException);
       expect(pessoasLer).not.toHaveBeenCalled();
       expect(auditoriaCreate).not.toHaveBeenCalled();
@@ -254,18 +243,14 @@ describe('ExportacaoService.exportar: estados e inexistencia', () => {
 
   it('admissao inexistente ou de outro escritorio: 404 "nao encontrado"', async () => {
     const { service } = montar({ status: null });
-    const erro = await erroDe(
-      service.exportar(escritorioId, usuarioId, admissaoId),
-    );
+    const erro = await erroDe(service.exportar(ator, admissaoId));
     expect(erro).toBeInstanceOf(NotFoundException);
     expect((erro as NotFoundException).message).toBe('nao encontrado');
   });
 
   it('empresa inexistente: 404 "nao encontrado"', async () => {
     const { service } = montar({ status: 'COMPLETA', empresaAusente: true });
-    const erro = await erroDe(
-      service.exportar(escritorioId, usuarioId, admissaoId),
-    );
+    const erro = await erroDe(service.exportar(ator, admissaoId));
     expect(erro).toBeInstanceOf(NotFoundException);
   });
 
@@ -279,11 +264,7 @@ describe('ExportacaoService.exportar: estados e inexistencia', () => {
       telefone: null,
     } as unknown as typeof PESSOA;
     const { service } = montar({ status: 'COMPLETA' }, semOpcionais);
-    const resultado = await service.exportar(
-      escritorioId,
-      usuarioId,
-      admissaoId,
-    );
+    const resultado = await service.exportar(ator, admissaoId);
     expect(resultado.csv).toContain(
       'Praxis Ltda,Maria Teste,,,,,,Analista,2027-01-04',
     );
@@ -291,9 +272,7 @@ describe('ExportacaoService.exportar: estados e inexistencia', () => {
 
   it('erro nao ecoa valor de campo da pessoa', async () => {
     const { service } = montar({ status: 'CANCELADA' });
-    const erro = await erroDe(
-      service.exportar(escritorioId, usuarioId, admissaoId),
-    );
+    const erro = await erroDe(service.exportar(ator, admissaoId));
     const corpo = JSON.stringify((erro as ConflictException).getResponse());
     for (const valor of [PESSOA.nome, PESSOA.cpf, PESSOA.endereco, PESSOA.rg]) {
       expect(corpo).not.toContain(valor);
@@ -305,11 +284,9 @@ describe('ExportacaoService.exportar: limite por hora', () => {
   it('a 31a exportacao do usuario lanca 429 antes de tocar no banco', async () => {
     const { service, tenantRun } = montar({ status: 'EXPORTADA' });
     for (let i = 0; i < 30; i++) {
-      await service.exportar(escritorioId, usuarioId, admissaoId);
+      await service.exportar(ator, admissaoId);
     }
-    const erro = await erroDe(
-      service.exportar(escritorioId, usuarioId, admissaoId),
-    );
+    const erro = await erroDe(service.exportar(ator, admissaoId));
     expect(erro).toBeInstanceOf(LimiteExcedidoException);
     expect(tenantRun).toHaveBeenCalledTimes(30);
   });

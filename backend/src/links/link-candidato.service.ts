@@ -4,7 +4,9 @@ import { createHash, randomBytes } from 'node:crypto';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 
 type Tx = Prisma.TransactionClient;
-export type Ator = { escritorioId: string; usuarioId: string };
+import { type Ator } from '../comum/ator';
+
+export type { Ator };
 
 const BYTES_DO_TOKEN = 32;
 const VALIDADE_MS = 7 * 24 * 60 * 60 * 1000;

@@ -56,8 +56,7 @@ describe('AdmissoesController.exportar', () => {
       disposition: `attachment; filename="admissao-${ID}.csv"`,
     });
     expect(exportacao.exportar).toHaveBeenCalledWith(
-      usuario.escritorioId,
-      usuario.usuarioId,
+      { escritorioId: usuario.escritorioId, usuarioId: usuario.usuarioId },
       ID,
     );
   });

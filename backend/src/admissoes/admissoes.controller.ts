@@ -127,8 +127,7 @@ export class AdmissoesController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<StreamableFile> {
     const { csv, nomeArquivo } = await this.exportacao.exportar(
-      usuario.escritorioId,
-      usuario.usuarioId,
+      { escritorioId: usuario.escritorioId, usuarioId: usuario.usuarioId },
       id,
     );
     return new StreamableFile(Buffer.from(csv, 'utf8'), {

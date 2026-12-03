@@ -10,7 +10,7 @@ export type Modulo = (typeof MODULOS)[number];
 // Dependencia: ADMISSAO so existe com PESSOAS. Para ligar ou desligar, a checagem vale nos dois sentidos.
 const DEPENDE_DE: Partial<Record<Modulo, Modulo>> = { ADMISSAO: 'PESSOAS' };
 
-type Ator = { escritorioId: string; usuarioId: string };
+import { type Ator } from '../comum/ator';
 type Tx = Prisma.TransactionClient;
 
 // Trava por escritorio: liga e desliga do mesmo escritorio rodam em serie (senao, duas

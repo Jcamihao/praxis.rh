@@ -13,7 +13,8 @@ import { gerarCsvAdmissao, type LinhaExportacao } from './csv-admissao';
 import { LimiteExportacao } from './limite-exportacao';
 
 type Tx = Prisma.TransactionClient;
-type Ator = { escritorioId: string; usuarioId: string };
+import { type Ator } from '../comum/ator';
+import { diaCivil } from '../comum/datas';
 type AdmissaoComEmpresa = {
   cargo: string;
   dataInicio: Date;
@@ -32,11 +33,6 @@ const SELECAO_ADMISSAO = {
   pessoaId: true,
   empresa: { select: { nome: true } },
 } as const;
-
-// dataInicio e @db.Date: a data UTC do Prisma e o dia civil. Mesmo corte do painel e do link publico.
-function diaCivil(data: Date): string {
-  return data.toISOString().slice(0, 10);
-}
 
 function montarLinha(
   admissao: AdmissaoComEmpresa,
@@ -65,17 +61,12 @@ export class ExportacaoService {
   ) {}
 
   // O arquivo so sai depois do COMMIT: a marca e a auditoria estao na mesma transacao da leitura.
-  async exportar(
-    escritorioId: string,
-    usuarioId: string,
-    admissaoId: string,
-  ): Promise<ExportacaoAdmissao> {
-    this.limite.contar(usuarioId);
+  async exportar(ator: Ator, admissaoId: string): Promise<ExportacaoAdmissao> {
+    this.limite.contar(ator.usuarioId);
     const csv = await this.tenant.run(
-      escritorioId,
-      (tx) =>
-        this.exportarNaTransacao(tx, { escritorioId, usuarioId }, admissaoId),
-      { usuarioId },
+      ator.escritorioId,
+      (tx) => this.exportarNaTransacao(tx, ator, admissaoId),
+      { usuarioId: ator.usuarioId },
     );
     return { csv, nomeArquivo: `admissao-${admissaoId}.csv` };
   }
