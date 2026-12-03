@@ -263,7 +263,7 @@ describe('ConferenciaService.aprovar', () => {
 
   // A trava da admissao vem antes da leitura do documento: fechada + documento
   // inexistente e 409 admissao fechada, nunca 404 (a ordem das guardas e contrato).
-  it.each(['COMPLETA', 'CANCELADA'])(
+  it.each(['COMPLETA', 'EXPORTADA', 'CANCELADA'])(
     'admissao %s com documento inexistente: 409 admissao fechada, nao 404',
     async (status) => {
       const { service } = montarConferencia({
@@ -563,7 +563,7 @@ describe('ConferenciaService.cancelar', () => {
     });
   });
 
-  it.each(['COMPLETA', 'CANCELADA'])(
+  it.each(['COMPLETA', 'EXPORTADA', 'CANCELADA'])(
     'admissao %s: 409 admissao fechada e nenhum link revogado',
     async (status) => {
       const { service, linkUpdateMany } = montarConferencia({

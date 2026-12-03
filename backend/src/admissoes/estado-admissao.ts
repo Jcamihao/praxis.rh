@@ -3,6 +3,7 @@ export const STATUS_ADMISSAO = [
   'AGUARDANDO_CANDIDATO',
   'EM_CONFERENCIA',
   'COMPLETA',
+  'EXPORTADA',
   'CANCELADA',
 ] as const;
 export type StatusAdmissao = (typeof STATUS_ADMISSAO)[number];
@@ -25,11 +26,12 @@ export type EntradaEstado = {
 
 export const ESTADOS_FINAIS: readonly StatusAdmissao[] = [
   'COMPLETA',
+  'EXPORTADA',
   'CANCELADA',
 ];
 
 // Funcao pura: recalcula o estado a partir dos dados e dos documentos obrigatorios.
-// COMPLETA e CANCELADA nao mudam aqui. Modelo sem obrigatorio conta como "todos" (every vazio = true).
+// Estados finais (ESTADOS_FINAIS) nao mudam aqui. Modelo sem obrigatorio conta como "todos" (every vazio = true).
 export function calcularStatus(entrada: EntradaEstado): StatusAdmissao {
   const { atual, dadosPreenchidos, documentos } = entrada;
   if (ESTADOS_FINAIS.includes(atual)) return atual;

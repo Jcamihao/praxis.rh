@@ -21,6 +21,7 @@ import {
   type PessoaDetalheDto,
 } from './dto';
 import {
+  ESTADOS_FINAIS,
   type DocumentoResumo,
   type StatusAdmissao,
   type StatusDocumento,
@@ -193,7 +194,7 @@ export class AdmissoesService {
     );
   }
 
-  // Link novo revoga o anterior. Admissao COMPLETA ou CANCELADA nao recebe link (409).
+  // Link novo revoga o anterior. Admissao em estado final (ESTADOS_FINAIS) nao recebe link (409).
   novoLink(
     escritorioId: string,
     usuarioId: string,
@@ -203,7 +204,7 @@ export class AdmissoesService {
       escritorioId,
       async (tx) => {
         const status = await travarAdmissao(tx, escritorioId, admissaoId);
-        if (status === 'COMPLETA' || status === 'CANCELADA') {
+        if (ESTADOS_FINAIS.includes(status)) {
           throw new ConflictException('admissao fechada');
         }
         const link = await this.links.criar(

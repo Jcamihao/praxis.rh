@@ -205,7 +205,7 @@ describe('AdmissoesService.novoLink', () => {
     expect(link.token).toHaveLength(43);
   });
 
-  it.each(['COMPLETA', 'CANCELADA'])(
+  it.each(['COMPLETA', 'EXPORTADA', 'CANCELADA'])(
     'admissao %s: 409 e nenhum link novo',
     async (status) => {
       const { service, linksCriar } = montar({ statusAtual: status });
