@@ -16,8 +16,8 @@ O produto ainda não passou da fase de descoberta: o veredito é Fraco, e quem o
 
 | Versão | Entrega | Dados | Critério de pronto |
 |---|---|---|---|
-| R0 | Base de segurança e estrutura: login do escritório, isolamento por escritório (RLS), cifra de dados e arquivos, trilha de auditoria, tabela de módulos, camada de armazenamento. Sem tela de negócio. | Só de teste | Testes de RLS, cifra e sessão verdes, com mutantes mortos e revisão do sonnet. **Feito em 2026-12-01 (aguarda aprovação do merge).** |
-| R1 | Cadastro de empresa-cliente e modelo de documentos. Criar admissão. Link do candidato com dados e envio de documento. Painel do DP com o que falta, conferência (aprovar ou marcar ilegível). | Fictício | Fluxo inteiro rodando local do link até a admissão completa. **Backend feito em 2026-12-01: fluxo inteiro provado por e2e nos três fusos e por `curl` real (aguarda aprovação do merge; telas no Claude Design ficam com o dono).** |
+| R0 | Base de segurança e estrutura: login do escritório, isolamento por escritório (RLS), cifra de dados e arquivos, trilha de auditoria, tabela de módulos, camada de armazenamento. Sem tela de negócio. | Só de teste | Testes de RLS, cifra e sessão verdes, com mutantes mortos e revisão do sonnet. **Feito em 2026-12-01 e mergeado na develop (merge `531fe58`).** |
+| R1 | Cadastro de empresa-cliente e modelo de documentos. Criar admissão. Link do candidato com dados e envio de documento. Painel do DP com o que falta, conferência (aprovar ou marcar ilegível). | Fictício | Fluxo inteiro rodando local do link até a admissão completa. **Backend feito em 2026-12-01 e mergeado na develop em 2026-12-03: fluxo inteiro provado por e2e nos três fusos e por `curl` real (telas no Claude Design ficam com o dono).** |
 | R2 | Mensagem de cobrança pronta, contagem de dias até o início, gerar novo link, exportação CSV genérica. | Fictício | Uma admissão sai exportada, com auditoria. |
 | R3 | Liberação para dado real. | Real | Revisão de segurança concluída, política de privacidade e aviso ao candidato revisados por pessoa habilitada, riscos da seção 12 tratados ou aceitos por escrito pelo dono. |
 

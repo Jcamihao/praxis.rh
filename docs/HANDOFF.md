@@ -1,13 +1,13 @@
-# praxis.rh: handoff (passagem de bastão, estado em 2026-12-01, noite: Task 7 concluida)
+# praxis.rh: handoff (passagem de bastão, estado em 2026-12-03: R1 mergeado na develop)
 
 Este documento é para quem continuar o projeto sem ter visto a conversa. Leia inteiro antes de mexer.
 
 ## Ponto de retomada imediato
 
-1. A branch de trabalho é `feat/r1-fluxo` (base `develop`). **Tasks 1 a 7 do plano do R1 concluidas.** O R1 backend esta fechado e espera uma unica coisa: **a resposta do dono à pergunta "O R1 terminou. Você aprova o merge de `feat/r1-fluxo` na `develop` ou quer acrescentar algo?"**. Sem aprovacao explicita, sem merge.
-2. O que a Task 7 entregou: extracao do `ConferenciaService` de `AdmissoesService` (SOLID, comportamento e contrato inalterados, revisada pelo Sonnet com mutantes), `backend/test/fluxo-r1.e2e-spec.ts` (fluxo ponta a ponta em dois escritorios, verde nos tres fusos), integracao real com `curl` (sem senha nem token no log do app), `docs/MUTANTES-R1.md`, README com as rotas do R1 e SPEC marcando o R1. Tres commits: refactor, test e docs (ver `git log`).
-3. Se o dono aprovar: merge `--no-ff` na `develop`, rodar os gates na `develop` (em lotes, regra de carga), atualizar este handoff. Push so a pedido (nada do R1 foi ao remoto; `develop` so existe local).
-4. O dono fará as telas no Claude Design a partir de `docs/CONTRATO-R1.md` e `docs/TELAS-R1.md` (prontos desde a Task 1).
+1. **O dono aprovou o merge e ele foi feito**: `feat/r1-fluxo` mergeada na `develop` com `--no-ff` (merge `6a05d92`, 2026-12-03). Gates conferidos na `develop` em lotes (um arquivo por vez): build, lint, `format:check` e `scan:segredos` ok; unitários de `src/admissoes` 60 (controller 1, service 9, conferencia 29, estado 14, painel 6, trava 2); e2e `fluxo-r1` 12, `conferencia` 20, `admissoes` 18, `publico` 35; seriais `admissoes-rls` 17 e `publico-rls` 9. Banco de teste novo (`praxis-rh-t7`, porta 5437 — o de sábado morreu com o reboot; Docker Desktop precisou ser ligado). **Nada enviado ao remoto** (push só a pedido; `develop` e `feat/r1-fluxo` só existem local).
+2. Decisões do dono que ficam: enviar (ou não) a `develop` e a branch ao remoto e destino da `feature/r0-base` remota; versionar ou não `graphify-out/`, `CLAUDE.md` e `.claude/`; apagar ou manter `feat/r1-fluxo` local (a regra proíbe apagar remota sem pedido; a local ainda não existe no remoto).
+3. O dono leva `docs/CONTRATO-R1.md` e `docs/TELAS-R1.md` ao Claude Design para as telas do R1.
+4. Depois das telas (ou antes, se o dono quiser): plano do R2 (cobrança, novo link com contagem, exportação CSV) a partir de `docs/SPEC.md`.
 
 ## 1. Projeto
 
@@ -17,7 +17,7 @@ Este documento é para quem continuar o projeto sem ter visto a conversa. Leia i
 
 - Caminho local: `/home/caminhao/coding/praxis.rh`. Remoto: `git@github.com:Jcamihao/praxis.rh.git`. O remoto tem só `feature/r0-base` (conferido com `git ls-remote` em 2026-12-01). **Nada do R0 mergeado nem do R1 foi enviado ao remoto.**
 - Convenção de commit: Conventional Commits em português, caminhos explícitos, linha de coautoria. Esta máquina não tem identidade git global: os commits usaram `git -c user.name=... -c user.email=...` com a autoria dos commits anteriores do repo.
-- **Branch de trabalho:** `feat/r1-fluxo`. Tipo: feat. Base: `develop` (que já contém o R0, merge `531fe58`). Remoto: não enviada. `develop` só existe local.
+- **Branch de trabalho:** `feat/r1-fluxo`, **mergeada na `develop` em 2026-12-03 (merge `6a05d92`)**. Base era `develop` (que já continha o R0, merge `531fe58`). Remoto: nenhuma das duas enviada; `develop` e `feat/r1-fluxo` só existem local. A branch local pode ser apagada a pedido; no remoto ela nunca existiu.
 - `feature/r0-base` já está mergeada na `develop` e continua local e no remoto (não foi apagada: não houve PR e a regra do dono proíbe apagar remota sem pedido).
 - Arquivos não versionados de propósito: `CLAUDE.md`, `.claude/` e `graphify-out/` (gerados pelo graphify). Decisão pendente do dono: versionar ou não o `graphify-out/`.
 - Commits do R1 (todos em `feat/r1-fluxo`): design `9eeb1d0`, plano `4762240`, contrato e telas `64b033f`; Task 2 `8d8d7f3` e `f66a795`; fix de timeout `9252950`; Task 3 `f07e91e` e `fc93672`; Task 4 `5b9728a`, `c492873` e `6f83725`; Task 5 `2ab579e`, `118b9e9` e `564d43c`; Task 6 `53e5656`, `21e47a5` e `92ddf21`; handoff do fim da tarde `000f38f`; Task 7 `3500671` (refactor), `e024af5` (test) e o `docs(r1)` deste arquivo.
@@ -44,11 +44,11 @@ Detalhes em `backend/README.md`. Resumo:
 ## 5. Planos
 
 - Spec: `docs/SPEC.md` (aprovada em 2026-11-16). R0 marcado como feito.
-- Design do R1: `docs/superpowers/specs/2026-12-01-r1-fluxo-design.md`. Plano do R1: `docs/superpowers/plans/2026-12-01-r1-fluxo.md` (7 tasks; 1 a 6 feitas, 7 em andamento).
+- Design do R1: `docs/superpowers/specs/2026-12-01-r1-fluxo-design.md`. Plano do R1: `docs/superpowers/plans/2026-12-01-r1-fluxo.md` (7 tasks, todas feitas; a 7 fechada em 2026-12-01 e o merge na develop em 2026-12-03).
 - **Contrato da API do R1:** `docs/CONTRATO-R1.md` (rotas, corpos, erros, DTOs; a seção 10 registra as 14 decisões sobre lacunas do plano). **Briefing das telas:** `docs/TELAS-R1.md`.
 - Mutantes: `docs/MUTANTES-R0.md` (feito). `docs/MUTANTES-R1.md` **ainda não existe** (Task 7, passo 4). Os registros por task estão só na scratchpad da sessão (`mutantes-t2.md` a `mutantes-t6.md`), que pode ser apagada: se for preciso, o resumo abaixo é a fonte.
 - Roadmap, validação e protótipo ficam em `rh-pesquisa/`, que **não está nesta máquina** (nem `marca/`, nem `praxis.psi/`).
-- Fatias: R0 base de segurança (feito e na `develop`), R1 fluxo com dado fictício (backend quase pronto), R2 cobrança e exportação, R3 dado real.
+- Fatias: R0 base de segurança (feito e na `develop`), R1 fluxo com dado fictício (backend feito e na `develop`; telas pendentes), R2 cobrança e exportação, R3 dado real.
 
 ## 6. Onde parou
 
@@ -70,7 +70,7 @@ Detalhes em `backend/README.md`. Resumo:
 
 ## 7. O que falta
 
-1. **Perguntar ao dono, em frase completa, se aprova o merge de `feat/r1-fluxo` na `develop`** — pergunta feita e registrada aqui; resposta pendente (o dono estava fora). Depois: merge `--no-ff`, testes na `develop` em lotes e atualizar este handoff. Push só a pedido.
+1. ~~Perguntar ao dono sobre o merge~~ **Feito: o dono aprovou (2026-12-03), merge `--no-ff` executado (`6a05d92`), gates conferidos na `develop` em lotes, handoff atualizado.** Push continua pendente de pedido explícito.
 2. O dono leva `docs/CONTRATO-R1.md` e `docs/TELAS-R1.md` ao Claude Design para as telas.
 3. Em paralelo, sem depender do código: conversa do dono com quem opera o DP e com o sócio.
 4. Depois do R1: planos do R2 (mensagem de cobrança, novo link com contagem, exportação CSV) e do R3 (dado real).
@@ -88,7 +88,7 @@ Detalhes em `backend/README.md`. Resumo:
 
 ## 9. Decisões abertas do dono
 
-- **Aprovar o merge do R1 na `develop` — pergunta feita em 2026-12-01, resposta pendente (dono fora). Nada foi mergeado nem enviado ao remoto.**
+- ~~Aprovar o merge do R1 na `develop`~~ **Aprovado e executado em 2026-12-03 (merge `6a05d92`).** Continua em aberto: enviar ao remoto (nada do R1 nem a `develop` foram) e o destino da `feature/r0-base` remota.
 - Enviar a `develop` ao remoto (hoje só local) e decidir o destino da `feature/r0-base` remota.
 - Versionar ou não o `graphify-out/`, o `CLAUDE.md` e o `.claude/` gerados pelo graphify.
 - Campos reais do candidato e lista real de documentos (hoje: 7 tipos suposição minha; obrigatórios todos menos `FOTO_3X4` e `TITULO_ELEITOR`; telefone só aceita dígitos e máscara, sem `+`).
