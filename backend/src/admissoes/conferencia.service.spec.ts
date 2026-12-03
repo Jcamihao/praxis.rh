@@ -105,6 +105,8 @@ function montarConferencia(
           status: estado.status,
           empresa: { nome: 'Empresa Teste' },
           documentos: estado.documentos,
+          exportadoEm: null,
+          _count: { links: 1 },
         }),
       ),
       updateMany: jest.fn(({ data }: { data: { status: string } }) => {
@@ -190,6 +192,21 @@ describe('ConferenciaService.aprovar', () => {
     );
     expect(detalhe.status).toBe('COMPLETA');
     expect(estado.status).toBe('COMPLETA');
+  });
+
+  it('o recibo de aprovar traz linksGerados e exportadoEm nulo', async () => {
+    const { service } = montarConferencia({
+      status: 'EM_CONFERENCIA',
+      documentos: [documento(DOC_CPF, 'CPF', 'ENVIADO')],
+    });
+    const recibo = await service.aprovar(
+      escritorioId,
+      usuarioId,
+      admissaoId,
+      DOC_CPF,
+    );
+    expect(recibo.linksGerados).toBe(1);
+    expect(recibo.exportadoEm).toBeNull();
   });
 
   it('grava conferidoPor e conferidoEm do usuario autenticado', async () => {
