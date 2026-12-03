@@ -339,10 +339,11 @@ describe('AdmissoesService.buscar', () => {
       (_esc: string, fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
     );
     const tenant = { run } as unknown as TenantPrismaService;
-    const ler = jest.fn((_tx: unknown, _esc: string, id: string) =>
-      Promise.resolve({ id, nome: nomes[id] }),
+    const lerNomes = jest.fn((_tx: unknown, _esc: string, ids: string[]) =>
+      Promise.resolve(new Map(ids.map((id) => [id, nomes[id]]))),
     );
-    const pessoas = { ler } as unknown as PessoasService;
+    const ler = jest.fn();
+    const pessoas = { lerNomes, ler } as unknown as PessoasService;
     const service = new AdmissoesService(
       tenant,
       {} as AuditoriaService,
@@ -350,7 +351,7 @@ describe('AdmissoesService.buscar', () => {
       pessoas,
       {} as LinkCandidatoService,
     );
-    return { service, findMany };
+    return { service, findMany, lerNomes, ler };
   }
 
   const nomes = { p1: 'José', p2: 'Maria', p3: 'José da Silva' };
@@ -417,5 +418,49 @@ describe('AdmissoesService.buscar', () => {
     expect(resultado.itens.map((i) => i.id)).toEqual(['a', 'b']);
     expect(resultado.total).toBe(3);
     expect(resultado.limitado).toBe(false);
+  });
+
+  it('resolve os nomes em uma so chamada, sem ler pessoa por pessoa', async () => {
+    const { service, lerNomes, ler } = montarBusca(linhas, nomes);
+    await service.buscar(ESC, consulta({}));
+    expect(lerNomes).toHaveBeenCalledTimes(1);
+    expect(lerNomes.mock.calls[0][2]).toEqual(['p1', 'p2', 'p3']);
+    expect(ler).not.toHaveBeenCalled();
+  });
+
+  it('pagina 2 de um filtro com 3 achados: itens da pagina e total do filtrado', async () => {
+    const dados = [
+      linha('a', 'p1', 'Acme'),
+      linha('b', 'p2', 'Beta'),
+      linha('c', 'p3', 'Acme'),
+      linha('d', 'p4', 'Acme'),
+      linha('e', 'p5', 'Beta'),
+    ];
+    const nomesMais = { ...nomes, p4: 'João', p5: 'Pedro' };
+    const { service } = montarBusca(dados, nomesMais);
+    const resultado = await service.buscar(
+      ESC,
+      consulta({ termo: 'acme', limite: 2, pagina: 2 }),
+    );
+    expect(resultado.itens.map((i) => i.id)).toEqual(['d']);
+    expect(resultado.total).toBe(3);
+  });
+
+  it('le em ordem criadoEm desc com desempate por id desc', async () => {
+    const { service, findMany } = montarBusca(linhas, nomes);
+    await service.buscar(ESC, consulta({}));
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }],
+      }),
+    );
+  });
+
+  it('take e o teto injetado, nao um valor fixo', async () => {
+    const { service, findMany } = montarBusca(linhas, nomes);
+    await service.buscar(ESC, consulta({}), 3);
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ take: 3 }),
+    );
   });
 });

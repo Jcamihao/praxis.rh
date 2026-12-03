@@ -77,9 +77,16 @@ function montarTx() {
       ),
   );
   const findMany = jest.fn(
-    ({ where, take }: { where: { escritorioId: string }; take: number }) => {
+    ({
+      where,
+      take,
+    }: {
+      where: { escritorioId: string; id?: { in: string[] } };
+      take?: number;
+    }) => {
       const doEscritorio = linhas
         .filter((l) => l.escritorioId === where.escritorioId)
+        .filter((l) => !where.id || where.id.in.includes(l.id))
         .sort(
           (a, b) =>
             b.criadoEm.getTime() - a.criadoEm.getTime() ||
@@ -521,5 +528,44 @@ describe('PessoasService.buscar', () => {
     const m = montar();
     semear(m, 'Maria Outra', new Date(), OUTRO);
     await expect(m.service.buscar(ESC, 'maria')).resolves.toEqual([]);
+  });
+});
+
+describe('PessoasService.lerNomes', () => {
+  const original = process.env.PRAXIS_RH_MASTER_KEY;
+  beforeAll(() => {
+    process.env.PRAXIS_RH_MASTER_KEY = CHAVE;
+  });
+  afterAll(() => {
+    if (original === undefined) delete process.env.PRAXIS_RH_MASTER_KEY;
+    else process.env.PRAXIS_RH_MASTER_KEY = original;
+  });
+
+  it('uma so consulta ao banco para todos os ids, e devolve o nome decifrado por id', async () => {
+    const m = montar();
+    const a = semear(m, 'José da Conceição', new Date());
+    const b = semear(m, 'Maria', new Date());
+    const nomes = await m.service.lerNomes(m.tx, ESC, [a, b]);
+    expect(m.findMany).toHaveBeenCalledTimes(1);
+    expect(nomes.get(a)).toBe('José da Conceição');
+    expect(nomes.get(b)).toBe('Maria');
+  });
+
+  it('pessoa de outro escritorio nao volta no mapa', async () => {
+    const m = montar();
+    const deOutro = semear(m, 'Maria Outra', new Date(), OUTRO);
+    const nomes = await m.service.lerNomes(m.tx, ESC, [deOutro]);
+    expect(nomes.has(deOutro)).toBe(false);
+  });
+
+  it('nome cifrado de outra pessoa nao decifra: AAD errado falha', async () => {
+    const m = montar();
+    const a = semear(m, 'Ana', new Date());
+    const b = semear(m, 'Bia', new Date());
+    const linhaB = m.linhas.find((l) => l.id === b);
+    const linhaA = m.linhas.find((l) => l.id === a);
+    if (!linhaA || !linhaB) throw new Error('semeadura');
+    linhaB.nome = linhaA.nome;
+    await expect(m.service.lerNomes(m.tx, ESC, [b])).rejects.toThrow();
   });
 });

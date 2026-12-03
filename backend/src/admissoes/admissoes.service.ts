@@ -294,11 +294,18 @@ export class AdmissoesService {
         take: teto,
         select: SELECAO_PAINEL,
       });
+      const nomes = await this.pessoas.lerNomes(
+        tx,
+        escritorioId,
+        linhas.map((linha) => linha.pessoaId),
+      );
       const achadas: { linha: LinhaPainelBanco; pessoaNome: string }[] = [];
       for (const linha of linhas) {
-        const pessoa = await this.pessoas.ler(tx, escritorioId, linha.pessoaId);
-        if (combinaTermo(consulta.termo, pessoa.nome, linha.empresa.nome)) {
-          achadas.push({ linha, pessoaNome: pessoa.nome });
+        const pessoaNome = nomes.get(linha.pessoaId);
+        if (pessoaNome === undefined)
+          throw new NotFoundException('nao encontrado');
+        if (combinaTermo(consulta.termo, pessoaNome, linha.empresa.nome)) {
+          achadas.push({ linha, pessoaNome });
         }
       }
       const agora = new Date();

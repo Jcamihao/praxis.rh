@@ -170,6 +170,24 @@ export class PessoasService {
     return dados;
   }
 
+  // So o nome, de varias pessoas, numa consulta. A busca usa este caminho: nao decifra os outros campos.
+  async lerNomes(
+    tx: Tx,
+    escritorioId: string,
+    pessoaIds: string[],
+  ): Promise<Map<string, string>> {
+    const linhas = await tx.pessoa.findMany({
+      where: { escritorioId, id: { in: pessoaIds } },
+      select: { id: true, nome: true },
+    });
+    return new Map(
+      linhas.map((l) => [
+        l.id,
+        this.decifrar(escritorioId, l.id, 'nome', l.nome),
+      ]),
+    );
+  }
+
   // Le as mais recentes (teto de LIMITE_LIDAS), decifra o nome e filtra. Termo vazio acha todas.
   buscar(escritorioId: string, termo: string): Promise<PessoaResumo[]> {
     const alvo = normalizarParaBusca(termo);
