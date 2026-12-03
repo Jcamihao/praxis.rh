@@ -17,6 +17,7 @@ export const ACOES = [
   'MARCOU_ILEGIVEL',
   'LEU_DOCUMENTO',
   'CANCELOU',
+  'EXPOROU',
 ] as const;
 export const RECURSOS = [
   'Escritorio',
