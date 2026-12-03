@@ -1,5 +1,6 @@
 import { Readable } from 'node:stream';
-import { ClienteMinio, ObjetosMinio } from './objetos-minio';
+import type { ConfigArmazenamentoMinio } from './config-armazenamento';
+import { ClienteMinio, criarObjetosMinio, ObjetosMinio } from './objetos-minio';
 
 const BUCKET = 'praxis-documentos';
 const CHAVE =
@@ -150,5 +151,51 @@ describe('ObjetosMinio', () => {
       expect(msg).toContain('MINIO_BUCKET');
       expect(msg).not.toContain(VAZAMENTO);
     });
+  });
+});
+
+function configCom(endpoint: string): ConfigArmazenamentoMinio {
+  return {
+    modo: 'minio',
+    endpoint,
+    porta: 9000,
+    acessoChave: 'acesso-de-teste',
+    segredoChave: 'segredo-de-teste',
+    bucket: BUCKET,
+    ssl: false,
+  };
+}
+
+function capturarErro(fn: () => unknown): Error {
+  try {
+    fn();
+  } catch (e) {
+    return e as Error;
+  }
+  throw new Error('esperava erro e nao houve');
+}
+
+describe('criarObjetosMinio', () => {
+  it.each([
+    ['com usuario e senha na URL', 'http://usuario:segredo@host'],
+    ['com caractere invalido', 'a_b.local/caminho'],
+  ])(
+    'endpoint invalido %s lanca mensagem fixa sem o valor',
+    (_nome, endpoint) => {
+      const erro = capturarErro(() => criarObjetosMinio(configCom(endpoint)));
+      expect(erro.message).toBe(
+        'MINIO_ENDPOINT invalida: confira host e porta',
+      );
+      expect(erro.message).not.toContain('usuario');
+      expect(erro.message).not.toContain('segredo');
+      expect(erro.message).not.toContain(endpoint);
+      expect((erro as Error & { cause?: unknown }).cause).toBeUndefined();
+    },
+  );
+
+  it('endpoint valido devolve o adaptador sem conectar', () => {
+    expect(criarObjetosMinio(configCom('minio.interno'))).toBeInstanceOf(
+      ObjetosMinio,
+    );
   });
 });

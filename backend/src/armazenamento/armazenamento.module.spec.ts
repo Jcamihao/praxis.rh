@@ -97,4 +97,18 @@ describe('ArmazenamentoModule (seleção por ambiente)', () => {
     delete process.env.MINIO_BUCKET;
     await expect(compilarModulo()).rejects.toThrow(/MINIO_BUCKET/);
   });
+
+  it('modo minio com endpoint invalido derruba a compilacao com mensagem sem o valor', async () => {
+    process.env.PRAXIS_RH_ARMAZENAMENTO = 'minio';
+    Object.assign(process.env, VARIAVEIS_MINIO, {
+      MINIO_ENDPOINT: 'http://usuario:segredo@host',
+    });
+    const erro = await compilarModulo().then(
+      () => null,
+      (e: Error) => e,
+    );
+    expect(erro?.message).toBe('MINIO_ENDPOINT invalida: confira host e porta');
+    expect(erro?.message).not.toContain('usuario');
+    expect(erro?.message).not.toContain('segredo');
+  });
 });

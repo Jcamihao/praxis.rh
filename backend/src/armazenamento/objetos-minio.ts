@@ -98,16 +98,23 @@ export class ObjetosMinio implements RepositorioObjetos, OnModuleInit {
   }
 }
 
+// Endereco invalido: o pacote minio cita o endpoint (com usuario e senha, se houver) no erro original.
+// Por isso o erro original nao sobe: mensagem fixa, sem cause.
 export function criarObjetosMinio(
   config: ConfigArmazenamentoMinio,
 ): ObjetosMinio {
-  const cliente = new Client({
-    endPoint: config.endpoint,
-    port: config.porta,
-    useSSL: config.ssl,
-    accessKey: config.acessoChave,
-    secretKey: config.segredoChave,
-  });
+  let cliente: Client;
+  try {
+    cliente = new Client({
+      endPoint: config.endpoint,
+      port: config.porta,
+      useSSL: config.ssl,
+      accessKey: config.acessoChave,
+      secretKey: config.segredoChave,
+    });
+  } catch {
+    throw new Error('MINIO_ENDPOINT invalida: confira host e porta');
+  }
   return new ObjetosMinio(cliente, config.bucket);
 }
 
