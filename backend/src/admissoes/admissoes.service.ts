@@ -44,6 +44,8 @@ const SELECAO_PAINEL = {
 const SELECAO_DETALHE = {
   ...SELECAO_PAINEL,
   empresaClienteId: true,
+  exportadoEm: true,
+  _count: { select: { links: true } },
   documentos: {
     orderBy: { tipo: 'asc' },
     select: {
@@ -292,6 +294,8 @@ export class AdmissoesService {
     return {
       ...painel,
       empresaClienteId: linha.empresaClienteId,
+      linksGerados: linha._count.links,
+      exportadoEm: linha.exportadoEm?.toISOString() ?? null,
       pessoa: paraPessoa(pessoa),
       documentos: linha.documentos.map(paraDocumento),
     };

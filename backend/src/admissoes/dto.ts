@@ -86,6 +86,8 @@ export type DocumentoDetalheDto = {
 
 export type AdmissaoDetalheDto = AdmissaoPainelDto & {
   empresaClienteId: string;
+  linksGerados: number;
+  exportadoEm: string | null;
   pessoa: PessoaDetalheDto;
   documentos: DocumentoDetalheDto[];
 };
