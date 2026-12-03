@@ -26,6 +26,10 @@ type Req = {
 const ORIGEM_APENAS = 'origemApenas';
 export const OrigemApenas = () => SetMetadata(ORIGEM_APENAS, true);
 
+// Rota publica do candidato: nao usa cookie para autenticar, entao nao ha CSRF a conferir (contrato, decisao 8).
+const SEM_CSRF = 'semCsrf';
+export const SemCsrf = () => SetMetadata(SEM_CSRF, true);
+
 const SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 // Corpo FIXO: nunca diz qual checagem falhou.
 const recusa = () => new ForbiddenException('Requisicao recusada');
@@ -43,6 +47,11 @@ export class CsrfGuard implements CanActivate {
   canActivate(ctx: ExecutionContext): boolean {
     const req = ctx.switchToHttp().getRequest<Req>();
     if (SEGUROS.has(req.method.toUpperCase())) return true;
+    const semCsrf = this.reflector.getAllAndOverride<boolean>(SEM_CSRF, [
+      ctx.getHandler(),
+      ctx.getClass(),
+    ]);
+    if (semCsrf) return true;
     const origemApenas = this.reflector.getAllAndOverride<boolean>(
       ORIGEM_APENAS,
       [ctx.getHandler(), ctx.getClass()],

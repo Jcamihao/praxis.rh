@@ -31,7 +31,7 @@ async function temPrivilegioEmColuna(
 
 async function temPrivilegioDeTabela(
   tabela: string,
-  privilegio: 'UPDATE' | 'DELETE',
+  privilegio: 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE',
 ) {
   const [linha] = await prisma.$queryRaw<{ ok: boolean }[]>`
     SELECT has_table_privilege(${PAPEL}, ${`"${tabela}"`}, ${privilegio}) AS ok`;
@@ -95,6 +95,138 @@ describe('grants do papel praxis_rh_app', () => {
 
     it('DELETE negado', async () => {
       expect(await temPrivilegioDeTabela('Escritorio', 'DELETE')).toBe(false);
+    });
+  });
+});
+
+describe('grants do papel praxis_rh_app (R1: pessoa)', () => {
+  describe('Pessoa', () => {
+    it('SELECT e INSERT na tabela', async () => {
+      expect(await temPrivilegioDeTabela('Pessoa', 'SELECT')).toBe(true);
+      expect(await temPrivilegioDeTabela('Pessoa', 'INSERT')).toBe(true);
+    });
+
+    it('UPDATE so em cpf, rg, nascimento, endereco e telefone (conferido em todas as colunas)', async () => {
+      expect(await colunasComUpdate('Pessoa')).toEqual([
+        'cpf',
+        'endereco',
+        'nascimento',
+        'rg',
+        'telefone',
+      ]);
+    });
+
+    it('UPDATE negado na tabela inteira e na coluna nome', async () => {
+      expect(await temPrivilegioDeTabela('Pessoa', 'UPDATE')).toBe(false);
+      expect(await temPrivilegioEmColuna('Pessoa', 'nome', 'UPDATE')).toBe(
+        false,
+      );
+    });
+
+    it('DELETE negado', async () => {
+      expect(await temPrivilegioDeTabela('Pessoa', 'DELETE')).toBe(false);
+    });
+  });
+});
+
+describe('grants do papel praxis_rh_app (R1: empresa e modelo)', () => {
+  describe('EmpresaCliente', () => {
+    it('UPDATE negado na tabela e em nenhuma coluna', async () => {
+      expect(await temPrivilegioDeTabela('EmpresaCliente', 'UPDATE')).toBe(
+        false,
+      );
+      expect(await colunasComUpdate('EmpresaCliente')).toEqual([]);
+    });
+
+    it('DELETE negado', async () => {
+      expect(await temPrivilegioDeTabela('EmpresaCliente', 'DELETE')).toBe(
+        false,
+      );
+    });
+  });
+
+  describe('ModeloDocumentos', () => {
+    it('UPDATE negado na tabela e em nenhuma coluna', async () => {
+      expect(await temPrivilegioDeTabela('ModeloDocumentos', 'UPDATE')).toBe(
+        false,
+      );
+      expect(await colunasComUpdate('ModeloDocumentos')).toEqual([]);
+    });
+
+    it('DELETE negado', async () => {
+      expect(await temPrivilegioDeTabela('ModeloDocumentos', 'DELETE')).toBe(
+        false,
+      );
+    });
+  });
+
+  describe('ItemModelo', () => {
+    it('UPDATE so em obrigatorio e ordem (conferido em todas as colunas)', async () => {
+      expect(await colunasComUpdate('ItemModelo')).toEqual([
+        'obrigatorio',
+        'ordem',
+      ]);
+    });
+
+    it('DELETE permitido (substituir o modelo apaga os itens antigos)', async () => {
+      expect(await temPrivilegioDeTabela('ItemModelo', 'DELETE')).toBe(true);
+    });
+  });
+});
+
+describe('grants do papel praxis_rh_app (R1: admissao, documento e link)', () => {
+  describe('Admissao', () => {
+    it('SELECT e INSERT na tabela, sem DELETE', async () => {
+      expect(await temPrivilegioDeTabela('Admissao', 'SELECT')).toBe(true);
+      expect(await temPrivilegioDeTabela('Admissao', 'INSERT')).toBe(true);
+      expect(await temPrivilegioDeTabela('Admissao', 'DELETE')).toBe(false);
+    });
+
+    it('UPDATE so em status (conferido em todas as colunas)', async () => {
+      expect(await colunasComUpdate('Admissao')).toEqual(['status']);
+    });
+  });
+
+  describe('DocumentoEnviado', () => {
+    it('SELECT e INSERT na tabela, sem DELETE', async () => {
+      expect(await temPrivilegioDeTabela('DocumentoEnviado', 'SELECT')).toBe(
+        true,
+      );
+      expect(await temPrivilegioDeTabela('DocumentoEnviado', 'INSERT')).toBe(
+        true,
+      );
+      expect(await temPrivilegioDeTabela('DocumentoEnviado', 'DELETE')).toBe(
+        false,
+      );
+    });
+
+    it('UPDATE so nas colunas de envio e conferencia (conferido em todas as colunas)', async () => {
+      expect(await colunasComUpdate('DocumentoEnviado')).toEqual([
+        'arquivoId',
+        'conferidoEm',
+        'conferidoPor',
+        'enviadoEm',
+        'mime',
+        'status',
+        'tamanho',
+      ]);
+    });
+  });
+
+  describe('LinkCandidato', () => {
+    it('SELECT e INSERT na tabela, sem DELETE', async () => {
+      expect(await temPrivilegioDeTabela('LinkCandidato', 'SELECT')).toBe(true);
+      expect(await temPrivilegioDeTabela('LinkCandidato', 'INSERT')).toBe(true);
+      expect(await temPrivilegioDeTabela('LinkCandidato', 'DELETE')).toBe(
+        false,
+      );
+    });
+
+    it('UPDATE so em revogadoEm e usadoEm (hashToken e expiraEm nunca mudam)', async () => {
+      expect(await colunasComUpdate('LinkCandidato')).toEqual([
+        'revogadoEm',
+        'usadoEm',
+      ]);
     });
   });
 });

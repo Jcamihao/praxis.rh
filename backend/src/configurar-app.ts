@@ -2,6 +2,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
+import { cabecalhosPublicos } from './publico/cabecalhos';
 
 // A API e so JSON: sem os parsers padrao do Nest (json + urlencoded). main.ts e TODO teste que
 // cria o app passam isto, e configurarApp registra so o json.
@@ -55,7 +56,13 @@ const charsetRecusado = (contentType = '') =>
     (m) => m[1].trim().toLowerCase() !== 'utf-8',
   );
 
+// Upload do candidato vai em multipart (o unico corpo que nao e JSON).
+const ROTA_UPLOAD_PUBLICO = /^\/publico\/admissao\/documentos\/[^/]+$/;
+const ehUploadPublico = (req: Request) =>
+  ROTA_UPLOAD_PUBLICO.test(req.path) && Boolean(req.is('multipart/form-data'));
+
 export function configurarApp(app: NestExpressApplication): void {
+  app.use('/publico', cabecalhosPublicos);
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -80,6 +87,7 @@ export function configurarApp(app: NestExpressApplication): void {
   // Corpo que nao e JSON nao foi lido por parser nenhum: 415, nunca processado.
   app.use((req: Request, res: Response, next: NextFunction) =>
     req.body === undefined &&
+    !ehUploadPublico(req) &&
     (Number(req.headers['content-length'] ?? 0) > 0 ||
       req.headers['transfer-encoding'] !== undefined)
       ? res.status(415).json(CORPO_415)

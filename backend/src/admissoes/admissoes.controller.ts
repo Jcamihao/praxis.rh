@@ -1,0 +1,129 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  StreamableFile,
+} from '@nestjs/common';
+import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
+import { RequerModulo } from '../modulos/requer-modulo';
+import { AdmissoesService } from './admissoes.service';
+import { ConferenciaService } from './conferencia.service';
+import { CriarAdmissaoDto, ListarAdmissoesDto } from './dto';
+
+// Toda resposta do painel traz dado pessoal ou o token do link: nunca cacheada.
+const SEM_CACHE = () => Header('Cache-Control', 'no-store');
+
+@RequerModulo('ADMISSAO')
+@Controller('admissoes')
+export class AdmissoesController {
+  constructor(
+    private readonly admissoes: AdmissoesService,
+    private readonly conferencia: ConferenciaService,
+  ) {}
+
+  @Post()
+  @SEM_CACHE()
+  criar(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Body() dto: CriarAdmissaoDto,
+  ) {
+    return this.admissoes.criar(usuario.escritorioId, usuario.usuarioId, dto);
+  }
+
+  @Post(':id/link')
+  @SEM_CACHE()
+  novoLink(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.admissoes.novoLink(usuario.escritorioId, usuario.usuarioId, id);
+  }
+
+  @Get()
+  @SEM_CACHE()
+  listar(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Query() consulta: ListarAdmissoesDto,
+  ) {
+    return this.admissoes.listar(usuario.escritorioId, consulta);
+  }
+
+  @Get(':id')
+  @SEM_CACHE()
+  obter(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.admissoes.obter(usuario.escritorioId, id);
+  }
+
+  @Post(':id/documentos/:docId/aprovar')
+  @HttpCode(HttpStatus.OK)
+  @SEM_CACHE()
+  aprovar(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('docId', ParseUUIDPipe) docId: string,
+  ) {
+    return this.conferencia.aprovar(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      id,
+      docId,
+    );
+  }
+
+  @Post(':id/documentos/:docId/ilegivel')
+  @HttpCode(HttpStatus.OK)
+  @SEM_CACHE()
+  marcarIlegivel(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('docId', ParseUUIDPipe) docId: string,
+  ) {
+    return this.conferencia.marcarIlegivel(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      id,
+      docId,
+    );
+  }
+
+  @Get(':id/documentos/:docId/arquivo')
+  @SEM_CACHE()
+  @Header('X-Content-Type-Options', 'nosniff')
+  async lerArquivo(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('docId', ParseUUIDPipe) docId: string,
+  ): Promise<StreamableFile> {
+    const { bytes, mime } = await this.conferencia.lerArquivo(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      id,
+      docId,
+    );
+    return new StreamableFile(bytes, { type: mime, disposition: 'attachment' });
+  }
+
+  @Post(':id/cancelar')
+  @HttpCode(HttpStatus.OK)
+  @SEM_CACHE()
+  cancelar(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.conferencia.cancelar(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      id,
+    );
+  }
+}

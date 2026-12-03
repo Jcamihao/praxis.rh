@@ -60,6 +60,23 @@ describe('TenantPrismaService (sem banco)', () => {
     });
   });
 
+  it('timeoutMs sobe o timeout da transacao; valor fora de 1 a 30000 e rejeitado sem abrir transacao', async () => {
+    const { tenant, $transaction } = criar();
+    $transaction.mockResolvedValue('ok');
+    await tenant.run(UUID, () => Promise.resolve(1), { timeoutMs: 20000 });
+    expect($transaction).toHaveBeenCalledWith(expect.any(Function), {
+      timeout: 20000,
+      maxWait: 2000,
+    });
+    $transaction.mockClear();
+    for (const ruim of [0, -1, 30001, 1.5, Number.NaN]) {
+      await expect(
+        tenant.run(UUID, () => Promise.resolve(1), { timeoutMs: ruim }),
+      ).rejects.toThrow('timeoutMs invalido');
+    }
+    expect($transaction).not.toHaveBeenCalled();
+  });
+
   it('run poe app.current_escritorio_id e, com usuarioId, app.current_usuario_id', async () => {
     const usuarioId = '0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d';
     const { tenant, sets } = comTx();
@@ -114,5 +131,61 @@ describe('TenantPrismaService (sem banco)', () => {
       ),
     ).rejects.toThrow('dono da sessao invalido');
     expect(outro.sets).toHaveLength(1);
+  });
+});
+
+describe('TenantPrismaService.runLink (sem banco)', () => {
+  it.each([
+    ['curto', 'a'.repeat(63)],
+    ['maiusculo', 'A'.repeat(64)],
+    ['com 10 KB', 'a'.repeat(10 * 1024)],
+    ['vazio', ''],
+    ['com aspas', `${HASH.slice(0, 63)}'`],
+  ])('hash %s rejeita sem abrir transacao', async (_nome, hash) => {
+    const { tenant, $transaction } = criar();
+    await expect(
+      tenant.runLink(hash, () => Promise.resolve(1)),
+    ).rejects.toThrow('hashLink invalido');
+    expect($transaction).not.toHaveBeenCalled();
+  });
+
+  it('poe app.link_hash (local) e nada de escritorio antes de assumirDono', async () => {
+    const { tenant, sets } = comTx();
+    await tenant.runLink(HASH, () => {
+      expect(sets.map((s) => s[1])).toEqual([HASH]);
+      return Promise.resolve(1);
+    });
+    expect(sets).toHaveLength(1);
+    expect(String(sets[0][0])).toContain('app.link_hash');
+  });
+
+  it('assumirDono define o escritorio lido da linha e recusa valor que nao e UUID', async () => {
+    const { tenant, sets } = comTx();
+    await tenant.runLink(HASH, async (_tx, assumirDono) => {
+      await assumirDono(UUID);
+    });
+    expect(sets.map((s) => s[1])).toEqual([HASH, UUID]);
+    expect(String(sets[1][0])).toContain('app.current_escritorio_id');
+
+    const outro = comTx();
+    await expect(
+      outro.tenant.runLink(HASH, (_tx, assumirDono) =>
+        assumirDono('nao-e-uuid'),
+      ),
+    ).rejects.toThrow('escritorio do link invalido');
+    expect(outro.sets).toHaveLength(1);
+  });
+
+  it('timeoutMs sobe o timeout da transacao; acima de 30000 e rejeitado', async () => {
+    const { tenant, $transaction } = criar();
+    $transaction.mockResolvedValue('ok');
+    await tenant.runLink(HASH, () => Promise.resolve(1), { timeoutMs: 20000 });
+    expect($transaction).toHaveBeenCalledWith(expect.any(Function), {
+      timeout: 20000,
+      maxWait: 2000,
+    });
+    await expect(
+      tenant.runLink(HASH, () => Promise.resolve(1), { timeoutMs: 30001 }),
+    ).rejects.toThrow('timeoutMs invalido');
   });
 });

@@ -53,3 +53,23 @@ unset PRAXIS_RH_ADMIN_SENHA
 ```
 
 A senha entra pela variavel de ambiente (nunca por argumento, para nao ir ao historico do shell). O comando imprime so os ids. Se o e-mail ja existir, nada e criado.
+
+## Rotas do R1
+
+O contrato completo (corpos, erros, DTOs) esta em `../docs/CONTRATO-R1.md`. Resumo:
+
+- Painel (sessao JWT + CSRF + modulo ligado): `POST/GET /empresas`, `PUT /empresas/:id/modelo`,
+  `POST /pessoas`, `POST /pessoas/buscar`, `POST/GET /admissoes`, `GET /admissoes/:id`,
+  `POST /admissoes/:id/link`, `POST /admissoes/:id/documentos/:docId/aprovar`, `.../ilegivel`,
+  `GET .../documentos/:docId/arquivo`, `POST /admissoes/:id/cancelar`.
+- Publico (header `x-link-token`, sem sessao; isentas de CSRF por decisao registrada no contrato,
+  com limites por IP e por link e `Cache-Control: no-store`): `GET /publico/admissao`,
+  `PUT /publico/admissao/dados`, `PUT /publico/admissao/documentos/:tipo`.
+
+## IP do cliente e limites (rota publica)
+
+Os limites de tentativa (login e link do candidato: 20 falhas de token por IP em 15 min) usam `req.ip`.
+O app NAO define `trust proxy`: atras de proxy reverso, `req.ip` e o IP do proxy e todos os candidatos
+dividem o mesmo contador (20 falhas de qualquer um bloqueiam todos). Antes de publicar atras de proxy,
+configurar `trust proxy` com o salto exato do proxy (nunca `true`, senao `X-Forwarded-For` forjado
+contorna o limite). Contadores em memoria: valem para 1 instancia.

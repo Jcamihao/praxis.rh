@@ -42,12 +42,12 @@ export class LimiteTentativasService {
     return Math.max(1, Math.ceil((c.expiraEm - Date.now()) / 1000));
   }
 
-  registrarFalha(chaves: string[]): void {
+  registrarFalha(chaves: string[], janelaMs = JANELA_MS): void {
     const agora = Date.now();
     for (const chave of chaves) {
       const c = this.vigente(chave);
       if (c) c.n++;
-      else this.falhas.set(chave, { n: 1, expiraEm: agora + JANELA_MS });
+      else this.falhas.set(chave, { n: 1, expiraEm: agora + janelaMs });
     }
   }
 

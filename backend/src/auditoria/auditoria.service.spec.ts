@@ -17,12 +17,26 @@ describe('listas de auditoria', () => {
       'SAIU_DE_TODOS',
       'REFRESH_REUSADO',
       'CRIOU',
+      'ALTEROU',
+      'GEROU_LINK',
+      'REVOGOU_LINK',
+      'SALVOU_DADOS',
+      'ENVIOU_DOCUMENTO',
+      'APROVOU',
+      'MARCOU_ILEGIVEL',
+      'LEU_DOCUMENTO',
+      'CANCELOU',
     ]);
     expect([...RECURSOS]).toEqual([
       'Escritorio',
       'Usuario',
       'Sessao',
       'ModuloEscritorio',
+      'EmpresaCliente',
+      'ModeloDocumentos',
+      'Pessoa',
+      'Admissao',
+      'LinkCandidato',
     ]);
   });
 });
