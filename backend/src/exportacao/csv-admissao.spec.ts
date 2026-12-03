@@ -134,7 +134,29 @@ describe('gerarCsvAdmissao: proteção contra fórmula', () => {
     expect(enderecoNaLinha("'=1")).toBe(PREFIXO + "'=1" + SUFIXO);
   });
 
+  it('LF no início ganha apóstrofo e vai entre aspas', () => {
+    expect(enderecoNaLinha('\nX')).toBe(PREFIXO + '"\'\nX"' + SUFIXO);
+  });
+
+  it('espaço antes de "=" não é neutralizado (aceito: não vira fórmula)', () => {
+    expect(enderecoNaLinha(' =1')).toBe(PREFIXO + ' =1' + SUFIXO);
+  });
+
   it('string só com espaços não é alterada nem entre aspas', () => {
     expect(enderecoNaLinha('   ')).toBe(PREFIXO + '   ' + SUFIXO);
+  });
+});
+
+describe('gerarCsvAdmissao: valores vazios e caracteres NUL', () => {
+  it('string vazia fica vazia', () => {
+    expect(enderecoNaLinha('')).toBe(PREFIXO + '' + SUFIXO);
+  });
+
+  it('NUL é removido do meio do valor', () => {
+    expect(enderecoNaLinha('Rua\x00 A')).toBe(PREFIXO + 'Rua A' + SUFIXO);
+  });
+
+  it('NUL antes de "=" é removido antes de neutralizar', () => {
+    expect(enderecoNaLinha('\x00=1')).toBe(PREFIXO + "'=1" + SUFIXO);
   });
 });

@@ -281,9 +281,7 @@ export class AdmissaoPublicaService {
         ctx.dataInicio.toISOString().slice(0, 10),
         new Date(),
       ),
-      aberta:
-        ctx.status === 'AGUARDANDO_CANDIDATO' ||
-        ctx.status === 'EM_CONFERENCIA',
+      aberta: !ESTADOS_FINAIS.includes(ctx.status),
       dados: paraDadosPublicos(pessoa),
       documentos: documentos.map((d) => ({
         tipo: d.tipo,
