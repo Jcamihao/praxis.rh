@@ -234,3 +234,18 @@ describe('grants do papel praxis_rh_app (R1: admissao, documento e link)', () =>
     });
   });
 });
+
+describe('grants do papel praxis_rh_app (R3: armazenamento de arquivo)', () => {
+  describe('Arquivo', () => {
+    it('SELECT, INSERT e DELETE na tabela', async () => {
+      expect(await temPrivilegioDeTabela('Arquivo', 'SELECT')).toBe(true);
+      expect(await temPrivilegioDeTabela('Arquivo', 'INSERT')).toBe(true);
+      expect(await temPrivilegioDeTabela('Arquivo', 'DELETE')).toBe(true);
+    });
+
+    it('UPDATE negado na tabela e em nenhuma coluna (inclui local)', async () => {
+      expect(await temPrivilegioDeTabela('Arquivo', 'UPDATE')).toBe(false);
+      expect(await colunasComUpdate('Arquivo')).toEqual([]);
+    });
+  });
+});
