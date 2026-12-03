@@ -1,5 +1,6 @@
 // Env validada no boot. Cada modulo valida a propria env (JWT no jwt.config). A mensagem cita so o
 // NOME da variavel, nunca o valor.
+import { lerConfigArmazenamento } from './armazenamento/config-armazenamento';
 import { validarOrigens } from './comum/origens';
 
 export function validarEnv(env: NodeJS.ProcessEnv = process.env): void {
@@ -9,4 +10,5 @@ export function validarEnv(env: NodeJS.ProcessEnv = process.env): void {
     );
   }
   validarOrigens(env.PRAXIS_RH_ORIGENS);
+  lerConfigArmazenamento(env);
 }
