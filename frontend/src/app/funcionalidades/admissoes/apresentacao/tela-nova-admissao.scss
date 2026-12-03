@@ -1,0 +1,161 @@
+.nova {
+  max-width: 620px;
+  margin: 0 auto;
+
+  h1 {
+    font-weight: 900;
+    font-size: 30px;
+  }
+}
+
+.cartao {
+  background: var(--prax-branco);
+  border-radius: var(--prax-raio-cartao);
+  padding: 28px;
+  display: grid;
+  gap: 16px;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+input,
+select {
+  min-height: var(--prax-alvo-toque);
+  padding: 10px 12px;
+  font: inherit;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: 10px;
+  background: var(--prax-branco);
+  color: var(--prax-preto);
+}
+
+.pessoa {
+  border: 1px solid var(--prax-apoio-2);
+  border-radius: 12px;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+
+  legend {
+    font-size: 14px;
+    font-weight: 700;
+    padding: 0 6px;
+  }
+}
+
+.busca-pessoa,
+.nova-pessoa {
+  display: flex;
+  gap: 8px;
+
+  input {
+    flex: 1;
+  }
+
+  button {
+    min-height: var(--prax-alvo-toque);
+    padding: 8px 16px;
+    border-radius: var(--prax-raio-pill);
+    border: 1px solid var(--prax-apoio-3);
+    background: var(--prax-branco);
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
+.resultados {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+
+  button {
+    width: 100%;
+    text-align: left;
+    min-height: var(--prax-alvo-toque);
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--prax-apoio-2);
+    background: var(--prax-apoio-1);
+    font: inherit;
+    cursor: pointer;
+
+    &.escolhida {
+      background: var(--prax-preto);
+      color: var(--prax-branco);
+      font-weight: 700;
+    }
+  }
+}
+
+.escolhida {
+  margin: 0;
+  font-weight: 700;
+}
+
+.erro-campo,
+.erro-geral {
+  margin: 0;
+  font-size: 14px;
+  color: var(--prax-preto);
+  background: var(--prax-apoio-1);
+  border-left: var(--prax-barrativa-ativa) solid var(--prax-preto);
+  padding: 8px 12px;
+  border-radius: 6px;
+
+  button {
+    margin-left: 8px;
+    border: none;
+    background: none;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+
+.acao {
+  min-height: var(--prax-alvo-toque);
+  font: inherit;
+  font-weight: 700;
+  color: var(--prax-branco);
+  background: var(--prax-preto);
+  border: none;
+  border-radius: var(--prax-raio-pill);
+  padding: 12px 24px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.link-criado {
+  h2 {
+    margin: 0;
+    font-weight: 900;
+  }
+
+  .aviso {
+    margin: 0;
+    font-weight: 500;
+  }
+
+  .mensagem {
+    margin: 0;
+    background: var(--prax-preto);
+    color: var(--prax-branco);
+    border-radius: 12px;
+    padding: 16px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    font-family: var(--prax-fonte-texto);
+  }
+}

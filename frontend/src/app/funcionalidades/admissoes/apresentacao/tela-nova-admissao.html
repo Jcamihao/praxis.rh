@@ -1,0 +1,112 @@
+<main class="nova">
+  <h1>Nova admissão</h1>
+
+  @if (link(); as resultado) {
+    <section class="cartao link-criado" aria-labelledby="link-titulo">
+      <h2 id="link-titulo">Link criado</h2>
+      <p class="aviso">
+        O link aparece só uma vez. Ao sair desta tela, ele não volta.
+      </p>
+      <pre class="mensagem">{{ resultado.mensagem }}</pre>
+      <button type="button" class="acao" (click)="copiarLink()">
+        {{ resultado.copiado ? 'Copiado' : 'Copiar link' }}
+      </button>
+    </section>
+  } @else {
+    <form class="cartao" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <label>
+        Empresa-cliente
+        @if (carregandoEmpresas()) {
+          <select formControlName="empresaClienteId" [attr.disabled]="true">
+            <option value="">Carregando…</option>
+          </select>
+        } @else {
+          <select formControlName="empresaClienteId">
+            <option value="">Escolha a empresa</option>
+            @for (empresa of empresasDisponiveis(); track empresa.id) {
+              <option [value]="empresa.id">{{ empresa.nome }}</option>
+            }
+          </select>
+        }
+      </label>
+      @if (erroEmpresas(); as mensagem) {
+        <p class="erro-campo" role="alert">
+          {{ mensagem }}
+          <button type="button" (click)="carregarEmpresas()">
+            Tentar de novo
+          </button>
+        </p>
+      }
+
+      <fieldset class="pessoa">
+        <legend>Pessoa</legend>
+        <div class="busca-pessoa">
+          <input
+            type="search"
+            placeholder="Buscar pessoa pelo nome"
+            aria-label="Buscar pessoa pelo nome"
+            (input)="aoDigitarPessoa($event)"
+          />
+          <button type="button" (click)="buscarPessoa()">Buscar</button>
+        </div>
+        @if (opcoesPessoa().length > 0) {
+          <ul class="resultados">
+            @for (opcao of opcoesPessoa(); track opcao.id) {
+              <li>
+                <button
+                  type="button"
+                  [class.escolhida]="pessoaEscolhida()?.id === opcao.id"
+                  (click)="escolherPessoa(opcao)"
+                >
+                  {{ opcao.nome }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        <div class="nova-pessoa">
+          <input
+            type="text"
+            placeholder="Ou crie uma pessoa nova pelo nome"
+            aria-label="Nome da nova pessoa"
+            [value]="nomeNovaPessoa()"
+            (input)="nomeNovaPessoa.set($any($event.target).value)"
+          />
+          <button type="button" (click)="criarPessoa()">Criar pessoa</button>
+        </div>
+        @if (pessoaEscolhida(); as escolhida) {
+          <p class="escolhida" role="status">Pessoa: {{ escolhida.nome }}</p>
+        }
+      </fieldset>
+
+      <label>
+        Cargo
+        <input
+          type="text"
+          formControlName="cargo"
+          aria-label="Cargo"
+          maxlength="80"
+          required
+        />
+      </label>
+
+      <label>
+        Data de início
+        <input type="date" formControlName="dataInicio" required />
+      </label>
+      @if (dataInvalida()) {
+        <p class="erro-campo" role="alert">
+          Data de início deve ser uma data real em AAAA-MM-DD.
+        </p>
+      }
+
+      @for (mensagem of erros(); track mensagem) {
+        <p class="erro-geral" role="alert">{{ mensagem }}</p>
+      }
+
+      <button type="submit" class="acao" [disabled]="salvando()">
+        {{ salvando() ? 'Salvando…' : 'Salvar admissão' }}
+      </button>
+    </form>
+  }
+</main>

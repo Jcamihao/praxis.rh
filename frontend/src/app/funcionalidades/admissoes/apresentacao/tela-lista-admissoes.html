@@ -1,0 +1,137 @@
+<section class="hero" aria-label="Admissões">
+  <h1>Admissões</h1>
+
+  <div class="indicadores" role="status">
+    <p>
+      <strong>{{ abertas() }}</strong> abertas
+    </p>
+    <p>
+      <strong>{{ vencendo() }}</strong> vencem em até 7 dias
+    </p>
+    <p>
+      <strong>{{ paraConferir() }}</strong> para conferir
+    </p>
+  </div>
+
+  <div class="filtros">
+    <button
+      type="button"
+      class="filtro"
+      [class.ativo]="filtro() === null"
+      [attr.aria-pressed]="filtro() === null"
+      (click)="mudarStatus(null)"
+    >
+      Todas
+    </button>
+    @for (opcao of statusOpcoes; track opcao.valor) {
+      <button
+        type="button"
+        class="filtro"
+        [class.ativo]="filtro() === opcao.valor"
+        [attr.aria-pressed]="filtro() === opcao.valor"
+        (click)="mudarStatus(opcao.valor)"
+      >
+        {{ opcao.rotulo }}
+      </button>
+    }
+  </div>
+
+  <label class="busca">
+    <span class="rotulo-vazio">Buscar por nome da pessoa ou da empresa</span>
+    <input
+      type="search"
+      placeholder="Nome da pessoa ou da empresa"
+      aria-label="Buscar por nome da pessoa ou da empresa"
+      (input)="aoDigitar($event)"
+    />
+  </label>
+</section>
+
+<section class="painel">
+  @if (limitado()) {
+    <p class="aviso" role="status">Muitos resultados: refine a busca.</p>
+  }
+
+  @if (erro(); as mensagem) {
+    <div class="erro" role="alert">
+      <p>{{ mensagem }}</p>
+      <button type="button" (click)="procurar()">Tentar de novo</button>
+    </div>
+  } @else if (carregando()) {
+    <ul class="esqueleto" aria-label="Carregando">
+      @for (linha of [1, 2, 3, 4, 5]; track linha) {
+        <li></li>
+      }
+    </ul>
+  } @else if (itens().length === 0) {
+    @if (temBusca() || filtro() !== null) {
+      <p class="vazio" data-testid="vazio-busca">
+        Nenhuma admissão encontrada. Ajuste a busca ou o filtro.
+      </p>
+    } @else {
+      <p class="vazio">Nenhuma admissão ainda. Crie a primeira.</p>
+      <a class="acao" routerLink="/admissoes/nova">Nova admissão</a>
+    }
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Pessoa</th>
+          <th>Empresa</th>
+          <th>Cargo</th>
+          <th>Início</th>
+          <th>Status</th>
+          <th>Pendentes</th>
+          <th>Para conferir</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (admissao of itens(); track admissao.id) {
+          <tr>
+            <td>
+              <a [routerLink]="linkAdmissao(admissao)">{{
+                admissao.pessoaNome
+              }}</a>
+            </td>
+            <td>{{ admissao.empresaNome }}</td>
+            <td>{{ admissao.cargo }}</td>
+            <td>
+              {{ admissao.dataInicio }}
+              @if (admissao.diasAteInicio >= 0 && admissao.diasAteInicio <= 7) {
+                <span class="alerta-dias"
+                  >em {{ admissao.diasAteInicio }} dias</span
+                >
+              }
+            </td>
+            <td>
+              <span class="pill-status" [class]="admissao.status">
+                <span class="bolinha" aria-hidden="true"></span>
+                {{ rotuloStatus(admissao.status) }}
+              </span>
+            </td>
+            <td>{{ admissao.pendentes }}</td>
+            <td>{{ admissao.paraConferir }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <nav class="paginacao" aria-label="Paginação">
+      <button
+        type="button"
+        (click)="mudarPagina(pagina() - 1)"
+        [disabled]="pagina() <= 1"
+      >
+        Anterior
+      </button>
+      <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
+      <button
+        type="button"
+        (click)="mudarPagina(pagina() + 1)"
+        [disabled]="pagina() >= totalPaginas()"
+      >
+        Próxima
+      </button>
+    </nav>
+  }
+</section>

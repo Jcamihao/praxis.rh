@@ -9,6 +9,12 @@ import { routes } from './app.routes';
 import { interceptorCsrf } from './nucleo/http/interceptor-csrf';
 import { interceptorErro } from './nucleo/http/interceptor-erro';
 import { interceptoSessao } from './nucleo/http/interceptor-sessao';
+import { RepositorioAdmissoes } from './funcionalidades/admissoes/aplicacao/repositorio-admissoes';
+import { RepositorioPessoas } from './funcionalidades/admissoes/aplicacao/repositorio-pessoas';
+import { RepositorioAdmissoesHttp } from './funcionalidades/admissoes/infra/repositorio-admissoes.http';
+import { RepositorioPessoasHttp } from './funcionalidades/admissoes/infra/repositorio-pessoas.http';
+import { RepositorioEmpresas } from './funcionalidades/empresas/aplicacao/repositorio-empresas';
+import { RepositorioEmpresasHttp } from './funcionalidades/empresas/infra/repositorio-empresas.http';
 import { RepositorioSessao } from './funcionalidades/auth/aplicacao/repositorio-sessao';
 import { RepositorioSessaoHttp } from './funcionalidades/auth/infra/repositorio-sessao.http';
 
@@ -24,5 +30,8 @@ export const appConfig: ApplicationConfig = {
       withInterceptors([interceptorErro, interceptoSessao, interceptorCsrf]),
     ),
     { provide: RepositorioSessao, useClass: RepositorioSessaoHttp },
+    { provide: RepositorioAdmissoes, useClass: RepositorioAdmissoesHttp },
+    { provide: RepositorioPessoas, useClass: RepositorioPessoasHttp },
+    { provide: RepositorioEmpresas, useClass: RepositorioEmpresasHttp },
   ],
 };

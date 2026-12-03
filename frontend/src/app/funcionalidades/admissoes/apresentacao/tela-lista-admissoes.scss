@@ -1,0 +1,259 @@
+.hero {
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  border-radius: var(--prax-raio-cartao);
+  padding: 28px var(--prax-padding-mobile);
+
+  h1 {
+    margin: 0 0 4px;
+    font-weight: 900;
+    font-size: 34px;
+    color: var(--prax-branco);
+  }
+}
+
+.indicadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 0 0 20px;
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--prax-apoio-4);
+  }
+
+  strong {
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: 24px;
+    color: var(--prax-azul);
+    margin-right: 6px;
+  }
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.filtro {
+  min-height: var(--prax-alvo-toque);
+  padding: 8px 16px;
+  border-radius: var(--prax-raio-pill);
+  border: 1px solid var(--prax-apoio-4);
+  background: var(--prax-pill);
+  color: var(--prax-branco);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+
+  &.ativo {
+    background: var(--prax-branco);
+    color: var(--prax-preto);
+    font-weight: 700;
+  }
+}
+
+.busca {
+  display: block;
+  max-width: 420px;
+
+  .rotulo-vazio {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  input {
+    width: 100%;
+    min-height: var(--prax-alvo-toque);
+    padding: 10px 14px;
+    font: inherit;
+    border: 1px solid var(--prax-apoio-4);
+    border-radius: var(--prax-raio-pill);
+    background: var(--prax-branco);
+  }
+}
+
+.painel {
+  margin-top: 20px;
+}
+
+.aviso {
+  background: var(--prax-apoio-1);
+  border-left: var(--prax-barrativa-ativa) solid var(--prax-azul);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+.erro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--prax-apoio-1);
+  border-left: var(--prax-barrativa-ativa) solid var(--prax-preto);
+  padding: 12px 14px;
+  border-radius: 8px;
+
+  p {
+    margin: 0;
+    font-weight: 500;
+  }
+
+  button {
+    min-height: var(--prax-alvo-toque);
+    padding: 8px 18px;
+    border-radius: var(--prax-raio-pill);
+    border: none;
+    background: var(--prax-preto);
+    color: var(--prax-branco);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+}
+
+.esqueleto {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+
+  li {
+    height: 48px;
+    border-radius: 12px;
+    background: linear-gradient(
+      90deg,
+      var(--prax-apoio-1) 25%,
+      var(--prax-apoio-2) 50%,
+      var(--prax-apoio-1) 75%
+    );
+    background-size: 200% 100%;
+    animation: brilho 1.2s infinite;
+  }
+}
+
+@keyframes brilho {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.vazio {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.acao {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--prax-alvo-toque);
+  padding: 10px 22px;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--prax-branco);
+  border-radius: var(--prax-raio-cartao);
+  overflow: hidden;
+
+  th,
+  td {
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--prax-apoio-2);
+  }
+
+  th {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--prax-cinza);
+  }
+
+  a {
+    color: var(--prax-preto);
+    font-weight: 500;
+  }
+}
+
+.pill-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+
+  .bolinha {
+    width: var(--prax-bolinha);
+    height: var(--prax-bolinha);
+    border-radius: 50%;
+    background: var(--prax-apoio-4);
+  }
+
+  /* Os quatro estados com bolinha + texto, só com tokens da marca. */
+  &.AGUARDANDO_CANDIDATO .bolinha {
+    background: var(--prax-apoio-4);
+  }
+
+  &.EM_CONFERENCIA .bolinha {
+    background: var(--prax-azul);
+  }
+
+  &.COMPLETA .bolinha {
+    background: var(--prax-preto);
+  }
+
+  &.CANCELADA .bolinha {
+    background: var(--prax-cinza);
+    outline: 1px solid var(--prax-preto);
+  }
+}
+
+.alerta-dias {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--prax-cinza);
+}
+
+.paginacao {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  margin-top: 16px;
+
+  button {
+    min-height: var(--prax-alvo-toque);
+    padding: 8px 18px;
+    border-radius: var(--prax-raio-pill);
+    border: 1px solid var(--prax-apoio-3);
+    background: var(--prax-branco);
+    font: inherit;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}
