@@ -25,7 +25,9 @@ Atualizado em 2026-12-03. Base: `docs/CONTRATO-R1.md`. Este documento só traz o
 | 429 | Mais de 30 exportações por hora pelo mesmo usuário | `Muitas tentativas. Tente mais tarde.` + cabeçalho `Retry-After` (segundos) |
 | 500 | Falha ao gravar a auditoria (ou outra falha de banco) | sem CSV; nada é marcado; a admissão continua `COMPLETA` |
 
-Em 409 e 404 a mensagem é fixa. Nenhum valor de campo da pessoa aparece em erro.
+Em 404 e 409 a mensagem é fixa. Nenhum valor de campo da pessoa aparece em erro.
+
+Cota: 200, 404, 409 e 500 gastam a cota de exportação (ver §8). 400, 401 e 403 não gastam.
 
 ## 3. Sucesso (200)
 
@@ -72,7 +74,7 @@ O CSV traz CPF, RG, data de nascimento, endereço e telefone em texto claro. O a
 
 ## 8. Limite de exportação
 
-- 30 exportações por hora por usuário, contadas antes de tocar no banco.
+- 30 tentativas por hora por usuário que chegam ao serviço de exportação. Contam 200, 404, 409 e 500, porque a contagem acontece antes de tocar no banco. 400, 401 e 403 não contam.
 - O contador fica em memória do processo: reinicia com o app e não é compartilhado entre instâncias. Aceito para o R2; registrar em `docs/HANDOFF.md` na etapa de fechamento.
 
 ## 9. Auditoria
