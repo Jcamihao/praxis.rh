@@ -7,8 +7,8 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 
-// Limite do candidato (429). A espera em segundos vai no cabecalho Retry-After.
-export class LimitePublicoException extends HttpException {
+// Limite excedido (429). A espera em segundos vai no cabecalho Retry-After.
+export class LimiteExcedidoException extends HttpException {
   constructor(readonly esperaSegundos: number) {
     super(
       {
@@ -20,9 +20,9 @@ export class LimitePublicoException extends HttpException {
   }
 }
 
-@Catch(LimitePublicoException)
-export class LimitePublicoFilter implements ExceptionFilter {
-  catch(erro: LimitePublicoException, host: ArgumentsHost): void {
+@Catch(LimiteExcedidoException)
+export class LimiteExcedidoFilter implements ExceptionFilter {
+  catch(erro: LimiteExcedidoException, host: ArgumentsHost): void {
     const res = host.switchToHttp().getResponse<Response>();
     res.setHeader('Retry-After', String(erro.esperaSegundos));
     res.status(HttpStatus.TOO_MANY_REQUESTS).json(erro.getResponse());

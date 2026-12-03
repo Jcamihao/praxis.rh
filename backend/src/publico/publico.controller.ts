@@ -20,14 +20,14 @@ import { ipDaRequisicao } from '../limite-tentativas/limite-tentativas.guard';
 import { AdmissaoPublicaService } from './admissao-publica.service';
 import { DadosCandidatoDto } from './dto';
 import { CABECALHO_TOKEN } from './cabecalhos';
-import { LimitePublicoFilter } from './limite-publico';
+import { LimiteExcedidoFilter } from '../comum/limite-excedido';
 import { TriagemUploadGuard } from './triagem-upload.guard';
 
 // Sem cookie: Publica e SemCsrf. O token vem so no cabecalho.
 
 @Publica()
 @SemCsrf()
-@UseFilters(LimitePublicoFilter)
+@UseFilters(LimiteExcedidoFilter)
 @Controller('publico/admissao')
 export class PublicoController {
   constructor(private readonly admissao: AdmissaoPublicaService) {}
