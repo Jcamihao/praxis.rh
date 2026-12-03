@@ -39,3 +39,11 @@ Data: 2026-12-03. Conferido por: agente dev (Haiku 5.5), sem revisor ainda. Um m
 - Execução real de `armazenamento:limpar-orfaos` contra bucket e banco (só a checagem sem variáveis, que sai com mensagem clara).
 - Repetição de testes intermitentes (15 ou 30 vezes).
 - Revisão independente (sonnet) e mutantes sobre os testes e2e.
+
+## Tentativa de E2E do MinIO (2026-12-03, segunda rodada)
+
+- Imagem autorizada pelo dono (via coordenador): `cgr.dev/chainguard/minio:latest`.
+- Digest (conferido com `docker image inspect`, sem executar): `sha256:33c0bd052ced5ed23feb802e08c43dc241129ceeccec4182be87fdfb7cccfcf7`, criada em 2026-12-03T13:06:31Z, título `minio`, vendor Chainguard.
+- **Versão do MinIO: NÃO obtida.** Dois comandos que executariam a imagem (`--version` em contêiner `--rm` e a subida do contêiner de teste) foram bloqueados pelo classificador de permissões do Claude Code. Não houve tentativa de contorno.
+- Consequência: nenhum e2e do MinIO rodou nesta rodada. Postgres 5437 e MinIO 9100 não foram subidos. Portas 5437 e 9100 sem listener ao fim (conferido com `ss -ltn`).
+- Pendente para retomar: permissão explícita do dono para executar a imagem autorizada, ou outra decisão dele.
