@@ -34,7 +34,7 @@ type Inicial = {
 
 let eventos: string[] = [];
 
-function montar(inicial: Inicial) {
+function montar(inicial: Inicial, pessoa: typeof PESSOA = PESSOA) {
   const estado = { status: inicial.status };
   const updateMany = jest.fn((args: { data: { status: string } }) => {
     eventos.push('update');
@@ -76,7 +76,7 @@ function montar(inicial: Inicial) {
   const tenant = { run: tenantRun } as unknown as TenantPrismaService;
   const pessoasLer = jest.fn(() => {
     eventos.push('pessoa');
-    return Promise.resolve(PESSOA);
+    return Promise.resolve(pessoa);
   });
   const pessoas = { ler: pessoasLer };
   const limite = new LimiteExportacao(new LimiteTentativasService());
@@ -95,6 +95,11 @@ function montar(inicial: Inicial) {
     pessoasLer,
     tenantRun,
   };
+}
+
+// expect.objectContaining devolve any: o helper tipa o valor como unknown para o lint.
+function casandoCom(valores: object): unknown {
+  return expect.objectContaining(valores);
 }
 
 async function erroDe(promessa: Promise<unknown>): Promise<unknown> {
@@ -163,7 +168,7 @@ describe('ExportacaoService.exportar: COMPLETA', () => {
     await service.exportar(escritorioId, usuarioId, admissaoId);
     expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ id: admissaoId, escritorioId }),
+        where: casandoCom({ id: admissaoId, escritorioId }),
       }),
     );
   });
@@ -173,11 +178,7 @@ describe('ExportacaoService.exportar: COMPLETA', () => {
     await service.exportar(escritorioId, usuarioId, admissaoId);
     expect(updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({
-          id: admissaoId,
-          escritorioId,
-          status: 'COMPLETA',
-        }),
+        where: casandoCom({ id: admissaoId, escritorioId, status: 'COMPLETA' }),
       }),
     );
   });
@@ -266,6 +267,26 @@ describe('ExportacaoService.exportar: estados e inexistencia', () => {
       service.exportar(escritorioId, usuarioId, admissaoId),
     );
     expect(erro).toBeInstanceOf(NotFoundException);
+  });
+
+  it('campos opcionais nulos saem como celula vazia', async () => {
+    const semOpcionais = {
+      ...PESSOA,
+      cpf: null,
+      rg: null,
+      nascimento: null,
+      endereco: null,
+      telefone: null,
+    } as unknown as typeof PESSOA;
+    const { service } = montar({ status: 'COMPLETA' }, semOpcionais);
+    const resultado = await service.exportar(
+      escritorioId,
+      usuarioId,
+      admissaoId,
+    );
+    expect(resultado.csv).toContain(
+      'Praxis Ltda,Maria Teste,,,,,,Analista,2027-01-04',
+    );
   });
 
   it('erro nao ecoa valor de campo da pessoa', async () => {
