@@ -18,6 +18,7 @@ import { ExportacaoService } from '../exportacao/exportacao.service';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { AdmissoesService } from './admissoes.service';
 import { ConferenciaService } from './conferencia.service';
+import { LimiteBusca } from './limite-busca';
 import {
   BuscarAdmissoesDto,
   CriarAdmissaoDto,
@@ -34,6 +35,7 @@ export class AdmissoesController {
     private readonly admissoes: AdmissoesService,
     private readonly conferencia: ConferenciaService,
     private readonly exportacao: ExportacaoService,
+    private readonly limiteBusca: LimiteBusca,
   ) {}
 
   @Post()
@@ -66,10 +68,12 @@ export class AdmissoesController {
   @Post('buscar')
   @HttpCode(HttpStatus.OK)
   @SEM_CACHE()
+  @UseFilters(LimiteExcedidoFilter)
   buscar(
     @UsuarioAtual() usuario: UsuarioAutenticado,
     @Body() consulta: BuscarAdmissoesDto,
   ) {
+    this.limiteBusca.contar(usuario.usuarioId);
     return this.admissoes.buscar(usuario.escritorioId, consulta);
   }
 
