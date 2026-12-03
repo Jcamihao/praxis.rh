@@ -30,6 +30,9 @@ O backend nao le `.env` sozinho. Copie `backend/.env.example` para `backend/.env
 - `PRAXIS_RH_ORIGENS`: origens do front, separadas por virgula.
 - `PRAXIS_RH_ADMIN_SENHA`: senha do primeiro admin, so para o comando de criar escritorio.
 - `PRAXIS_RH_PERMITE_SEGREDO_DE_TESTE`: so para testes automatizados. Nunca em producao.
+- `PRAXIS_RH_ARMAZENAMENTO`: `postgres` (padrao, bytes na tabela `Arquivo`) ou `minio` (bytes cifrados no bucket).
+- Limitacao aceita: cada modo le so o que ele mesmo gravou. Trocar `PRAXIS_RH_ARMAZENAMENTO` exige reenvio dos documentos (hoje so ha dado ficticio).
+- Com `PRAXIS_RH_ARMAZENAMENTO=minio`, obrigatorias: `MINIO_ENDPOINT`, `MINIO_PORT`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET` (bucket privado, precisa existir no boot) e `MINIO_USE_SSL` (`true` ou `false`). Falta de variavel derruba o boot citando so o nome.
 
 Gere chaves com `npm run chave:gerar` (chave mestra) ou `openssl rand -base64 48` (JWT). Nunca commite o valor.
 
@@ -73,3 +76,11 @@ O app NAO define `trust proxy`: atras de proxy reverso, `req.ip` e o IP do proxy
 dividem o mesmo contador (20 falhas de qualquer um bloqueiam todos). Antes de publicar atras de proxy,
 configurar `trust proxy` com o salto exato do proxy (nunca `true`, senao `X-Forwarded-For` forjado
 contorna o limite). Contadores em memoria: valem para 1 instancia.
+
+## Armazenamento no MinIO (R3)
+
+- `PRAXIS_RH_ARMAZENAMENTO=minio` leva os bytes cifrados ao bucket; o Postgres guarda só o ponteiro (`Arquivo.local = MINIO`). Variáveis: ver acima.
+- Os modos `postgres` e `minio` não leem o dado um do outro. Trocar o modo exige reenvio dos documentos.
+- Limpeza de órfãos (objeto sem linha em `Arquivo`, com mais de 1 hora): `npm run build` e depois `PRAXIS_RH_ARMAZENAMENTO=minio DATABASE_URL_OWNER=... npm run armazenamento:limpar-orfaos`. Imprime só contagens (`apagados=N mantidos=M`).
+- Subir um MinIO descartável para teste: `docker run -d --rm --name <nome> --memory 256m --cpus 0.5 -e MINIO_ROOT_USER -e MINIO_ROOT_PASSWORD -p 127.0.0.1:9100:9000 <imagem> server /data`, com as credenciais geradas na hora (`openssl rand`) e passadas só por variável de ambiente. Criar o bucket com o cliente `minio`.
+- Em 2026-12-03 a imagem oficial `minio/minio` não pôde ser baixada do Docker Hub (acesso negado sem login). Os e2e do MinIO ainda não rodaram; ver `docs/MUTANTES-MINIO.md`.

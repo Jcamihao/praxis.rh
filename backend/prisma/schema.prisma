@@ -75,7 +75,8 @@ model Arquivo {
   id              String             @id @default(uuid())
   escritorioId    String
   escritorio      Escritorio         @relation(fields: [escritorioId], references: [id])
-  conteudoCifrado Bytes
+  conteudoCifrado Bytes?
+  local           String             @default("POSTGRES")
   criadoEm        DateTime           @default(now())
   documentos      DocumentoEnviado[]
 

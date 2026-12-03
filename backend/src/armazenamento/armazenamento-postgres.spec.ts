@@ -17,7 +17,8 @@ const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
 type Linha = {
   id: string;
   escritorioId: string;
-  conteudoCifrado: Buffer;
+  conteudoCifrado: Buffer | null;
+  local: string;
   criadoEm: Date;
 };
 
@@ -109,7 +110,7 @@ describe('ArmazenamentoPostgres', () => {
   it('AAD exato: decifra com o id gravado e o escritorio; falha sem qualquer um dos dois', async () => {
     const { armazenamento, tx, criptografia, linhas } = montar();
     const id = await armazenamento.gravar(tx, ESC, PDF);
-    const valor = linhas[0].conteudoCifrado.toString('utf8');
+    const valor = (linhas[0].conteudoCifrado as Buffer).toString('utf8');
     const canonico = aadDe('Arquivo', 'conteudoCifrado', id, ESC);
     expect(criptografia.decifrarBytes(ESC, valor, canonico).equals(PDF)).toBe(
       true,
@@ -172,7 +173,8 @@ describe('ArmazenamentoPostgres', () => {
     linhas.push({
       id: outroId,
       escritorioId: ESC,
-      conteudoCifrado: Buffer.from(linhas[0].conteudoCifrado),
+      conteudoCifrado: Buffer.from(linhas[0].conteudoCifrado as Buffer),
+      local: 'POSTGRES',
       criadoEm: new Date(),
     });
     expect(id).not.toBe(outroId);
@@ -217,5 +219,32 @@ describe('ArmazenamentoPostgres', () => {
     expect(data.id).toBe(id);
     expect(data.escritorioId).toBe(ESC);
     expect(data.conteudoCifrado).toBeInstanceOf(Buffer);
+  });
+
+  it('gravar marca a linha com local POSTGRES e conteudo cifrado', async () => {
+    const { armazenamento, tx, create } = montar();
+    await armazenamento.gravar(tx, ESC, PDF);
+    const { data } = create.mock.lastCall![0] as {
+      data: { local: string; conteudoCifrado: Buffer | null };
+    };
+    expect(data.local).toBe('POSTGRES');
+    expect(data.conteudoCifrado).toBeInstanceOf(Buffer);
+  });
+
+  it('ler de linha com local MINIO lança erro fixo e nem tenta decifrar', async () => {
+    const { armazenamento, tx, criptografia, linhas } = montar();
+    const decifrar = jest.spyOn(criptografia, 'decifrarBytes');
+    const id = randomUUID();
+    linhas.push({
+      id,
+      escritorioId: ESC,
+      conteudoCifrado: null,
+      local: 'MINIO',
+      criadoEm: new Date(),
+    });
+    await expect(armazenamento.ler(tx, ESC, id)).rejects.toThrow(
+      /fora do Postgres/,
+    );
+    expect(decifrar).not.toHaveBeenCalled();
   });
 });

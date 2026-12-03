@@ -4,7 +4,7 @@ import { ArmazenamentoPostgres } from '../src/armazenamento/armazenamento-postgr
 import { CriptografiaService } from '../src/criptografia/criptografia.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { TenantPrismaService } from '../src/prisma/tenant-prisma.service';
-import { apagarEscritorios } from './acesso-owner';
+import { apagarEscritorios, comoOwner } from './acesso-owner';
 
 // Chave de teste (nao e segredo): o .env local nao traz PRAXIS_RH_MASTER_KEY.
 const CHAVE =
@@ -150,5 +150,50 @@ describe('ArmazenamentoPostgres no banco real', () => {
     await expect(
       tenant.run(A, (tx) => armazenamento.ler(tx, A, id)),
     ).resolves.not.toBeNull();
+  });
+});
+
+// Insert como dono (passa pelo FORCE RLS: contexto do escritorio). Migration 20261203200000.
+function inserirArquivo(
+  escritorioId: string,
+  dados: { local?: string; conteudoCifrado: Buffer | null },
+) {
+  return comoOwner(
+    (tx) => tx.arquivo.create({ data: { escritorioId, ...dados } }),
+    escritorioId,
+  );
+}
+
+describe('coluna local e conteudo opcional em Arquivo', () => {
+  it('sem local informado, a linha nasce POSTGRES', async () => {
+    const linha = await inserirArquivo(A, { conteudoCifrado: PDF });
+    expect(linha.local).toBe('POSTGRES');
+  });
+
+  it('local MINIO sem conteudo cifrado e aceito', async () => {
+    const linha = await inserirArquivo(A, {
+      local: 'MINIO',
+      conteudoCifrado: null,
+    });
+    expect(linha).toMatchObject({ local: 'MINIO', conteudoCifrado: null });
+  });
+
+  it('local MINIO com conteudo cifrado viola o CHECK de coerencia', async () => {
+    await expect(
+      inserirArquivo(A, { local: 'MINIO', conteudoCifrado: PDF }),
+    ).rejects.toThrow(/Arquivo_conteudo_local_check/);
+  });
+
+  it('local POSTGRES sem conteudo cifrado viola o CHECK de coerencia', async () => {
+    await expect(
+      inserirArquivo(A, { local: 'POSTGRES', conteudoCifrado: null }),
+    ).rejects.toThrow(/Arquivo_conteudo_local_check/);
+  });
+
+  // Postgres pode reportar qualquer um dos dois CHECKs: o valor OUTRO quebra os dois.
+  it('local fora de POSTGRES e MINIO viola um dos CHECKs', async () => {
+    await expect(
+      inserirArquivo(A, { local: 'OUTRO', conteudoCifrado: null }),
+    ).rejects.toThrow(/Arquivo_(conteudo_)?local_check/);
   });
 });

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AdmissoesModule } from './admissoes/admissoes.module';
+import { ArmazenamentoModule } from './armazenamento/armazenamento.module';
 import { AuditoriaModule } from './auditoria/auditoria.module';
 import { EmpresasModule } from './empresas/empresas.module';
 import { AuthModule } from './auth/auth.module';
@@ -13,6 +14,7 @@ import { SaudeController } from './saude/saude.controller';
 @Module({
   imports: [
     PrismaModule,
+    ArmazenamentoModule.register(),
     AuditoriaModule,
     LimiteTentativasModule,
     ModulosModule,
