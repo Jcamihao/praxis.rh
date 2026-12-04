@@ -18,7 +18,7 @@ const API = process.env.E2E_URL_API ?? 'http://127.0.0.1:3210';
 const ORIGEM = 'http://127.0.0.1:3200';
 const EMPRESA = 'Acme E2E Ltda';
 const CNPJ = '11222333000181';
-const DOCUMENTOS = ['CPF', 'RG', 'COMPROVANTE_ENDERECO'];
+const DOCUMENTOS = ['CPF', 'RG_CNH', 'COMPROVANTE_RESIDENCIA'];
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj\n<< >>\nendobj\n%%EOF\n');
 
 // Estado que passa de um teste para o outro (a rodada inteira é serial, com o mesmo banco).
