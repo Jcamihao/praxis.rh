@@ -111,4 +111,26 @@ describe('TelaLogin', () => {
     expect(entrar).not.toHaveBeenCalled();
     expect(alerta()).toBe('Preencha e-mail e senha.');
   });
+
+  it('falha de servidor mostra a mensagem de tentar de novo', async () => {
+    entrar.mockRejectedValue({ status: 500, mensagem: 'Erro interno' });
+    const { preencher, submeter, alerta } = montar();
+
+    preencher('input[type=email]', 'ana@escritorio.com');
+    preencher('input[type=password]', 'senha-123');
+    await submeter();
+
+    expect(alerta()).toBe('Não deu para entrar agora. Tente de novo.');
+  });
+
+  it('falha de rede mostra a mensagem de tentar de novo', async () => {
+    entrar.mockRejectedValue({ status: 0, mensagem: 'Failed to fetch' });
+    const { preencher, submeter, alerta } = montar();
+
+    preencher('input[type=email]', 'ana@escritorio.com');
+    preencher('input[type=password]', 'senha-123');
+    await submeter();
+
+    expect(alerta()).toBe('Não deu para entrar agora. Tente de novo.');
+  });
 });

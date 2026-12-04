@@ -58,5 +58,6 @@ function mensagemDeLogin(falha: unknown): string {
       ? `Muitas tentativas. Tente de novo em ${espera} segundos.`
       : 'Muitas tentativas. Tente mais tarde.';
   }
-  return 'E-mail ou senha não conferem';
+  if (erro?.status === 401) return 'E-mail ou senha não conferem';
+  return 'Não deu para entrar agora. Tente de novo.';
 }
