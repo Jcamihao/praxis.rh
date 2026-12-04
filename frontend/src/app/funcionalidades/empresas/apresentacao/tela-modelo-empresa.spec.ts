@@ -59,6 +59,8 @@ describe('TelaModeloEmpresa', () => {
         botao(rotulo)!.click();
         await estabilizar();
       },
+      salvarDireto: () =>
+        (fixture.componentInstance as unknown as { salvar(): Promise<void> }).salvar(),
       digitarTipo: async (valor: string) => {
         const campo = elemento.querySelector<HTMLInputElement>(
           'input[aria-label="Tipo de documento"]',
@@ -193,6 +195,26 @@ describe('TelaModeloEmpresa', () => {
     expect(t.elemento.querySelector('[role="alert"]')?.textContent).toContain(
       'O modelo precisa de pelo menos um documento.',
     );
+    expect(salvar).not.toHaveBeenCalled();
+  });
+
+  it('422 do servidor mantém o item digitado na lista e mostra a mensagem', async () => {
+    salvar.mockRejectedValue({ status: 422, mensagem: 'tipo repetido' });
+    const t = await montar('ADMIN');
+    await t.digitarTipo('EXTRA');
+    await t.clicar('Adicionar');
+
+    await t.clicar('Salvar modelo');
+
+    expect(t.texto()).toContain('EXTRA');
+    expect(t.elemento.querySelector('[role="alert"]')?.textContent).toContain('tipo repetido');
+  });
+
+  it('salvar sem permissão de administrador não chama o servidor', async () => {
+    const t = await montar('ANALISTA');
+
+    await t.salvarDireto();
+
     expect(salvar).not.toHaveBeenCalled();
   });
 });

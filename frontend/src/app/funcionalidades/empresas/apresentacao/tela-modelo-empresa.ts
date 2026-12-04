@@ -110,7 +110,7 @@ export class TelaModeloEmpresa {
   }
 
   protected async salvar(): Promise<void> {
-    if (this.salvando()) return;
+    if (this.salvando() || !this.podeEditar()) return;
     const erroLocal = validarModelo(this.itens());
     if (erroLocal) {
       this.erro.set(erroLocal);
