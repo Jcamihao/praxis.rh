@@ -14,6 +14,7 @@ import { ListarAdmissoesUseCase } from '../aplicacao/listar-admissoes.use-case';
 import type { AdmissaoPainel } from '../dominio/admissao-painel';
 import {
   estaAberta,
+  formaStatus,
   rotuloStatus,
   opcoesStatus,
   type StatusAdmissao,
@@ -44,6 +45,7 @@ export class TelaListaAdmissoes {
   protected readonly carregando = signal(true);
   protected readonly erro = signal<string | null>(null);
   private readonly termo = signal('');
+  private ultimaRequisicao = 0;
   private readonly dados = signal<
     Pagina<AdmissaoPainel> & { limitado: boolean }
   >({
@@ -98,25 +100,32 @@ export class TelaListaAdmissoes {
     void this.procurar();
   }
 
+  /** Só a resposta da requisição mais recente vale: a antiga, chegando depois, é descartada. */
   protected async procurar(): Promise<void> {
+    const requisicao = ++this.ultimaRequisicao;
     this.carregando.set(true);
     this.erro.set(null);
     try {
-      this.dados.set(
-        await this.listar.executar(
-          {
-            status: this.filtro() ?? undefined,
-            pagina: this.pagina(),
-            limite: this.limite,
-          },
-          this.termo(),
-        ),
+      const pagina = await this.listar.executar(
+        {
+          status: this.filtro() ?? undefined,
+          pagina: this.pagina(),
+          limite: this.limite,
+        },
+        this.termo(),
       );
+      if (requisicao === this.ultimaRequisicao) this.dados.set(pagina);
     } catch {
-      this.erro.set('Não foi possível carregar a lista.');
+      if (requisicao === this.ultimaRequisicao) {
+        this.erro.set('Não foi possível carregar a lista.');
+      }
     } finally {
-      this.carregando.set(false);
+      if (requisicao === this.ultimaRequisicao) this.carregando.set(false);
     }
+  }
+
+  protected formaDoStatus(status: StatusAdmissao): string {
+    return formaStatus(status);
   }
 
   protected aoDigitar(evento: Event): void {

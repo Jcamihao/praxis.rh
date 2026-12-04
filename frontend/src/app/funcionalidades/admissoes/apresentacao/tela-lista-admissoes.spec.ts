@@ -161,4 +161,89 @@ describe('TelaListaAdmissoes', () => {
     await t.estabilizar();
     expect(t.texto()).toContain('Maria Teste');
   });
+  it('Nova admissão no hero com lista cheia, vazia e com busca', async () => {
+    const cheia = montar();
+    await cheia.estabilizar();
+    expect(cheia.elemento.querySelector('.hero a[href="/admissoes/nova"]')).toBeTruthy();
+
+    executar.mockResolvedValue({ itens: [], total: 0, limitado: false });
+    const vazia = montar();
+    await vazia.estabilizar();
+    expect(vazia.elemento.querySelector('.hero a[href="/admissoes/nova"]')).toBeTruthy();
+    expect(vazia.elemento.querySelector('.vazio + a[href="/admissoes/nova"]')).toBeTruthy();
+
+    executar.mockResolvedValue(paginaCheia);
+    const busca = montar();
+    await busca.estabilizar();
+    busca.digitar('jo');
+    await busca.estabilizar();
+    expect(busca.elemento.querySelector('.hero a[href="/admissoes/nova"]')).toBeTruthy();
+  });
+
+  it('resposta antiga chegando depois não sobrescreve a mais recente', async () => {
+    let liberarPrimeira!: (resultado: Resultado) => void;
+    executar.mockReturnValueOnce(
+      new Promise<Resultado>((resolver) => (liberarPrimeira = resolver)),
+    );
+    const t = montar();
+    executar.mockResolvedValueOnce({
+      itens: [item('nova', { pessoaNome: 'Pessoa Nova' })],
+      total: 1,
+      limitado: false,
+    });
+    t.buscarBotao('Completa')!.click();
+    await t.estabilizar();
+
+    liberarPrimeira({
+      itens: [item('velha', { pessoaNome: 'Pessoa Velha' })],
+      total: 1,
+      limitado: false,
+    });
+    await t.estabilizar();
+
+    expect(t.texto()).toContain('Pessoa Nova');
+    expect(t.texto()).not.toContain('Pessoa Velha');
+  });
+
+  it('indicadores dizem que valem só para a página', async () => {
+    const t = montar();
+    await t.estabilizar();
+
+    expect(t.texto()).toContain('abertas nesta página');
+    expect(t.texto()).toContain('para conferir nesta página');
+  });
+
+  it('busca por termo volta à página 1', async () => {
+    const t = montar();
+    await t.estabilizar();
+    t.buscarBotao('Próxima')!.click();
+    await t.estabilizar();
+    expect(executar).toHaveBeenLastCalledWith({ pagina: 2, limite: 20 }, '');
+
+    t.digitar('jo');
+    await t.estabilizar();
+
+    expect(executar).toHaveBeenLastCalledWith({ pagina: 1, limite: 20 }, 'jo');
+  });
+
+  it('cada status tem uma forma própria na bolinha', async () => {
+    executar.mockResolvedValue({
+      itens: [
+        item('a1', { status: 'AGUARDANDO_CANDIDATO' }),
+        item('a2', { status: 'EM_CONFERENCIA' }),
+        item('a3', { status: 'COMPLETA' }),
+        item('a4', { status: 'EXPORTADA' }),
+        item('a5', { status: 'CANCELADA' }),
+      ],
+      total: 5,
+      limitado: false,
+    });
+    const t = montar();
+    await t.estabilizar();
+
+    const formas = [...t.elemento.querySelectorAll('.pill-status .bolinha')].map(
+      (bolinha) => bolinha.className.replace('bolinha', '').trim(),
+    );
+    expect(formas).toEqual(['anel', 'disco', 'quadrado', 'quadrado-duplo', 'traco']);
+  });
 });

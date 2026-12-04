@@ -1,15 +1,18 @@
 <section class="hero" aria-label="Admissões">
-  <h1>Admissões</h1>
+  <div class="cabeca">
+    <h1>Admissões</h1>
+    <a class="acao-hero" routerLink="/admissoes/nova">Nova admissão</a>
+  </div>
 
   <div class="indicadores" role="status">
     <p>
-      <strong>{{ abertas() }}</strong> abertas
+      <strong>{{ abertas() }}</strong> abertas nesta página
     </p>
     <p>
-      <strong>{{ vencendo() }}</strong> vencem em até 7 dias
+      <strong>{{ vencendo() }}</strong> vencem em até 7 dias nesta página
     </p>
     <p>
-      <strong>{{ paraConferir() }}</strong> para conferir
+      <strong>{{ paraConferir() }}</strong> para conferir nesta página
     </p>
   </div>
 
@@ -105,7 +108,7 @@
             </td>
             <td>
               <span class="pill-status" [class]="admissao.status">
-                <span class="bolinha" aria-hidden="true"></span>
+                <span class="bolinha" aria-hidden="true" [class]="formaDoStatus(admissao.status)"></span>
                 {{ rotuloStatus(admissao.status) }}
               </span>
             </td>

@@ -35,3 +35,18 @@ export function opcoesStatus(): ReadonlyArray<{
 }> {
   return STATUS_OPCOES;
 }
+
+export type FormaStatus = 'anel' | 'disco' | 'quadrado' | 'quadrado-duplo' | 'traco';
+
+/** Forma da bolinha: além da cor, para quem não distingue cor (TELAS-R1 1.2). */
+const FORMAS: Record<StatusAdmissao, FormaStatus> = {
+  AGUARDANDO_CANDIDATO: 'anel',
+  EM_CONFERENCIA: 'disco',
+  COMPLETA: 'quadrado',
+  EXPORTADA: 'quadrado-duplo',
+  CANCELADA: 'traco',
+};
+
+export function formaStatus(status: StatusAdmissao): FormaStatus {
+  return FORMAS[status];
+}
