@@ -18,7 +18,7 @@
       <h1>{{ a.pessoaNome }}<span class="ponto">.</span></h1>
       <p class="resumo">
         {{ a.empresaNome }} · {{ a.cargo }} · início
-        {{ formatarDataIso(a.dataInicio) }} ({{ a.diasAteInicio }} dias)
+        {{ formatarData(a.dataInicio) }} ({{ a.diasAteInicio }} dias)
       </p>
     </div>
     <span class="pill-status {{ a.status }}">
@@ -59,7 +59,7 @@
       <section class="estado">
         <p>
           @if (a.exportadoEm) {
-            Exportada em {{ formatarDataHoraSp(a.exportadoEm) }}.
+            Exportada em {{ formatarData(a.exportadoEm) }}.
           }
           Admissão fechada.
         </p>
@@ -157,7 +157,7 @@
         <dd>
           {{
             a.pessoa.nascimento
-              ? formatarDataIso(a.pessoa.nascimento)
+              ? formatarData(a.pessoa.nascimento)
               : 'Ainda não preenchido'
           }}
         </dd>

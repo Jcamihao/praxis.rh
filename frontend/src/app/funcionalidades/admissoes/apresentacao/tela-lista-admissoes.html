@@ -99,7 +99,7 @@
             <td>{{ admissao.empresaNome }}</td>
             <td>{{ admissao.cargo }}</td>
             <td>
-              {{ admissao.dataInicio }}
+              {{ formatarData(admissao.dataInicio) }}
               @if (admissao.diasAteInicio >= 0 && admissao.diasAteInicio <= 7) {
                 <span class="alerta-dias"
                   >em {{ admissao.diasAteInicio }} dias</span

@@ -1,19 +1,20 @@
-const FORMATO_DATA_HORA = new Intl.DateTimeFormat('pt-BR', {
+const FORMATO_DIA = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
   timeZone: 'America/Sao_Paulo',
 });
 
-/** Data ISO (UTC da API) exibida no horário de Brasília. */
-export function formatarDataHoraSp(iso: string): string {
-  return FORMATO_DATA_HORA.format(new Date(iso));
-}
+const DATA_PURA = /^\d{4}-\d{2}-\d{2}$/;
 
-/** AAAA-MM-DD vira DD/MM/AAAA sem passar por Date (sem deslocar o dia). */
-export function formatarDataIso(dataIso: string): string {
-  const [ano, mes, dia] = dataIso.split('-');
-  return ano && mes && dia ? `${dia}/${mes}/${ano}` : dataIso;
+/** Formato único de data da tela: DD/MM/AAAA. Instante UTC vira o dia de Brasília. */
+export function formatarData(valor: string): string {
+  if (DATA_PURA.test(valor)) {
+    const [ano, mes, dia] = valor.split('-');
+    return `${dia}/${mes}/${ano}`;
+  }
+  const instante = new Date(valor);
+  return Number.isNaN(instante.getTime())
+    ? valor
+    : FORMATO_DIA.format(instante);
 }

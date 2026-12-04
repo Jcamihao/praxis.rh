@@ -31,7 +31,7 @@ import {
   tamanhoTexto,
 } from '../dominio/documento';
 import { rotuloStatus } from '../dominio/status-admissao';
-import { formatarDataHoraSp, formatarDataIso } from '../dominio/formatar-data';
+import { formatarData } from '../dominio/formatar-data';
 import { DialogoCancelamento } from './dialogo-cancelamento';
 import { DialogoExportacao } from './dialogo-exportacao';
 
@@ -92,8 +92,7 @@ export class TelaDetalheAdmissao {
   protected readonly acoesDe = acoesPermitidas;
   protected readonly podeAprovar = podeAprovar;
   protected readonly podeMarcarIlegivel = podeMarcarIlegivel;
-  protected readonly formatarDataIso = formatarDataIso;
-  protected readonly formatarDataHoraSp = formatarDataHoraSp;
+  protected readonly formatarData = formatarData;
 
   constructor() {
     this.destruir.onDestroy(() => this.pararEspera());
@@ -210,7 +209,7 @@ export class TelaDetalheAdmissao {
   protected metaDocumento(documento: DocumentoAdmissao): string {
     const partes = [
       tamanhoTexto(documento.tamanho),
-      documento.enviadoEm ? formatarDataHoraSp(documento.enviadoEm) : '',
+      documento.enviadoEm ? formatarData(documento.enviadoEm) : '',
     ].filter(Boolean);
     return partes.join(' · ') || '—';
   }

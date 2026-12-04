@@ -8,7 +8,7 @@ import {
 import { RouterLink } from '@angular/router';
 import type { Pagina } from '../../../compartilhado/pagina';
 import { SessaoStore } from '../../auth/aplicacao/sessao.store';
-import { formatarDataHoraSp } from '../../admissoes/dominio/formatar-data';
+import { formatarData } from '../../admissoes/dominio/formatar-data';
 import { ListarEmpresasUseCase } from '../aplicacao/listar-empresas.use-case';
 import { formatarCnpj, type Empresa } from '../dominio/empresa';
 import { DialogoNovaEmpresa } from './dialogo-nova-empresa';
@@ -86,7 +86,7 @@ export class TelaListaEmpresas {
   }
 
   protected dataCadastro(iso: string): string {
-    return formatarDataHoraSp(iso);
+    return formatarData(iso);
   }
 
   protected rotuloTotal(): string {
