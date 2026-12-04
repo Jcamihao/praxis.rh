@@ -14,6 +14,8 @@ export class SalvarDadosUseCase {
     return this.repositorio.salvarDados({
       ...dados,
       cpf: somenteDigitos(dados.cpf),
+      rg: dados.rg.trim(),
+      endereco: dados.endereco.trim(),
     });
   }
 }
