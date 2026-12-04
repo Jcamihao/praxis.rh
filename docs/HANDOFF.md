@@ -1,10 +1,10 @@
-# praxis.rh: handoff (passagem de bastão, estado em 2026-12-04: R1 e R2 (backend) mergeados na develop; front Tasks 3 a 9 prontos na feat/frontend-analista, local, sem push)
+# praxis.rh: handoff (passagem de bastão, estado em 2026-12-04 após Task 10: R1 e R2 (backend) mergeados na develop; front Tasks 3 a 10 prontos na feat/frontend-analista, local, sem push)
 
 Este documento é para quem continuar o projeto sem ter visto a conversa. Leia inteiro antes de mexer.
 
 ## Ponto de retomada imediato
 
-00. **Front (Tasks 3 a 9) pronto na `feat/frontend-analista` (2026-12-04, local, sem push).** Telas: login, lista, nova admissão, detalhe (em conferência, completa, exportada, cancelada), empresas, modelo. Link do candidato agora sob `/app/` (commit `3bf9249`). e2e Playwright: 11/11 verdes em banco novo (2026-12-04). Suíte unitária: 34 arquivos, 171 testes verdes (2026-12-04); specs com data verdes em UTC, America/Sao_Paulo e Asia/Tokyo. Mutantes do front: 8 de 8 mortos (`docs/MUTANTES-FRONTEND.md`). Revisão de tela e acessibilidade: `docs/REVISAO-FRONTEND.md`. Capturas fora do repo: `/tmp/claude-1000/s/592239005753/scratchpad/capturas/{app,design}/`. Próximo: decisões do dono (ver seção "Front: pendências para o dono" no fim).
+00. **Front (Tasks 3 a 10) pronto na `feat/frontend-analista` (2026-12-04, local, sem push).** Task 10 (polimento antes do merge): rótulos humanos dos tipos de documento, data única dd/mm/aaaa (America/Sao_Paulo), máscaras de CPF e telefone na exibição, plurais, contraste AA (foco preto/branco, placeholder 5.07:1 e 4.61:1), layout fiel ao design variante C (login dividido, lista, detalhe, nova admissão, empresas, modelo), avatar com iniciais, sem sino. Verificado em 2026-12-04: suíte unitária 37 arquivos, 186 testes verdes em duas rodadas (antes da troca de cor do logo; o spec do login foi rodado de novo: 6/6); build exit 0 sem aviso de orçamento de CSS; ESLint nos .ts mudados sem erro; prettier nos 122 arquivos de código sem diferença; e2e Playwright 11/11 em três rodadas com pilha nova, portas 3200/3210/5437 livres e sem contêiner depois de cada uma (depois da última mudança de código). Capturas em `/tmp/claude-1000/s/592239005753/scratchpad/capturas2/app/` (18 PNG). Revisão e contrastes: `docs/REVISAO-FRONTEND.md`. Mutantes do front: 8 de 8 mortos (`docs/MUTANTES-FRONTEND.md`, não refeitos nesta rodada). Próximo: decisões do dono (seção "Front: pendências para o dono" no fim).
 0b. **Busca de admissões (R3, backend) pronta na branch `feat/frontend-analista` (2026-12-03, local, sem push).** `POST /admissoes/buscar` (contrato `docs/CONTRATO-R3-BUSCA.md`, mutantes e números em `docs/MUTANTES-BUSCA.md`). Rodada de correção da revisão: limite de 60 buscas por usuário por minuto (429 com Retry-After, em memória por instância), nomes lidos em uma consulta (`PessoasService.lerNomes`), testes de paginação, ordem e teto. Pendente: o agente principal confere os diffs e a suíte completa. Próximo: Tasks 3 a 9 do front (`docs/superpowers/plans/2026-12-03-frontend-analista.md`).
 0a. **R3 MinIO integrado na `develop` (2026-12-03, merge 496bb83), local, sem push.** Porta de objetos, adaptador MinIO, coluna `local`, seleção por `PRAXIS_RH_ARMAZENAMENTO`, `armazenamento:limpar-orfaos`, e2e real verde (13/13). Revisão sonnet dos e2e foi pulada pelo dono. Próximo: design e plano do front Angular 20, depois indicadores. Detalhes na seção 6.
 0. **R2 (backend) pronto, conferido e MERGEADO na `develop` com `--no-ff` (merge `0ef0726`, 2026-12-03, aprovado pelo dono com "sim")**; branch `feat/r2-exportacao` (19 commits, de `aa24c32` a `abe4f92`) continua local. **Remoto conferido com `git ls-remote` em 2026-12-03: `origin/develop` existe em `3d1071c` (o R1 foi enviado pelo dono; o handoff antigo dizia o contrário); o merge do R2 está só local (`develop` 21 commits à frente). Não enviei nada.** Entrega: `POST /admissoes/:id/exportar` (CSV com BOM, CRLF e proteção contra fórmula; COMPLETA vira EXPORTADA; baixar de novo permitido), limite de 30 por usuário por hora, auditoria `EXPOROU` na mesma transação, `linksGerados` e `exportadoEm` no detalhe. Contrato em `docs/CONTRATO-R2.md`, delta de telas em `docs/TELAS-R2.md`, mutantes e números em `docs/MUTANTES-R2.md`. Gates conferidos antes do merge (a árvore do merge é idêntica à da branch, sem conflito). Prompt de todas as telas para o Claude Design: `docs/PROMPT-CLAUDE-DESIGN.md` (não versionado até o dono decidir).
@@ -143,7 +143,7 @@ Pendências para o dono (REVISAR):
 1. Hospedagem: front na raiz ou em `/app/`? Hoje o link e o SPA assumem `/app/`.
 2. ANALISTA: deve poder criar admissão? Hoje o front esconde o botão e o backend não tem rota para criar ANALISTA.
 3. Modelo com mais de 20 itens: o servidor responde 400 com mensagem em inglês (DTO). O front bloqueia no 21º item, mas a mensagem do servidor fica em inglês se chegar.
-4. Cor do anel de foco azul sobre fundo claro: 2.05:1 (ver `docs/REVISAO-FRONTEND.md`).
+4. Foco: resolvido nesta rodada (preto sobre claro, branco sobre preto). Sem pendência.
 5. Layout do detalhe: ações no topo (design) ou no rodapé (app).
 
 Riscos aceitos e limitações:
@@ -153,7 +153,11 @@ Riscos aceitos e limitações:
 - Acento na busca testado só com consulta acentuada.
 
 NÃO verificado nesta rodada (front):
-- Auditoria automática de acessibilidade e teclado de ponta a ponta.
+- Auditoria automática de acessibilidade (axe) e teclado de ponta a ponta.
 - Navegadores além do Chromium e celular.
-- Comparação visual detalhada de empresas e do modelo ANALISTA com o design.
+- Variantes B e D do design, e comparação lado a lado de estados de carregando, erro e vazio.
+- Comparação visual fina de linhas e do modelo do ANALISTA com o design.
+- Mutantes refeitos depois da Task 10 (os de 8 de 8 são da rodada anterior).
+- ESLint no e2e (`frontend/e2e/fluxo-analista.e2e.ts`): fora do tsconfig, erro de parse de antes da Task 8.
+- Prettier em `src/styles/tokens/fontes.css` e na fonte `.ttf` (commit bb3f8f0, não desta tarefa).
 - Mutantes no backend.
