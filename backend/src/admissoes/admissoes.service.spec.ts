@@ -11,6 +11,7 @@ import { PessoasService } from '../pessoas/pessoas.service';
 import { LinkCandidatoService } from '../links/link-candidato.service';
 import type { Prisma } from '@prisma/client';
 import { AdmissoesService } from './admissoes.service';
+import { BuscarAdmissoesDto } from './dto';
 
 const escritorioId = randomUUID();
 const usuarioId = randomUUID();
@@ -289,5 +290,177 @@ describe('AdmissoesService.lerDetalhe: linksGerados e exportadoEm', () => {
     );
     expect(dto.linksGerados).toBe(0);
     expect(dto.exportadoEm).toBeNull();
+  });
+});
+
+describe('AdmissoesService.buscar', () => {
+  type LinhaBusca = {
+    id: string;
+    cargo: string;
+    dataInicio: Date;
+    status: string;
+    pessoaId: string;
+    empresa: { nome: string };
+    documentos: { obrigatorio: boolean; status: string }[];
+  };
+
+  const ESC = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
+
+  function linha(
+    id: string,
+    pessoaId: string,
+    empresa: string,
+    status = 'AGUARDANDO_CANDIDATO',
+  ): LinhaBusca {
+    return {
+      id,
+      cargo: 'Auxiliar',
+      dataInicio: new Date('2026-12-15T00:00:00Z'),
+      status,
+      pessoaId,
+      empresa: { nome: empresa },
+      documentos: [],
+    };
+  }
+
+  function consulta(valores: Partial<BuscarAdmissoesDto>): BuscarAdmissoesDto {
+    return Object.assign(new BuscarAdmissoesDto(), {
+      termo: '',
+      limite: 20,
+      pagina: 1,
+      ...valores,
+    });
+  }
+
+  function montarBusca(linhas: LinhaBusca[], nomes: Record<string, string>) {
+    const findMany = jest.fn(() => Promise.resolve(linhas));
+    const tx = { admissao: { findMany } };
+    const run = jest.fn(
+      (_esc: string, fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
+    );
+    const tenant = { run } as unknown as TenantPrismaService;
+    const lerNomes = jest.fn((_tx: unknown, _esc: string, ids: string[]) =>
+      Promise.resolve(new Map(ids.map((id) => [id, nomes[id]]))),
+    );
+    const ler = jest.fn();
+    const pessoas = { lerNomes, ler } as unknown as PessoasService;
+    const service = new AdmissoesService(
+      tenant,
+      {} as AuditoriaService,
+      {} as ModelosService,
+      pessoas,
+      {} as LinkCandidatoService,
+    );
+    return { service, findMany, lerNomes, ler };
+  }
+
+  const nomes = { p1: 'José', p2: 'Maria', p3: 'José da Silva' };
+  const linhas = [
+    linha('a', 'p1', 'Acme'),
+    linha('b', 'p2', 'Acme'),
+    linha('c', 'p3', 'Beta'),
+  ];
+
+  it('filtra pelo nome, pagina o filtrado e conta o total filtrado', async () => {
+    const { service } = montarBusca(linhas, nomes);
+    const resultado = await service.buscar(
+      ESC,
+      consulta({ termo: 'jose', limite: 1, pagina: 2 }),
+    );
+    expect(resultado.itens.map((i) => i.id)).toEqual(['c']);
+    expect(resultado.itens[0].pessoaNome).toBe('José da Silva');
+    expect(resultado.total).toBe(2);
+  });
+
+  it('respeita o status: so admissoes com o status pedido entram na leitura', async () => {
+    const { service, findMany } = montarBusca(linhas, nomes);
+    await service.buscar(ESC, consulta({ status: 'COMPLETA' }));
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { escritorioId: ESC, status: 'COMPLETA' },
+      }),
+    );
+  });
+
+  it('o where sempre carrega o escritorio do token', async () => {
+    const { service, findMany } = montarBusca(linhas, nomes);
+    await service.buscar(ESC, consulta({ termo: 'acme' }));
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { escritorioId: ESC } }),
+    );
+  });
+
+  it('le no maximo TETO_BUSCA (500) linhas por padrao, as mais recentes', async () => {
+    const { service, findMany } = montarBusca(linhas, nomes);
+    await service.buscar(ESC, consulta({}));
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ take: 500 }),
+    );
+  });
+
+  it('limitado e verdadeiro so quando a leitura bate o teto injetado', async () => {
+    const cheio = montarBusca(linhas, nomes);
+    expect((await cheio.service.buscar(ESC, consulta({}), 3)).limitado).toBe(
+      true,
+    );
+    const sobra = montarBusca(linhas, nomes);
+    expect((await sobra.service.buscar(ESC, consulta({}), 4)).limitado).toBe(
+      false,
+    );
+  });
+
+  it('termo vazio devolve tudo que a leitura trouxe, paginado', async () => {
+    const { service } = montarBusca(linhas, nomes);
+    const resultado = await service.buscar(
+      ESC,
+      consulta({ termo: '  ', limite: 2, pagina: 1 }),
+    );
+    expect(resultado.itens.map((i) => i.id)).toEqual(['a', 'b']);
+    expect(resultado.total).toBe(3);
+    expect(resultado.limitado).toBe(false);
+  });
+
+  it('resolve os nomes em uma so chamada, sem ler pessoa por pessoa', async () => {
+    const { service, lerNomes, ler } = montarBusca(linhas, nomes);
+    await service.buscar(ESC, consulta({}));
+    expect(lerNomes).toHaveBeenCalledTimes(1);
+    expect(lerNomes.mock.calls[0][2]).toEqual(['p1', 'p2', 'p3']);
+    expect(ler).not.toHaveBeenCalled();
+  });
+
+  it('pagina 2 de um filtro com 3 achados: itens da pagina e total do filtrado', async () => {
+    const dados = [
+      linha('a', 'p1', 'Acme'),
+      linha('b', 'p2', 'Beta'),
+      linha('c', 'p3', 'Acme'),
+      linha('d', 'p4', 'Acme'),
+      linha('e', 'p5', 'Beta'),
+    ];
+    const nomesMais = { ...nomes, p4: 'João', p5: 'Pedro' };
+    const { service } = montarBusca(dados, nomesMais);
+    const resultado = await service.buscar(
+      ESC,
+      consulta({ termo: 'acme', limite: 2, pagina: 2 }),
+    );
+    expect(resultado.itens.map((i) => i.id)).toEqual(['d']);
+    expect(resultado.total).toBe(3);
+  });
+
+  it('le em ordem criadoEm desc com desempate por id desc', async () => {
+    const { service, findMany } = montarBusca(linhas, nomes);
+    await service.buscar(ESC, consulta({}));
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }],
+      }),
+    );
+  });
+
+  it('take e o teto injetado, nao um valor fixo', async () => {
+    const { service, findMany } = montarBusca(linhas, nomes);
+    await service.buscar(ESC, consulta({}), 3);
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ take: 3 }),
+    );
   });
 });

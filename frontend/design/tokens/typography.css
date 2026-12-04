@@ -1,0 +1,30 @@
+:root {
+  --font-display: "Red Hat Display", system-ui, sans-serif;
+  --font-text: "Red Hat Text", system-ui, sans-serif;
+
+  --weight-black: 900;
+  --weight-bold: 700;
+  --weight-medium: 500;
+  --weight-regular: 400;
+
+  /* Escala do manual */
+  --type-display-size: 96px;   --type-display-lh: 0.9;  --type-display-track: -0.05em;
+  --type-title-size: 56px;     --type-title-lh: 1;      --type-title-track: -0.045em;
+  --type-subtitle-size: 28px;  --type-subtitle-lh: 1.2; --type-subtitle-track: -0.02em;
+  --type-body-size: 18px;      --type-body-lh: 1.5;
+  --type-caption-size: 14px;   --type-caption-lh: 1.4;
+
+  /* Escala de produto (telas) */
+  --type-hero-size: clamp(44px, 5.6vw, 76px); --type-hero-lh: 0.92; --type-hero-track: -0.05em;
+  --type-hero-sentence-size: clamp(30px, 3.8vw, 52px);
+  --type-section-size: 36px;   --type-section-lh: 1;    --type-section-track: -0.045em;
+  --type-stat-size: 40px;      --type-stat-lh: 1;       --type-stat-track: -0.045em;
+  --type-stat-lg-size: 48px;
+  --type-row-title-size: 24px; --type-row-title-lh: 1.1; --type-row-title-track: -0.03em;
+  --type-card-title-size: 20px; --type-card-title-track: -0.02em;
+  --type-ui-lg: 17px;
+  --type-ui: 15px;
+  --type-ui-sm: 14px;
+  --type-label: 13px;
+  --type-micro: 12px;
+}

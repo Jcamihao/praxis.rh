@@ -6,6 +6,7 @@ import {
   IsUUID,
   Length,
   Matches,
+  MaxLength,
 } from 'class-validator';
 import { PaginacaoDto } from '../comum/paginacao';
 import {
@@ -36,6 +37,18 @@ export class CriarAdmissaoDto {
 }
 
 export class ListarAdmissoesDto extends PaginacaoDto {
+  @IsOptional()
+  @IsIn(STATUS_ADMISSAO)
+  status?: StatusAdmissao;
+}
+
+// Termo vazio e valido: a busca acha tudo, limitado pelo teto. O termo vai no corpo, nunca na URL.
+export class BuscarAdmissoesDto extends PaginacaoDto {
+  @Transform(aparado)
+  @IsString()
+  @MaxLength(120)
+  termo!: string;
+
   @IsOptional()
   @IsIn(STATUS_ADMISSAO)
   status?: StatusAdmissao;
@@ -82,6 +95,12 @@ export type DocumentoDetalheDto = {
   mime: string | null;
   tamanho: number | null;
   enviadoEm: string | null;
+};
+
+export type ResultadoBuscaAdmissoesDto = {
+  itens: AdmissaoPainelDto[];
+  total: number;
+  limitado: boolean;
 };
 
 export type AdmissaoDetalheDto = AdmissaoPainelDto & {

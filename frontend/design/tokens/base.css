@@ -1,0 +1,6 @@
+html { -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg-page); color: var(--text-1); font-family: var(--font-text); }
+a { color: var(--text-1); text-decoration: underline; text-underline-offset: 3px; }
+a:hover { color: var(--text-2); }
+:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+input::placeholder, textarea::placeholder { color: var(--text-placeholder); }

@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { hojeEmSaoPaulo } from '../comum/datas';
 import { validarCpf } from '../comum/documentos-br';
+import { normalizarParaBusca } from '../comum/normalizar-busca';
 import { CriptografiaService } from '../criptografia/criptografia.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import {
@@ -42,15 +43,6 @@ const SELECAO_LEITURA = {
   endereco: true,
   telefone: true,
 } as const;
-
-// Sem acento e sem diferenca de caixa: a comparacao da busca.
-function normalizarParaBusca(texto: string): string {
-  return texto
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim();
-}
 
 // As mensagens nunca trazem o valor digitado.
 function textoValido(valor: string, campo: string): string {
@@ -176,6 +168,24 @@ export class PessoasService {
       }
     }
     return dados;
+  }
+
+  // So o nome, de varias pessoas, numa consulta. A busca usa este caminho: nao decifra os outros campos.
+  async lerNomes(
+    tx: Tx,
+    escritorioId: string,
+    pessoaIds: string[],
+  ): Promise<Map<string, string>> {
+    const linhas = await tx.pessoa.findMany({
+      where: { escritorioId, id: { in: pessoaIds } },
+      select: { id: true, nome: true },
+    });
+    return new Map(
+      linhas.map((l) => [
+        l.id,
+        this.decifrar(escritorioId, l.id, 'nome', l.nome),
+      ]),
+    );
   }
 
   // Le as mais recentes (teto de LIMITE_LIDAS), decifra o nome e filtra. Termo vazio acha todas.

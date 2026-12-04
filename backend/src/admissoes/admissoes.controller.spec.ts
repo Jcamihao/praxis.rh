@@ -1,5 +1,8 @@
 import { ParseUUIDPipe, StreamableFile } from '@nestjs/common';
 import { AdmissoesController } from './admissoes.controller';
+import { AdmissoesService } from './admissoes.service';
+import { BuscarAdmissoesDto } from './dto';
+import { LimiteBusca } from './limite-busca';
 import { type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { LimiteExcedidoFilter } from '../comum/limite-excedido';
 import { type ExportacaoService } from '../exportacao/exportacao.service';
@@ -48,6 +51,7 @@ describe('AdmissoesController.exportar', () => {
       {} as never,
       {} as never,
       exportacao as unknown as ExportacaoService,
+      {} as never,
     );
     const arquivo = await controller.exportar(usuario, ID);
     expect(arquivo).toBeInstanceOf(StreamableFile);
@@ -82,5 +86,72 @@ describe('AdmissoesController.exportar', () => {
     ) as Record<string, { index: number; pipes: unknown[] }>;
     const idDaRota = Object.values(argumentos).find((a) => a.index === 1);
     expect(idDaRota?.pipes).toContain(ParseUUIDPipe);
+  });
+});
+
+describe('AdmissoesController.buscar', () => {
+  const usuario = {
+    escritorioId: '44444444-4444-4444-8444-444444444444',
+    usuarioId: '55555555-5555-4555-8555-555555555555',
+  } as UsuarioAutenticado;
+
+  it('conta a busca no limite antes de chamar o service', async () => {
+    const chamadas: string[] = [];
+    const limite = {
+      contar: jest.fn(() => {
+        chamadas.push('contar');
+      }),
+    };
+    const service = {
+      buscar: jest.fn(() => {
+        chamadas.push('buscar');
+        return Promise.resolve({ itens: [], total: 0, limitado: false });
+      }),
+    };
+    const controller = new AdmissoesController(
+      service as unknown as AdmissoesService,
+      {} as never,
+      {} as never,
+      limite as unknown as LimiteBusca,
+    );
+    const dto = Object.assign(new BuscarAdmissoesDto(), {
+      termo: 'jose',
+      limite: 20,
+      pagina: 1,
+    });
+    await controller.buscar(usuario, dto);
+    expect(limite.contar).toHaveBeenCalledWith(usuario.usuarioId);
+    expect(chamadas).toEqual(['contar', 'buscar']);
+    expect(service.buscar).toHaveBeenCalledWith(usuario.escritorioId, dto);
+  });
+
+  it('chama o service com o escritorio do token, nunca com um id vindo do corpo', async () => {
+    const service = {
+      buscar: jest.fn(() =>
+        Promise.resolve({ itens: [], total: 0, limitado: false }),
+      ),
+    };
+    const limite = { contar: jest.fn() };
+    const controller = new AdmissoesController(
+      service as unknown as AdmissoesService,
+      {} as never,
+      {} as never,
+      limite as unknown as LimiteBusca,
+    );
+    const dto = Object.assign(new BuscarAdmissoesDto(), {
+      termo: 'jose',
+      limite: 20,
+      pagina: 1,
+    });
+    await controller.buscar(usuario, dto);
+    expect(service.buscar).toHaveBeenCalledWith(usuario.escritorioId, dto);
+  });
+
+  it('responde 200, declara no-store e aplica o filtro de limite (429 com Retry-After)', () => {
+    expect(Reflect.getMetadata('__httpCode__', metodoDe('buscar'))).toBe(200);
+    expect(cabecalhosDe('buscar')['Cache-Control']).toBe('no-store');
+    expect(
+      Reflect.getMetadata('__exceptionFilters__', metodoDe('buscar')),
+    ).toContain(LimiteExcedidoFilter);
   });
 });

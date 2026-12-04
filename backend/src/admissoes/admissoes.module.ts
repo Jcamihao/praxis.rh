@@ -1,16 +1,29 @@
 import { Module } from '@nestjs/common';
 import { ExportacaoModule } from '../exportacao/exportacao.module';
 import { AuditoriaModule } from '../auditoria/auditoria.module';
+import { LimiteTentativasModule } from '../limite-tentativas/limite-tentativas.module';
 import { LinksModule } from '../links/links.module';
 import { ModelosService } from '../modelos/modelos.service';
 import { PessoasModule } from '../pessoas/pessoas.module';
 import { AdmissoesController } from './admissoes.controller';
 import { AdmissoesService } from './admissoes.service';
 import { ConferenciaService } from './conferencia.service';
+import { LimiteBusca } from './limite-busca';
 
 @Module({
-  imports: [AuditoriaModule, ExportacaoModule, PessoasModule, LinksModule],
+  imports: [
+    AuditoriaModule,
+    ExportacaoModule,
+    PessoasModule,
+    LinksModule,
+    LimiteTentativasModule,
+  ],
   controllers: [AdmissoesController],
-  providers: [AdmissoesService, ConferenciaService, ModelosService],
+  providers: [
+    AdmissoesService,
+    ConferenciaService,
+    ModelosService,
+    LimiteBusca,
+  ],
 })
 export class AdmissoesModule {}

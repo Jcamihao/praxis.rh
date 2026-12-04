@@ -1,9 +1,11 @@
-# praxis.rh: handoff (passagem de bastão, estado em 2026-12-03: R1 e R2 (backend) mergeados na develop; nada do R2 enviado ao remoto)
+# praxis.rh: handoff (passagem de bastão, estado em 2026-12-04 após Task 10: R1 e R2 (backend) mergeados na develop; front Tasks 3 a 10 prontos na feat/frontend-analista, local, sem push)
 
 Este documento é para quem continuar o projeto sem ter visto a conversa. Leia inteiro antes de mexer.
 
 ## Ponto de retomada imediato
 
+00. **Front (Tasks 3 a 10) pronto na `feat/frontend-analista` (2026-12-04, local, sem push).** Task 10 (polimento antes do merge): rótulos humanos dos tipos de documento, data única dd/mm/aaaa (America/Sao_Paulo), máscaras de CPF e telefone na exibição, plurais, contraste AA (foco preto/branco, placeholder 5.07:1 e 4.61:1), layout fiel ao design variante C (login dividido, lista, detalhe, nova admissão, empresas, modelo), avatar com iniciais, sem sino. Verificado em 2026-12-04: suíte unitária 37 arquivos, 186 testes verdes em duas rodadas (antes da troca de cor do logo; o spec do login foi rodado de novo: 6/6); build exit 0 sem aviso de orçamento de CSS; ESLint nos .ts mudados sem erro; prettier nos 122 arquivos de código sem diferença; e2e Playwright 11/11 em três rodadas com pilha nova, portas 3200/3210/5437 livres e sem contêiner depois de cada uma (depois da última mudança de código). Capturas em `/tmp/claude-1000/s/592239005753/scratchpad/capturas2/app/` (18 PNG). Revisão e contrastes: `docs/REVISAO-FRONTEND.md`. Mutantes do front: 8 de 8 mortos (`docs/MUTANTES-FRONTEND.md`, não refeitos nesta rodada). Próximo: decisões do dono (seção "Front: pendências para o dono" no fim).
+0b. **Busca de admissões (R3, backend) pronta na branch `feat/frontend-analista` (2026-12-03, local, sem push).** `POST /admissoes/buscar` (contrato `docs/CONTRATO-R3-BUSCA.md`, mutantes e números em `docs/MUTANTES-BUSCA.md`). Rodada de correção da revisão: limite de 60 buscas por usuário por minuto (429 com Retry-After, em memória por instância), nomes lidos em uma consulta (`PessoasService.lerNomes`), testes de paginação, ordem e teto. Pendente: o agente principal confere os diffs e a suíte completa. Próximo: Tasks 3 a 9 do front (`docs/superpowers/plans/2026-12-03-frontend-analista.md`).
 0a. **R3 MinIO integrado na `develop` (2026-12-03, merge 496bb83), local, sem push.** Porta de objetos, adaptador MinIO, coluna `local`, seleção por `PRAXIS_RH_ARMAZENAMENTO`, `armazenamento:limpar-orfaos`, e2e real verde (13/13). Revisão sonnet dos e2e foi pulada pelo dono. Próximo: design e plano do front Angular 20, depois indicadores. Detalhes na seção 6.
 0. **R2 (backend) pronto, conferido e MERGEADO na `develop` com `--no-ff` (merge `0ef0726`, 2026-12-03, aprovado pelo dono com "sim")**; branch `feat/r2-exportacao` (19 commits, de `aa24c32` a `abe4f92`) continua local. **Remoto conferido com `git ls-remote` em 2026-12-03: `origin/develop` existe em `3d1071c` (o R1 foi enviado pelo dono; o handoff antigo dizia o contrário); o merge do R2 está só local (`develop` 21 commits à frente). Não enviei nada.** Entrega: `POST /admissoes/:id/exportar` (CSV com BOM, CRLF e proteção contra fórmula; COMPLETA vira EXPORTADA; baixar de novo permitido), limite de 30 por usuário por hora, auditoria `EXPOROU` na mesma transação, `linksGerados` e `exportadoEm` no detalhe. Contrato em `docs/CONTRATO-R2.md`, delta de telas em `docs/TELAS-R2.md`, mutantes e números em `docs/MUTANTES-R2.md`. Gates conferidos antes do merge (a árvore do merge é idêntica à da branch, sem conflito). Prompt de todas as telas para o Claude Design: `docs/PROMPT-CLAUDE-DESIGN.md` (não versionado até o dono decidir).
 1. **O dono aprovou o merge e ele foi feito**: `feat/r1-fluxo` mergeada na `develop` com `--no-ff` (merge `6a05d92`, 2026-12-03). Gates conferidos na `develop` em lotes (um arquivo por vez): build, lint, `format:check` e `scan:segredos` ok; unitários de `src/admissoes` 60 (controller 1, service 9, conferencia 29, estado 14, painel 6, trava 2); e2e `fluxo-r1` 12, `conferencia` 20, `admissoes` 18, `publico` 35; seriais `admissoes-rls` 17 e `publico-rls` 9. Banco de teste novo (`praxis-rh-t7`, porta 5437 — o de sábado morreu com o reboot; Docker Desktop precisou ser ligado). **Nada enviado ao remoto** (push só a pedido; `develop` e `feat/r1-fluxo` só existem local).
@@ -19,7 +21,8 @@ Este documento é para quem continuar o projeto sem ter visto a conversa. Leia i
 
 - Caminho local: `/home/caminhao/coding/praxis.rh`. Remoto: `git@github.com:Jcamihao/praxis.rh.git`. O remoto tem só `feature/r0-base` (conferido com `git ls-remote` em 2026-12-01). **Nada do R0 mergeado nem do R1 foi enviado ao remoto.**
 - Convenção de commit: Conventional Commits em português, caminhos explícitos, linha de coautoria. Esta máquina não tem identidade git global: os commits usaram `git -c user.name=... -c user.email=...` com a autoria dos commits anteriores do repo.
-- **Branch de trabalho:** nenhuma ativa. `feat/r3-minio` foi mergeada na `develop` (496bb83), só local; ainda existe local e não está no remoto.
+- **Branch de trabalho:** `feat/frontend-analista`, tipo feat, base `develop`, só local (não está no remoto; não conferido com `git fetch` nesta tarefa). Commits da busca: Task 1 `d147bf8`; Task 2 são os dois commits `test(admissoes)` e `docs(admissoes)` logo depois.
+- **Branch de trabalho:** (anterior, histórico). `feat/r3-minio` foi mergeada na `develop` (496bb83), só local; ainda existe local e não está no remoto.
 - **Branch de trabalho:** nenhuma aberta; `feat/r2-exportacao` mergeada na `develop` (`0ef0726`, só local). Anterior: `feat/r1-fluxo`, **mergeada na `develop` em 2026-12-03 (merge `6a05d92`)**. Base era `develop` (que já continha o R0, merge `531fe58`). Remoto: nenhuma das duas enviada; `develop` e `feat/r1-fluxo` só existem local. A branch local pode ser apagada a pedido; no remoto ela nunca existiu.
 - `feature/r0-base` já está mergeada na `develop` e continua local e no remoto (não foi apagada: não houve PR e a regra do dono proíbe apagar remota sem pedido).
 - Arquivos não versionados de propósito: `CLAUDE.md`, `.claude/` e `graphify-out/` (gerados pelo graphify). Decisão pendente do dono: versionar ou não o `graphify-out/`.
@@ -120,3 +123,41 @@ Detalhes em `backend/README.md`. Resumo:
 ## 11. Onde estão os detalhes
 
 Spec: `docs/SPEC.md`. Design e plano do R1: `docs/superpowers/specs/` e `docs/superpowers/plans/`. Contrato: `docs/CONTRATO-R1.md`. Telas: `docs/TELAS-R1.md`. Mutantes do R0: `docs/MUTANTES-R0.md`; do R2: `docs/MUTANTES-R2.md`; contrato e telas do R2: `docs/CONTRATO-R2.md` e `docs/TELAS-R2.md`; design e plano do R2: `docs/superpowers/specs/2026-12-03-r2-exportacao-design.md` e `docs/superpowers/plans/2026-12-03-r2-exportacao.md`. Licenças: `docs/LICENCAS.md`. Como rodar o backend: `backend/README.md`. Grafo de código: `graphify-out/` (rodar `graphify query "<pergunta>"` antes de caçar no código; `graphify update .` depois de alterar código).
+
+## Front: como rodar, e2e e pendências (2026-12-04)
+
+Branch de trabalho: `feat/frontend-analista`, tipo feat, base `develop`, só local (`git ls-remote` em 2026-12-04: branch não existe no remoto).
+
+Como rodar:
+- Build do front: `cd frontend && npx ng build`. Depois de mudar o código, refazer o build: o e2e serve o `dist/` e, sem build novo, testa o bundle antigo (foi assim que o link antigo apareceu num primeiro e2e).
+- Testes do front: `npx ng test --watch=false --include <spec>` (um arquivo por vez na máquina WSL).
+- Pilha e2e: Postgres 16 descartável na porta 5437, `prisma migrate deploy`, criar escritório (`backend/dist/ferramentas/criar-escritorio.js`), Nest em 3210, `frontend/e2e/servidor.mjs` em 3200. Front e API precisam da mesma origem (cookies SameSite=Strict); o servidor faz o proxy de `/auth`, `/admissoes`, `/empresas`, `/pessoas`, `/saude`.
+- `PRAXIS_RH_ORIGENS` no Nest tem que incluir a origem do front (`http://127.0.0.1:3200`).
+- Chromium do Playwright precisa de `libasound.so.2`. Na máquina ela não estava instalada: `apt-get download libasound2t64`, `dpkg -x` para uma pasta do scratchpad e `LD_LIBRARY_PATH` apontando para ela.
+- ANALISTA não tem comando de criação no backend: o e2e cria via INSERT na tabela `Usuario` com hash bcrypt.
+- Senhas do e2e saem de variáveis `E2E_*` geradas na hora. Nunca vão para arquivo nem commit.
+- Playwright pinado em 1.65.2 (sem `^`). Chromium apenas. 1 worker.
+- Ng serve não é usado na validação.
+
+Pendências para o dono (REVISAR):
+1. Hospedagem: front na raiz ou em `/app/`? Hoje o link e o SPA assumem `/app/`.
+2. ANALISTA: deve poder criar admissão? Hoje o front esconde o botão e o backend não tem rota para criar ANALISTA.
+3. Modelo com mais de 20 itens: o servidor responde 400 com mensagem em inglês (DTO). O front bloqueia no 21º item, mas a mensagem do servidor fica em inglês se chegar.
+4. Foco: resolvido nesta rodada (preto sobre claro, branco sobre preto). Sem pendência.
+5. Layout do detalhe: ações no topo (design) ou no rodapé (app).
+
+Riscos aceitos e limitações:
+- E2E só em Chromium.
+- O candidato é simulado pela API pública (`x-link-token`), não pela tela do candidato no navegador.
+- Conteúdo do CSV não é conferido no e2e, só o download.
+- Acento na busca testado só com consulta acentuada.
+
+NÃO verificado nesta rodada (front):
+- Auditoria automática de acessibilidade (axe) e teclado de ponta a ponta.
+- Navegadores além do Chromium e celular.
+- Variantes B e D do design, e comparação lado a lado de estados de carregando, erro e vazio.
+- Comparação visual fina de linhas e do modelo do ANALISTA com o design.
+- Mutantes refeitos depois da Task 10 (os de 8 de 8 são da rodada anterior).
+- ESLint no e2e (`frontend/e2e/fluxo-analista.e2e.ts`): fora do tsconfig, erro de parse de antes da Task 8.
+- Prettier em `src/styles/tokens/fontes.css` e na fonte `.ttf` (commit bb3f8f0, não desta tarefa).
+- Mutantes no backend.

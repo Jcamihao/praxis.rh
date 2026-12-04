@@ -1,0 +1,60 @@
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+  font-weight: 500;
+
+  input {
+    min-height: var(--prax-alvo-toque);
+    padding: 10px 14px;
+    font: inherit;
+    border: 1px solid var(--prax-apoio-4);
+    border-radius: var(--prax-raio-pill);
+    background: var(--prax-branco);
+  }
+}
+
+.aviso {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  font-weight: 700;
+}
+
+.acoes {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+button {
+  min-height: var(--prax-alvo-toque);
+  padding: 0 22px;
+  border-radius: var(--prax-raio-pill);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.primario {
+  border: 0;
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font-weight: 700;
+}
+
+.secundario {
+  border: 1px solid var(--prax-apoio-3);
+  background: transparent;
+  color: var(--prax-preto);
+  font-weight: 500;
+}

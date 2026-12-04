@@ -1,0 +1,97 @@
+<section class="hero" aria-label="Modelo de documentos">
+  <a class="voltar" routerLink="/empresas">
+    <span aria-hidden="true">←</span> Empresas
+  </a>
+  <h1>Modelo de documentos<span class="ponto">.</span></h1>
+  @if (empresa(); as dados) {
+    <p>{{ dados.nome }} · CNPJ {{ formatarCnpj(dados.cnpj) }}</p>
+  }
+</section>
+
+<section class="painel">
+  <p class="aviso">A mudança vale só para admissões novas.</p>
+
+  @if (erroCarga(); as mensagem) {
+    <div class="erro" role="alert">
+      <p>{{ mensagem }}</p>
+    </div>
+  } @else if (carregando()) {
+    <ul class="esqueleto" aria-label="Carregando">
+      @for (linha of [1, 2, 3]; track linha) {
+        <li></li>
+      }
+    </ul>
+  } @else {
+    <ol class="itens">
+      @for (item of itens(); track item.tipo; let i = $index) {
+        <li class="item">
+          <span class="numero">{{ numero(i) }}</span>
+          <span class="tipo">{{ rotuloTipo(item.tipo) }}</span>
+          @if (podeEditar()) {
+            <label class="obrigatorio">
+              <input
+                type="checkbox"
+                [checked]="item.obrigatorio"
+                (change)="alternarObrigatorio(i)"
+              />
+              Obrigatório
+            </label>
+            <button type="button" class="remover" (click)="remover(i)">
+              Remover
+            </button>
+          } @else {
+            <span class="situacao">{{
+              item.obrigatorio ? 'Obrigatório' : 'Opcional'
+            }}</span>
+          }
+        </li>
+      }
+    </ol>
+
+    @if (podeEditar()) {
+      <div class="adicionar">
+        <input
+          type="text"
+          list="tipos-padrao"
+          aria-label="Tipo de documento"
+          placeholder="Tipo, ex.: CPF"
+          autocomplete="off"
+          [value]="tipoNovo()"
+          (input)="aoDigitarTipo($event)"
+        />
+        <datalist id="tipos-padrao">
+          @for (tipo of tiposSugeridos(); track tipo) {
+            <option [value]="tipo"></option>
+          }
+        </datalist>
+        <button type="button" class="secundario" (click)="adicionar()">
+          Adicionar
+        </button>
+        <span class="contagem">{{ itens().length }} de {{ limite() }}</span>
+      </div>
+    }
+
+    @if (erro(); as mensagem) {
+      <p class="aviso-erro" role="alert">{{ mensagem }}</p>
+    }
+
+    <div class="rodape">
+      @if (alterado()) {
+        <p class="pendente">Alterações não salvas.</p>
+      }
+      @if (salvo()) {
+        <p class="salvo" role="status">Modelo salvo.</p>
+      }
+      @if (podeEditar()) {
+        <button
+          type="button"
+          class="primario"
+          [disabled]="salvando()"
+          (click)="salvar()"
+        >
+          Salvar modelo
+        </button>
+      }
+    </div>
+  }
+</section>

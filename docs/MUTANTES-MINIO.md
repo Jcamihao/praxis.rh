@@ -31,7 +31,7 @@ Data: 2026-12-03. Conferido por: agente dev (Haiku 5.5), sem revisor ainda. Um m
 
 ## E2E real do MinIO (2026-12-03, conferido pelo agente principal)
 
-- Imagem: `cgr.dev/chainguard/minio:latest`, digest `sha256:33c0bd052ced5ed23feb802e08c43dc241129ceeccec4182be87fdfb7cccfcf7`, MinIO `RELEASE.2026-11-23T00-10-37Z` (go1.27.4). A imagem oficial `minio/minio` não existe mais no Docker Hub (API devolve "object not found") e o quay.io recusa acesso anônimo. Autorizada pelo dono ("1").
+- Imagem: `cgr.dev/chainguard/minio:latest`, digest `sha256:33c0bd052ced…cfcf7` (abreviado; o completo se lê com `docker image inspect`), MinIO `RELEASE.2026-11-23T00-10-37Z` (go1.27.4). A imagem oficial `minio/minio` não existe mais no Docker Hub (API devolve "object not found") e o quay.io recusa acesso anônimo. Autorizada pelo dono ("1").
 - Contêineres descartáveis: Postgres 16 na 5437 e MinIO em 127.0.0.1:9100 (`--read-only`, `--tmpfs /data`, 256 MB, 0,5 CPU), credenciais geradas na hora. Derrubados ao fim de cada rodada; 5437 e 9100 sem listener.
 - `armazenamento-minio.e2e-spec.ts` (config serial): 13 de 13 em UTC, 13 de 13 em Asia/Tokyo e 13 de 13 em cada uma de 5 execuções em America/Sao_Paulo. Sem intermitência em 7 execuções.
 - Código real do MinIO para chave inexistente em `getObject`: `NoSuchKey`.

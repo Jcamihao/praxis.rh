@@ -1,0 +1,25 @@
+<prax-dialogo-modal titulo="Exportar CSV" (fechar)="fechar.emit()">
+  <p class="aviso" role="alert">
+    O arquivo sai com CPF, RG e endereço em texto aberto. Guarde com cuidado e
+    apague depois de usar.
+  </p>
+  <p class="arquivo">{{ nomeArquivo() }}</p>
+  @if (esperaSegundos() > 0) {
+    <p class="espera" role="alert">
+      Você exportou muitas vezes. Tente de novo em {{ esperaSegundos() }} s.
+    </p>
+  }
+  <div class="acoes">
+    <button type="button" class="secundario" (click)="fechar.emit()">
+      Voltar
+    </button>
+    <button
+      type="button"
+      class="primario"
+      [disabled]="ocupado() || esperaSegundos() > 0"
+      (click)="confirmar.emit()"
+    >
+      Baixar CSV
+    </button>
+  </div>
+</prax-dialogo-modal>

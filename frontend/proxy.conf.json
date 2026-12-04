@@ -1,0 +1,27 @@
+{
+  "/auth": {
+    "target": "http://127.0.0.1:3000",
+    "changeOrigin": false,
+    "secure": false
+  },
+  "/admissoes": {
+    "target": "http://127.0.0.1:3000",
+    "changeOrigin": false,
+    "secure": false
+  },
+  "/empresas": {
+    "target": "http://127.0.0.1:3000",
+    "changeOrigin": false,
+    "secure": false
+  },
+  "/pessoas": {
+    "target": "http://127.0.0.1:3000",
+    "changeOrigin": false,
+    "secure": false
+  },
+  "/saude": {
+    "target": "http://127.0.0.1:3000",
+    "changeOrigin": false,
+    "secure": false
+  }
+}

@@ -18,7 +18,12 @@ import { ExportacaoService } from '../exportacao/exportacao.service';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { AdmissoesService } from './admissoes.service';
 import { ConferenciaService } from './conferencia.service';
-import { CriarAdmissaoDto, ListarAdmissoesDto } from './dto';
+import { LimiteBusca } from './limite-busca';
+import {
+  BuscarAdmissoesDto,
+  CriarAdmissaoDto,
+  ListarAdmissoesDto,
+} from './dto';
 
 // Toda resposta do painel traz dado pessoal ou o token do link: nunca cacheada.
 const SEM_CACHE = () => Header('Cache-Control', 'no-store');
@@ -30,6 +35,7 @@ export class AdmissoesController {
     private readonly admissoes: AdmissoesService,
     private readonly conferencia: ConferenciaService,
     private readonly exportacao: ExportacaoService,
+    private readonly limiteBusca: LimiteBusca,
   ) {}
 
   @Post()
@@ -57,6 +63,18 @@ export class AdmissoesController {
     @Query() consulta: ListarAdmissoesDto,
   ) {
     return this.admissoes.listar(usuario.escritorioId, consulta);
+  }
+
+  @Post('buscar')
+  @HttpCode(HttpStatus.OK)
+  @SEM_CACHE()
+  @UseFilters(LimiteExcedidoFilter)
+  buscar(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Body() consulta: BuscarAdmissoesDto,
+  ) {
+    this.limiteBusca.contar(usuario.usuarioId);
+    return this.admissoes.buscar(usuario.escritorioId, consulta);
   }
 
   @Get(':id')
