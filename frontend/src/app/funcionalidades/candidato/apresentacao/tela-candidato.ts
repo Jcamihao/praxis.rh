@@ -1,4 +1,3 @@
-import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -7,7 +6,6 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
 import type { ErroApi } from '../../../nucleo/http/erro-api';
 import { AbrirAdmissaoUseCase } from '../aplicacao/abrir-admissao.use-case';
 import { desfechoDoErro, type Desfecho } from '../aplicacao/desfecho-erro';
@@ -18,9 +16,6 @@ import { etapaDaAdmissao, type EtapaAdmissao } from '../dominio/etapa';
 import { ListaDocumentos } from './lista-documentos';
 import { TelaDadosPessoais } from './tela-dados-pessoais';
 import { TelaEstado } from './tela-estado';
-
-/** O que fica na barra depois de abrir o link: a mesma rota, sem o token. */
-const CAMINHO_SEM_TOKEN = '/admissao';
 
 type EstadoTela =
   | 'carregando'
@@ -60,8 +55,6 @@ const TEXTO_CONFIRMACAO = 'Tudo certo. Seu RH vai conferir os documentos.';
   styleUrl: './tela-candidato.scss',
 })
 export class TelaCandidato implements OnInit {
-  private readonly rota = inject(ActivatedRoute);
-  private readonly location = inject(Location);
   private readonly token = inject(TokenDoLink);
   private readonly abrirAdmissao = inject(AbrirAdmissaoUseCase);
 
@@ -77,8 +70,7 @@ export class TelaCandidato implements OnInit {
   });
 
   ngOnInit(): void {
-    this.guardarTokenDaRota();
-    if (this.token.obter() === null) {
+    if (!this.token.obter()) {
       this.estado.set('invalido');
       return;
     }
@@ -113,12 +105,5 @@ export class TelaCandidato implements OnInit {
         this.estado.set('erro');
         return;
     }
-  }
-
-  private guardarTokenDaRota(): void {
-    const tokenDaUrl = this.rota.snapshot.paramMap.get('token');
-    if (!tokenDaUrl) return;
-    this.token.definir(tokenDaUrl);
-    this.location.replaceState(CAMINHO_SEM_TOKEN);
   }
 }

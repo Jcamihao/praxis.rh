@@ -1,7 +1,4 @@
-import { Location } from '@angular/common';
-import { provideLocationMocks } from '@angular/common/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Type } from '@angular/core';
@@ -61,18 +58,12 @@ describe('TelaCandidato', () => {
   const montar = async (token: string | null = TOKEN) => {
     TestBed.configureTestingModule({
       providers: [
-        provideLocationMocks(),
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            snapshot: { paramMap: convertToParamMap(token ? { token } : {}) },
-          },
-        },
         { provide: AbrirAdmissaoUseCase, useValue: { executar: abrir } },
         { provide: SalvarDadosUseCase, useValue: { executar: salvar } },
         { provide: EnviarDocumentoUseCase, useValue: { executar: enviar } },
       ],
     });
+    if (token) TestBed.inject(TokenDoLink).definir(token);
     fixture = TestBed.createComponent(TelaCandidato);
     elemento = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
@@ -90,15 +81,6 @@ describe('TelaCandidato', () => {
     abrir.mockReset();
     salvar.mockReset();
     enviar.mockReset();
-  });
-
-  it('o token sai da barra: a URL fica sem ele e a memória guarda', async () => {
-    abrir.mockResolvedValue(admissao());
-    await montar();
-
-    expect(TestBed.inject(TokenDoLink).obter()).toBe(TOKEN);
-    expect(TestBed.inject(Location).path()).not.toContain(TOKEN);
-    expect(abrir).toHaveBeenCalledOnce();
   });
 
   it('sem token em memória mostra link inválido e não chama a API', async () => {
