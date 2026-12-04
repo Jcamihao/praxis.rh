@@ -11,6 +11,10 @@ const ROTULOS_TIPO: Record<string, string> = {
   CERTIDAO: 'Certidão de nascimento ou casamento',
 };
 
+/** Códigos dos tipos padrão, para sugerir no modelo da empresa (CONTRATO-R1 §2.3). */
+export const TIPOS_DOCUMENTO_PADRAO: readonly string[] =
+  Object.keys(ROTULOS_TIPO);
+
 export function rotuloTipo(tipo: string): string {
   return ROTULOS_TIPO[tipo] ?? tipo;
 }

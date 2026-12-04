@@ -3,6 +3,8 @@ import { Moldura } from './compartilhado/moldura';
 import { TelaListaAdmissoes } from './funcionalidades/admissoes/apresentacao/tela-lista-admissoes';
 import { TelaDetalheAdmissao } from './funcionalidades/admissoes/apresentacao/tela-detalhe-admissao';
 import { TelaNovaAdmissao } from './funcionalidades/admissoes/apresentacao/tela-nova-admissao';
+import { TelaListaEmpresas } from './funcionalidades/empresas/apresentacao/tela-lista-empresas';
+import { TelaModeloEmpresa } from './funcionalidades/empresas/apresentacao/tela-modelo-empresa';
 import {
   exigeModulo,
   exigeSessao,
@@ -26,7 +28,14 @@ export const routes: Routes = [
           { path: ':id', component: TelaDetalheAdmissao },
         ],
       },
-      // Empresas (Task 7).
+      {
+        path: 'empresas',
+        canActivate: [exigeModulo('ADMISSAO')],
+        children: [
+          { path: '', component: TelaListaEmpresas },
+          { path: ':id/modelo', component: TelaModeloEmpresa },
+        ],
+      },
     ],
   },
   { path: '**', redirectTo: '' },

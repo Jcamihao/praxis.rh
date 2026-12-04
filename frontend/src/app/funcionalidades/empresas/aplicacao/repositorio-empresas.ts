@@ -1,20 +1,12 @@
 import type { Pagina } from '../../../compartilhado/pagina';
+import type { Empresa, NovaEmpresa } from '../dominio/empresa';
+import type { ItemModelo } from '../dominio/modelo-documentos';
 
-/** Empresa-cliente no resumo da lista (CONTRATO-R1 §5.2). */
-export type EmpresaResumo = {
-  id: string;
-  nome: string;
-  cnpj: string;
-  criadoEm: string;
-};
-
-/**
- * Porta da área de Empresas. Nesta fase só o que a nova admissão consome;
- * obter/criar/modelo entram na Task 7.
- */
+/** Porta da área de Empresas (CONTRATO-R1 §5.1 a §5.5). */
 export abstract class RepositorioEmpresas {
-  abstract listar(
-    pagina: number,
-    limite: number,
-  ): Promise<Pagina<EmpresaResumo>>;
+  abstract listar(pagina: number, limite: number): Promise<Pagina<Empresa>>;
+  abstract obter(id: string): Promise<Empresa>;
+  abstract criar(dados: NovaEmpresa): Promise<Empresa>;
+  abstract modelo(id: string): Promise<ItemModelo[]>;
+  abstract salvarModelo(id: string, itens: ItemModelo[]): Promise<ItemModelo[]>;
 }

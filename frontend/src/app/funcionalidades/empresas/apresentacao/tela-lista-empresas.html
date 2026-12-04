@@ -1,0 +1,75 @@
+<section class="hero" aria-label="Empresas">
+  <div class="cabeca">
+    <div class="titulo">
+      <h1>Empresas<span class="ponto">.</span></h1>
+      <p>{{ total() }} {{ rotuloTotal() }}.</p>
+    </div>
+    @if (podeCadastrar()) {
+      <button type="button" class="acao" (click)="abrirDialogo()">
+        Nova empresa
+      </button>
+    }
+  </div>
+</section>
+
+<section class="painel">
+  @if (erro(); as mensagem) {
+    <div class="erro" role="alert">
+      <p>{{ mensagem }}</p>
+      <button type="button" (click)="procurar()">Tentar de novo</button>
+    </div>
+  } @else if (carregando()) {
+    <ul class="esqueleto" aria-label="Carregando">
+      @for (linha of [1, 2, 3, 4, 5]; track linha) {
+        <li></li>
+      }
+    </ul>
+  } @else if (itens().length === 0) {
+    <p class="vazio">Nenhuma empresa cadastrada.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Empresa</th>
+          <th>CNPJ</th>
+          <th>Cadastro</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (empresa of itens(); track empresa.id) {
+          <tr>
+            <td>
+              <a [routerLink]="['/empresas', empresa.id, 'modelo']">{{
+                empresa.nome
+              }}</a>
+            </td>
+            <td>{{ formatarCnpj(empresa.cnpj) }}</td>
+            <td>{{ dataCadastro(empresa.criadoEm) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <nav class="paginacao" aria-label="Paginação">
+      <button
+        type="button"
+        (click)="mudarPagina(pagina() - 1)"
+        [disabled]="pagina() <= 1"
+      >
+        Anterior
+      </button>
+      <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
+      <button
+        type="button"
+        (click)="mudarPagina(pagina() + 1)"
+        [disabled]="pagina() >= totalPaginas()"
+      >
+        Próxima
+      </button>
+    </nav>
+  }
+</section>
+
+@if (dialogoAberto()) {
+  <prax-dialogo-nova-empresa (criada)="aoCriar()" (fechar)="fecharDialogo()" />
+}

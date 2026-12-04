@@ -27,6 +27,13 @@ produção servindo `dist/frontend/browser` atrás do mesmo host).
 exige executor de unidade sem navegador; o Karma padrão exige Chrome. Karma foi
 desinstalado. Os specs importam `describe/it/expect` de `'vitest'`.
 
+## Diálogos (decisão da Task 7)
+
+Diálogos usam a casca própria `compartilhado/dialogo-modal` (foco no primeiro
+botão, Esc e botão Fechar). Não se instalou `@angular/cdk`: a casca cobre o
+necessário e evita dependência nova. Foco preso dentro do diálogo fica como
+limitação aceita; se a revisão de acessibilidade pedir, reavaliar o CDK.
+
 ## Estrutura (Clean Architecture por funcionalidade)
 
 - `src/app/nucleo/` — interceptores (CSRF, sessão, erro) e configuração.
