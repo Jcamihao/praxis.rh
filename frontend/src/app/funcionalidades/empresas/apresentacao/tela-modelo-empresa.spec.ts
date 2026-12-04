@@ -110,7 +110,7 @@ describe('TelaModeloEmpresa', () => {
     await t.digitarTipo('cnh_2026');
     await t.clicar('Adicionar');
 
-    expect(t.texto()).toContain('CNH_2026');
+    expect(t.texto()).toContain('Cnh_2026');
     expect(t.texto()).toContain('3 de 20');
   });
 
@@ -208,7 +208,7 @@ describe('TelaModeloEmpresa', () => {
 
     await t.clicar('Salvar modelo');
 
-    expect(t.texto()).toContain('EXTRA');
+    expect(t.texto()).toContain('Extra');
     expect(t.elemento.querySelector('[role="alert"]')?.textContent).toContain(
       'tipo repetido',
     );
