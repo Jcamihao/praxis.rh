@@ -29,10 +29,18 @@ h3 {
   color: var(--prax-preto);
 }
 
-/* Contraste AA e foco visível (exigência do design; nunca remover). */
+/* Foco visível com 3:1 ou mais: contorno preto (17,9:1 sobre o fundo claro) e anel
+ * branco por fora, que aparece sobre o preto (19,7:1). Nunca remover. */
 :focus-visible {
-  outline: 2px solid var(--prax-azul);
+  outline: 2px solid var(--prax-preto);
   outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--prax-branco);
+}
+
+/* Placeholder com 4,5:1 ou mais sobre branco (5,07:1) e sobre o fundo claro (4,61:1). */
+::placeholder {
+  color: #6e6e73;
+  opacity: 1;
 }
 
 /* Forma da bolinha de status, além da cor (TELAS-R1 1.2). Compartilhada entre telas. */
