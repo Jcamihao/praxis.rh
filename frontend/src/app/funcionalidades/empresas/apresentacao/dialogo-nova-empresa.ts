@@ -54,7 +54,10 @@ export class DialogoNovaEmpresa {
   }
 
   private mensagemDoServidor(falha: unknown): string {
-    if ((falha as ErroApi | undefined)?.status === 422) return 'CNPJ inválido.';
+    const erro = falha as ErroApi | undefined;
+    if (erro?.status === 422 && /cnpj/i.test(erro.mensagem ?? '')) {
+      return 'CNPJ inválido.';
+    }
     return mensagemDaFalha(falha, 'Não foi possível salvar a empresa.');
   }
 }
