@@ -39,8 +39,16 @@ export class ListaDocumentos {
 
   private readonly enviarDocumento = inject(EnviarDocumentoUseCase);
 
-  protected readonly aceitos = ACEITOS_NO_SELETOR;
-  protected readonly textoAvisoIlegivel = TEXTO_AVISO_ILEGIVEL;
+  /* Lidas na hora de desenhar, não na criação do componente: as constantes vêm de
+   * módulos carregados de forma preguiçosa, e o campo podia pegá-las ainda não definidas. */
+  protected aceitos(): string {
+    return ACEITOS_NO_SELETOR;
+  }
+
+  protected textoAvisoIlegivel(): string {
+    return TEXTO_AVISO_ILEGIVEL;
+  }
+
   protected readonly rotuloTipo = rotuloTipo;
   protected readonly rotuloSituacao = rotuloSituacaoDocumento;
   protected readonly acaoDoDocumento = acaoDoDocumento;

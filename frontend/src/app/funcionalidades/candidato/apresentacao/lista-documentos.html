@@ -33,7 +33,7 @@
         </div>
 
         @if (documento.situacao === 'ILEGIVEL') {
-          <p class="aviso" role="status">{{ textoAvisoIlegivel }}</p>
+          <p class="aviso" role="status">{{ textoAvisoIlegivel() }}</p>
         }
 
         @if (erros()[documento.tipo]; as texto) {
@@ -45,7 +45,7 @@
             type="file"
             class="arquivo"
             [id]="'arquivo-' + documento.tipo"
-            [accept]="aceitos"
+            [accept]="aceitos()"
             [disabled]="enviandoTipo() !== null"
             (change)="aoEscolher(documento, $event)"
           />
