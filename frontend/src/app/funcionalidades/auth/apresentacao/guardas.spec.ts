@@ -9,6 +9,8 @@ import type { Perfil } from '../dominio/perfil';
 import { ObterPerfilUseCase } from '../aplicacao/obter-perfil.use-case';
 import { SessaoStore } from '../aplicacao/sessao.store';
 import { exigeAdmin, exigeModulo, exigeSessao } from './guardas';
+import { RouterTestingHarness } from '@angular/router/testing';
+import type { Routes } from '@angular/router';
 
 describe('guardas de rota', () => {
   const rota = {} as ActivatedRouteSnapshot;
@@ -40,7 +42,7 @@ describe('guardas de rota', () => {
     it('esconde a rota quando o módulo não está ativo', () => {
       TestBed.inject(SessaoStore).definir(perfil);
 
-      expect(ativar(exigeModulo('ADMISSAO'))).toBe(false);
+      expect(String(ativar(exigeModulo('ADMISSAO')))).toBe('/sem-acesso?aviso=acesso');
     });
 
     it('libera a rota quando o módulo está ativo', () => {
@@ -63,8 +65,50 @@ describe('guardas de rota', () => {
       TestBed.inject(SessaoStore).definir(perfil);
 
       expect(
-        TestBed.runInInjectionContext(() => exigeAdmin(rota, estado)),
-      ).toBe(false);
+        String(TestBed.runInInjectionContext(() => exigeAdmin(rota, estado))),
+      ).toBe('/admissoes?aviso=acesso');
+    });
+  });
+
+  describe('navegação de URL direta', () => {
+    const rotas: Routes = [
+      { path: 'login', children: [] },
+      { path: 'sem-acesso', children: [] },
+      { path: 'admissoes', canActivate: [exigeModulo('ADMISSAO')], children: [] },
+      { path: 'so-admin', canActivate: [exigeAdmin], children: [] },
+    ];
+
+    const irPara = async (url: string, perfilAtual: Perfil | null) => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [provideRouter(rotas), { provide: ObterPerfilUseCase, useValue: obterPerfil }],
+      });
+      if (perfilAtual) TestBed.inject(SessaoStore).definir(perfilAtual);
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl(url);
+      return TestBed.inject(Router).url;
+    };
+
+    it('ANALISTA sem o módulo ADMISSAO cai em /sem-acesso com aviso', async () => {
+      expect(await irPara('/admissoes', { ...perfil, modulos: ['PESSOAS'] })).toBe(
+        '/sem-acesso?aviso=acesso',
+      );
+    });
+
+    it('sem sessão, a URL direta vai ao login', async () => {
+      expect(await irPara('/admissoes', null)).toBe('/login');
+    });
+
+    it('ANALISTA em rota só de ADMIN volta a /admissoes com aviso', async () => {
+      expect(await irPara('/so-admin', { ...perfil, modulos: ['ADMISSAO'] })).toBe(
+        '/admissoes?aviso=acesso',
+      );
+    });
+
+    it('ADMIN entra na rota só de ADMIN', async () => {
+      expect(
+        await irPara('/so-admin', { ...perfil, papel: 'ADMIN', modulos: ['ADMISSAO'] }),
+      ).toBe('/so-admin');
     });
   });
 

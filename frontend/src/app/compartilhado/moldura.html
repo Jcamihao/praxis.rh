@@ -15,5 +15,8 @@
   </div>
 </header>
 <main class="conteudo">
+  @if (avisoAcesso(); as texto) {
+    <p class="aviso-acesso" role="status">{{ texto }}</p>
+  }
   <router-outlet />
 </main>

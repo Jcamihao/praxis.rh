@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { of } from 'rxjs';
 import {
   beforeEach,
   describe,
@@ -85,5 +87,42 @@ describe('Moldura', () => {
     expect(sair).toHaveBeenCalledTimes(1);
     expect(TestBed.inject(SessaoStore).autenticado()).toBe(false);
     expect(irPara).toHaveBeenCalledWith(['/login']);
+  });
+
+  const montarComAviso = (aviso: string | null) => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: RepositorioSessao, useValue: { sair } },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParamMap: of(convertToParamMap(aviso ? { aviso } : {})),
+            snapshot: { queryParamMap: convertToParamMap(aviso ? { aviso } : {}) },
+          },
+        },
+      ],
+    });
+    TestBed.inject(SessaoStore).definir(base);
+    const fixture = TestBed.createComponent(Moldura);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  };
+
+  it('mostra o aviso de acesso quando a guarda devolve com aviso=acesso', () => {
+    const painel = montarComAviso('acesso');
+
+    expect(painel.querySelector('.aviso-acesso')?.textContent).toContain(
+      'Este módulo não está disponível para você.',
+    );
+  });
+
+  it('sem o parâmetro, não mostra aviso', () => {
+    const painel = montarComAviso(null);
+
+    expect(painel.querySelector('.aviso-acesso')).toBeNull();
   });
 });

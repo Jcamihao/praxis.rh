@@ -28,6 +28,7 @@ export const routes: Routes = [
           { path: ':id', component: TelaDetalheAdmissao },
         ],
       },
+      { path: 'sem-acesso', children: [] },
       {
         path: 'empresas',
         canActivate: [exigeModulo('ADMISSAO')],

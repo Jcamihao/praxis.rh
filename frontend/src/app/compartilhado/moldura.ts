@@ -4,7 +4,10 @@ import {
   computed,
   inject,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import {
+  ActivatedRoute,
   Router,
   RouterLink,
   RouterLinkActive,
@@ -12,6 +15,11 @@ import {
 } from '@angular/router';
 import { SairUseCase } from '../funcionalidades/auth/aplicacao/sair.use-case';
 import { SessaoStore } from '../funcionalidades/auth/aplicacao/sessao.store';
+import {
+  PARAMETRO_AVISO,
+  TEXTO_AVISO_ACESSO,
+  VALOR_AVISO_ACESSO,
+} from '../funcionalidades/auth/apresentacao/aviso-acesso';
 
 /**
  * Moldura do painel: topo preto com logo, navegação em pílula (só módulos
@@ -26,6 +34,17 @@ import { SessaoStore } from '../funcionalidades/auth/aplicacao/sessao.store';
 })
 export class Moldura {
   protected readonly sessao = inject(SessaoStore);
+  private readonly rota = inject(ActivatedRoute);
+  protected readonly avisoAcesso = toSignal(
+    this.rota.queryParamMap.pipe(
+      map((parametros) =>
+        parametros.get(PARAMETRO_AVISO) === VALOR_AVISO_ACESSO
+          ? TEXTO_AVISO_ACESSO
+          : null,
+      ),
+    ),
+    { initialValue: null },
+  );
   private readonly sair = inject(SairUseCase);
   private readonly router = inject(Router);
 
