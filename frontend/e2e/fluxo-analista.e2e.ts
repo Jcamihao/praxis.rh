@@ -1,21 +1,20 @@
+import { expect, request as requisicaoApi, test } from '@playwright/test';
 import {
-  expect,
-  request as requisicaoApi,
-  test,
-  type Page,
-} from '@playwright/test';
+  ADMIN,
+  ANALISTA,
+  API,
+  abrirAdmissao,
+  botao,
+  cadastrarEmpresa,
+  criarAdmissao,
+  entrar,
+  esvaziarModelo,
+  ORIGEM,
+} from './comum';
 
-// Credenciais e endereço da API vêm do ambiente (geradas pela rodada, nunca em arquivo).
-const ADMIN = {
-  email: process.env.E2E_ADMIN_EMAIL ?? '',
-  senha: process.env.E2E_ADMIN_SENHA ?? '',
-};
-const ANALISTA = {
-  email: process.env.E2E_ANALISTA_EMAIL ?? '',
-  senha: process.env.E2E_ANALISTA_SENHA ?? '',
-};
-const API = process.env.E2E_URL_API ?? 'http://127.0.0.1:3210';
-const ORIGEM = 'http://127.0.0.1:3200';
+// Dados compartilhados com o banco: roda só no projeto de desktop (o celular duplicaria a empresa).
+test.skip(({ isMobile }) => isMobile, 'fluxo do analista roda só no desktop');
+
 const EMPRESA = 'Acme E2E Ltda';
 const CNPJ = '11222333000181';
 const DOCUMENTOS = ['CPF', 'RG_CNH', 'COMPROVANTE_RESIDENCIA'];
@@ -24,78 +23,11 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj\n<< >>\nendobj\n%%EOF\n');
 // Estado que passa de um teste para o outro (a rodada inteira é serial, com o mesmo banco).
 const estado: { empresaId?: string; token?: string; admissaoId?: string } = {};
 
-const botao = (pagina: Page, nome: string) =>
-  pagina.getByRole('button', { name: nome, exact: true });
-
-async function entrar(
-  pagina: Page,
-  conta: { email: string; senha: string },
-): Promise<void> {
-  await pagina.goto('login');
-  await pagina.locator('input[type=email]').fill(conta.email);
-  await pagina.locator('input[type=password]').fill(conta.senha);
-  await botao(pagina, 'Entrar').click();
-  await expect(pagina).not.toHaveURL(/\/login$/);
-}
-
-async function esvaziarModelo(pagina: Page): Promise<void> {
-  const remover = pagina.locator('button.remover');
-  for (
-    let antes = await remover.count();
-    antes > 0;
-    antes = await remover.count()
-  ) {
-    await remover.first().click();
-    await expect(remover).toHaveCount(antes - 1);
-  }
-}
-
-async function criarAdmissao(pagina: Page, pessoa: string): Promise<string> {
-  await pagina.goto('admissoes/nova');
-  await expect(
-    pagina.locator('form select option', { hasText: EMPRESA }),
-  ).toHaveCount(1);
-  await pagina.locator('form select').selectOption({ label: EMPRESA });
-  await pagina.getByLabel('Nome da nova pessoa').fill(pessoa);
-  await botao(pagina, 'Criar pessoa').click();
-  await pagina.getByLabel('Cargo').fill('Auxiliar Administrativo');
-  await pagina.locator('input[type=date]').fill('2026-12-15');
-  await botao(pagina, 'Salvar admissão').click();
-  const mensagem = pagina.locator('pre.mensagem');
-  await expect(mensagem).toContainText('/app/admissao/');
-  return (
-    ((await mensagem.textContent()) ?? '').match(
-      /\/app\/admissao\/([A-Za-z0-9_-]+)/,
-    )?.[1] ?? ''
-  );
-}
-
-async function abrirAdmissao(pagina: Page, pessoa: string): Promise<string> {
-  await pagina.goto('admissoes');
-  await pagina.getByRole('link', { name: pessoa }).click();
-  await expect(pagina).toHaveURL(/\/admissoes\/[^/]+$/);
-  await expect(
-    pagina.getByRole('heading', { level: 1, name: pessoa }),
-  ).toBeVisible();
-  await expect(pagina.locator('li.documento')).toHaveCount(DOCUMENTOS.length);
-  return pagina.url().split('/').pop() ?? '';
-}
-
 test.describe.configure({ mode: 'serial' });
 
 test('ADMIN entra e cadastra a empresa', async ({ page }) => {
   await entrar(page, ADMIN);
-  await page.getByRole('link', { name: 'Empresas' }).click();
-  await botao(page, 'Nova empresa').click();
-  await page.getByLabel('Nome da empresa').fill(EMPRESA);
-  await page.getByLabel('CNPJ').fill(CNPJ);
-  await botao(page, 'Salvar empresa').click();
-
-  const link = page.getByRole('link', { name: 'Modelo de documentos' });
-  await expect(link).toBeVisible();
-  estado.empresaId = (await link.getAttribute('href'))?.match(
-    /empresas\/([^/]+)\/modelo/,
-  )?.[1];
+  estado.empresaId = await cadastrarEmpresa(page, EMPRESA, CNPJ);
   expect(estado.empresaId).toBeTruthy();
 });
 
@@ -143,7 +75,7 @@ test('nova admissão: salva, mostra o link e copia', async ({
     origin: ORIGEM,
   });
   await entrar(page, ADMIN);
-  estado.token = await criarAdmissao(page, 'José da Silva');
+  estado.token = await criarAdmissao(page, EMPRESA, 'José da Silva');
   expect(estado.token).not.toBe('');
 
   await botao(page, 'Copiar link').click();
@@ -186,7 +118,11 @@ test('ADMIN confere e aprova todos os documentos, depois exporta com aviso', asy
   page,
 }) => {
   await entrar(page, ADMIN);
-  estado.admissaoId = await abrirAdmissao(page, 'José da Silva');
+  estado.admissaoId = await abrirAdmissao(
+    page,
+    'José da Silva',
+    DOCUMENTOS.length,
+  );
 
   const aprovar = botao(page, 'Aprovar');
   for (
@@ -222,8 +158,8 @@ test('ADMIN confere e aprova todos os documentos, depois exporta com aviso', asy
 
 test('ADMIN cancela outra admissão em duas etapas', async ({ page }) => {
   await entrar(page, ADMIN);
-  await criarAdmissao(page, 'Maria Outra');
-  await abrirAdmissao(page, 'Maria Outra');
+  await criarAdmissao(page, EMPRESA, 'Maria Outra');
+  await abrirAdmissao(page, 'Maria Outra', DOCUMENTOS.length);
 
   await botao(page, 'Cancelar admissão').click();
   const dialogo = page.locator('prax-dialogo-cancelamento');

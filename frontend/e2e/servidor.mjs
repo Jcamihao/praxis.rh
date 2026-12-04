@@ -10,7 +10,14 @@ const API = new URL(process.env.E2E_URL_API ?? 'http://127.0.0.1:3210');
 const RAIZ = resolve(
   fileURLToPath(new URL('../dist/frontend/browser/', import.meta.url)),
 );
-const PREFIXOS_API = ['/auth', '/admissoes', '/empresas', '/pessoas', '/saude'];
+const PREFIXOS_API = [
+  '/auth',
+  '/admissoes',
+  '/empresas',
+  '/pessoas',
+  '/publico',
+  '/saude',
+];
 const PREFIXO_APP = '/app/';
 const TIPOS = {
   '.html': 'text/html; charset=utf-8',
@@ -66,7 +73,16 @@ async function resolverArquivo(url) {
   return extname(relativo) ? null : join(RAIZ, 'index.html');
 }
 
+// Link do candidato: sem vazar o token pelo cabeçalho Referer e fora de buscadores.
+const CABECALHOS_DE_PRIVACIDADE = {
+  'referrer-policy': 'no-referrer',
+  'x-robots-tag': 'noindex',
+};
+
 const servidor = createServer(async (req, res) => {
+  for (const [nome, valor] of Object.entries(CABECALHOS_DE_PRIVACIDADE)) {
+    res.setHeader(nome, valor);
+  }
   const url = req.url ?? '/';
   if (ehApi(url)) return encaminharParaApi(req, res);
   if (url === '/' || url === '') {

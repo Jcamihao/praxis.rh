@@ -11,8 +11,22 @@ import {
 } from './funcionalidades/auth/apresentacao/guardas';
 import { TelaLogin } from './funcionalidades/auth/apresentacao/tela-login';
 
+import { capturarTokenDoLink } from './funcionalidades/candidato/apresentacao/guarda-token';
+
+const carregarTelaCandidato = () =>
+  import('./funcionalidades/candidato/apresentacao/tela-candidato').then(
+    (modulo) => modulo.TelaCandidato,
+  );
+
 export const routes: Routes = [
   { path: 'login', component: TelaLogin },
+  // Fora da moldura e sem sessão: o candidato não tem login.
+  {
+    path: 'admissao/:token',
+    canActivate: [capturarTokenDoLink],
+    loadComponent: carregarTelaCandidato,
+  },
+  { path: 'admissao', loadComponent: carregarTelaCandidato },
   {
     path: '',
     component: Moldura,

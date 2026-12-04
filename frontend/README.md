@@ -46,12 +46,16 @@ limitação aceita; se a revisão de acessibilidade pedir, reavaliar o CDK.
 Red Hat Display e Red Hat Text, TTF variável, licença SIL OFL 1.1 (cópias em
 `src/assets/fonts/`). Sem CDN externa. Registro em `../docs/LICENCAS.md`.
 
+## Candidato (link público)
+
+Rota `/app/admissao/<token>`, fora da moldura e sem login. O token fica só em memória (`TokenDoLink`): a página o tira da barra com `Location.replaceState`, e recarregar leva à tela de link inválido. As chamadas `/publico/*` não levam cookie nem `x-csrf-token`. Os cabeçalhos `Referrer-Policy: no-referrer` e `X-Robots-Tag: noindex` ficam no `index.html` e no servidor do e2e.
+
 ## Testes e2e (Playwright)
 
 - Executor: `@playwright/test` pinado em 1.65.2 (sem `^`), só Chromium, um worker, sem paralelismo.
-- Config: `playwright.config.ts`. Fluxo do analista: `e2e/fluxo-analista.e2e.ts`.
+- Config: `playwright.config.ts`, dois projetos: `desktop` (1440x900) e `celular` (390x844, `isMobile`). Fluxo do analista: `e2e/fluxo-analista.e2e.ts` (só desktop: dados compartilhados). Fluxo do candidato: `e2e/fluxo-candidato.e2e.ts` (roda nos dois, cada um com empresa e admissão próprias). Helpers comuns: `e2e/comum.ts`.
 - Servidor do front: `e2e/servidor.mjs`. Serve o build de produção em `/app/` e faz proxy de
-  `/auth`, `/admissoes`, `/empresas`, `/pessoas` e `/saude` para o Nest, na mesma origem
+  `/auth`, `/admissoes`, `/empresas`, `/pessoas`, `/publico` e `/saude` para o Nest, na mesma origem
   (cookies SameSite=Strict). Sem dependências além do Node.
 - Chromium: `npx playwright install chromium`. No Linux, se faltar `libasound.so.2` e não houver
   root, `apt-get download libasound2t64`, `dpkg -x` numa pasta própria e `LD_LIBRARY_PATH` só para o teste.

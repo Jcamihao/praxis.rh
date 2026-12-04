@@ -10,7 +10,7 @@ import { SessaoStore } from '../../auth/aplicacao/sessao.store';
 import {
   rotuloTipo,
   TIPOS_DOCUMENTO_PADRAO,
-} from '../../admissoes/dominio/documento';
+} from '../../../compartilhado/rotulos-documento';
 import { LerModeloUseCase } from '../aplicacao/ler-modelo.use-case';
 import { ObterEmpresaUseCase } from '../aplicacao/obter-empresa.use-case';
 import { SalvarModeloUseCase } from '../aplicacao/salvar-modelo.use-case';

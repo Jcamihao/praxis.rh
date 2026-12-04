@@ -5,7 +5,6 @@ import {
   podeAprovar,
   podeMarcarIlegivel,
   rotuloStatusDocumento,
-  rotuloTipo,
   tamanhoTexto,
 } from './documento';
 
@@ -20,16 +19,6 @@ const doc = (status: DocumentoAdmissao['status']): DocumentoAdmissao => ({
 });
 
 describe('documento de admissão', () => {
-  it('rótulos dos tipos padrão (CONTRATO-R1 2.3) e código cru nos demais', () => {
-    expect(rotuloTipo('COMPROVANTE_RESIDENCIA')).toBe(
-      'Comprovante de residência',
-    );
-    expect(rotuloTipo('CTPS')).toBe('Carteira de trabalho (CTPS)');
-    expect(rotuloTipo('CONTRATO_ASSINADO')).toBe('Contrato_assinado');
-    expect(rotuloTipo('COMPROVANTE_ENDERECO')).toBe('Comprovante_endereco');
-    expect(rotuloTipo('')).toBe('');
-  });
-
   it('PENDENTE vira "Falta" (TELAS-R1 1.4)', () => {
     expect(rotuloStatusDocumento('PENDENTE')).toBe('Falta');
   });

@@ -1,0 +1,69 @@
+<section class="documentos" aria-labelledby="titulo-documentos">
+  <p class="etapa">
+    <span class="numero">2 de 2</span>
+    <strong id="titulo-documentos" #titulo tabindex="-1">Documentos</strong>
+  </p>
+  <p class="ajuda">
+    Envie foto ou PDF de cada documento. PDF, JPG ou PNG, até 5 MB.
+  </p>
+
+  <ul class="lista">
+    @for (documento of admissao().documentos; track documento.tipo) {
+      <li
+        class="documento"
+        [attr.data-tipo]="documento.tipo"
+        [class.ilegivel]="documento.situacao === 'ILEGIVEL'"
+      >
+        <div class="cabecalho">
+          <span class="nome">
+            {{ rotuloTipo(documento.tipo) }}
+            @if (!documento.obrigatorio) {
+              <span class="opcional">(opcional)</span>
+            }
+          </span>
+          <span class="situacao">
+            <span
+              class="bolinha"
+              aria-hidden="true"
+              [class.anel]="documento.situacao === 'FALTA'"
+              [class.quadrado]="documento.situacao === 'ILEGIVEL'"
+            ></span>
+            {{ rotuloSituacao(documento.situacao) }}
+          </span>
+        </div>
+
+        @if (documento.situacao === 'ILEGIVEL') {
+          <p class="aviso" role="status">{{ textoAvisoIlegivel() }}</p>
+        }
+
+        @if (erros()[documento.tipo]; as texto) {
+          <p class="erro" role="alert">{{ texto }}</p>
+        }
+
+        <div class="acao-arquivo">
+          <input
+            type="file"
+            class="arquivo"
+            [id]="'arquivo-' + documento.tipo"
+            [accept]="aceitos()"
+            [disabled]="enviandoTipo() !== null"
+            (change)="aoEscolher(documento, $event)"
+          />
+          <label class="acao" [attr.for]="'arquivo-' + documento.tipo">
+            {{
+              enviandoTipo() === documento.tipo
+                ? 'Enviando…'
+                : acaoDoDocumento(documento.situacao)
+            }}
+            <span class="sr-only">{{ rotuloTipo(documento.tipo) }}</span>
+          </label>
+        </div>
+      </li>
+    }
+  </ul>
+  @if (admissao().documentos.length === 0) {
+    <p class="vazio" role="status">
+      Nenhum documento para enviar. Fale com o RH.
+    </p>
+  }
+</section>

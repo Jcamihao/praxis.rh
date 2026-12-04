@@ -7,7 +7,8 @@
   h1 {
     margin: 0;
     font-weight: 900;
-    font-size: 72px;
+    font-size: clamp(44px, 14vw, 72px);
+    overflow-wrap: anywhere;
     line-height: 0.95;
     letter-spacing: -0.03em;
     color: var(--prax-branco);
@@ -109,7 +110,9 @@
 }
 
 .painel {
+  position: relative;
   margin-top: 20px;
+  overflow-x: auto;
 }
 
 .aviso {

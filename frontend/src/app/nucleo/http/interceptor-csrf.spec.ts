@@ -59,6 +59,18 @@ describe('interceptorCsrf', () => {
     }
   });
 
+  it('rota pública não leva cookies nem x-csrf-token, nem em leitura nem em escrita', () => {
+    http.get('/publico/admissao').subscribe();
+    http.put('/publico/admissao/dados', {}).subscribe();
+
+    for (const url of ['/publico/admissao', '/publico/admissao/dados']) {
+      const req = httpMock.expectOne(url);
+      expect(req.request.headers.has('x-csrf-token')).toBe(false);
+      expect(req.request.withCredentials).toBe(false);
+      req.flush({});
+    }
+  });
+
   it('escrita sem o cookie não inventa cabeçalho', () => {
     expirar('praxis_rh_csrf');
 

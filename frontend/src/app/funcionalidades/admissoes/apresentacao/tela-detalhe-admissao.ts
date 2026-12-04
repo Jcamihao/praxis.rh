@@ -27,9 +27,9 @@ import {
   podeAprovar,
   podeMarcarIlegivel,
   rotuloStatusDocumento,
-  rotuloTipo,
   tamanhoTexto,
 } from '../dominio/documento';
+import { rotuloTipo } from '../../../compartilhado/rotulos-documento';
 import { rotuloStatus } from '../dominio/status-admissao';
 import { formatarData } from '../dominio/formatar-data';
 import { formatarCpf, formatarTelefone } from '../dominio/mascaras';
