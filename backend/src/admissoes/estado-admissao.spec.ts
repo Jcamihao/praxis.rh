@@ -1,5 +1,6 @@
 import {
   calcularStatus,
+  ESTADOS_ABERTOS,
   ESTADOS_FINAIS,
   STATUS_ADMISSAO,
   type DocumentoResumo,
@@ -138,5 +139,20 @@ describe('calcularStatus', () => {
         entrada({ atual: 'CANCELADA', documentos: [doc('APROVADO')] }),
       ),
     ).toBe('CANCELADA');
+  });
+});
+
+describe('ESTADOS_ABERTOS', () => {
+  it('e o complemento exato dos estados finais, sem sobreposicao', () => {
+    expect([...ESTADOS_ABERTOS].sort()).toEqual([
+      'AGUARDANDO_CANDIDATO',
+      'EM_CONFERENCIA',
+    ]);
+    expect(
+      STATUS_ADMISSAO.filter((status) => !ESTADOS_FINAIS.includes(status)),
+    ).toEqual([...ESTADOS_ABERTOS]);
+    expect(
+      ESTADOS_ABERTOS.filter((status) => ESTADOS_FINAIS.includes(status)),
+    ).toEqual([]);
   });
 });

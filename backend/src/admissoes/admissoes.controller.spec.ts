@@ -155,3 +155,27 @@ describe('AdmissoesController.buscar', () => {
     ).toContain(LimiteExcedidoFilter);
   });
 });
+
+describe('AdmissoesController.indicadores', () => {
+  const usuario = {
+    escritorioId: '44444444-4444-4444-8444-444444444444',
+    usuarioId: '55555555-5555-4555-8555-555555555555',
+  } as UsuarioAutenticado;
+
+  it('chama o service com o escritorio do token e devolve o dto dele', async () => {
+    const dto = { abertas: 1, comecamEm7Dias: 0, paraConferir: 2 };
+    const service = { indicadores: jest.fn(() => Promise.resolve(dto)) };
+    const controller = new AdmissoesController(
+      service as unknown as AdmissoesService,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    await expect(controller.indicadores(usuario)).resolves.toEqual(dto);
+    expect(service.indicadores).toHaveBeenCalledWith(usuario.escritorioId);
+  });
+
+  it('declara no-store', () => {
+    expect(cabecalhosDe('indicadores')['Cache-Control']).toBe('no-store');
+  });
+});

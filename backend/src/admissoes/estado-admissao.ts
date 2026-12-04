@@ -30,6 +30,10 @@ export const ESTADOS_FINAIS: readonly StatusAdmissao[] = [
   'CANCELADA',
 ];
 
+// Admissao que ainda vive (indicador de "abertas"). Derivado dos finais para nao divergir deles.
+export const ESTADOS_ABERTOS: readonly StatusAdmissao[] =
+  STATUS_ADMISSAO.filter((status) => !ESTADOS_FINAIS.includes(status));
+
 // Funcao pura: recalcula o estado a partir dos dados e dos documentos obrigatorios.
 // Estados finais (ESTADOS_FINAIS) nao mudam aqui. Modelo sem obrigatorio conta como "todos" (every vazio = true).
 export function calcularStatus(entrada: EntradaEstado): StatusAdmissao {
