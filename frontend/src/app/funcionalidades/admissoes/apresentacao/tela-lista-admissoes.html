@@ -1,7 +1,7 @@
 <section class="hero" aria-label="Admissões">
   <div class="cabeca">
     <h1>Admissões</h1>
-    <a class="acao-hero" routerLink="/admissoes/nova">Nova admissão</a>
+    <a class="acao" routerLink="/admissoes/nova">Nova admissão</a>
   </div>
 
   <div class="indicadores" role="status">
@@ -108,7 +108,11 @@
             </td>
             <td>
               <span class="pill-status" [class]="admissao.status">
-                <span class="bolinha" aria-hidden="true" [class]="formaDoStatus(admissao.status)"></span>
+                <span
+                  class="bolinha"
+                  aria-hidden="true"
+                  [class]="formaDoStatus(admissao.status)"
+                ></span>
                 {{ rotuloStatus(admissao.status) }}
               </span>
             </td>

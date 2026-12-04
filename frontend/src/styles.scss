@@ -34,3 +34,24 @@ h3 {
   outline: 2px solid var(--prax-azul);
   outline-offset: 2px;
 }
+
+/* Forma da bolinha de status, além da cor (TELAS-R1 1.2). Compartilhada entre telas. */
+.bolinha.anel {
+  background: transparent;
+  border: 2px solid currentColor;
+}
+
+.bolinha.quadrado,
+.bolinha.quadrado-duplo {
+  border-radius: 2px;
+}
+
+.bolinha.quadrado-duplo {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+.bolinha.traco {
+  height: 3px;
+  border-radius: 0;
+}
