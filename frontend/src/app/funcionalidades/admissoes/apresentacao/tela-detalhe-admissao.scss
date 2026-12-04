@@ -6,21 +6,34 @@
   font-weight: 500;
 }
 
+.topo {
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  border-radius: var(--prax-raio-cartao);
+  padding: 20px var(--prax-padding-mobile) 28px;
+
+  .voltar {
+    color: var(--prax-branco);
+    font-size: 14px;
+  }
+}
+
 .cabecalho {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 16px;
-  margin: 8px 0 20px;
+  gap: 16px 32px;
+  margin: 12px 0 24px;
 
   h1 {
     margin: 0;
     font-family: var(--prax-fonte-titulo);
     font-weight: 900;
-    font-size: 44px;
-    line-height: 1;
-    letter-spacing: -0.045em;
+    font-size: 72px;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    color: var(--prax-branco);
   }
 
   .ponto {
@@ -28,8 +41,73 @@
   }
 
   .resumo {
-    margin: 8px 0 0;
-    color: var(--prax-cinza);
+    margin: 12px 0 0;
+    color: var(--prax-apoio-4);
+  }
+}
+
+.acoes-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+
+  .secundario {
+    border-color: var(--prax-apoio-3);
+    color: var(--prax-branco);
+    background: transparent;
+  }
+
+  .link-acao {
+    border: 0;
+    background: transparent;
+    color: var(--prax-branco);
+    text-decoration: underline;
+    padding: 0 8px;
+    font-weight: 500;
+  }
+
+  .contagem {
+    width: 100%;
+    margin: 0;
+    text-align: right;
+    color: var(--prax-apoio-4);
+  }
+}
+
+.resumo-admissao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  margin: 0;
+  padding-top: 20px;
+  border-top: 1px solid #2a2a2d;
+
+  dt {
+    font-size: 13px;
+    color: var(--prax-apoio-4);
+  }
+
+  dd {
+    margin: 4px 0 0;
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: 24px;
+    color: var(--prax-branco);
+  }
+
+  .prazo {
+    color: var(--prax-azul);
+  }
+
+  .pill-status {
+    margin-top: 6px;
+    padding: 6px 14px;
+    border-radius: var(--prax-raio-pill);
+    background: var(--prax-branco);
+    color: var(--prax-preto);
+    font-size: 14px;
   }
 }
 
@@ -84,15 +162,19 @@
 }
 
 .bloco {
-  padding: 24px 0;
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) 1fr;
+  gap: 24px 48px;
+  padding: 32px 0;
   border-top: 1px solid var(--prax-apoio-2);
 }
 
 .rotulo-bloco {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 4px 12px;
+  align-self: start;
 
   h2 {
     margin: 0;
@@ -139,9 +221,15 @@
   font-size: 18px;
 }
 
+.resumo-bloco {
+  flex-basis: 100%;
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--prax-cinza);
+}
+
 .doc-meta,
-.doc-data,
-.contagem {
+.doc-data {
   font-size: 13px;
   color: var(--prax-cinza);
 }
@@ -157,8 +245,7 @@
   font-weight: 700;
 }
 
-.doc-acoes,
-.acoes-admissao {
+.doc-acoes {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -181,10 +268,6 @@
     font-size: 17px;
     font-weight: 500;
   }
-}
-
-.acoes-admissao {
-  padding: 16px 0;
 }
 
 .link {
@@ -248,5 +331,50 @@ button {
     height: 48px;
     border-radius: 12px;
     background: var(--prax-apoio-1);
+  }
+}
+
+/* Cor do ponto de status (mesma regra da lista: forma e texto, cor só de apoio). */
+.pill-status {
+  .bolinha {
+    background: var(--prax-apoio-4);
+  }
+
+  &.EM_CONFERENCIA .bolinha {
+    background: var(--prax-azul);
+  }
+
+  &.COMPLETA .bolinha,
+  &.EXPORTADA .bolinha {
+    background: var(--prax-preto);
+  }
+}
+
+.pill-doc {
+  .bolinha {
+    background: var(--prax-apoio-4);
+  }
+
+  &.ENVIADO .bolinha {
+    background: var(--prax-azul);
+  }
+
+  &.APROVADO .bolinha {
+    background: var(--prax-preto);
+  }
+
+  &.PENDENTE .bolinha {
+    background: transparent;
+    border: 1.5px solid currentColor;
+  }
+}
+
+@media (max-width: 800px) {
+  .bloco {
+    grid-template-columns: 1fr;
+  }
+
+  .cabecalho h1 {
+    font-size: 52px;
   }
 }

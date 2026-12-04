@@ -11,23 +11,72 @@
   </section>
 } @else if (admissao(); as a) {
   @let acoes = acoesDe(a.status);
-  <a class="voltar" routerLink="/admissoes">Voltar para admissões</a>
 
-  <header class="cabecalho">
-    <div>
-      <h1>{{ a.pessoaNome }}<span class="ponto">.</span></h1>
-      <p class="resumo">
-        {{ a.empresaNome }} · {{ a.cargo }} · início
-        {{ formatarData(a.dataInicio) }} ({{
-          pluralizar(a.diasAteInicio, 'dia', 'dias')
-        }})
-      </p>
-    </div>
-    <span class="pill-status {{ a.status }}">
-      <span class="bolinha" aria-hidden="true"></span
-      >{{ rotuloStatus(a.status) }}
-    </span>
-  </header>
+  <section class="topo">
+    <a class="voltar" routerLink="/admissoes">Voltar para admissões</a>
+
+    <header class="cabecalho">
+      <div>
+        <h1>
+          {{ a.pessoaNome }}<span class="ponto" aria-hidden="true">.</span>
+        </h1>
+        <p class="resumo">{{ a.empresaNome }} · {{ a.cargo }}</p>
+      </div>
+      <div class="acoes-topo">
+        @if (acoes.cancelar) {
+          <button
+            type="button"
+            class="link-acao"
+            [disabled]="ocupado() !== null"
+            (click)="dialogoCancelamento.set(true)"
+          >
+            Cancelar admissão
+          </button>
+        }
+        @if (acoes.novoLink) {
+          <button
+            type="button"
+            class="secundario"
+            [disabled]="ocupado() !== null"
+            (click)="gerarNovoLink()"
+          >
+            Gerar novo link
+          </button>
+        }
+        <p class="contagem">
+          {{ pluralizar(a.linksGerados, 'link gerado', 'links gerados') }}
+        </p>
+      </div>
+    </header>
+
+    <dl class="resumo-admissao">
+      <div>
+        <dt>Início</dt>
+        <dd>{{ formatarData(a.dataInicio) }}</dd>
+      </div>
+      <div>
+        <dt>Até o início</dt>
+        <dd class="prazo">
+          @if (a.diasAteInicio > 0) {
+            daqui a {{ pluralizar(a.diasAteInicio, 'dia', 'dias') }}
+          } @else if (a.diasAteInicio === 0) {
+            hoje
+          } @else {
+            há {{ pluralizar(-a.diasAteInicio, 'dia', 'dias') }}
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>Status</dt>
+        <dd>
+          <span class="pill-status {{ a.status }}">
+            <span class="bolinha" aria-hidden="true"></span
+            >{{ rotuloStatus(a.status) }}
+          </span>
+        </dd>
+      </div>
+    </dl>
+  </section>
 
   @if (aviso(); as texto) {
     <p class="aviso" role="status">{{ texto }}</p>
@@ -85,7 +134,10 @@
   <section class="bloco">
     <div class="rotulo-bloco">
       <span class="numero">01</span>
-      <h2>Documentos<span class="ponto">.</span></h2>
+      <h2>Documentos<span class="ponto" aria-hidden="true">.</span></h2>
+      <p class="resumo-bloco">
+        {{ a.paraConferir }} para conferir · {{ a.pendentes }} faltam
+      </p>
     </div>
     <ul class="documentos">
       @for (documento of a.documentos; track documento.id) {
@@ -143,7 +195,7 @@
   <section class="bloco">
     <div class="rotulo-bloco">
       <span class="numero">02</span>
-      <h2>Dados da pessoa<span class="ponto">.</span></h2>
+      <h2>Dados da pessoa<span class="ponto" aria-hidden="true">.</span></h2>
     </div>
     <dl class="dados">
       <div>
@@ -173,32 +225,6 @@
         <dd>{{ valorOuPendente(formatarTelefone(a.pessoa.telefone)) }}</dd>
       </div>
     </dl>
-  </section>
-
-  <section class="acoes-admissao">
-    @if (acoes.novoLink) {
-      <button
-        type="button"
-        class="secundario"
-        [disabled]="ocupado() !== null"
-        (click)="gerarNovoLink()"
-      >
-        Gerar novo link
-      </button>
-    }
-    @if (acoes.cancelar) {
-      <button
-        type="button"
-        class="secundario"
-        [disabled]="ocupado() !== null"
-        (click)="dialogoCancelamento.set(true)"
-      >
-        Cancelar admissão
-      </button>
-    }
-    <p class="contagem">
-      {{ pluralizar(a.linksGerados, 'link gerado', 'links gerados') }}
-    </p>
   </section>
 
   @if (mensagemNovoLink(); as mensagem) {
