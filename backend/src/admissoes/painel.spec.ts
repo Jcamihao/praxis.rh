@@ -1,4 +1,9 @@
-import { contarDocumentos, diasAteInicio } from './painel';
+import {
+  contarDocumentos,
+  DIAS_VENCIMENTO,
+  diasAteInicio,
+  faixaComecaAte,
+} from './painel';
 
 // 15:00 UTC = 12:00 em São Paulo, 1 de dezembro de 2026.
 const MEIO_DIA_SP = new Date('2026-12-01T15:00:00Z');
@@ -40,5 +45,27 @@ describe('contarDocumentos', () => {
         { obrigatorio: true, status: 'APROVADO' },
       ]),
     ).toEqual({ pendentes: 2, paraConferir: 2 });
+  });
+});
+
+describe('faixaComecaAte', () => {
+  it('comeca na meia-noite UTC do dia paulistano e fecha em hoje + dias', () => {
+    const { inicio, fim } = faixaComecaAte(MEIO_DIA_SP, DIAS_VENCIMENTO);
+    expect(inicio.toISOString()).toBe('2026-12-01T00:00:00.000Z');
+    expect(fim.toISOString()).toBe('2026-12-08T00:00:00.000Z');
+  });
+
+  it('usa o dia de Sao Paulo: 23h de 01/12 (02h UTC de 02/12) ainda comeca em 01/12', () => {
+    const { inicio } = faixaComecaAte(new Date('2026-12-02T02:00:00Z'), 7);
+    expect(inicio.toISOString()).toBe('2026-12-01T00:00:00.000Z');
+  });
+
+  it('dias 0 fecha no proprio dia', () => {
+    const { inicio, fim } = faixaComecaAte(MEIO_DIA_SP, 0);
+    expect(fim).toEqual(inicio);
+  });
+
+  it('DIAS_VENCIMENTO e 7 (a janela do indicador)', () => {
+    expect(DIAS_VENCIMENTO).toBe(7);
   });
 });
