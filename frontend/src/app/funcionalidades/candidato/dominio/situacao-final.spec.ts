@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AdmissaoPublica, DocumentoPublico } from './admissao-publica';
+import { normalizarDocumentos } from './documentos-publicos';
 import { tudoCerto } from './situacao-final';
 
 const dadosCompletos = {
@@ -51,5 +52,14 @@ describe('tudoCerto', () => {
     expect(tudoCerto(admissao(enviados, { ...dadosCompletos, rg: '  ' }))).toBe(
       false,
     );
+  });
+});
+
+describe('situação desconhecida da API', () => {
+  it('obrigatório com situação fora do conjunto conhecido não conta como enviado', () => {
+    const documentos = normalizarDocumentos([
+      { tipo: 'CPF', obrigatorio: true, situacao: 'APROVADO' },
+    ]);
+    expect(tudoCerto(admissao(documentos))).toBe(false);
   });
 });

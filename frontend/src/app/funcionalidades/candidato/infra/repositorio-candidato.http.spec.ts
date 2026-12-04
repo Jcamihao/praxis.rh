@@ -35,9 +35,12 @@ describe('RepositorioCandidatoHttp', () => {
     expect(req.request.method).toBe('GET');
     expect(req.request.headers.get('x-link-token')).toBe(TOKEN);
     expect(req.request.urlWithParams).not.toContain(TOKEN);
-    req.flush({ empresaNome: 'Empresa' });
+    req.flush({ empresaNome: 'Empresa', documentos: [] });
 
-    await expect(promise).resolves.toEqual({ empresaNome: 'Empresa' });
+    await expect(promise).resolves.toEqual({
+      empresaNome: 'Empresa',
+      documentos: [],
+    });
   });
 
   it('salvar dados manda JSON com o token no cabeçalho', async () => {
@@ -54,7 +57,7 @@ describe('RepositorioCandidatoHttp', () => {
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual(dados);
     expect(req.request.headers.get('x-link-token')).toBe(TOKEN);
-    req.flush({});
+    req.flush({ documentos: [] });
 
     await promise;
   });
@@ -71,7 +74,7 @@ describe('RepositorioCandidatoHttp', () => {
     expect(corpo).toBeInstanceOf(FormData);
     expect(corpo.get('arquivo')).toBeInstanceOf(File);
     expect(req.request.headers.get('x-link-token')).toBe(TOKEN);
-    req.flush({});
+    req.flush({ documentos: [] });
 
     await promise;
   });
@@ -81,5 +84,18 @@ describe('RepositorioCandidatoHttp', () => {
 
     await expect(repositorio.abrir()).rejects.toMatchObject({ status: 404 });
     httpMock.expectNone(() => true);
+  });
+
+  it('situação que não é conhecida chega como FALTA, nunca crua', async () => {
+    const promise = repositorio.abrir();
+
+    httpMock.expectOne('/publico/admissao').flush({
+      empresaNome: 'Empresa',
+      documentos: [{ tipo: 'CPF', obrigatorio: true, situacao: 'APROVADO' }],
+    });
+
+    await expect(promise).resolves.toMatchObject({
+      documentos: [{ tipo: 'CPF', obrigatorio: true, situacao: 'FALTA' }],
+    });
   });
 });
