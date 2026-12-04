@@ -1,16 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   inject,
   signal,
 } from '@angular/core';
-import {
-  FormBuilder,
-  ReactiveFormsModule,
-  Validators,
-  type AbstractControl,
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { ErroApi } from '../../../nucleo/http/erro-api';
 import { RepositorioEmpresas } from '../../empresas/aplicacao/repositorio-empresas';
 import { CriarAdmissaoUseCase } from '../aplicacao/criar-admissao.use-case';
@@ -45,16 +39,7 @@ export class TelaNovaAdmissao {
     empresaClienteId: ['', Validators.required],
     pessoaId: ['', Validators.required],
     cargo: ['', [Validators.required, Validators.maxLength(80)]],
-    dataInicio: [
-      '',
-      [
-        Validators.required,
-        (controle: AbstractControl) =>
-          dataInicioValida(String(controle.value ?? ''))
-            ? null
-            : { dataInvalida: true },
-      ],
-    ],
+    dataInicio: ['', Validators.required],
   });
 
   protected readonly termoPessoa = signal('');
@@ -74,9 +59,15 @@ export class TelaNovaAdmissao {
     copiado: boolean;
   } | null>(null);
 
-  protected readonly dataInvalida = computed(
-    () => this.form.controls.dataInicio.errors?.['dataInvalida'] === true,
-  );
+  protected readonly tentouSalvar = signal(false);
+
+  /** Aviso de data só depois de tentar salvar: vazio antes disso não é erro. */
+  protected dataInvalida(): boolean {
+    return (
+      this.tentouSalvar() &&
+      !dataInicioValida(this.form.controls.dataInicio.value)
+    );
+  }
 
   constructor() {
     void this.carregarEmpresas();
@@ -135,6 +126,7 @@ export class TelaNovaAdmissao {
   }
 
   protected async salvar(): Promise<void> {
+    this.tentouSalvar.set(true);
     if (this.salvando()) return;
     this.erros.set([]);
     if (this.form.invalid) {
