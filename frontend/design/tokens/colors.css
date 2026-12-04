@@ -1,0 +1,66 @@
+:root {
+  /* Marca · 60 / 30 / 10 */
+  --praxis-black: #0B0B0C;
+  --praxis-white: #FFFFFF;
+  --praxis-sky: #38B6FF;
+
+  /* Apoio (manual) */
+  --praxis-gray-light: #F4F4F2;
+  --praxis-gray: #55555A;
+
+  /* Neutros claros (derivados nas telas) */
+  --gray-50: #FAFAF8;
+  --gray-100: #F4F4F2;
+  --gray-150: #EDEDEA;
+  --gray-200: #DEDEDA;
+  --gray-250: #D6D6D2;
+  --gray-300: #C9C9C5;
+  --gray-400: #B4B4B8;
+  --gray-500: #8A8A8F;
+  --gray-600: #55555A;
+
+  /* Neutros escuros (sobre preto) */
+  --ink-950: #0B0B0C;
+  --ink-900: #1A1A1C;
+  --ink-800: #2A2A2D;
+  --ink-700: #3A3A3E;
+  --ink-500: #6E6E73;
+  --ink-text-3: #A0A0A5;
+  --ink-text-2: #C9C9CC;
+
+  /* Semânticos */
+  --bg-page: var(--gray-100);
+  --bg-inverse: var(--praxis-black);
+  --surface-card: var(--praxis-white);
+  --surface-sunken: var(--gray-150);
+  --surface-row-hover: var(--gray-50);
+  --surface-inverse-raised: var(--ink-900);
+
+  --text-1: var(--praxis-black);
+  --text-2: var(--gray-600);
+  --text-placeholder: var(--gray-500);
+  --text-on-inverse: var(--praxis-white);
+  --text-on-inverse-2: var(--ink-text-2);
+  --text-on-inverse-3: var(--ink-text-3);
+  --text-on-inverse-mute: var(--ink-500);
+  --text-on-accent: var(--praxis-black);
+
+  --accent: var(--praxis-sky);
+  --dot: var(--praxis-sky);
+
+  --border-divider: var(--gray-200);
+  --border-row: var(--gray-150);
+  --border-input: var(--gray-250);
+  --border-control: var(--gray-300);
+  --border-strong: var(--praxis-black);
+  --border-inverse: var(--ink-800);
+  --border-inverse-control: var(--ink-700);
+
+  --focus-ring: var(--praxis-sky);
+
+  /* Status: forma + cor, nunca só cor */
+  --status-filled: var(--praxis-black);
+  --status-accent: var(--praxis-sky);
+  --status-muted: var(--gray-400);
+  --status-outline: var(--gray-600);
+}
