@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   signal,
@@ -33,6 +34,8 @@ import { rotuloStatus } from '../dominio/status-admissao';
 import { formatarDataHoraSp, formatarDataIso } from '../dominio/formatar-data';
 import { DialogoCancelamento } from './dialogo-cancelamento';
 import { DialogoExportacao } from './dialogo-exportacao';
+
+const CHAVE_EXPORTAR = 'exportar';
 
 /**
  * Detalhe da admissão (TELAS-R1 §1.4 e TELAS-R2): dados, documentos com
@@ -68,7 +71,15 @@ export class TelaDetalheAdmissao {
   protected readonly ocupado = signal<string | null>(null);
   protected readonly falhaAcao = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
-  protected readonly esperaSegundos = signal(0);
+  private readonly esperas = signal<Record<string, number>>({});
+  protected readonly esperaSegundos = computed(
+    () => this.esperas()[CHAVE_EXPORTAR] ?? 0,
+  );
+  private readonly chaveFalha = signal<string | null>(null);
+  protected readonly esperaDaFalha = computed(() => {
+    const chave = this.chaveFalha();
+    return chave ? (this.esperas()[chave] ?? 0) : 0;
+  });
   protected readonly dialogoExportacao = signal(false);
   protected readonly dialogoCancelamento = signal(false);
   protected readonly mensagemNovoLink = signal<string | null>(null);
@@ -185,6 +196,10 @@ export class TelaDetalheAdmissao {
     );
   }
 
+  protected esperando(chave: string): boolean {
+    return (this.esperas()[chave] ?? 0) > 0;
+  }
+
   protected async copiarLink(): Promise<void> {
     const mensagem = this.mensagemNovoLink();
     if (!mensagem) return;
@@ -211,6 +226,7 @@ export class TelaDetalheAdmissao {
   ): Promise<void> {
     if (this.ocupado() !== null) return;
     this.ocupado.set(chave);
+    this.chaveFalha.set(null);
     this.falhaAcao.set(null);
     this.aviso.set(null);
     try {
@@ -218,7 +234,7 @@ export class TelaDetalheAdmissao {
       if (atualizada) this.admissao.set(atualizada);
       if (sucesso) this.aviso.set(sucesso);
     } catch (falha) {
-      this.tratarFalha(falha);
+      this.tratarFalha(falha, chave);
     } finally {
       this.ocupado.set(null);
     }
@@ -233,7 +249,7 @@ export class TelaDetalheAdmissao {
     }
   }
 
-  private tratarFalha(falha: unknown): void {
+  private tratarFalha(falha: unknown, chave: string): void {
     const erro = falha as ErroApi;
     if (erro?.status === 409) {
       this.falhaAcao.set('Esta admissão mudou. Recarregamos a versão atual.');
@@ -241,20 +257,35 @@ export class TelaDetalheAdmissao {
       return;
     }
     if (erro?.status === 429) {
-      this.iniciarEspera(erro.retryAfterSegundos ?? 60);
-      this.falhaAcao.set('Você exportou muitas vezes.');
+      this.iniciarEspera(chave, erro.retryAfterSegundos ?? 60);
+      this.chaveFalha.set(chave);
+      this.falhaAcao.set(
+        chave === CHAVE_EXPORTAR
+          ? 'Você exportou muitas vezes.'
+          : 'Muitas tentativas seguidas.',
+      );
       return;
     }
     this.falhaAcao.set(erro?.mensagem ?? 'Não foi possível concluir.');
   }
 
-  private iniciarEspera(segundos: number): void {
-    this.pararEspera();
-    this.esperaSegundos.set(segundos);
-    this.temporizador = setInterval(() => {
-      this.esperaSegundos.update((restante) => Math.max(0, restante - 1));
-      if (this.esperaSegundos() === 0) this.pararEspera();
-    }, 1000);
+  private iniciarEspera(chave: string, segundos: number): void {
+    this.esperas.update((atuais) => ({ ...atuais, [chave]: segundos }));
+    this.temporizador ??= setInterval(() => this.tick(), 1000);
+  }
+
+  private tick(): void {
+    this.esperas.update((atuais) =>
+      Object.fromEntries(
+        Object.entries(atuais).map(([chave, restante]) => [
+          chave,
+          Math.max(0, restante - 1),
+        ]),
+      ),
+    );
+    if (Object.values(this.esperas()).every((restante) => restante === 0)) {
+      this.pararEspera();
+    }
   }
 
   private pararEspera(): void {

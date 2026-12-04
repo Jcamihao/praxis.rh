@@ -300,4 +300,24 @@ describe('TelaDetalheAdmissao', () => {
     );
     expect(t.texto()).not.toContain('Não foi possível concluir.');
   });
+
+  it('exportadoEm nulo não mostra data inválida', async () => {
+    obter.mockResolvedValue(admissao({ status: 'EXPORTADA', exportadoEm: null }));
+    const t = await montar();
+
+    expect(t.texto()).not.toContain('Invalid Date');
+    expect(t.texto()).not.toContain('Exportada em');
+  });
+
+  it('429 de aprovar não mostra a mensagem de exportação e espera só o próprio botão', async () => {
+    obter.mockResolvedValue(admissao({ status: 'EM_CONFERENCIA' }));
+    aprovar.mockRejectedValue(erroApi(429, { retryAfterSegundos: 30 }));
+    const t = await montar();
+
+    await t.clicar('Aprovar');
+
+    expect(t.texto()).not.toContain('exportou muitas vezes');
+    expect(t.texto()).toContain('Tente de novo em 30 s.');
+    expect(t.botao('Aprovar')!.disabled).toBe(true);
+  });
 });
