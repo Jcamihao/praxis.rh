@@ -111,22 +111,6 @@
   }
 }
 
-.pill-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.bolinha {
-  display: inline-block;
-  width: var(--prax-bolinha);
-  height: var(--prax-bolinha);
-  border-radius: 50%;
-  background: var(--prax-apoio-4);
-}
-
 .aviso,
 .falha,
 .estado,
@@ -300,73 +284,10 @@ button {
   }
 }
 
-.primario {
-  border: 0;
-  background: var(--prax-azul);
-  color: var(--prax-preto);
-  font-weight: 700;
-}
-
-.secundario {
-  border: 1px solid var(--prax-apoio-3);
-  background: transparent;
-  color: var(--prax-preto);
-  font-weight: 500;
-}
-
 .erro button {
   border: 0;
   background: var(--prax-preto);
   color: var(--prax-branco);
-}
-
-.esqueleto {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-
-  li {
-    height: 48px;
-    border-radius: 12px;
-    background: var(--prax-apoio-1);
-  }
-}
-
-/* Cor do ponto de status (mesma regra da lista: forma e texto, cor só de apoio). */
-.pill-status {
-  .bolinha {
-    background: var(--prax-apoio-4);
-  }
-
-  &.EM_CONFERENCIA .bolinha {
-    background: var(--prax-azul);
-  }
-
-  &.COMPLETA .bolinha,
-  &.EXPORTADA .bolinha {
-    background: var(--prax-preto);
-  }
-}
-
-.pill-doc {
-  .bolinha {
-    background: var(--prax-apoio-4);
-  }
-
-  &.ENVIADO .bolinha {
-    background: var(--prax-azul);
-  }
-
-  &.APROVADO .bolinha {
-    background: var(--prax-preto);
-  }
-
-  &.PENDENTE .bolinha {
-    background: transparent;
-    border: 1.5px solid currentColor;
-  }
 }
 
 @media (max-width: 800px) {

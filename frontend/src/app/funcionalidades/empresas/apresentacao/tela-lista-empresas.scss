@@ -55,20 +55,6 @@
   }
 }
 
-.esqueleto {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-
-  li {
-    height: 48px;
-    border-radius: 12px;
-    background: var(--prax-apoio-1);
-  }
-}
-
 .vazio {
   font-size: 18px;
   font-weight: 500;
@@ -84,29 +70,6 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-}
-
-.paginacao {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 16px;
-  margin-top: 16px;
-
-  button {
-    min-height: var(--prax-alvo-toque);
-    padding: 8px 18px;
-    border-radius: var(--prax-raio-pill);
-    border: 1px solid var(--prax-apoio-3);
-    background: var(--prax-branco);
-    font: inherit;
-    cursor: pointer;
-
-    &:disabled {
-      opacity: 0.5;
-      cursor: default;
-    }
-  }
 }
 
 table {
@@ -149,12 +112,4 @@ table {
     font-weight: 500;
     text-decoration: none;
   }
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
