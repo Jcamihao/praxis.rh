@@ -4,6 +4,7 @@ Este documento é para quem continuar o projeto sem ter visto a conversa. Leia i
 
 ## Ponto de retomada imediato
 
+000. **Front do candidato (2026-12-04) pronto na `feat/front-candidato` (local, base `develop`, sem push).** Telas: abertura, dados, documentos (FALTA, ENVIADO, ILEGÍVEL), fechada, confirmação, link inválido e erro de abertura. Detalhes e como rodar: seção "Front do candidato (2026-12-04)" no fim deste arquivo. Próximo: conferência do agente principal e suíte completa do front (roda o coordenador).
 000. **Merge `feat/frontend-analista` na `develop` feito (2026-12-04, `ff81522`, `--no-ff`, aprovado pelo dono com "sim"), local, sem push.** Inclui a busca de admissões no backend e o front Angular 20 do analista (Tasks 3 a 10). Conferido por mim antes do merge: backend unitários 52 arquivos / 612 testes e e2e 28 arquivos (16+12 serial, todos verdes em America/Sao_Paulo, o e2e do MinIO ficou de fora: exige MinIO, verde em 2026-12-03); front 37 arquivos / 186 testes, lint, prettier e build ok. **Próximos:** tela do candidato no Angular (link `/app/admissao/<token>`), indicadores e Início, lembretes, Pessoas, Férias/Ausências, Ponto; depois Folha e DP como módulos separados. Modelo comercial: um sistema de RH, uma assinatura (flags de módulo são chaves internas). Branch `feat/frontend-analista` continua local.
 00. **Front (Tasks 3 a 10) pronto na `feat/frontend-analista` (2026-12-04, local, sem push).** Task 10 (polimento antes do merge): rótulos humanos dos tipos de documento, data única dd/mm/aaaa (America/Sao_Paulo), máscaras de CPF e telefone na exibição, plurais, contraste AA (foco preto/branco, placeholder 5.07:1 e 4.61:1), layout fiel ao design variante C (login dividido, lista, detalhe, nova admissão, empresas, modelo), avatar com iniciais, sem sino. Verificado em 2026-12-04: suíte unitária 37 arquivos, 186 testes verdes em duas rodadas (antes da troca de cor do logo; o spec do login foi rodado de novo: 6/6); build exit 0 sem aviso de orçamento de CSS; ESLint nos .ts mudados sem erro; prettier nos 122 arquivos de código sem diferença; e2e Playwright 11/11 em três rodadas com pilha nova, portas 3200/3210/5437 livres e sem contêiner depois de cada uma (depois da última mudança de código). Capturas em `/tmp/claude-1000/s/592239005753/scratchpad/capturas2/app/` (18 PNG). Revisão e contrastes: `docs/REVISAO-FRONTEND.md`. Mutantes do front: 8 de 8 mortos (`docs/MUTANTES-FRONTEND.md`, não refeitos nesta rodada). Próximo: decisões do dono (seção "Front: pendências para o dono" no fim).
 0b. **Busca de admissões (R3, backend) pronta na branch `feat/frontend-analista` (2026-12-03, local, sem push).** `POST /admissoes/buscar` (contrato `docs/CONTRATO-R3-BUSCA.md`, mutantes e números em `docs/MUTANTES-BUSCA.md`). Rodada de correção da revisão: limite de 60 buscas por usuário por minuto (429 com Retry-After, em memória por instância), nomes lidos em uma consulta (`PessoasService.lerNomes`), testes de paginação, ordem e teto. Pendente: o agente principal confere os diffs e a suíte completa. Próximo: Tasks 3 a 9 do front (`docs/superpowers/plans/2026-12-03-frontend-analista.md`).
@@ -22,6 +23,7 @@ Este documento é para quem continuar o projeto sem ter visto a conversa. Leia i
 
 - Caminho local: `/home/caminhao/coding/praxis.rh`. Remoto: `git@github.com:Jcamihao/praxis.rh.git`. O remoto tem só `feature/r0-base` (conferido com `git ls-remote` em 2026-12-01). **Nada do R0 mergeado nem do R1 foi enviado ao remoto.**
 - Convenção de commit: Conventional Commits em português, caminhos explícitos, linha de coautoria. Esta máquina não tem identidade git global: os commits usaram `git -c user.name=... -c user.email=...` com a autoria dos commits anteriores do repo.
+- **Branch de trabalho (front do candidato):** `feat/front-candidato`, tipo feat, base `develop`, só local. Remoto não conferido nesta tarefa (sem `git fetch`). Nada enviado.
 - **Branch de trabalho:** nenhuma aberta; `feat/frontend-analista` foi mergeada na `develop` (`ff81522`). Antes: tipo feat, base `develop`, só local (não está no remoto; não conferido com `git fetch` nesta tarefa). Commits da busca: Task 1 `d147bf8`; Task 2 são os dois commits `test(admissoes)` e `docs(admissoes)` logo depois.
 - **Branch de trabalho:** (anterior, histórico). `feat/r3-minio` foi mergeada na `develop` (496bb83), só local; ainda existe local e não está no remoto.
 - **Branch de trabalho:** nenhuma aberta; `feat/r2-exportacao` mergeada na `develop` (`0ef0726`, só local). Anterior: `feat/r1-fluxo`, **mergeada na `develop` em 2026-12-03 (merge `6a05d92`)**. Base era `develop` (que já continha o R0, merge `531fe58`). Remoto: nenhuma das duas enviada; `develop` e `feat/r1-fluxo` só existem local. A branch local pode ser apagada a pedido; no remoto ela nunca existiu.
@@ -162,3 +164,65 @@ NÃO verificado nesta rodada (front):
 - ESLint no e2e (`frontend/e2e/fluxo-analista.e2e.ts`): fora do tsconfig, erro de parse de antes da Task 8.
 - Prettier em `src/styles/tokens/fontes.css` e na fonte `.ttf` (commit bb3f8f0, não desta tarefa).
 - Mutantes no backend.
+
+## Front do candidato (2026-12-04)
+
+**Branch de trabalho:** `feat/front-candidato`, tipo feat, base `develop`, só local. Remoto não conferido nesta tarefa (sem `git fetch`). Nada enviado.
+
+**Estado:** telas do candidato prontas (abertura, dados, documentos, fechada, confirmação, link inválido, erro de abertura). Foco no título ao entrar em cada etapa. E2E do fluxo e dos erros verde nas rodadas. Revisão em `docs/REVISAO-FRONTEND-CANDIDATO.md` (inclui capturas e contraste). Mutantes em `docs/MUTANTES-FRONTEND-CANDIDATO.md` (18 de 18 mortos).
+
+**Commits (ordem):** 86f060e, b6541e2, 59e3553, eb089c2, e2bcce5, c0af849, 4710cde, 5b933b7, 56b1b49, 0bca381, b3c3cd9, 45d8dec, c5e498f, 5afbdb6, ae63fe3, c3cadbd, e622360, cbe3a51, cc4bfe0. O commit 3fe2124 é de outro autor (rascunho de e2e): não mexer.
+
+**Como rodar o e2e do candidato:**
+1. Build: `cd frontend && npx ng build`. O e2e serve o `dist/`; sem build novo ele testa o bundle antigo.
+2. Postgres 16 descartável na porta 5437, com `--memory 384m --cpus 0.5`. Rodar `prisma migrate deploy` e criar o escritório (`backend/dist/ferramentas/criar-escritorio.js`). Senhas só em variável `E2E_*` gerada na hora.
+3. Nest de produção na porta 3210, com `PRAXIS_RH_ORIGENS=http://127.0.0.1:3200`.
+4. Servidor do front: `E2E_PORTA_FRONT=3200 E2E_URL_API=http://127.0.0.1:3210 node frontend/e2e/servidor.mjs`.
+5. Chromium precisa de `libasound.so.2` (ver seção anterior, "Como rodar"): `LD_LIBRARY_PATH` aponta para a pasta extraída.
+6. Testes, um worker, banco novo a cada rodada, pausa de 5 s entre rodadas:
+   - `npx playwright test e2e/fluxo-candidato.e2e.ts --project=desktop --workers=1`
+   - `npx playwright test e2e/fluxo-candidato.e2e.ts --project=celular --workers=1`
+   - Analista (desktop, uma vez): `npx playwright test e2e/fluxo-analista.e2e.ts --project=desktop --workers=1`
+7. Limite: a API aceita 20 falhas de token por IP em 15 min. O e2e gasta poucas falhas por rodada (token errado e ausente). Se bater no limite, espere 15 min. Não verifiquei se reiniciar o Nest zera o contador (NÃO verificado).
+8. Derrubar: parar Nest e servidor, `docker stop` do Postgres. Confirmar com `ss -ltn` que 5437, 3200 e 3210 ficaram sem listener.
+
+**Textos que são chamada do dono (escritos por nós, fora do design):** validar com o dono.
+- "A data de nascimento não pode ser no futuro." (o design tem igual, marcado REVISAR).
+- "Muitos envios. Tente mais tarde." (429 no envio).
+- "Muitas tentativas. Tente de novo em N segundos." e "... em N minutos." (429 na abertura).
+- "Arquivo vazio. Escolha outro.", "Arquivo maior que 5 MB. Envie um arquivo menor.", "Formato não aceito. Envie PDF, JPG ou PNG." (regras de arquivo).
+- "Confira os dados e tente de novo." (400 no salvar ou no envio).
+- "Use até 200 caracteres.", "Nenhum documento para enviar. Fale com o RH."
+
+**Textos do design marcados REVISAR (validar):** "A data de nascimento não pode ser no futuro."; "Informe a data completa: dia, mês e ano." (o app não tem); "Preencha este campo."; "Envie foto ou PDF de cada documento. PDF, JPG ou PNG, até 5 MB."; "Recebemos seus dados."; "Não é mais preciso enviar nada por aqui. Fale com o RH se tiver dúvida."; "Se o RH pedir, você pode reenviar qualquer documento por este mesmo link."
+
+**Decisão já listada:** reenvio na tela fechada e a frase de confirmação com reenvio seguem o design (REVISAR acima).
+
+**Diferenças conhecidas do design** (detalhe em `docs/REVISAO-FRONTEND-CANDIDATO.md`, seção "Capturas e contraste"):
+- Sem tela intermediária "Dados salvos." (o design mostra a etapa 1 como "Salvos.").
+- Sem seletor Câmera/Galeria: o envio usa o seletor padrão do navegador.
+- Link inválido e erro de abertura sem ícone; o design centraliza com ícone.
+- Botão de erro de abertura preto no app; o design usa azul (decisão a validar).
+- Confirmação sem lista de documentos enviados e sem "Ver meus documentos".
+- Nome exibido como texto, não como campo bloqueado com cadeado.
+
+**Risco aceito (fora do candidato):** modelo de documentos no celular (admin): o botão "Adicionar" foi interceptado por um item da lista. Suspeita, não provada. O e2e do candidato prepara o modelo pela API.
+
+**Números verdes (2026-12-04; executado pelo subagente dev haiku; conferência do agente principal pendente):**
+- E2E do candidato: desktop 19/19 e celular 19/19, em três rodadas com banco novo (`docs/REVISAO-FRONTEND-CANDIDATO.md`).
+- E2E do analista: desktop 11/11, uma vez.
+- Spec do adaptador HTTP do candidato: 7/7 (inclui o caso de tipo com barra e interrogação, `cc4bfe0`).
+- Mutantes do candidato: 18 de 18 mortos (um sobrevivente, M09, morto depois do teste novo).
+- Lint dos `.ts` do candidato: 0 erros. Prettier `--check` em candidato e compartilhado: ok. `ng build`: exit 0 (bundle inicial 427,65 kB; transferência 110,47 kB).
+- Capturas: 16 do app (8 telas x 390x844 e 1440x900) e 10 frames do design em 390 px mais uma página inteira em 1440. Caminhos em `docs/REVISAO-FRONTEND-CANDIDATO.md`.
+
+**NÃO verificado:**
+- Suíte completa do front (roda o coordenador no fim).
+- Fusos diferentes (TZ=UTC, America/Sao_Paulo, Asia/Tokyo) para a data de nascimento no futuro.
+- Testes repetidos (15 ou 30 vezes): só uma rodada.
+- Mutantes fora dos 18 da lista.
+- Remoto (`git fetch`) não conferido nesta tarefa.
+- Contraste medido no navegador (só cálculo pelos tokens).
+- Navegação interna para `/admissao` sem recarregar; sessão expirada do candidato; CNPJ e validações de empresa no celular.
+- Leitor de tela e foco em navegador real (só jsdom e e2e).
+- Firefox e Safari (e2e só em Chromium).
