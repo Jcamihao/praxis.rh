@@ -25,7 +25,9 @@ describe('documento de admissão', () => {
       'Comprovante de residência',
     );
     expect(rotuloTipo('CTPS')).toBe('Carteira de trabalho (CTPS)');
-    expect(rotuloTipo('CONTRATO_ASSINADO')).toBe('CONTRATO_ASSINADO');
+    expect(rotuloTipo('CONTRATO_ASSINADO')).toBe('Contrato_assinado');
+    expect(rotuloTipo('COMPROVANTE_ENDERECO')).toBe('Comprovante_endereco');
+    expect(rotuloTipo('')).toBe('');
   });
 
   it('PENDENTE vira "Falta" (TELAS-R1 1.4)', () => {

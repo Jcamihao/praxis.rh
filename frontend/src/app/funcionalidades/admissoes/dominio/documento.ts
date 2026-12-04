@@ -1,6 +1,6 @@
 import type { DocumentoAdmissao, StatusDocumento } from './admissao-detalhe';
 
-/** Rótulos dos tipos padrão (CONTRATO-R1 §2.3); tipo desconhecido mostra o próprio código. */
+/** Rótulos dos tipos padrão (CONTRATO-R1 §2.3). */
 const ROTULOS_TIPO: Record<string, string> = {
   RG_CNH: 'RG ou CNH',
   CPF: 'CPF',
@@ -15,8 +15,9 @@ const ROTULOS_TIPO: Record<string, string> = {
 export const TIPOS_DOCUMENTO_PADRAO: readonly string[] =
   Object.keys(ROTULOS_TIPO);
 
+/** Tipo fora da lista padrão mostra o código com a primeira letra maiúscula. */
 export function rotuloTipo(tipo: string): string {
-  return ROTULOS_TIPO[tipo] ?? tipo;
+  return ROTULOS_TIPO[tipo] ?? tipo.charAt(0).toUpperCase() + tipo.slice(1).toLowerCase();
 }
 
 const ROTULOS_STATUS: Record<StatusDocumento, string> = {
