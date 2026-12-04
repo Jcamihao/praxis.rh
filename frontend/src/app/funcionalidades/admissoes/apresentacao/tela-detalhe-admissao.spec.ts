@@ -278,7 +278,7 @@ describe('TelaDetalheAdmissao', () => {
 
     expect(novoLink).toHaveBeenCalledWith('a1');
     expect(t.elemento.querySelector('textarea')?.value).toContain(
-      '/admissao/TOKEN',
+      '/app/admissao/TOKEN',
     );
     expect(t.texto()).toContain('3 links gerados');
   });
@@ -296,7 +296,7 @@ describe('TelaDetalheAdmissao', () => {
     await t.clicar('Gerar novo link');
 
     expect(t.elemento.querySelector('textarea')?.value).toContain(
-      '/admissao/TOKEN',
+      '/app/admissao/TOKEN',
     );
     expect(t.texto()).not.toContain('Não foi possível concluir.');
   });

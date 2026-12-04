@@ -62,10 +62,10 @@ async function criarAdmissao(pagina: Page, pessoa: string): Promise<string> {
   await pagina.locator('input[type=date]').fill('2026-12-15');
   await botao(pagina, 'Salvar admissão').click();
   const mensagem = pagina.locator('pre.mensagem');
-  await expect(mensagem).toContainText('/admissao/');
+  await expect(mensagem).toContainText('/app/admissao/');
   return (
     ((await mensagem.textContent()) ?? '').match(
-      /\/admissao\/([A-Za-z0-9_-]+)/,
+      /\/app\/admissao\/([A-Za-z0-9_-]+)/,
     )?.[1] ?? ''
   );
 }

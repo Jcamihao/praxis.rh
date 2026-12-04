@@ -53,7 +53,7 @@ Usa cookies de sessão e CSRF (ver CONTRATO-R1.md, 1.2). Quem não está logado 
   - Carregar empresas: `GET /empresas`.
   - Buscar pessoa: `POST /pessoas/buscar` (termo no corpo).
   - Criar pessoa: `POST /pessoas`.
-  - Salvar admissão: `POST /admissoes`. A resposta traz o link uma vez. Mostrar o link (montado como `/admissao/<token>` no domínio do painel, ver CONTRATO 5.8) com botão copiar, e avisar que ele some ao sair da tela.
+  - Salvar admissão: `POST /admissoes`. A resposta traz o link uma vez. Mostrar o link (montado como `/app/admissao/<token>` no domínio do painel, ver CONTRATO 5.8) com botão copiar, e avisar que ele some ao sair da tela.
 - Estados:
   - Carregando: botão desabilitado.
   - Erro de validação: mensagem perto do campo (texto a definir).
@@ -113,7 +113,7 @@ Sem login. Usa só o token do link. O candidato nunca vê a palavra "aprovado". 
 
 ### 2.1 Link inválido
 
-- Rota do frontend: `/admissao/:token` (o token é a última parte da URL).
+- Rota do frontend: `/app/admissao/:token` (o token é a última parte da URL).
 - Quando: a API responde 404 com `{"message":"link invalido"}` (qualquer motivo: expirado, revogado, errado).
 - Mostra: uma tela só, "Este link não está mais disponível. Fale com o RH da empresa para receber um novo." Sem dizer o motivo.
 - Ações: nenhuma. (Sem botão que leve ao painel.)
@@ -121,7 +121,7 @@ Sem login. Usa só o token do link. O candidato nunca vê a palavra "aprovado". 
 
 ### 2.2 Abertura e carregamento
 
-- Rota do frontend: `/admissao/:token`.
+- Rota do frontend: `/app/admissao/:token`.
 - Ação: `GET /publico/admissao` com o token no cabeçalho `x-link-token` (o frontend nunca manda o token em URL da API).
 - Estados: carregando (tela neutra, sem nome da pessoa), erro de rede ("Não foi possível abrir agora. Tente de novo.").
 
