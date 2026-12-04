@@ -5,8 +5,9 @@
 
 .topo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 24px;
+  gap: 12px 24px;
   background: var(--prax-preto);
   color: var(--prax-branco);
   padding: 0 var(--prax-padding-mobile);

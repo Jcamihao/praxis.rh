@@ -24,7 +24,9 @@
 }
 
 .painel {
+  position: relative;
   margin-top: 20px;
+  overflow-x: auto;
 }
 
 .erro {
