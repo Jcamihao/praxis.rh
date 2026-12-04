@@ -1,8 +1,9 @@
 <section class="hero" aria-label="Admissões">
   <div class="cabeca">
-    <h1>Admissões</h1>
+    <h1>Admissões<span class="ponto" aria-hidden="true">.</span></h1>
     <a class="acao" routerLink="/admissoes/nova">Nova admissão</a>
   </div>
+  <p class="subtitulo">{{ pluralizar(total(), 'admissão', 'admissões') }}</p>
 
   <div class="indicadores" role="status">
     <p>
@@ -79,9 +80,8 @@
     <table>
       <thead>
         <tr>
-          <th>Pessoa</th>
+          <th>Pessoa e cargo</th>
           <th>Empresa</th>
-          <th>Cargo</th>
           <th>Início</th>
           <th>Status</th>
           <th>Pendentes</th>
@@ -95,9 +95,9 @@
               <a [routerLink]="linkAdmissao(admissao)">{{
                 admissao.pessoaNome
               }}</a>
+              <span class="cargo">{{ admissao.cargo }}</span>
             </td>
             <td>{{ admissao.empresaNome }}</td>
-            <td>{{ admissao.cargo }}</td>
             <td>
               {{ formatarData(admissao.dataInicio) }}
               @if (admissao.diasAteInicio >= 0 && admissao.diasAteInicio <= 7) {
@@ -118,7 +118,13 @@
               </span>
             </td>
             <td>{{ admissao.pendentes }}</td>
-            <td>{{ admissao.paraConferir }}</td>
+            <td>
+              <span
+                class="conferir"
+                [class.destaque]="admissao.paraConferir > 0"
+                >{{ admissao.paraConferir }}</span
+              >
+            </td>
           </tr>
         }
       </tbody>
