@@ -66,7 +66,16 @@ async function resolverArquivo(url) {
   return extname(relativo) ? null : join(RAIZ, 'index.html');
 }
 
+// Link do candidato: sem vazar o token pelo cabeçalho Referer e fora de buscadores.
+const CABECALHOS_DE_PRIVACIDADE = {
+  'referrer-policy': 'no-referrer',
+  'x-robots-tag': 'noindex',
+};
+
 const servidor = createServer(async (req, res) => {
+  for (const [nome, valor] of Object.entries(CABECALHOS_DE_PRIVACIDADE)) {
+    res.setHeader(nome, valor);
+  }
   const url = req.url ?? '/';
   if (ehApi(url)) return encaminharParaApi(req, res);
   if (url === '/' || url === '') {

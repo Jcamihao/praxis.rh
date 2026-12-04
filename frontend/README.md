@@ -46,6 +46,10 @@ limitação aceita; se a revisão de acessibilidade pedir, reavaliar o CDK.
 Red Hat Display e Red Hat Text, TTF variável, licença SIL OFL 1.1 (cópias em
 `src/assets/fonts/`). Sem CDN externa. Registro em `../docs/LICENCAS.md`.
 
+## Candidato (link público)
+
+Rota `/app/admissao/<token>`, fora da moldura e sem login. O token fica só em memória (`TokenDoLink`): a página o tira da barra com `Location.replaceState`, e recarregar leva à tela de link inválido. As chamadas `/publico/*` não levam cookie nem `x-csrf-token`. Os cabeçalhos `Referrer-Policy: no-referrer` e `X-Robots-Tag: noindex` ficam no `index.html` e no servidor do e2e.
+
 ## Testes e2e (Playwright)
 
 - Executor: `@playwright/test` pinado em 1.65.2 (sem `^`), só Chromium, um worker, sem paralelismo.
