@@ -5,6 +5,7 @@ import type { ErroApi } from '../../../nucleo/http/erro-api';
 import type {
   AdmissaoPublica,
   DadosPessoais,
+  DadosPublicos,
 } from '../dominio/admissao-publica';
 import { RepositorioCandidato } from '../aplicacao/repositorio-candidato';
 import {
@@ -15,12 +16,33 @@ import { TokenDoLink } from '../aplicacao/token-do-link';
 
 const CAMINHO = '/publico/admissao';
 
-type AdmissaoBruta = Omit<AdmissaoPublica, 'documentos'> & {
+type DadosBrutos = { nome: string } & {
+  [campo in keyof DadosPessoais]: string | null;
+};
+
+type AdmissaoBruta = Omit<AdmissaoPublica, 'documentos' | 'dados'> & {
+  dados: DadosBrutos;
   documentos: DocumentoBruto[];
 };
 
+/** A API manda null em dado ainda não preenchido; a tela trabalha só com texto. */
+function normalizarDados(dados: DadosBrutos): DadosPublicos {
+  return {
+    nome: dados.nome,
+    cpf: dados.cpf ?? '',
+    rg: dados.rg ?? '',
+    nascimento: dados.nascimento ?? '',
+    endereco: dados.endereco ?? '',
+    telefone: dados.telefone ?? '',
+  };
+}
+
 function normalizarAdmissao(admissao: AdmissaoBruta): AdmissaoPublica {
-  return { ...admissao, documentos: normalizarDocumentos(admissao.documentos) };
+  return {
+    ...admissao,
+    dados: normalizarDados(admissao.dados),
+    documentos: normalizarDocumentos(admissao.documentos),
+  };
 }
 
 /** Sem token o link não existe para o candidato: nada sai na rede. */
