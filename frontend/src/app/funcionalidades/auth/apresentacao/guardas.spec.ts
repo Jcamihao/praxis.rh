@@ -42,7 +42,9 @@ describe('guardas de rota', () => {
     it('esconde a rota quando o módulo não está ativo', () => {
       TestBed.inject(SessaoStore).definir(perfil);
 
-      expect(String(ativar(exigeModulo('ADMISSAO')))).toBe('/sem-acesso?aviso=acesso');
+      expect(ativar(exigeModulo('ADMISSAO'))).toEqual(
+        TestBed.inject(Router).parseUrl('/sem-acesso?aviso=acesso'),
+      );
     });
 
     it('libera a rota quando o módulo está ativo', () => {
@@ -65,8 +67,8 @@ describe('guardas de rota', () => {
       TestBed.inject(SessaoStore).definir(perfil);
 
       expect(
-        String(TestBed.runInInjectionContext(() => exigeAdmin(rota, estado))),
-      ).toBe('/admissoes?aviso=acesso');
+        TestBed.runInInjectionContext(() => exigeAdmin(rota, estado)),
+      ).toEqual(TestBed.inject(Router).parseUrl('/admissoes?aviso=acesso'));
     });
   });
 
@@ -74,14 +76,21 @@ describe('guardas de rota', () => {
     const rotas: Routes = [
       { path: 'login', children: [] },
       { path: 'sem-acesso', children: [] },
-      { path: 'admissoes', canActivate: [exigeModulo('ADMISSAO')], children: [] },
+      {
+        path: 'admissoes',
+        canActivate: [exigeModulo('ADMISSAO')],
+        children: [],
+      },
       { path: 'so-admin', canActivate: [exigeAdmin], children: [] },
     ];
 
     const irPara = async (url: string, perfilAtual: Perfil | null) => {
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
-        providers: [provideRouter(rotas), { provide: ObterPerfilUseCase, useValue: obterPerfil }],
+        providers: [
+          provideRouter(rotas),
+          { provide: ObterPerfilUseCase, useValue: obterPerfil },
+        ],
       });
       if (perfilAtual) TestBed.inject(SessaoStore).definir(perfilAtual);
       const harness = await RouterTestingHarness.create();
@@ -90,9 +99,9 @@ describe('guardas de rota', () => {
     };
 
     it('ANALISTA sem o módulo ADMISSAO cai em /sem-acesso com aviso', async () => {
-      expect(await irPara('/admissoes', { ...perfil, modulos: ['PESSOAS'] })).toBe(
-        '/sem-acesso?aviso=acesso',
-      );
+      expect(
+        await irPara('/admissoes', { ...perfil, modulos: ['PESSOAS'] }),
+      ).toBe('/sem-acesso?aviso=acesso');
     });
 
     it('sem sessão, a URL direta vai ao login', async () => {
@@ -100,14 +109,18 @@ describe('guardas de rota', () => {
     });
 
     it('ANALISTA em rota só de ADMIN volta a /admissoes com aviso', async () => {
-      expect(await irPara('/so-admin', { ...perfil, modulos: ['ADMISSAO'] })).toBe(
-        '/admissoes?aviso=acesso',
-      );
+      expect(
+        await irPara('/so-admin', { ...perfil, modulos: ['ADMISSAO'] }),
+      ).toBe('/admissoes?aviso=acesso');
     });
 
     it('ADMIN entra na rota só de ADMIN', async () => {
       expect(
-        await irPara('/so-admin', { ...perfil, papel: 'ADMIN', modulos: ['ADMISSAO'] }),
+        await irPara('/so-admin', {
+          ...perfil,
+          papel: 'ADMIN',
+          modulos: ['ADMISSAO'],
+        }),
       ).toBe('/so-admin');
     });
   });
