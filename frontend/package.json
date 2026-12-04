@@ -9,7 +9,8 @@
     "test": "ng test",
     "lint": "eslint \"src/**/*.ts\"",
     "format": "prettier --write \"src/**/*.{ts,html,scss}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,html,scss}\""
+    "format:check": "prettier --check \"src/**/*.{ts,html,scss}\"",
+    "e2e": "playwright test"
   },
   "private": true,
   "dependencies": {
