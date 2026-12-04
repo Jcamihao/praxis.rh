@@ -56,6 +56,10 @@ describe('etapaDaAdmissao', () => {
     expect(etapaDaAdmissao(admissao(ilegivel))).toBe('DOCUMENTOS');
   });
 
+  it('sem nenhum documento na lista não vai para confirmação', () => {
+    expect(etapaDaAdmissao(admissao([]))).toBe('DOCUMENTOS');
+  });
+
   it('tudo certo vai para confirmação', () => {
     const enviado = [
       { tipo: 'CPF', obrigatorio: true, situacao: 'ENVIADO' as const },

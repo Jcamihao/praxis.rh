@@ -83,6 +83,28 @@ describe('TelaCandidato', () => {
     enviar.mockReset();
   });
 
+  it('lista vazia no passo de documentos mostra a mensagem, sem ir para confirmação', async () => {
+    abrir.mockResolvedValue(
+      admissao({
+        dados: {
+          nome: 'Lucas Ferreira',
+          cpf: '52998224725',
+          rg: '12.345.678-9',
+          nascimento: '1990-05-17',
+          endereco: 'Rua Exemplo, 100',
+          telefone: '11999990000',
+        },
+        documentos: [],
+      }),
+    );
+    await montar();
+
+    expect(elemento.textContent).toContain(
+      'Nenhum documento para enviar. Fale com o RH.',
+    );
+    expect(elemento.textContent).not.toContain('Tudo certo');
+  });
+
   it('sem token em memória mostra link inválido e não chama a API', async () => {
     await montar(null);
 

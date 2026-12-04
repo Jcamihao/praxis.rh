@@ -55,6 +55,16 @@ describe('ListaDocumentos', () => {
     fixture.detectChanges();
   };
 
+  it('lista vazia mostra a mensagem para falar com o RH', () => {
+    fixture.componentRef.setInput('admissao', { ...admissao, documentos: [] });
+    fixture.detectChanges();
+
+    expect(elemento.textContent).toContain(
+      'Nenhum documento para enviar. Fale com o RH.',
+    );
+    expect(elemento.querySelectorAll('li')).toHaveLength(0);
+  });
+
   beforeEach(() => {
     enviar.mockReset();
     TestBed.configureTestingModule({
