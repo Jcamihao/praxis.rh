@@ -1,0 +1,60 @@
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: block;
+}
+
+.fundo {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 11, 12, 0.5);
+}
+
+.janela {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 41;
+  width: min(600px, calc(100% - 32px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+  box-sizing: border-box;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+
+  h2 {
+    margin: 0;
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: 34px;
+    line-height: 1;
+  }
+
+  .ponto {
+    color: var(--prax-azul);
+  }
+}
+
+.fechar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--prax-fundo);
+  font-size: 22px;
+  cursor: pointer;
+}

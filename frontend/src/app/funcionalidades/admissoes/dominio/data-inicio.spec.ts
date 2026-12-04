@@ -28,6 +28,7 @@ describe('status de admissão', () => {
       'Aguardando candidato',
       'Em conferência',
       'Completa',
+      'Exportada',
       'Cancelada',
     ]);
     expect(rotuloStatus('EM_CONFERENCIA')).toBe('Em conferência');

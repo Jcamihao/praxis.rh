@@ -1,0 +1,32 @@
+<prax-dialogo-modal titulo="Cancelar admissão" (fechar)="fechar.emit()">
+  @if (etapa() === 1) {
+    <p class="texto">
+      A admissão de {{ pessoaNome() }} na {{ empresaNome() }} será cancelada.
+    </p>
+    <div class="acoes">
+      <button type="button" class="secundario" (click)="fechar.emit()">
+        Voltar
+      </button>
+      <button type="button" class="primario" (click)="etapa.set(2)">
+        Continuar
+      </button>
+    </div>
+  } @else {
+    <p class="aviso" role="alert">
+      Tem certeza? O link do candidato para de funcionar.
+    </p>
+    <div class="acoes">
+      <button type="button" class="secundario" (click)="fechar.emit()">
+        Voltar
+      </button>
+      <button
+        type="button"
+        class="primario"
+        [disabled]="ocupado()"
+        (click)="confirmar.emit()"
+      >
+        Cancelar admissão
+      </button>
+    </div>
+  }
+</prax-dialogo-modal>

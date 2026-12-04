@@ -114,4 +114,84 @@ describe('RepositorioAdmissoesHttp', () => {
       linkExpiraEm: '2026-12-08T12:00:00.000Z',
     });
   });
+
+  it('detalhe faz GET na rota da admissão', async () => {
+    const promise = repositorio.detalhe('a1');
+    const req = httpMock.expectOne('/admissoes/a1');
+    expect(req.request.method).toBe('GET');
+    req.flush({ id: 'a1' });
+    await expect(promise).resolves.toEqual({ id: 'a1' });
+  });
+
+  it('aprovar e marcar ilegível fazem POST sem corpo na rota do documento', async () => {
+    const aprovado = repositorio.aprovarDocumento('a1', 'd1');
+    const reqAprovar = httpMock.expectOne(
+      '/admissoes/a1/documentos/d1/aprovar',
+    );
+    expect(reqAprovar.request.method).toBe('POST');
+    expect(reqAprovar.request.body).toBeNull();
+    reqAprovar.flush({ id: 'a1' });
+    await expect(aprovado).resolves.toEqual({ id: 'a1' });
+
+    const ilegivel = repositorio.marcarDocumentoIlegivel('a1', 'd1');
+    const reqIlegivel = httpMock.expectOne(
+      '/admissoes/a1/documentos/d1/ilegivel',
+    );
+    expect(reqIlegivel.request.method).toBe('POST');
+    reqIlegivel.flush({ id: 'a1' });
+    await ilegivel;
+  });
+
+  it('baixar documento pede o arquivo como blob', async () => {
+    const promise = repositorio.baixarDocumento('a1', 'd1');
+    const req = httpMock.expectOne('/admissoes/a1/documentos/d1/arquivo');
+    expect(req.request.responseType).toBe('blob');
+    const arquivo = new Blob(['pdf']);
+    req.flush(arquivo);
+    await expect(promise).resolves.toBe(arquivo);
+  });
+
+  it('gerar novo link e cancelar fazem POST nas rotas da admissão', async () => {
+    const link = repositorio.gerarNovoLink('a1');
+    const reqLink = httpMock.expectOne('/admissoes/a1/link');
+    expect(reqLink.request.method).toBe('POST');
+    reqLink.flush({ token: 'T', linkExpiraEm: '2026-12-08T12:00:00.000Z' });
+    await expect(link).resolves.toEqual({
+      token: 'T',
+      linkExpiraEm: '2026-12-08T12:00:00.000Z',
+    });
+
+    const cancelada = repositorio.cancelar('a1');
+    const reqCancelar = httpMock.expectOne('/admissoes/a1/cancelar');
+    expect(reqCancelar.request.method).toBe('POST');
+    reqCancelar.flush({ id: 'a1', status: 'CANCELADA' });
+    await cancelada;
+  });
+
+  it('exportar lê o nome do CSV do cabeçalho da API', async () => {
+    const promise = repositorio.exportar('a1');
+    const req = httpMock.expectOne('/admissoes/a1/exportar');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.responseType).toBe('blob');
+    const csv = new Blob(['csv']);
+    req.flush(csv, {
+      headers: {
+        'Content-Disposition': 'attachment; filename="admissao-a1.csv"',
+      },
+    });
+
+    await expect(promise).resolves.toEqual({
+      conteudo: csv,
+      nomeArquivo: 'admissao-a1.csv',
+    });
+  });
+
+  it('exportar sem cabeçalho usa o nome padrão do contrato', async () => {
+    const promise = repositorio.exportar('a1');
+    httpMock.expectOne('/admissoes/a1/exportar').flush(new Blob(['csv']));
+
+    await expect(promise).resolves.toMatchObject({
+      nomeArquivo: 'admissao-a1.csv',
+    });
+  });
 });

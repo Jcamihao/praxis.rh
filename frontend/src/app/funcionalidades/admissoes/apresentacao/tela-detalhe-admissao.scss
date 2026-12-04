@@ -1,0 +1,252 @@
+.voltar {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--prax-alvo-toque);
+  color: var(--prax-preto);
+  font-weight: 500;
+}
+
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin: 8px 0 20px;
+
+  h1 {
+    margin: 0;
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: 44px;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+
+  .ponto {
+    color: var(--prax-azul);
+  }
+
+  .resumo {
+    margin: 8px 0 0;
+    color: var(--prax-cinza);
+  }
+}
+
+.pill-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.bolinha {
+  display: inline-block;
+  width: var(--prax-bolinha);
+  height: var(--prax-bolinha);
+  border-radius: 50%;
+  background: var(--prax-apoio-4);
+}
+
+.aviso,
+.falha,
+.estado,
+.link,
+.erro {
+  padding: 16px 20px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+.aviso {
+  border-left: var(--prax-barrativa-ativa) solid var(--prax-azul);
+}
+
+.falha,
+.erro {
+  border-left: var(--prax-barrativa-ativa) solid var(--prax-preto);
+  font-weight: 500;
+}
+
+.estado {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+
+  p {
+    margin: 0;
+    font-weight: 700;
+  }
+}
+
+.bloco {
+  padding: 24px 0;
+  border-top: 1px solid var(--prax-apoio-2);
+}
+
+.rotulo-bloco {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  h2 {
+    margin: 0;
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: 30px;
+    letter-spacing: -0.04em;
+  }
+
+  .numero {
+    color: var(--prax-cinza);
+    font-weight: 500;
+  }
+
+  .ponto {
+    color: var(--prax-azul);
+  }
+}
+
+.documentos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.documento {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--prax-apoio-2);
+}
+
+.doc-texto {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+}
+
+.doc-tipo {
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.doc-meta,
+.doc-data,
+.contagem {
+  font-size: 13px;
+  color: var(--prax-cinza);
+}
+
+.pill-doc {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-branco);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.doc-acoes,
+.acoes-admissao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px 28px;
+  margin: 0;
+
+  dt {
+    font-size: 13px;
+    color: var(--prax-cinza);
+  }
+
+  dd {
+    margin: 4px 0 0;
+    font-size: 17px;
+    font-weight: 500;
+  }
+}
+
+.acoes-admissao {
+  padding: 16px 0;
+}
+
+.link {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid var(--prax-apoio-3);
+    font: inherit;
+  }
+}
+
+button {
+  min-height: var(--prax-alvo-toque);
+  padding: 0 18px;
+  border-radius: var(--prax-raio-pill);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.primario {
+  border: 0;
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font-weight: 700;
+}
+
+.secundario {
+  border: 1px solid var(--prax-apoio-3);
+  background: transparent;
+  color: var(--prax-preto);
+  font-weight: 500;
+}
+
+.erro button {
+  border: 0;
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+}
+
+.esqueleto {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+
+  li {
+    height: 48px;
+    border-radius: 12px;
+    background: var(--prax-apoio-1);
+  }
+}

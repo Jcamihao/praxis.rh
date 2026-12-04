@@ -222,6 +222,12 @@ table {
     background: var(--prax-preto);
   }
 
+  &.EXPORTADA .bolinha {
+    background: var(--prax-preto);
+    outline: 2px solid var(--prax-azul);
+    outline-offset: 1px;
+  }
+
   &.CANCELADA .bolinha {
     background: var(--prax-cinza);
     outline: 1px solid var(--prax-preto);

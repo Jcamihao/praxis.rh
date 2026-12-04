@@ -1,6 +1,7 @@
 import type { Routes } from '@angular/router';
 import { Moldura } from './compartilhado/moldura';
 import { TelaListaAdmissoes } from './funcionalidades/admissoes/apresentacao/tela-lista-admissoes';
+import { TelaDetalheAdmissao } from './funcionalidades/admissoes/apresentacao/tela-detalhe-admissao';
 import { TelaNovaAdmissao } from './funcionalidades/admissoes/apresentacao/tela-nova-admissao';
 import {
   exigeModulo,
@@ -22,7 +23,7 @@ export const routes: Routes = [
         children: [
           { path: '', component: TelaListaAdmissoes },
           { path: 'nova', component: TelaNovaAdmissao },
-          // Detalhe (:id) entra na Task 6.
+          { path: ':id', component: TelaDetalheAdmissao },
         ],
       },
       // Empresas (Task 7).
