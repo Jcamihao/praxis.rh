@@ -6,6 +6,9 @@ const TIPOS_ACEITOS: readonly string[] = [
   'image/png',
 ];
 
+/** Valor do atributo accept do campo de arquivo. */
+export const ACEITOS_NO_SELETOR = TIPOS_ACEITOS.join(',');
+
 export type ArquivoEnvio = { type: string; size: number };
 
 export type ErroArquivo = 'VAZIO' | 'GRANDE' | 'FORMATO';

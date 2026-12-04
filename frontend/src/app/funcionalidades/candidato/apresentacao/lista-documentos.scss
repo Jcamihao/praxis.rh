@@ -1,0 +1,136 @@
+.documentos {
+  display: grid;
+  gap: 16px;
+}
+
+.etapa {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--prax-fonte-titulo);
+  font-size: 22px;
+}
+
+.numero {
+  font-family: var(--prax-fonte-texto);
+  font-size: 14px;
+  color: var(--prax-cinza);
+}
+
+.ajuda {
+  margin: 0;
+  font-size: 15px;
+  color: var(--prax-cinza);
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.documento {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--prax-apoio-2);
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nome {
+  font-weight: 700;
+}
+
+.opcional {
+  font-weight: 400;
+  color: var(--prax-cinza);
+}
+
+.situacao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Forma além da cor: cheio = enviado, anel = falta, quadrado = ilegível. */
+.bolinha {
+  display: inline-block;
+  width: var(--prax-bolinha);
+  height: var(--prax-bolinha);
+  border-radius: 50%;
+  background: var(--prax-preto);
+
+  &.anel {
+    background: transparent;
+    border: 2px solid currentColor;
+  }
+
+  &.quadrado {
+    border-radius: 2px;
+    background: var(--prax-branco);
+    border: 2px solid var(--prax-preto);
+  }
+}
+
+.aviso {
+  margin: 0;
+  font-size: 14px;
+}
+
+.erro {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--prax-preto);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.acao-arquivo {
+  position: relative;
+}
+
+/* Campo real, fora da vista, mas focável: o foco aparece no rótulo que faz de botão. */
+.arquivo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+
+  &:focus-visible + .acao {
+    outline: 2px solid var(--prax-preto);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px var(--prax-branco);
+  }
+}
+
+.acao {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--prax-alvo-toque);
+  padding: 0 20px;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.arquivo:disabled + .acao {
+  opacity: 0.5;
+  cursor: default;
+}

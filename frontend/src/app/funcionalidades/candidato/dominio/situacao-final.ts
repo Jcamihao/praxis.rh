@@ -8,10 +8,15 @@ const CAMPOS_PREENCHIDOS: readonly (keyof DadosPessoais)[] = [
   'telefone',
 ];
 
+/** Os cinco campos que o candidato preenche estão todos com texto. */
+export function dadosPreenchidos(dados: DadosPessoais): boolean {
+  return CAMPOS_PREENCHIDOS.every((campo) => dados[campo].trim() !== '');
+}
+
 /** Tudo certo quando os dados estão preenchidos e todo obrigatório foi enviado. */
 export function tudoCerto(admissao: AdmissaoPublica): boolean {
   return (
-    CAMPOS_PREENCHIDOS.every((campo) => admissao.dados[campo].trim() !== '') &&
+    dadosPreenchidos(admissao.dados) &&
     admissao.documentos.every(
       (documento) => !documento.obrigatorio || documento.situacao === 'ENVIADO',
     )

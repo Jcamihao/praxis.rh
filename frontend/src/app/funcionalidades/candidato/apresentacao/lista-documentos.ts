@@ -1,0 +1,92 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import type { ErroApi } from '../../../nucleo/http/erro-api';
+import { rotuloTipo } from '../../../compartilhado/rotulos-documento';
+import { desfechoDoErro, type Desfecho } from '../aplicacao/desfecho-erro';
+import { EnviarDocumentoUseCase } from '../aplicacao/enviar-documento.use-case';
+import type {
+  AdmissaoPublica,
+  DocumentoPublico,
+} from '../dominio/admissao-publica';
+import {
+  acaoDoDocumento,
+  rotuloSituacaoDocumento,
+  TEXTO_AVISO_ILEGIVEL,
+} from '../dominio/documentos-publicos';
+import {
+  ACEITOS_NO_SELETOR,
+  mensagemErroArquivo,
+  validarArquivo,
+} from '../dominio/regras-arquivo';
+
+/** Passo 2 do candidato: envio e reenvio, um arquivo por vez. */
+@Component({
+  selector: 'prax-lista-documentos',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './lista-documentos.html',
+  styleUrl: './lista-documentos.scss',
+})
+export class ListaDocumentos {
+  readonly admissao = input.required<AdmissaoPublica>();
+  readonly atualizada = output<AdmissaoPublica>();
+  readonly falhou = output<Desfecho>();
+
+  private readonly enviarDocumento = inject(EnviarDocumentoUseCase);
+
+  protected readonly aceitos = ACEITOS_NO_SELETOR;
+  protected readonly textoAvisoIlegivel = TEXTO_AVISO_ILEGIVEL;
+  protected readonly rotuloTipo = rotuloTipo;
+  protected readonly rotuloSituacao = rotuloSituacaoDocumento;
+  protected readonly acaoDoDocumento = acaoDoDocumento;
+  protected readonly enviandoTipo = signal<string | null>(null);
+  protected readonly erros = signal<Record<string, string>>({});
+
+  protected async aoEscolher(
+    documento: DocumentoPublico,
+    evento: Event,
+  ): Promise<void> {
+    const campo = evento.target as HTMLInputElement;
+    const arquivo = campo.files?.[0] ?? null;
+    campo.value = '';
+    if (!arquivo || this.enviandoTipo() !== null) return;
+
+    const erroArquivo = validarArquivo(arquivo);
+    if (erroArquivo) {
+      this.definirErro(documento.tipo, mensagemErroArquivo(erroArquivo));
+      return;
+    }
+
+    this.definirErro(documento.tipo, null);
+    this.enviandoTipo.set(documento.tipo);
+    try {
+      this.atualizada.emit(
+        await this.enviarDocumento.executar(documento.tipo, arquivo),
+      );
+    } catch (erro) {
+      this.tratarFalha(documento.tipo, erro as ErroApi);
+    } finally {
+      this.enviandoTipo.set(null);
+    }
+  }
+
+  private tratarFalha(tipo: string, erro: ErroApi): void {
+    const desfecho = desfechoDoErro(erro, 'enviar');
+    if (desfecho.tipo === 'MENSAGEM') this.definirErro(tipo, desfecho.mensagem);
+    else this.falhou.emit(desfecho);
+  }
+
+  private definirErro(tipo: string, mensagem: string | null): void {
+    this.erros.update((atuais) => {
+      const proximos = { ...atuais };
+      if (mensagem) proximos[tipo] = mensagem;
+      else delete proximos[tipo];
+      return proximos;
+    });
+  }
+}
