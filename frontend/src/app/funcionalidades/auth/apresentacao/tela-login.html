@@ -1,7 +1,7 @@
 <main class="login">
-  <section class="cartao" aria-labelledby="titulo">
-    <h1 id="titulo">praxis<span class="dominio">.rh</span></h1>
-    <p class="subtitulo">Painel do escritório</p>
+  <section class="formulario" aria-labelledby="titulo">
+    <p class="marca">praxis<span class="dominio">.rh</span></p>
+    <h1 id="titulo">Entrar<span class="ponto" aria-hidden="true">.</span></h1>
 
     <form [formGroup]="form" (ngSubmit)="enviar()" novalidate>
       <label>
@@ -31,7 +31,24 @@
 
       <button type="submit" class="acao" [disabled]="enviando()">
         {{ enviando() ? 'Entrando…' : 'Entrar' }}
+        <span class="seta" aria-hidden="true">→</span>
       </button>
     </form>
   </section>
+
+  <aside class="painel" aria-label="Como funciona">
+    <h2>
+      Admissão digital para escritórios de contabilidade<span
+        class="ponto"
+        aria-hidden="true"
+        >.</span
+      >
+    </h2>
+    <ol class="passos">
+      <li><span class="numero">01</span>Cadastre a admissão</li>
+      <li><span class="numero">02</span>Mande o link</li>
+      <li><span class="numero">03</span>Confira os documentos</li>
+      <li><span class="numero">04</span>Exporte para a folha</li>
+    </ol>
+  </aside>
 </main>
