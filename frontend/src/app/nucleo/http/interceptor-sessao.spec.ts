@@ -141,4 +141,46 @@ describe('interceptoSessao', () => {
     expect(renovar).not.toHaveBeenCalled();
     expect(irParaLogin).not.toHaveBeenCalled();
   });
+  it('401 vindo de /auth/renovar não dispara outra renovação e falha de vez', async () => {
+    const chamada = firstValueFrom(http.post('/auth/renovar', {})).catch(
+      (erro: unknown) => erro,
+    );
+    httpMock
+      .expectOne('/auth/renovar')
+      .flush(
+        { message: 'Unauthorized' },
+        { status: 401, statusText: 'Unauthorized' },
+      );
+    await drenar();
+
+    await expect(chamada).resolves.toMatchObject({ status: 401 });
+    expect(renovar).not.toHaveBeenCalled();
+    expect(irParaLogin).not.toHaveBeenCalled();
+  });
+
+  it('renovação ok e 401 de novo na repetição: uma renovação, uma repetição, erro sem laço', async () => {
+    renovar.mockResolvedValue(true);
+
+    const chamada = firstValueFrom(http.get('/admissoes')).catch(
+      (erro: unknown) => erro,
+    );
+    httpMock
+      .expectOne('/admissoes')
+      .flush(
+        { message: 'Unauthorized' },
+        { status: 401, statusText: 'Unauthorized' },
+      );
+    await drenar();
+    httpMock
+      .expectOne('/admissoes')
+      .flush(
+        { message: 'Unauthorized' },
+        { status: 401, statusText: 'Unauthorized' },
+      );
+    await drenar();
+
+    await expect(chamada).resolves.toMatchObject({ status: 401 });
+    expect(renovar).toHaveBeenCalledTimes(1);
+    httpMock.expectNone('/admissoes');
+  });
 });
