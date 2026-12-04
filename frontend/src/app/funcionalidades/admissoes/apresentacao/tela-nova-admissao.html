@@ -1,5 +1,10 @@
 <main class="nova">
-  <h1>Nova admissão</h1>
+  <a class="voltar" routerLink="/admissoes">Voltar para admissões</a>
+
+  <header class="topo">
+    <h1>Nova admissão<span class="ponto" aria-hidden="true">.</span></h1>
+    <p>Cadastre a admissão e mande o link para o candidato.</p>
+  </header>
 
   @if (link(); as resultado) {
     <section class="cartao link-criado" aria-labelledby="link-titulo">
@@ -13,105 +18,136 @@
       </button>
     </section>
   } @else {
-    <form class="cartao" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
-      <label>
-        Empresa-cliente
-        @if (carregandoEmpresas()) {
-          <select formControlName="empresaClienteId" [attr.disabled]="true">
-            <option value="">Carregando…</option>
-          </select>
-        } @else {
-          <select formControlName="empresaClienteId">
-            <option value="">Escolha a empresa</option>
-            @for (empresa of empresasDisponiveis(); track empresa.id) {
-              <option [value]="empresa.id">{{ empresa.nome }}</option>
-            }
-          </select>
-        }
-      </label>
-      @if (empresasLimitadas()) {
-        <p class="aviso" role="status">
-          Mostrando as 50 primeiras. Busque pelo nome.
-        </p>
-      }
-      @if (erroEmpresas(); as mensagem) {
-        <p class="erro-campo" role="alert">
-          {{ mensagem }}
-          <button type="button" (click)="carregarEmpresas()">
-            Tentar de novo
-          </button>
-        </p>
-      }
-
-      <fieldset class="pessoa">
-        <legend>Pessoa</legend>
-        <div class="busca-pessoa">
-          <input
-            type="search"
-            placeholder="Buscar pessoa pelo nome"
-            aria-label="Buscar pessoa pelo nome"
-            (input)="aoDigitarPessoa($event)"
-          />
-          <button type="button" (click)="buscarPessoa()">Buscar</button>
+    <form
+      class="formulario"
+      [formGroup]="form"
+      (ngSubmit)="salvar()"
+      novalidate
+    >
+      <section class="secao">
+        <div class="rotulo">
+          <span class="numero">01</span>
+          <h2>Empresa<span class="ponto" aria-hidden="true">.</span></h2>
+          <p>A empresa-cliente que está contratando.</p>
         </div>
-        @if (opcoesPessoa().length > 0) {
-          <ul class="resultados">
-            @for (opcao of opcoesPessoa(); track opcao.id) {
-              <li>
-                <button
-                  type="button"
-                  [class.escolhida]="pessoaEscolhida()?.id === opcao.id"
-                  (click)="escolherPessoa(opcao)"
-                >
-                  {{ opcao.nome }}
-                </button>
-              </li>
+        <div class="campos">
+          <label>
+            Empresa-cliente
+            @if (carregandoEmpresas()) {
+              <select formControlName="empresaClienteId" [attr.disabled]="true">
+                <option value="">Carregando…</option>
+              </select>
+            } @else {
+              <select formControlName="empresaClienteId">
+                <option value="">Escolha a empresa</option>
+                @for (empresa of empresasDisponiveis(); track empresa.id) {
+                  <option [value]="empresa.id">{{ empresa.nome }}</option>
+                }
+              </select>
             }
-          </ul>
-        }
-        <div class="nova-pessoa">
-          <input
-            type="text"
-            placeholder="Ou crie uma pessoa nova pelo nome"
-            aria-label="Nome da nova pessoa"
-            [value]="nomeNovaPessoa()"
-            (input)="nomeNovaPessoa.set($any($event.target).value)"
-          />
-          <button type="button" (click)="criarPessoa()">Criar pessoa</button>
+          </label>
+          @if (empresasLimitadas()) {
+            <p class="aviso" role="status">
+              Mostrando as 50 primeiras. Busque pelo nome.
+            </p>
+          }
+          @if (erroEmpresas(); as mensagem) {
+            <p class="erro-campo" role="alert">
+              {{ mensagem }}
+              <button type="button" (click)="carregarEmpresas()">
+                Tentar de novo
+              </button>
+            </p>
+          }
         </div>
-        @if (pessoaEscolhida(); as escolhida) {
-          <p class="escolhida" role="status">Pessoa: {{ escolhida.nome }}</p>
+      </section>
+
+      <section class="secao">
+        <div class="rotulo">
+          <span class="numero">02</span>
+          <h2>Pessoa<span class="ponto" aria-hidden="true">.</span></h2>
+          <p>Busque quem já está cadastrado ou crie só com o nome.</p>
+        </div>
+        <fieldset class="pessoa campos">
+          <legend class="sr-only">Pessoa</legend>
+          <div class="busca-pessoa">
+            <input
+              type="search"
+              placeholder="Buscar pessoa pelo nome"
+              aria-label="Buscar pessoa pelo nome"
+              (input)="aoDigitarPessoa($event)"
+            />
+            <button type="button" (click)="buscarPessoa()">Buscar</button>
+          </div>
+          @if (opcoesPessoa().length > 0) {
+            <ul class="resultados">
+              @for (opcao of opcoesPessoa(); track opcao.id) {
+                <li>
+                  <button
+                    type="button"
+                    [class.escolhida]="pessoaEscolhida()?.id === opcao.id"
+                    (click)="escolherPessoa(opcao)"
+                  >
+                    {{ opcao.nome }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          <div class="nova-pessoa">
+            <input
+              type="text"
+              placeholder="Ou crie uma pessoa nova pelo nome"
+              aria-label="Nome da nova pessoa"
+              [value]="nomeNovaPessoa()"
+              (input)="nomeNovaPessoa.set($any($event.target).value)"
+            />
+            <button type="button" (click)="criarPessoa()">Criar pessoa</button>
+          </div>
+          @if (pessoaEscolhida(); as escolhida) {
+            <p class="escolhida" role="status">Pessoa: {{ escolhida.nome }}</p>
+          }
+        </fieldset>
+      </section>
+
+      <section class="secao">
+        <div class="rotulo">
+          <span class="numero">03</span>
+          <h2>Cargo e início<span class="ponto" aria-hidden="true">.</span></h2>
+        </div>
+        <div class="campos linha">
+          <label>
+            Cargo
+            <input
+              type="text"
+              formControlName="cargo"
+              aria-label="Cargo"
+              maxlength="80"
+              required
+            />
+          </label>
+
+          <label>
+            Data de início
+            <input type="date" formControlName="dataInicio" required />
+          </label>
+        </div>
+        @if (dataInvalida()) {
+          <p class="erro-campo" role="alert">
+            Data de início deve ser uma data real em AAAA-MM-DD.
+          </p>
         }
-      </fieldset>
-
-      <label>
-        Cargo
-        <input
-          type="text"
-          formControlName="cargo"
-          aria-label="Cargo"
-          maxlength="80"
-          required
-        />
-      </label>
-
-      <label>
-        Data de início
-        <input type="date" formControlName="dataInicio" required />
-      </label>
-      @if (dataInvalida()) {
-        <p class="erro-campo" role="alert">
-          Data de início deve ser uma data real em AAAA-MM-DD.
-        </p>
-      }
+      </section>
 
       @for (mensagem of erros(); track mensagem) {
         <p class="erro-geral" role="alert">{{ mensagem }}</p>
       }
 
-      <button type="submit" class="acao" [disabled]="salvando()">
-        {{ salvando() ? 'Salvando…' : 'Salvar admissão' }}
-      </button>
+      <div class="acoes">
+        <button type="submit" class="acao" [disabled]="salvando()">
+          {{ salvando() ? 'Salvando…' : 'Salvar admissão' }}
+        </button>
+      </div>
     </form>
   }
 </main>
