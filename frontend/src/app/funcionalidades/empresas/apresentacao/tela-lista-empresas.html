@@ -1,8 +1,8 @@
 <section class="hero" aria-label="Empresas">
   <div class="cabeca">
     <div class="titulo">
-      <h1>Empresas<span class="ponto">.</span></h1>
-      <p>{{ total() }} {{ rotuloTotal() }}.</p>
+      <h1>Empresas<span class="ponto" aria-hidden="true">.</span></h1>
+      <p>{{ pluralizar(total(), 'empresa-cliente', 'empresas-clientes') }}.</p>
     </div>
     @if (podeCadastrar()) {
       <button type="button" class="acao" (click)="abrirDialogo()">
@@ -33,18 +33,22 @@
           <th>Empresa</th>
           <th>CNPJ</th>
           <th>Cadastro</th>
+          <th><span class="sr-only">Ações</span></th>
         </tr>
       </thead>
       <tbody>
         @for (empresa of itens(); track empresa.id) {
           <tr>
-            <td>
-              <a [routerLink]="['/empresas', empresa.id, 'modelo']">{{
-                empresa.nome
-              }}</a>
-            </td>
+            <td class="nome">{{ empresa.nome }}</td>
             <td>{{ formatarCnpj(empresa.cnpj) }}</td>
             <td>{{ dataCadastro(empresa.criadoEm) }}</td>
+            <td class="acao-linha">
+              <a
+                class="modelo"
+                [routerLink]="['/empresas', empresa.id, 'modelo']"
+                >Modelo de documentos <span aria-hidden="true">›</span></a
+              >
+            </td>
           </tr>
         }
       </tbody>

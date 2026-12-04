@@ -91,7 +91,7 @@ test('ADMIN entra e cadastra a empresa', async ({ page }) => {
   await page.getByLabel('CNPJ').fill(CNPJ);
   await botao(page, 'Salvar empresa').click();
 
-  const link = page.getByRole('link', { name: EMPRESA });
+  const link = page.getByRole('link', { name: 'Modelo de documentos' });
   await expect(link).toBeVisible();
   estado.empresaId = (await link.getAttribute('href'))?.match(
     /empresas\/([^/]+)\/modelo/,

@@ -5,9 +5,11 @@
   padding: 28px var(--prax-padding-mobile);
 
   h1 {
-    margin: 0 0 4px;
+    margin: 0;
     font-weight: 900;
-    font-size: 34px;
+    font-size: 72px;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
     color: var(--prax-branco);
   }
 
@@ -128,8 +130,31 @@ table {
     color: var(--prax-cinza);
   }
 
-  a {
+  .nome {
+    font-weight: 700;
+  }
+
+  .acao-linha {
+    text-align: right;
+  }
+
+  .modelo {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--prax-alvo-toque);
+    padding: 0 18px;
+    border: 1px solid var(--prax-apoio-3);
+    border-radius: var(--prax-raio-pill);
     color: var(--prax-preto);
     font-weight: 500;
+    text-decoration: none;
   }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }

@@ -9,6 +9,7 @@ import { RouterLink } from '@angular/router';
 import type { Pagina } from '../../../compartilhado/pagina';
 import { SessaoStore } from '../../auth/aplicacao/sessao.store';
 import { formatarData } from '../../admissoes/dominio/formatar-data';
+import { pluralizar } from '../../admissoes/dominio/plural';
 import { ListarEmpresasUseCase } from '../aplicacao/listar-empresas.use-case';
 import { formatarCnpj, type Empresa } from '../dominio/empresa';
 import { DialogoNovaEmpresa } from './dialogo-nova-empresa';
@@ -85,12 +86,10 @@ export class TelaListaEmpresas {
     return formatarCnpj(cnpj);
   }
 
+  protected readonly pluralizar = pluralizar;
+
   protected dataCadastro(iso: string): string {
     return formatarData(iso);
-  }
-
-  protected rotuloTotal(): string {
-    return this.total() === 1 ? 'empresa cadastrada' : 'empresas cadastradas';
   }
 
   private tamanhoPagina(): number {
