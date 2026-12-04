@@ -13,6 +13,7 @@ import type { Pagina } from '../../../compartilhado/pagina';
 import { ListarAdmissoesUseCase } from '../aplicacao/listar-admissoes.use-case';
 import type { AdmissaoPainel } from '../dominio/admissao-painel';
 import { formatarData } from '../dominio/formatar-data';
+import { pluralizar } from '../dominio/plural';
 import {
   estaAberta,
   formaStatus,
@@ -80,6 +81,7 @@ export class TelaListaAdmissoes {
 
   protected readonly rotuloStatus = rotuloStatus;
   protected readonly formatarData = formatarData;
+  protected readonly pluralizar = pluralizar;
 
   private readonly digitacao = new Subject<string>();
   private readonly recarregar = new Subject<void>();

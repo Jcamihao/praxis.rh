@@ -33,6 +33,7 @@ import {
 import { rotuloStatus } from '../dominio/status-admissao';
 import { formatarData } from '../dominio/formatar-data';
 import { formatarCpf, formatarTelefone } from '../dominio/mascaras';
+import { pluralizar } from '../dominio/plural';
 import { DialogoCancelamento } from './dialogo-cancelamento';
 import { DialogoExportacao } from './dialogo-exportacao';
 
@@ -96,6 +97,7 @@ export class TelaDetalheAdmissao {
   protected readonly formatarData = formatarData;
   protected readonly formatarCpf = formatarCpf;
   protected readonly formatarTelefone = formatarTelefone;
+  protected readonly pluralizar = pluralizar;
 
   constructor() {
     this.destruir.onDestroy(() => this.pararEspera());

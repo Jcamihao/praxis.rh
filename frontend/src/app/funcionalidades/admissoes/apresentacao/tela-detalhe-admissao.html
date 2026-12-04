@@ -18,7 +18,9 @@
       <h1>{{ a.pessoaNome }}<span class="ponto">.</span></h1>
       <p class="resumo">
         {{ a.empresaNome }} · {{ a.cargo }} · início
-        {{ formatarData(a.dataInicio) }} ({{ a.diasAteInicio }} dias)
+        {{ formatarData(a.dataInicio) }} ({{
+          pluralizar(a.diasAteInicio, 'dia', 'dias')
+        }})
       </p>
     </div>
     <span class="pill-status {{ a.status }}">
@@ -194,7 +196,9 @@
         Cancelar admissão
       </button>
     }
-    <p class="contagem">{{ a.linksGerados }} links gerados</p>
+    <p class="contagem">
+      {{ pluralizar(a.linksGerados, 'link gerado', 'links gerados') }}
+    </p>
   </section>
 
   @if (mensagemNovoLink(); as mensagem) {
