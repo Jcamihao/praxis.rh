@@ -1,5 +1,8 @@
 import type { ErroApi } from '../../../nucleo/http/erro-api';
-import { MENSAGEM_CPF_INVALIDO } from '../dominio/dados-pessoais';
+import {
+  MENSAGEM_CPF_INVALIDO,
+  MENSAGEM_DATA_INVALIDA,
+} from '../dominio/dados-pessoais';
 import { mensagemErroArquivo } from '../dominio/regras-arquivo';
 
 export type AcaoCandidato = 'abrir' | 'salvar' | 'enviar';
@@ -31,7 +34,7 @@ export function desfechoDoErro(erro: ErroApi, acao: AcaoCandidato): Desfecho {
       return mensagem(
         erro.mensagem.toLowerCase().includes('cpf')
           ? MENSAGEM_CPF_INVALIDO
-          : 'Confira a data de nascimento.',
+          : MENSAGEM_DATA_INVALIDA,
       );
     case 429:
       return mensagem(

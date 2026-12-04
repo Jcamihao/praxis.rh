@@ -54,6 +54,30 @@ describe('validarDadosPessoais', () => {
     ).toBe('Telefone inválido. Confira os números.');
   });
 
+  it('data que não existe no calendário ou fora do formato AAAA-MM-DD é recusada', () => {
+    for (const nascimento of [
+      '2026-02-30',
+      '1990-13-01',
+      '17/05/1990',
+      '1990-5-7',
+    ]) {
+      expect(
+        validarDadosPessoais({ ...valido, nascimento }, HOJE).nascimento,
+      ).toBe('Confira a data de nascimento.');
+    }
+  });
+
+  it('data antes de 1900 é recusada; 1900-01-01 passa', () => {
+    expect(
+      validarDadosPessoais({ ...valido, nascimento: '1899-12-31' }, HOJE)
+        .nascimento,
+    ).toBe('Confira a data de nascimento.');
+    expect(
+      validarDadosPessoais({ ...valido, nascimento: '1900-01-01' }, HOJE)
+        .nascimento,
+    ).toBeUndefined();
+  });
+
   it('RG com mais de 200 caracteres é recusado', () => {
     expect(
       validarDadosPessoais({ ...valido, rg: 'x'.repeat(201) }, HOJE).rg,
