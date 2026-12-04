@@ -55,7 +55,9 @@ export async function cadastrarEmpresa(
   await pagina.getByLabel('CNPJ').fill(cnpj);
   await botao(pagina, 'Salvar empresa').click();
 
-  const link = pagina.getByRole('link', { name: 'Modelo de documentos' });
+  const link = pagina
+    .getByRole('row', { name: nome })
+    .getByRole('link', { name: 'Modelo de documentos' });
   await expect(link).toBeVisible();
   return (
     (await link.getAttribute('href'))?.match(
@@ -137,11 +139,32 @@ export async function apiComo(conta: Conta): Promise<APIRequestContext> {
 /** Escrita com a sessão: o cabeçalho x-csrf-token repete o cookie CSRF (CONTRATO-R1). */
 export async function escreverComo(
   api: APIRequestContext,
-  metodo: 'post',
+  metodo: 'post' | 'put',
   caminho: string,
+  corpo?: unknown,
 ) {
   const csrf =
     (await api.storageState()).cookies.find((c) => c.name === COOKIE_CSRF)
       ?.value ?? '';
-  return api[metodo](caminho, { headers: { 'x-csrf-token': csrf } });
+  return api[metodo](caminho, {
+    headers: { 'x-csrf-token': csrf },
+    data: corpo,
+  });
+}
+
+/** Modelo de documentos pela API, obrigatórios como a tela os cria. Usado na preparação do e2e do candidato. */
+export async function salvarModeloPorApi(
+  empresaId: string,
+  tipos: readonly string[],
+): Promise<void> {
+  const api = await apiComo(ADMIN);
+  const itens = tipos.map((tipo) => ({ tipo, obrigatorio: true }));
+  const resposta = await escreverComo(
+    api,
+    'put',
+    `empresas/${empresaId}/modelo`,
+    { itens },
+  );
+  expect(resposta.ok()).toBe(true);
+  await api.dispose();
 }

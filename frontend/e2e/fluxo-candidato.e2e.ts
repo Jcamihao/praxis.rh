@@ -1,4 +1,10 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Page,
+  type Route,
+  type TestInfo,
+} from '@playwright/test';
 import {
   abrirAdmissao,
   ADMIN,
@@ -9,7 +15,7 @@ import {
   criarAdmissao,
   entrar,
   escreverComo,
-  salvarModelo,
+  salvarModeloPorApi,
 } from './comum';
 
 // Rodada compartilhada com o banco: cada projeto (desktop e celular) cria a sua empresa e a sua admissão.
@@ -102,7 +108,8 @@ test.describe('fluxo do candidato', () => {
     await entrar(page, ADMIN);
     const empresaId = await cadastrarEmpresa(page, nomeEmpresa(projeto), cnpj);
     expect(empresaId).toBeTruthy();
-    await salvarModelo(page, empresaId, TIPOS);
+    await semRolagemHorizontal(page);
+    await salvarModeloPorApi(empresaId, TIPOS);
 
     estado.token = await criarAdmissao(
       page,
@@ -135,7 +142,7 @@ test.describe('fluxo do candidato', () => {
   }, testInfo) => {
     await abrirLink(page, estado.token);
     await page.locator('#cpf').fill(CPF_INVALIDO);
-    await botao(page, 'Salvar dados').click();
+    await botao(page, 'Salvar').click();
     await expect(page.locator('#erro-cpf')).toHaveText(MENSAGEM_CPF_INVALIDO);
 
     await page.locator('#cpf').fill(CPF_VALIDO);
@@ -150,7 +157,7 @@ test.describe('fluxo do candidato', () => {
         44,
       );
     }
-    await botao(page, 'Salvar dados').click();
+    await botao(page, 'Salvar').click();
     await expect(page.locator('section.documentos')).toBeVisible();
   });
 
@@ -324,5 +331,235 @@ test.describe('fluxo do candidato', () => {
     expect(
       (await context.cookies()).some((c) => c.name === 'praxis_rh_acesso'),
     ).toBe(true);
+  });
+});
+
+// Casos de erro: a API é simulada com page.route(), então nenhum token errado chega ao backend.
+// Um token qualquer basta, porque a abertura também é simulada.
+const TOKEN_SIMULADO = 'token-simulado-e2e';
+const DADOS_VAZIOS = {
+  nome: 'Candidata Simulada',
+  cpf: '',
+  rg: '',
+  nascimento: '',
+  endereco: '',
+  telefone: '',
+};
+const DADOS_PREENCHIDOS = {
+  ...DADOS_VAZIOS,
+  cpf: CPF_VALIDO,
+  rg: '12.345.678-9',
+  nascimento: '1990-05-17',
+  endereco: 'Rua Exemplo, 100',
+  telefone: '11999990000',
+};
+const DOCUMENTO_FALTANTE = [
+  { tipo: 'CPF', obrigatorio: true, situacao: 'FALTA' },
+];
+const MENSAGEM_ABRIR = 'Não foi possível abrir agora. Tente de novo.';
+const MENSAGEM_MUITOS_ENVIOS = 'Muitos envios. Tente mais tarde.';
+const TITULO_FECHADA = 'Recebemos seus dados.';
+
+const admissaoSimulada = (
+  dados: typeof DADOS_VAZIOS,
+  documentos: { tipo: string; obrigatorio: boolean; situacao: string }[],
+) => ({
+  empresaNome: 'Padaria Simulada Ltda.',
+  cargo: 'Auxiliar de padeiro',
+  diasAteInicio: 7,
+  aberta: true,
+  dados,
+  documentos,
+});
+
+type Desfecho =
+  | 'rede'
+  | { status: number; corpo?: unknown; cabecalhos?: Record<string, string> };
+
+async function responder(rota: Route, desfecho: Desfecho): Promise<void> {
+  if (desfecho === 'rede') return rota.abort('failed');
+  await rota.fulfill({
+    status: desfecho.status,
+    contentType: 'application/json',
+    headers: desfecho.cabecalhos,
+    body: JSON.stringify(desfecho.corpo ?? {}),
+  });
+}
+
+/** Sequência de respostas da abertura; a última se repete. */
+async function simularAbertura(
+  pagina: Page,
+  sequencia: Desfecho[],
+  admissao: ReturnType<typeof admissaoSimulada>,
+): Promise<void> {
+  let chamadas = 0;
+  await pagina.route(/\/publico\/admissao$/, (rota) => {
+    const desfecho = sequencia[Math.min(chamadas, sequencia.length - 1)];
+    chamadas += 1;
+    const sucesso =
+      desfecho !== 'rede' &&
+      desfecho.status === 200 &&
+      desfecho.corpo === undefined;
+    return responder(
+      rota,
+      sucesso ? { status: 200, corpo: admissao } : desfecho,
+    );
+  });
+}
+
+async function simularSalvarDados(
+  pagina: Page,
+  desfecho: Desfecho,
+): Promise<void> {
+  await pagina.route(/\/publico\/admissao\/dados$/, (rota) =>
+    responder(rota, desfecho),
+  );
+}
+
+async function simularEnvioDocumento(
+  pagina: Page,
+  desfecho: Desfecho,
+): Promise<void> {
+  await pagina.route(/\/publico\/admissao\/documentos\//, (rota) =>
+    responder(rota, desfecho),
+  );
+}
+
+const OK = { status: 200 };
+
+test.describe('erros do candidato (API simulada)', () => {
+  test('409 ao salvar dados leva à tela de fechada', async ({ page }) => {
+    await simularAbertura(
+      page,
+      [
+        {
+          status: 200,
+          corpo: admissaoSimulada(DADOS_VAZIOS, DOCUMENTO_FALTANTE),
+        },
+      ],
+      admissaoSimulada(DADOS_VAZIOS, DOCUMENTO_FALTANTE),
+    );
+    await simularSalvarDados(page, {
+      status: 409,
+      corpo: { message: 'admissao fechada' },
+    });
+    await abrirLink(page, TOKEN_SIMULADO);
+
+    await page.locator('#cpf').fill(CPF_VALIDO);
+    await page.locator('#rg').fill('12.345.678-9');
+    await page.locator('#nascimento').fill('1990-05-17');
+    await page.locator('#endereco').fill('Rua Exemplo, 100');
+    await page.locator('#telefone').fill('11999990000');
+    await botao(page, 'Salvar').click();
+
+    await expect(
+      page.getByRole('heading', { name: TITULO_FECHADA }),
+    ).toBeVisible();
+  });
+
+  test('409 ao enviar documento leva à tela de fechada', async ({ page }) => {
+    const admissao = admissaoSimulada(DADOS_PREENCHIDOS, DOCUMENTO_FALTANTE);
+    await simularAbertura(page, [{ status: 200, corpo: admissao }], admissao);
+    await simularEnvioDocumento(page, {
+      status: 409,
+      corpo: { message: 'documento fechado' },
+    });
+    await abrirLink(page, TOKEN_SIMULADO);
+
+    await enviarArquivo(page, 'CPF', arquivoValido('CPF'));
+    await expect(
+      page.getByRole('heading', { name: TITULO_FECHADA }),
+    ).toBeVisible();
+  });
+
+  test('429 na abertura mostra a espera em minutos', async ({ page }) => {
+    await simularAbertura(
+      page,
+      [{ status: 429, cabecalhos: { 'Retry-After': '120' } }],
+      admissaoSimulada(DADOS_VAZIOS, DOCUMENTO_FALTANTE),
+    );
+    await abrirLink(page, TOKEN_SIMULADO);
+
+    await expect(page.locator('div.falha p')).toHaveText(
+      'Muitas tentativas. Tente de novo em 2 minutos.',
+    );
+  });
+
+  test('429 ao enviar documento mostra o texto de envios', async ({ page }) => {
+    const admissao = admissaoSimulada(DADOS_PREENCHIDOS, DOCUMENTO_FALTANTE);
+    await simularAbertura(page, [{ status: 200, corpo: admissao }], admissao);
+    await simularEnvioDocumento(page, {
+      status: 429,
+      cabecalhos: { 'Retry-After': '30' },
+    });
+    await abrirLink(page, TOKEN_SIMULADO);
+
+    await enviarArquivo(page, 'CPF', arquivoValido('CPF'));
+    await expect(linhaDoDocumento(page, 'CPF').locator('p.erro')).toHaveText(
+      MENSAGEM_MUITOS_ENVIOS,
+    );
+  });
+
+  test('413 da API no envio mostra o texto de tamanho', async ({ page }) => {
+    const admissao = admissaoSimulada(DADOS_PREENCHIDOS, DOCUMENTO_FALTANTE);
+    await simularAbertura(page, [{ status: 200, corpo: admissao }], admissao);
+    await simularEnvioDocumento(page, { status: 413 });
+    await abrirLink(page, TOKEN_SIMULADO);
+
+    await enviarArquivo(page, 'CPF', arquivoValido('CPF'));
+    await expect(linhaDoDocumento(page, 'CPF').locator('p.erro')).toHaveText(
+      MENSAGEM_GRANDE,
+    );
+  });
+
+  test('415 da API no envio mostra o texto de formato', async ({ page }) => {
+    const admissao = admissaoSimulada(DADOS_PREENCHIDOS, DOCUMENTO_FALTANTE);
+    await simularAbertura(page, [{ status: 200, corpo: admissao }], admissao);
+    await simularEnvioDocumento(page, { status: 415 });
+    await abrirLink(page, TOKEN_SIMULADO);
+
+    await enviarArquivo(page, 'CPF', arquivoValido('CPF'));
+    await expect(linhaDoDocumento(page, 'CPF').locator('p.erro')).toHaveText(
+      MENSAGEM_FORMATO,
+    );
+  });
+
+  test('5xx na abertura mostra a mensagem e o botão repete a abertura', async ({
+    page,
+  }) => {
+    const admissao = admissaoSimulada(DADOS_VAZIOS, DOCUMENTO_FALTANTE);
+    await simularAbertura(page, [{ status: 500 }, OK], admissao);
+    await abrirLink(page, TOKEN_SIMULADO);
+
+    await expect(page.locator('div.falha p')).toHaveText(MENSAGEM_ABRIR);
+    await botao(page, 'Tentar de novo').click();
+    await expect(page.locator('form.dados')).toBeVisible();
+  });
+
+  test('falha de rede na abertura mostra a mensagem e o botão repete a abertura', async ({
+    page,
+  }) => {
+    const admissao = admissaoSimulada(DADOS_VAZIOS, DOCUMENTO_FALTANTE);
+    await simularAbertura(page, ['rede', OK], admissao);
+    await abrirLink(page, TOKEN_SIMULADO);
+
+    await expect(page.locator('div.falha p')).toHaveText(MENSAGEM_ABRIR);
+    await botao(page, 'Tentar de novo').click();
+    await expect(page.locator('form.dados')).toBeVisible();
+  });
+
+  test('token só em memória: recarregar sem token mostra link inválido', async ({
+    page,
+  }) => {
+    const admissao = admissaoSimulada(DADOS_VAZIOS, DOCUMENTO_FALTANTE);
+    await simularAbertura(page, [{ status: 200, corpo: admissao }], admissao);
+    await abrirLink(page, TOKEN_SIMULADO);
+    await expect(page.locator('form.dados')).toBeVisible();
+
+    await page.goto('admissao');
+    await expect(
+      page.getByRole('heading', { name: TITULO_LINK_INVALIDO }),
+    ).toBeVisible();
+    expect(page.url()).not.toContain(TOKEN_SIMULADO);
   });
 });
