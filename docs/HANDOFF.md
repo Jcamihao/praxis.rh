@@ -214,7 +214,7 @@ NÃO verificado nesta rodada (front):
 - Spec do adaptador HTTP do candidato: 7/7 (inclui o caso de tipo com barra e interrogação, `cc4bfe0`).
 - Mutantes do candidato: 18 de 18 mortos (um sobrevivente, M09, morto depois do teste novo).
 - Lint dos `.ts` do candidato: 0 erros. Prettier `--check` em candidato e compartilhado: ok. `ng build`: exit 0 (bundle inicial 427,65 kB; transferência 110,47 kB).
-- Capturas: 16 do app (8 telas x 390x844 e 1440x900) e 10 frames do design em 390 px mais uma página inteira em 1440. Caminhos em `docs/REVISAO-FRONTEND-CANDIDATO.md`.
+- Capturas: 16 do app (8 telas x 390x844 e 1440x900) e 11 frames do design em 390 px mais uma página inteira em 1440. Caminhos em `docs/REVISAO-FRONTEND-CANDIDATO.md`.
 
 **NÃO verificado:**
 - Suíte completa do front (roda o coordenador no fim).
