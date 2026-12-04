@@ -29,6 +29,11 @@
           </select>
         }
       </label>
+      @if (empresasLimitadas()) {
+        <p class="aviso" role="status">
+          Mostrando as 50 primeiras. Busque pelo nome.
+        </p>
+      }
       @if (erroEmpresas(); as mensagem) {
         <p class="erro-campo" role="alert">
           {{ mensagem }}

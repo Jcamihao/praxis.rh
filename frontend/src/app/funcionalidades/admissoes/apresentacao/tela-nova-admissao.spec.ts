@@ -55,6 +55,8 @@ describe('TelaNovaAdmissao', () => {
       clicarBotao,
       escolherEmpresa,
       submeter,
+      salvarDireto: () =>
+        (fixture.componentInstance as unknown as { salvar(): Promise<void> }).salvar(),
     };
   };
 
@@ -169,5 +171,28 @@ describe('TelaNovaAdmissao', () => {
     expect(t.elemento.textContent).toContain(
       'Empresa ou pessoa não encontrada. Atualize a tela.',
     );
+  });
+
+  it('salvar chamado duas vezes seguidas cria uma só admissão', async () => {
+    criarPessoa.mockResolvedValue({ id: 'p1', nome: 'Maria Teste' });
+    criarAdmissao.mockReturnValue(new Promise(() => undefined));
+    const t = await montar();
+    await preencherFormulario(t);
+
+    void t.salvarDireto();
+    void t.salvarDireto();
+    await t.estabilizar();
+
+    expect(criarAdmissao).toHaveBeenCalledTimes(1);
+  });
+
+  it('mais de 50 empresas mostra o aviso de busca pelo nome', async () => {
+    listarEmpresas.mockResolvedValue({
+      itens: [{ id: 'e1', nome: 'Acme Ltda', cnpj: '11222333000181', criadoEm: '' }],
+      total: 77,
+    });
+    const t = await montar();
+
+    expect(t.elemento.textContent).toContain('Mostrando as 50 primeiras. Busque pelo nome.');
   });
 });

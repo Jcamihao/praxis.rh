@@ -21,6 +21,8 @@ import {
 } from '../aplicacao/repositorio-pessoas';
 import { dataInicioValida } from '../dominio/data-inicio';
 
+const LIMITE_EMPRESAS = 50;
+
 /**
  * Nova admissão (TELAS-R1 §1.3): empresa da lista, pessoa existente (busca)
  * ou nova pelo nome, cargo e data. O link aparece uma vez e só se copia.
@@ -63,6 +65,7 @@ export class TelaNovaAdmissao {
   protected readonly salvando = signal(false);
   protected readonly carregandoEmpresas = signal(true);
   protected readonly erroEmpresas = signal<string | null>(null);
+  protected readonly empresasLimitadas = signal(false);
   protected readonly empresasDisponiveis = signal<
     { id: string; nome: string }[]
   >([]);
@@ -83,7 +86,8 @@ export class TelaNovaAdmissao {
     this.carregandoEmpresas.set(true);
     this.erroEmpresas.set(null);
     try {
-      const pagina = await this.empresas.listar(1, 50);
+      const pagina = await this.empresas.listar(1, LIMITE_EMPRESAS);
+      this.empresasLimitadas.set(pagina.total > LIMITE_EMPRESAS);
       this.empresasDisponiveis.set(
         pagina.itens.map(({ id, nome }) => ({ id, nome })),
       );
@@ -131,6 +135,7 @@ export class TelaNovaAdmissao {
   }
 
   protected async salvar(): Promise<void> {
+    if (this.salvando()) return;
     this.erros.set([]);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
