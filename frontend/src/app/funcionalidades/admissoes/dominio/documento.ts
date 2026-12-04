@@ -17,7 +17,10 @@ export const TIPOS_DOCUMENTO_PADRAO: readonly string[] =
 
 /** Tipo fora da lista padrão mostra o código com a primeira letra maiúscula. */
 export function rotuloTipo(tipo: string): string {
-  return ROTULOS_TIPO[tipo] ?? tipo.charAt(0).toUpperCase() + tipo.slice(1).toLowerCase();
+  return (
+    ROTULOS_TIPO[tipo] ??
+    tipo.charAt(0).toUpperCase() + tipo.slice(1).toLowerCase()
+  );
 }
 
 const ROTULOS_STATUS: Record<StatusDocumento, string> = {
