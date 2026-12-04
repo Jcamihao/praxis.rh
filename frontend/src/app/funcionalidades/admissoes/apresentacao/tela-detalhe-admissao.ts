@@ -32,6 +32,7 @@ import {
 } from '../dominio/documento';
 import { rotuloStatus } from '../dominio/status-admissao';
 import { formatarData } from '../dominio/formatar-data';
+import { formatarCpf, formatarTelefone } from '../dominio/mascaras';
 import { DialogoCancelamento } from './dialogo-cancelamento';
 import { DialogoExportacao } from './dialogo-exportacao';
 
@@ -93,6 +94,8 @@ export class TelaDetalheAdmissao {
   protected readonly podeAprovar = podeAprovar;
   protected readonly podeMarcarIlegivel = podeMarcarIlegivel;
   protected readonly formatarData = formatarData;
+  protected readonly formatarCpf = formatarCpf;
+  protected readonly formatarTelefone = formatarTelefone;
 
   constructor() {
     this.destruir.onDestroy(() => this.pararEspera());
