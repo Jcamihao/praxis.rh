@@ -15,7 +15,7 @@ import type { AdmissaoPainel } from '../dominio/admissao-painel';
 import {
   estaAberta,
   rotuloStatus,
-  STATUS_OPCOES,
+  opcoesStatus,
   type StatusAdmissao,
 } from '../dominio/status-admissao';
 
@@ -37,7 +37,7 @@ export class TelaListaAdmissoes {
   private readonly destruir = inject(DestroyRef);
 
   protected readonly limite = 20;
-  protected readonly statusOpcoes = STATUS_OPCOES;
+  protected readonly statusOpcoes = opcoesStatus();
 
   protected readonly filtro = signal<StatusAdmissao | null>(null);
   protected readonly pagina = signal(1);

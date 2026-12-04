@@ -33,6 +33,17 @@ const paginaCheia: Resultado = {
 describe('TelaListaAdmissoes', () => {
   const executar = vi.fn<(...args: unknown[]) => Promise<Resultado>>();
 
+  /**
+   * Espera a promessa que o componente está aguardando. As reações de uma
+   * promessa rodam na ordem em que foram registradas, então a continuação do
+   * componente (que grava a lista e encerra o carregando) roda antes da nossa.
+   */
+  const aguardarUltimaConsulta = async () => {
+    const ultima = executar.mock.results.at(-1)?.value as
+      Promise<unknown> | undefined;
+    await ultima?.catch(() => undefined);
+  };
+
   const montar = () => {
     const fixture = TestBed.createComponent(TelaListaAdmissoes);
     fixture.detectChanges();
@@ -54,6 +65,7 @@ describe('TelaListaAdmissoes', () => {
       },
       estabilizar: async () => {
         await vi.advanceTimersByTimeAsync(350);
+        await aguardarUltimaConsulta();
         fixture.detectChanges();
       },
     };

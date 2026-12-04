@@ -27,3 +27,11 @@ export function rotuloStatus(status: StatusAdmissao): string {
 export function estaAberta(status: StatusAdmissao): boolean {
   return status === 'AGUARDANDO_CANDIDATO' || status === 'EM_CONFERENCIA';
 }
+
+/** Opções do filtro por estado, lidas pelo componente da lista. */
+export function opcoesStatus(): ReadonlyArray<{
+  valor: StatusAdmissao;
+  rotulo: string;
+}> {
+  return STATUS_OPCOES;
+}
