@@ -13,6 +13,7 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
+import { iniciais } from './iniciais';
 import { SairUseCase } from '../funcionalidades/auth/aplicacao/sair.use-case';
 import { SessaoStore } from '../funcionalidades/auth/aplicacao/sessao.store';
 import {
@@ -49,6 +50,7 @@ export class Moldura {
   private readonly router = inject(Router);
 
   protected readonly nome = computed(() => this.sessao.perfil()?.nome ?? '');
+  protected readonly iniciais = computed(() => iniciais(this.nome()));
   protected readonly papel = computed(() =>
     this.sessao.ehAdmin() ? 'Administrador' : 'Analista',
   );

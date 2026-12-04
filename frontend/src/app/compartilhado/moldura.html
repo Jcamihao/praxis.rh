@@ -9,8 +9,11 @@
   </nav>
 
   <div class="usuario">
-    <span class="nome">{{ nome() }}</span>
-    <span class="papel">{{ papel() }}</span>
+    <span class="avatar" aria-hidden="true">{{ iniciais() }}</span>
+    <span class="identidade">
+      <span class="nome">{{ nome() }}</span>
+      <span class="papel">{{ papel() }}</span>
+    </span>
     <button type="button" class="sair" (click)="sairDoSistema()">Sair</button>
   </div>
 </header>
