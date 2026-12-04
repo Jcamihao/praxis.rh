@@ -10,4 +10,5 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export class TelaEstado {
   readonly titulo = input.required<string>();
   readonly texto = input<string | null>(null);
+  readonly principal = input(false);
 }

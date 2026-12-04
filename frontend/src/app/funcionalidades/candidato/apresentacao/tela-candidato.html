@@ -10,7 +10,12 @@
 
   @switch (estado()) {
     @case ('carregando') {
-      <ul class="esqueleto" aria-label="Carregando sua admissão">
+      <ul
+        class="esqueleto"
+        role="status"
+        aria-busy="true"
+        aria-label="Carregando sua admissão"
+      >
         <li></li>
         <li></li>
         <li></li>
@@ -28,6 +33,7 @@
       <prax-tela-estado
         [titulo]="textoLinkInvalido.titulo"
         [texto]="textoLinkInvalido.texto"
+        [principal]="true"
       />
     }
     @case ('fechada') {

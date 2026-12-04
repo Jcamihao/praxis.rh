@@ -1,5 +1,9 @@
 <section class="estado">
-  <h2>{{ titulo() }}</h2>
+  @if (principal()) {
+    <h1>{{ titulo() }}</h1>
+  } @else {
+    <h2>{{ titulo() }}</h2>
+  }
   @if (texto(); as corpo) {
     <p>{{ corpo }}</p>
   }

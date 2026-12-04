@@ -83,6 +83,23 @@ describe('TelaCandidato', () => {
     enviar.mockReset();
   });
 
+  it('link inválido tem um h1 com o texto de link indisponível', async () => {
+    await montar(null);
+
+    expect(elemento.querySelector('h1')?.textContent).toContain(
+      'Este link não está mais disponível.',
+    );
+  });
+
+  it('enquanto abre, o esqueleto anuncia carregamento para leitor de tela', async () => {
+    abrir.mockReturnValue(new Promise(() => undefined));
+    await montar();
+
+    const esqueleto = elemento.querySelector('ul.esqueleto');
+    expect(esqueleto?.getAttribute('role')).toBe('status');
+    expect(esqueleto?.getAttribute('aria-busy')).toBe('true');
+  });
+
   it('lista vazia no passo de documentos mostra a mensagem, sem ir para confirmação', async () => {
     abrir.mockResolvedValue(
       admissao({
