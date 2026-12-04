@@ -97,6 +97,13 @@ export type DocumentoDetalheDto = {
   enviadoEm: string | null;
 };
 
+// Indicadores do topo do painel, sobre todas as linhas do escritorio (docs/CONTRATO-INDICADORES.md).
+export type IndicadoresAdmissoesDto = {
+  abertas: number;
+  comecamEm7Dias: number;
+  paraConferir: number;
+};
+
 export type ResultadoBuscaAdmissoesDto = {
   itens: AdmissaoPainelDto[];
   total: number;

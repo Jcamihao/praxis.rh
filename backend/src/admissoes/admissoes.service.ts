@@ -17,19 +17,21 @@ import {
   type CriadaDto,
   type CriarAdmissaoDto,
   type DocumentoDetalheDto,
+  type IndicadoresAdmissoesDto,
   type LinkDto,
   type ListarAdmissoesDto,
   type PessoaDetalheDto,
   type ResultadoBuscaAdmissoesDto,
 } from './dto';
 import {
+  ESTADOS_ABERTOS,
   ESTADOS_FINAIS,
   type DocumentoResumo,
   type StatusAdmissao,
   type StatusDocumento,
 } from './estado-admissao';
 import { combinaTermo, TETO_BUSCA } from './busca';
-import { montarItemPainel } from './painel';
+import { DIAS_VENCIMENTO, faixaComecaAte, montarItemPainel } from './painel';
 import { travarAdmissao } from './trava-admissao';
 
 type Tx = Prisma.TransactionClient;
@@ -325,6 +327,38 @@ export class AdmissoesService {
     return this.tenant.run(escritorioId, (tx) =>
       this.lerDetalhe(tx, escritorioId, id),
     );
+  }
+
+  // Indicadores do topo do painel, sobre todas as linhas do escritorio (docs/CONTRATO-INDICADORES.md).
+  // abertas: fora dos estados finais; comecamEm7Dias: aberta com inicio entre hoje e hoje+7
+  // no calendario de Sao Paulo; paraConferir: documentos ENVIADO em admissao aberta.
+  // Contagem pura: nao decifra dado pessoal, nao precisa de auditoria nem de usuarioId.
+  indicadores(
+    escritorioId: string,
+    agora: Date = new Date(),
+  ): Promise<IndicadoresAdmissoesDto> {
+    const { inicio, fim } = faixaComecaAte(agora, DIAS_VENCIMENTO);
+    const abertas = { escritorioId, status: { in: [...ESTADOS_ABERTOS] } };
+    return this.tenant.run(escritorioId, async (tx) => {
+      const [qtdAbertas, qtdComecam, qtdParaConferir] = await Promise.all([
+        tx.admissao.count({ where: abertas }),
+        tx.admissao.count({
+          where: { ...abertas, dataInicio: { gte: inicio, lte: fim } },
+        }),
+        tx.documentoEnviado.count({
+          where: {
+            escritorioId,
+            status: 'ENVIADO',
+            admissao: { status: { in: [...ESTADOS_ABERTOS] } },
+          },
+        }),
+      ]);
+      return {
+        abertas: qtdAbertas,
+        comecamEm7Dias: qtdComecam,
+        paraConferir: qtdParaConferir,
+      };
+    });
   }
 
   // Usado por ConferenciaService para devolver o recibo do que foi gravado.

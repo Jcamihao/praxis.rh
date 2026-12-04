@@ -77,6 +77,13 @@ export class AdmissoesController {
     return this.admissoes.buscar(usuario.escritorioId, consulta);
   }
 
+  // Declara antes de ':id' para 'indicadores' nao cair no ParseUUIDPipe.
+  @Get('indicadores')
+  @SEM_CACHE()
+  indicadores(@UsuarioAtual() usuario: UsuarioAutenticado) {
+    return this.admissoes.indicadores(usuario.escritorioId);
+  }
+
   @Get(':id')
   @SEM_CACHE()
   obter(

@@ -16,6 +16,22 @@ export function diasAteInicio(dataInicio: string, agora: Date): number {
   return numeroDoDia(dataInicio) - numeroDoDia(hojeEmSaoPaulo(agora));
 }
 
+// Janela do indicador "comecam em ate N dias".
+export const DIAS_VENCIMENTO = 7;
+
+// datas-meia-noite-UTC que limitam "comeca em ate `dias` dias" no calendario de Sao Paulo:
+// [hoje em Sao Paulo, hoje + dias], as duas incluidas. Coluna @db.Date guarda meia-noite UTC.
+export function faixaComecaAte(
+  agora: Date,
+  dias: number,
+): { inicio: Date; fim: Date } {
+  const hoje = numeroDoDia(hojeEmSaoPaulo(agora));
+  return {
+    inicio: new Date(hoje * MS_POR_DIA),
+    fim: new Date((hoje + dias) * MS_POR_DIA),
+  };
+}
+
 export function contarDocumentos(documentos: DocumentoResumo[]): {
   pendentes: number;
   paraConferir: number;
