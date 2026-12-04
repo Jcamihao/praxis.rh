@@ -1,9 +1,10 @@
-# praxis.rh: handoff (passagem de bastão, estado em 2026-12-03: R1 e R2 (backend) mergeados na develop; nada do R2 enviado ao remoto)
+# praxis.rh: handoff (passagem de bastão, estado em 2026-12-04: R1 e R2 (backend) mergeados na develop; front Tasks 3 a 9 prontos na feat/frontend-analista, local, sem push)
 
 Este documento é para quem continuar o projeto sem ter visto a conversa. Leia inteiro antes de mexer.
 
 ## Ponto de retomada imediato
 
+00. **Front (Tasks 3 a 9) pronto na `feat/frontend-analista` (2026-12-04, local, sem push).** Telas: login, lista, nova admissão, detalhe (em conferência, completa, exportada, cancelada), empresas, modelo. Link do candidato agora sob `/app/` (commit `3bf9249`). e2e Playwright: 11/11 verdes em banco novo (2026-12-04). Suíte unitária: 34 arquivos, 171 testes verdes (2026-12-04); specs com data verdes em UTC, America/Sao_Paulo e Asia/Tokyo. Mutantes do front: 8 de 8 mortos (`docs/MUTANTES-FRONTEND.md`). Revisão de tela e acessibilidade: `docs/REVISAO-FRONTEND.md`. Capturas fora do repo: `/tmp/claude-1000/s/592239005753/scratchpad/capturas/{app,design}/`. Próximo: decisões do dono (ver seção "Front: pendências para o dono" no fim).
 0b. **Busca de admissões (R3, backend) pronta na branch `feat/frontend-analista` (2026-12-03, local, sem push).** `POST /admissoes/buscar` (contrato `docs/CONTRATO-R3-BUSCA.md`, mutantes e números em `docs/MUTANTES-BUSCA.md`). Rodada de correção da revisão: limite de 60 buscas por usuário por minuto (429 com Retry-After, em memória por instância), nomes lidos em uma consulta (`PessoasService.lerNomes`), testes de paginação, ordem e teto. Pendente: o agente principal confere os diffs e a suíte completa. Próximo: Tasks 3 a 9 do front (`docs/superpowers/plans/2026-12-03-frontend-analista.md`).
 0a. **R3 MinIO integrado na `develop` (2026-12-03, merge 496bb83), local, sem push.** Porta de objetos, adaptador MinIO, coluna `local`, seleção por `PRAXIS_RH_ARMAZENAMENTO`, `armazenamento:limpar-orfaos`, e2e real verde (13/13). Revisão sonnet dos e2e foi pulada pelo dono. Próximo: design e plano do front Angular 20, depois indicadores. Detalhes na seção 6.
 0. **R2 (backend) pronto, conferido e MERGEADO na `develop` com `--no-ff` (merge `0ef0726`, 2026-12-03, aprovado pelo dono com "sim")**; branch `feat/r2-exportacao` (19 commits, de `aa24c32` a `abe4f92`) continua local. **Remoto conferido com `git ls-remote` em 2026-12-03: `origin/develop` existe em `3d1071c` (o R1 foi enviado pelo dono; o handoff antigo dizia o contrário); o merge do R2 está só local (`develop` 21 commits à frente). Não enviei nada.** Entrega: `POST /admissoes/:id/exportar` (CSV com BOM, CRLF e proteção contra fórmula; COMPLETA vira EXPORTADA; baixar de novo permitido), limite de 30 por usuário por hora, auditoria `EXPOROU` na mesma transação, `linksGerados` e `exportadoEm` no detalhe. Contrato em `docs/CONTRATO-R2.md`, delta de telas em `docs/TELAS-R2.md`, mutantes e números em `docs/MUTANTES-R2.md`. Gates conferidos antes do merge (a árvore do merge é idêntica à da branch, sem conflito). Prompt de todas as telas para o Claude Design: `docs/PROMPT-CLAUDE-DESIGN.md` (não versionado até o dono decidir).
@@ -122,3 +123,37 @@ Detalhes em `backend/README.md`. Resumo:
 ## 11. Onde estão os detalhes
 
 Spec: `docs/SPEC.md`. Design e plano do R1: `docs/superpowers/specs/` e `docs/superpowers/plans/`. Contrato: `docs/CONTRATO-R1.md`. Telas: `docs/TELAS-R1.md`. Mutantes do R0: `docs/MUTANTES-R0.md`; do R2: `docs/MUTANTES-R2.md`; contrato e telas do R2: `docs/CONTRATO-R2.md` e `docs/TELAS-R2.md`; design e plano do R2: `docs/superpowers/specs/2026-12-03-r2-exportacao-design.md` e `docs/superpowers/plans/2026-12-03-r2-exportacao.md`. Licenças: `docs/LICENCAS.md`. Como rodar o backend: `backend/README.md`. Grafo de código: `graphify-out/` (rodar `graphify query "<pergunta>"` antes de caçar no código; `graphify update .` depois de alterar código).
+
+## Front: como rodar, e2e e pendências (2026-12-04)
+
+Branch de trabalho: `feat/frontend-analista`, tipo feat, base `develop`, só local (`git ls-remote` em 2026-12-04: branch não existe no remoto).
+
+Como rodar:
+- Build do front: `cd frontend && npx ng build`. Depois de mudar o código, refazer o build: o e2e serve o `dist/` e, sem build novo, testa o bundle antigo (foi assim que o link antigo apareceu num primeiro e2e).
+- Testes do front: `npx ng test --watch=false --include <spec>` (um arquivo por vez na máquina WSL).
+- Pilha e2e: Postgres 16 descartável na porta 5437, `prisma migrate deploy`, criar escritório (`backend/dist/ferramentas/criar-escritorio.js`), Nest em 3210, `frontend/e2e/servidor.mjs` em 3200. Front e API precisam da mesma origem (cookies SameSite=Strict); o servidor faz o proxy de `/auth`, `/admissoes`, `/empresas`, `/pessoas`, `/saude`.
+- `PRAXIS_RH_ORIGENS` no Nest tem que incluir a origem do front (`http://127.0.0.1:3200`).
+- Chromium do Playwright precisa de `libasound.so.2`. Na máquina ela não estava instalada: `apt-get download libasound2t64`, `dpkg -x` para uma pasta do scratchpad e `LD_LIBRARY_PATH` apontando para ela.
+- ANALISTA não tem comando de criação no backend: o e2e cria via INSERT na tabela `Usuario` com hash bcrypt.
+- Senhas do e2e saem de variáveis `E2E_*` geradas na hora. Nunca vão para arquivo nem commit.
+- Playwright pinado em 1.65.2 (sem `^`). Chromium apenas. 1 worker.
+- Ng serve não é usado na validação.
+
+Pendências para o dono (REVISAR):
+1. Hospedagem: front na raiz ou em `/app/`? Hoje o link e o SPA assumem `/app/`.
+2. ANALISTA: deve poder criar admissão? Hoje o front esconde o botão e o backend não tem rota para criar ANALISTA.
+3. Modelo com mais de 20 itens: o servidor responde 400 com mensagem em inglês (DTO). O front bloqueia no 21º item, mas a mensagem do servidor fica em inglês se chegar.
+4. Cor do anel de foco azul sobre fundo claro: 2.05:1 (ver `docs/REVISAO-FRONTEND.md`).
+5. Layout do detalhe: ações no topo (design) ou no rodapé (app).
+
+Riscos aceitos e limitações:
+- E2E só em Chromium.
+- O candidato é simulado pela API pública (`x-link-token`), não pela tela do candidato no navegador.
+- Conteúdo do CSV não é conferido no e2e, só o download.
+- Acento na busca testado só com consulta acentuada.
+
+NÃO verificado nesta rodada (front):
+- Auditoria automática de acessibilidade e teclado de ponta a ponta.
+- Navegadores além do Chromium e celular.
+- Comparação visual detalhada de empresas e do modelo ANALISTA com o design.
+- Mutantes no backend.
