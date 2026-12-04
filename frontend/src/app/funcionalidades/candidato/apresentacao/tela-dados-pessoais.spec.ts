@@ -66,6 +66,13 @@ describe('TelaDadosPessoais', () => {
     vi.useRealTimers();
   });
 
+  it('o botão de salvar diz Salvar', () => {
+    const botao = [...elemento.querySelectorAll('button')].find(
+      (item) => item.textContent?.trim() === 'Salvar',
+    );
+    expect(botao).toBeDefined();
+  });
+
   it('submit com erro leva o foco ao primeiro campo inválido', async () => {
     digitar('#cpf', '111.111.111-11');
     await enviar();

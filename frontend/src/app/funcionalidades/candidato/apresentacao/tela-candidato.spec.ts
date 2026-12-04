@@ -83,6 +83,27 @@ describe('TelaCandidato', () => {
     enviar.mockReset();
   });
 
+  it('confirmação mostra o subtexto do design sobre reenvio', async () => {
+    abrir.mockResolvedValue(
+      admissao({
+        dados: {
+          nome: 'Lucas Ferreira',
+          cpf: '52998224725',
+          rg: '12.345.678-9',
+          nascimento: '1990-05-17',
+          endereco: 'Rua Exemplo, 100',
+          telefone: '11999990000',
+        },
+        documentos: [{ tipo: 'CPF', obrigatorio: true, situacao: 'ENVIADO' }],
+      }),
+    );
+    await montar();
+
+    expect(elemento.textContent).toContain(
+      'Se o RH pedir, você pode reenviar qualquer documento por este mesmo link.',
+    );
+  });
+
   it('link inválido tem um h1 com o texto de link indisponível', async () => {
     await montar(null);
 

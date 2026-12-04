@@ -43,7 +43,10 @@
       />
     }
     @case ('confirmacao') {
-      <prax-tela-estado [titulo]="textoConfirmacao" />
+      <prax-tela-estado
+        [titulo]="textoConfirmacao.titulo"
+        [texto]="textoConfirmacao.texto"
+      />
     }
     @case ('dados') {
       @if (admissao(); as adm) {

@@ -44,7 +44,11 @@ const TEXTO_FECHADA = {
     'Não é mais preciso enviar nada por aqui. Fale com o RH se tiver dúvida.',
 };
 
-const TEXTO_CONFIRMACAO = 'Tudo certo. Seu RH vai conferir os documentos.';
+const TEXTO_CONFIRMACAO = {
+  titulo: 'Tudo certo. Seu RH vai conferir os documentos.',
+  texto:
+    'Se o RH pedir, você pode reenviar qualquer documento por este mesmo link.',
+};
 
 /** Página do candidato: lê o token da rota, tira da barra e escolhe a tela. */
 @Component({
