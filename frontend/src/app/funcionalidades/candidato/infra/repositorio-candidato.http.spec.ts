@@ -120,6 +120,23 @@ describe('RepositorioCandidatoHttp', () => {
     await promise;
   });
 
+  it('o tipo do documento vai codificado no caminho do envio', async () => {
+    const arquivo = new File(['%PDF-1.4'], 'x.pdf', {
+      type: 'application/pdf',
+    });
+    const promise = repositorio.enviarDocumento(
+      'CERTIDAO/NASCIMENTO?X',
+      arquivo,
+    );
+
+    const req = httpMock.expectOne(
+      '/publico/admissao/documentos/CERTIDAO%2FNASCIMENTO%3FX',
+    );
+    req.flush(RESPOSTA_BASE);
+
+    await promise;
+  });
+
   it('sem token nenhuma requisição sai e a falha é 404', async () => {
     TestBed.inject(TokenDoLink).limpar();
 
