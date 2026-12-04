@@ -16,7 +16,7 @@ export type ErroArquivo = 'VAZIO' | 'GRANDE' | 'FORMATO';
 /** Ajuda de tela: a API confere o conteúdo de novo (CONTRATO-R1 7). */
 export function validarArquivo(arquivo: ArquivoEnvio): ErroArquivo | null {
   if (arquivo.size === 0) return 'VAZIO';
-  if (!TIPOS_ACEITOS.includes(arquivo.type)) return 'FORMATO';
+  if (arquivo.type && !TIPOS_ACEITOS.includes(arquivo.type)) return 'FORMATO';
   if (arquivo.size > TAMANHO_MAXIMO_ARQUIVO) return 'GRANDE';
   return null;
 }

@@ -22,6 +22,12 @@ describe('regras de arquivo do envio', () => {
     );
   });
 
+  it('tipo vazio não bloqueia no front: quem decide é a API (415)', () => {
+    expect(validarArquivo({ type: '', size: 10 })).toBeNull();
+    expect(validarArquivo({ type: '', size: 0 })).toBe('VAZIO');
+    expect(validarArquivo({ type: '', size: 5_242_881 })).toBe('GRANDE');
+  });
+
   it('mensagens de TELAS-R1 2.5', () => {
     expect(mensagemErroArquivo('VAZIO')).toBe('Arquivo vazio. Escolha outro.');
     expect(mensagemErroArquivo('GRANDE')).toBe(
