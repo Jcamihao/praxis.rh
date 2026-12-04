@@ -9,6 +9,6 @@ export class ServicoDownload {
     ancora.href = url;
     ancora.download = nomeArquivo;
     ancora.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }
