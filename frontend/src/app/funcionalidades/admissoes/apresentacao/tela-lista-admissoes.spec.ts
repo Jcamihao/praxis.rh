@@ -164,20 +164,28 @@ describe('TelaListaAdmissoes', () => {
   it('Nova admissão no hero com lista cheia, vazia e com busca', async () => {
     const cheia = montar();
     await cheia.estabilizar();
-    expect(cheia.elemento.querySelector('.hero a[href="/admissoes/nova"]')).toBeTruthy();
+    expect(
+      cheia.elemento.querySelector('.hero a[href="/admissoes/nova"]'),
+    ).toBeTruthy();
 
     executar.mockResolvedValue({ itens: [], total: 0, limitado: false });
     const vazia = montar();
     await vazia.estabilizar();
-    expect(vazia.elemento.querySelector('.hero a[href="/admissoes/nova"]')).toBeTruthy();
-    expect(vazia.elemento.querySelector('.vazio + a[href="/admissoes/nova"]')).toBeTruthy();
+    expect(
+      vazia.elemento.querySelector('.hero a[href="/admissoes/nova"]'),
+    ).toBeTruthy();
+    expect(
+      vazia.elemento.querySelector('.vazio + a[href="/admissoes/nova"]'),
+    ).toBeTruthy();
 
     executar.mockResolvedValue(paginaCheia);
     const busca = montar();
     await busca.estabilizar();
     busca.digitar('jo');
     await busca.estabilizar();
-    expect(busca.elemento.querySelector('.hero a[href="/admissoes/nova"]')).toBeTruthy();
+    expect(
+      busca.elemento.querySelector('.hero a[href="/admissoes/nova"]'),
+    ).toBeTruthy();
   });
 
   it('resposta antiga chegando depois não sobrescreve a mais recente', async () => {
@@ -241,9 +249,15 @@ describe('TelaListaAdmissoes', () => {
     const t = montar();
     await t.estabilizar();
 
-    const formas = [...t.elemento.querySelectorAll('.pill-status .bolinha')].map(
-      (bolinha) => bolinha.className.replace('bolinha', '').trim(),
-    );
-    expect(formas).toEqual(['anel', 'disco', 'quadrado', 'quadrado-duplo', 'traco']);
+    const formas = [
+      ...t.elemento.querySelectorAll('.pill-status .bolinha'),
+    ].map((bolinha) => bolinha.className.replace('bolinha', '').trim());
+    expect(formas).toEqual([
+      'anel',
+      'disco',
+      'quadrado',
+      'quadrado-duplo',
+      'traco',
+    ]);
   });
 });

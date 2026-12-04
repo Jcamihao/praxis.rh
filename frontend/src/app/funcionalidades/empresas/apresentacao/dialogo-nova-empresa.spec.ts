@@ -117,7 +117,10 @@ describe('DialogoNovaEmpresa', () => {
   });
 
   it('422 que não fala de CNPJ mostra a mensagem do servidor', async () => {
-    criar.mockRejectedValue({ status: 422, mensagem: 'Nome já usado nesta conta' });
+    criar.mockRejectedValue({
+      status: 422,
+      mensagem: 'Nome já usado nesta conta',
+    });
     const t = await montar();
     await t.preencher('Nome da empresa', 'Acme Ltda');
     await t.preencher('CNPJ', '11222333000182');

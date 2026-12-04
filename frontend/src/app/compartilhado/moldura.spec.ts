@@ -101,7 +101,9 @@ describe('Moldura', () => {
           provide: ActivatedRoute,
           useValue: {
             queryParamMap: of(convertToParamMap(aviso ? { aviso } : {})),
-            snapshot: { queryParamMap: convertToParamMap(aviso ? { aviso } : {}) },
+            snapshot: {
+              queryParamMap: convertToParamMap(aviso ? { aviso } : {}),
+            },
           },
         },
       ],

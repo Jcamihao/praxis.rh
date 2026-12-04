@@ -60,7 +60,9 @@ describe('TelaModeloEmpresa', () => {
         await estabilizar();
       },
       salvarDireto: () =>
-        (fixture.componentInstance as unknown as { salvar(): Promise<void> }).salvar(),
+        (
+          fixture.componentInstance as unknown as { salvar(): Promise<void> }
+        ).salvar(),
       digitarTipo: async (valor: string) => {
         const campo = elemento.querySelector<HTMLInputElement>(
           'input[aria-label="Tipo de documento"]',
@@ -207,7 +209,9 @@ describe('TelaModeloEmpresa', () => {
     await t.clicar('Salvar modelo');
 
     expect(t.texto()).toContain('EXTRA');
-    expect(t.elemento.querySelector('[role="alert"]')?.textContent).toContain('tipo repetido');
+    expect(t.elemento.querySelector('[role="alert"]')?.textContent).toContain(
+      'tipo repetido',
+    );
   });
 
   it('salvar sem permissão de administrador não chama o servidor', async () => {

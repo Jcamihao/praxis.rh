@@ -302,7 +302,9 @@ describe('TelaDetalheAdmissao', () => {
   });
 
   it('exportadoEm nulo não mostra data inválida', async () => {
-    obter.mockResolvedValue(admissao({ status: 'EXPORTADA', exportadoEm: null }));
+    obter.mockResolvedValue(
+      admissao({ status: 'EXPORTADA', exportadoEm: null }),
+    );
     const t = await montar();
 
     expect(t.texto()).not.toContain('Invalid Date');

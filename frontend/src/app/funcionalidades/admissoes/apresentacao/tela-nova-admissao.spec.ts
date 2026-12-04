@@ -56,7 +56,9 @@ describe('TelaNovaAdmissao', () => {
       escolherEmpresa,
       submeter,
       salvarDireto: () =>
-        (fixture.componentInstance as unknown as { salvar(): Promise<void> }).salvar(),
+        (
+          fixture.componentInstance as unknown as { salvar(): Promise<void> }
+        ).salvar(),
     };
   };
 
@@ -188,11 +190,15 @@ describe('TelaNovaAdmissao', () => {
 
   it('mais de 50 empresas mostra o aviso de busca pelo nome', async () => {
     listarEmpresas.mockResolvedValue({
-      itens: [{ id: 'e1', nome: 'Acme Ltda', cnpj: '11222333000181', criadoEm: '' }],
+      itens: [
+        { id: 'e1', nome: 'Acme Ltda', cnpj: '11222333000181', criadoEm: '' },
+      ],
       total: 77,
     });
     const t = await montar();
 
-    expect(t.elemento.textContent).toContain('Mostrando as 50 primeiras. Busque pelo nome.');
+    expect(t.elemento.textContent).toContain(
+      'Mostrando as 50 primeiras. Busque pelo nome.',
+    );
   });
 });

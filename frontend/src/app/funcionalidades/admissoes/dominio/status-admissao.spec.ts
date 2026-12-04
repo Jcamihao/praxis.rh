@@ -5,7 +5,13 @@ describe('formaStatus', () => {
   it('cada status tem uma forma diferente, além da cor', () => {
     const formas = STATUS_OPCOES.map((opcao) => formaStatus(opcao.valor));
 
-    expect(formas).toEqual(['anel', 'disco', 'quadrado', 'quadrado-duplo', 'traco']);
+    expect(formas).toEqual([
+      'anel',
+      'disco',
+      'quadrado',
+      'quadrado-duplo',
+      'traco',
+    ]);
     expect(new Set(formas).size).toBe(STATUS_OPCOES.length);
   });
 });
