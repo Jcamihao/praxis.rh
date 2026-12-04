@@ -40,4 +40,9 @@ describe('status de admissão', () => {
     expect(estaAberta('COMPLETA')).toBe(false);
     expect(estaAberta('CANCELADA')).toBe(false);
   });
+
+  it('reprova data sem zero à esquerda no mês ou no dia', () => {
+    expect(dataInicioValida('26-1-5')).toBe(false);
+    expect(dataInicioValida('2026-1-5')).toBe(false);
+  });
 });
