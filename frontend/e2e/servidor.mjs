@@ -10,7 +10,14 @@ const API = new URL(process.env.E2E_URL_API ?? 'http://127.0.0.1:3210');
 const RAIZ = resolve(
   fileURLToPath(new URL('../dist/frontend/browser/', import.meta.url)),
 );
-const PREFIXOS_API = ['/auth', '/admissoes', '/empresas', '/pessoas', '/saude'];
+const PREFIXOS_API = [
+  '/auth',
+  '/admissoes',
+  '/empresas',
+  '/pessoas',
+  '/publico',
+  '/saude',
+];
 const PREFIXO_APP = '/app/';
 const TIPOS = {
   '.html': 'text/html; charset=utf-8',
