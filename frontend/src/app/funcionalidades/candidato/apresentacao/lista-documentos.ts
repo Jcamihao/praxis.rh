@@ -1,10 +1,13 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import type { ErroApi } from '../../../nucleo/http/erro-api';
 import { rotuloTipo } from '../../../compartilhado/rotulos-documento';
@@ -32,12 +35,18 @@ import {
   templateUrl: './lista-documentos.html',
   styleUrl: './lista-documentos.scss',
 })
-export class ListaDocumentos {
+export class ListaDocumentos implements AfterViewInit {
   readonly admissao = input.required<AdmissaoPublica>();
+  private readonly titulo =
+    viewChild.required<ElementRef<HTMLElement>>('titulo');
   readonly atualizada = output<AdmissaoPublica>();
   readonly falhou = output<Desfecho>();
 
   private readonly enviarDocumento = inject(EnviarDocumentoUseCase);
+
+  ngAfterViewInit(): void {
+    this.titulo().nativeElement.focus();
+  }
 
   /* Lidas na hora de desenhar, não na criação do componente: as constantes vêm de
    * módulos carregados de forma preguiçosa, e o campo podia pegá-las ainda não definidas. */

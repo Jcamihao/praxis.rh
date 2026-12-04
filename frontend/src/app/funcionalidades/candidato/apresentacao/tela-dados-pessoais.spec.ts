@@ -66,6 +66,17 @@ describe('TelaDadosPessoais', () => {
     vi.useRealTimers();
   });
 
+  it('submit com erro leva o foco ao primeiro campo inválido', async () => {
+    digitar('#cpf', '111.111.111-11');
+    await enviar();
+
+    expect(document.activeElement?.id).toBe('cpf');
+  });
+
+  it('ao aparecer, o título do passo recebe o foco', () => {
+    expect(document.activeElement?.id).toBe('titulo-dados');
+  });
+
   it('mostra o nome só de leitura e os campos com teclado numérico', () => {
     expect(elemento.textContent).toContain('Lucas Ferreira');
     expect(campo('#cpf').getAttribute('inputmode')).toBe('numeric');

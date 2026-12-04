@@ -1,11 +1,14 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   inject,
   input,
   OnInit,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import type { ErroApi } from '../../../nucleo/http/erro-api';
@@ -19,6 +22,14 @@ import {
   type ErrosDadosPessoais,
 } from '../dominio/dados-pessoais';
 
+const CAMPOS_NA_ORDEM: (keyof ErrosDadosPessoais)[] = [
+  'cpf',
+  'rg',
+  'nascimento',
+  'endereco',
+  'telefone',
+];
+
 /** Passo 1 do candidato: dados pessoais, com o nome só de leitura. */
 @Component({
   selector: 'prax-dados-pessoais',
@@ -27,13 +38,16 @@ import {
   templateUrl: './tela-dados-pessoais.html',
   styleUrl: './tela-dados-pessoais.scss',
 })
-export class TelaDadosPessoais implements OnInit {
+export class TelaDadosPessoais implements OnInit, AfterViewInit {
   readonly admissao = input.required<AdmissaoPublica>();
   readonly atualizada = output<AdmissaoPublica>();
   readonly falhou = output<Desfecho>();
 
   private readonly fb = inject(FormBuilder);
   private readonly salvarDados = inject(SalvarDadosUseCase);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly titulo =
+    viewChild.required<ElementRef<HTMLElement>>('titulo');
 
   protected readonly form = this.fb.nonNullable.group({
     cpf: [''],
@@ -45,6 +59,10 @@ export class TelaDadosPessoais implements OnInit {
   protected readonly erros = signal<ErrosDadosPessoais>({});
   protected readonly enviando = signal(false);
   protected readonly mensagem = signal<string | null>(null);
+
+  ngAfterViewInit(): void {
+    this.titulo().nativeElement.focus();
+  }
 
   ngOnInit(): void {
     const dados = this.admissao().dados;
@@ -68,7 +86,11 @@ export class TelaDadosPessoais implements OnInit {
     const erros = validarDadosPessoais(dados, dataLocal(new Date()));
     this.erros.set(erros);
     this.mensagem.set(null);
-    if (Object.keys(erros).length > 0) return;
+    const primeiroErro = CAMPOS_NA_ORDEM.find((campo) => erros[campo]);
+    if (primeiroErro) {
+      this.focarCampo(primeiroErro);
+      return;
+    }
 
     this.enviando.set(true);
     try {
@@ -78,6 +100,10 @@ export class TelaDadosPessoais implements OnInit {
     } finally {
       this.enviando.set(false);
     }
+  }
+
+  private focarCampo(campo: keyof ErrosDadosPessoais): void {
+    this.host.nativeElement.querySelector<HTMLElement>(`#${campo}`)?.focus();
   }
 
   private tratarFalha(erro: ErroApi): void {

@@ -55,6 +55,10 @@ describe('ListaDocumentos', () => {
     fixture.detectChanges();
   };
 
+  it('ao aparecer, o título do passo recebe o foco', () => {
+    expect(document.activeElement?.id).toBe('titulo-documentos');
+  });
+
   it('lista vazia mostra a mensagem para falar com o RH', () => {
     fixture.componentRef.setInput('admissao', { ...admissao, documentos: [] });
     fixture.detectChanges();
