@@ -15,6 +15,8 @@ import { RepositorioAdmissoesHttp } from './funcionalidades/admissoes/infra/repo
 import { RepositorioPessoasHttp } from './funcionalidades/admissoes/infra/repositorio-pessoas.http';
 import { RepositorioEmpresas } from './funcionalidades/empresas/aplicacao/repositorio-empresas';
 import { RepositorioEmpresasHttp } from './funcionalidades/empresas/infra/repositorio-empresas.http';
+import { RepositorioCandidato } from './funcionalidades/candidato/aplicacao/repositorio-candidato';
+import { RepositorioCandidatoHttp } from './funcionalidades/candidato/infra/repositorio-candidato.http';
 import { RepositorioSessao } from './funcionalidades/auth/aplicacao/repositorio-sessao';
 import { RepositorioSessaoHttp } from './funcionalidades/auth/infra/repositorio-sessao.http';
 
@@ -33,5 +35,6 @@ export const appConfig: ApplicationConfig = {
     { provide: RepositorioAdmissoes, useClass: RepositorioAdmissoesHttp },
     { provide: RepositorioPessoas, useClass: RepositorioPessoasHttp },
     { provide: RepositorioEmpresas, useClass: RepositorioEmpresasHttp },
+    { provide: RepositorioCandidato, useClass: RepositorioCandidatoHttp },
   ],
 };
