@@ -22,9 +22,7 @@ export function desfechoDoErro(erro: ErroApi, acao: AcaoCandidato): Desfecho {
     case 404:
       return { tipo: 'LINK_INVALIDO' };
     case 409:
-      return erro.mensagem.includes('fechada')
-        ? { tipo: 'FECHADA' }
-        : mensagem('Não foi possível enviar agora. Fale com o RH.');
+      return { tipo: 'FECHADA' };
     case 413:
       return mensagem(mensagemErroArquivo('GRANDE'));
     case 415:
@@ -36,7 +34,11 @@ export function desfechoDoErro(erro: ErroApi, acao: AcaoCandidato): Desfecho {
           : 'Confira a data de nascimento.',
       );
     case 429:
-      return mensagem(textoDeEspera(erro.retryAfterSegundos));
+      return mensagem(
+        acao === 'enviar'
+          ? 'Muitos envios. Tente mais tarde.'
+          : textoDeEspera(erro.retryAfterSegundos),
+      );
     case 400:
       return mensagem(
         acao === 'enviar'
@@ -52,8 +54,13 @@ function mensagem(texto: string): Desfecho {
   return { tipo: 'MENSAGEM', mensagem: texto };
 }
 
+const SEGUNDOS_POR_MINUTO = 60;
+
 function textoDeEspera(segundos: number | undefined): string {
-  return segundos
-    ? `Muitas tentativas. Tente de novo em ${segundos} segundos.`
-    : 'Muitas tentativas. Tente mais tarde.';
+  if (!segundos) return 'Muitas tentativas. Tente mais tarde.';
+  if (segundos <= SEGUNDOS_POR_MINUTO) {
+    return `Muitas tentativas. Tente de novo em ${segundos} segundos.`;
+  }
+  const minutos = Math.ceil(segundos / SEGUNDOS_POR_MINUTO);
+  return `Muitas tentativas. Tente de novo em ${minutos} minutos.`;
 }

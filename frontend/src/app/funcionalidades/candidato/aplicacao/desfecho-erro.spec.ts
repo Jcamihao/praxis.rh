@@ -22,22 +22,40 @@ describe('desfechoDoErro', () => {
     });
   });
 
-  it('409 admissao fechada vira fechada; outro 409 vira mensagem', () => {
+  it('qualquer 409 em escrita do candidato vira tela fechada', () => {
     expect(desfechoDoErro(erro(409, 'admissao fechada'), 'salvar')).toEqual({
       tipo: 'FECHADA',
     });
     expect(
       desfechoDoErro(erro(409, 'documento ja aprovado'), 'enviar'),
     ).toEqual({
+      tipo: 'FECHADA',
+    });
+    expect(desfechoDoErro(erro(409), 'abrir')).toEqual({ tipo: 'FECHADA' });
+  });
+
+  it('429 mostra a espera em segundos até 60 s', () => {
+    expect(desfechoDoErro(erro(429, '', 30), 'salvar')).toEqual({
       tipo: 'MENSAGEM',
-      mensagem: 'Não foi possível enviar agora. Fale com o RH.',
+      mensagem: 'Muitas tentativas. Tente de novo em 30 segundos.',
     });
   });
 
-  it('429 mostra a espera do Retry-After', () => {
+  it('429 acima de 60 s mostra a espera em minutos, arredondada para cima', () => {
+    expect(desfechoDoErro(erro(429, '', 61), 'salvar')).toEqual({
+      tipo: 'MENSAGEM',
+      mensagem: 'Muitas tentativas. Tente de novo em 2 minutos.',
+    });
+    expect(desfechoDoErro(erro(429, '', 600), 'abrir')).toEqual({
+      tipo: 'MENSAGEM',
+      mensagem: 'Muitas tentativas. Tente de novo em 10 minutos.',
+    });
+  });
+
+  it('429 no envio de documento usa o texto de envios', () => {
     expect(desfechoDoErro(erro(429, '', 30), 'enviar')).toEqual({
       tipo: 'MENSAGEM',
-      mensagem: 'Muitas tentativas. Tente de novo em 30 segundos.',
+      mensagem: 'Muitos envios. Tente mais tarde.',
     });
   });
 
