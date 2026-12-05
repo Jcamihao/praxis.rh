@@ -1,6 +1,18 @@
-import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { mensagemDeErro, mensagemDeFalha } from '../../../../compartilhado/mensagem-erro';
-import { CarregarAusenciasUseCase, type PainelAusencias } from '../../aplicacao/carregar-ausencias.use-case';
+import {
+  computed,
+  DestroyRef,
+  inject,
+  Injectable,
+  signal,
+} from '@angular/core';
+import {
+  mensagemDeErro,
+  mensagemDeFalha,
+} from '../../../../compartilhado/mensagem-erro';
+import {
+  CarregarAusenciasUseCase,
+  type PainelAusencias,
+} from '../../aplicacao/carregar-ausencias.use-case';
 import { CriarPedidoAusenciaUseCase } from '../../aplicacao/criar-pedido-ausencia.use-case';
 import { DecidirPedidoUseCase } from '../../aplicacao/decidir-pedido.use-case';
 import {
@@ -51,14 +63,24 @@ export class TelaAusenciasService {
     const pendentes: ItemPedido[] = base
       .filter((pedido) => !decisoes.has(pedido.id))
       .map((pedido) => ({ ...pedido, status: 'PENDENTE' }));
-    const feitos: ItemPedido[] = [...decisoes.values()].map(({ pedido, status }) => ({ ...pedido, status }));
-    return [...pendentes, ...feitos].sort((a, b) => a.inicio.localeCompare(b.inicio));
+    const feitos: ItemPedido[] = [...decisoes.values()].map(
+      ({ pedido, status }) => ({ ...pedido, status }),
+    );
+    return [...pendentes, ...feitos].sort((a, b) =>
+      a.inicio.localeCompare(b.inicio),
+    );
   });
-  readonly pendentes = computed(() => this.pedidos().filter((p) => p.status === 'PENDENTE').length);
+  readonly pendentes = computed(
+    () => this.pedidos().filter((p) => p.status === 'PENDENTE').length,
+  );
   readonly linhas = computed(() => {
     const painel = this.painel();
     if (!painel) return [];
-    return montarGantt(painel.calendario, this.de(), (id) => painel.nomes.get(id) ?? 'Pessoa');
+    return montarGantt(
+      painel.calendario,
+      this.de(),
+      (id) => painel.nomes.get(id) ?? 'Pessoa',
+    );
   });
   readonly saldos = computed(() => maioresSaldos(this.painel()?.saldos ?? []));
   readonly pessoas = computed(() =>
@@ -88,18 +110,26 @@ export class TelaAusenciasService {
     this.hoje.set(hoje);
     this.de.set(de);
     try {
-      const painel = await this.carregar.executar(de, somarDias(de, DIAS_JANELA - 1));
+      const painel = await this.carregar.executar(
+        de,
+        somarDias(de, DIAS_JANELA - 1),
+      );
       if (requisicao === this.ultima) this.painel.set(painel);
     } catch (falha) {
       if (requisicao === this.ultima) {
-        this.erro.set(mensagemDeErro(falha, 'Não foi possível carregar as ausências.'));
+        this.erro.set(
+          mensagemDeErro(falha, 'Não foi possível carregar as ausências.'),
+        );
       }
     } finally {
       if (requisicao === this.ultima) this.carregando.set(false);
     }
   }
 
-  async decidir(pedido: ItemPedido, acao: 'aprovar' | 'recusar'): Promise<void> {
+  async decidir(
+    pedido: ItemPedido,
+    acao: 'aprovar' | 'recusar',
+  ): Promise<void> {
     if (this.ocupado()) return;
     this.ocupado.set(pedido.id);
     try {
@@ -111,9 +141,13 @@ export class TelaAusenciasService {
       });
       this.decisoes.set(decisoes);
       await this.atualizar();
-      this.mostrarAviso(acao === 'aprovar' ? 'Pedido aceito.' : 'Pedido recusado.');
+      this.mostrarAviso(
+        acao === 'aprovar' ? 'Pedido aceito.' : 'Pedido recusado.',
+      );
     } catch (falha) {
-      this.mostrarAviso(mensagemDeFalha(falha, 'Não foi possível decidir o pedido.'));
+      this.mostrarAviso(
+        mensagemDeFalha(falha, 'Não foi possível decidir o pedido.'),
+      );
     } finally {
       this.ocupado.set(null);
     }
@@ -130,7 +164,9 @@ export class TelaAusenciasService {
       await this.atualizar();
       this.mostrarAviso('Decisão desfeita.');
     } catch (falha) {
-      this.mostrarAviso(mensagemDeFalha(falha, 'Não foi possível desfazer a decisão.'));
+      this.mostrarAviso(
+        mensagemDeFalha(falha, 'Não foi possível desfazer a decisão.'),
+      );
     } finally {
       this.ocupado.set(null);
     }
@@ -155,7 +191,9 @@ export class TelaAusenciasService {
       await this.atualizar();
       this.mostrarAviso('Pedido criado.');
     } catch (falha) {
-      this.erroNovo.set(mensagemDeFalha(falha, 'Não foi possível criar o pedido.'));
+      this.erroNovo.set(
+        mensagemDeFalha(falha, 'Não foi possível criar o pedido.'),
+      );
     } finally {
       this.salvandoNovo.set(false);
     }

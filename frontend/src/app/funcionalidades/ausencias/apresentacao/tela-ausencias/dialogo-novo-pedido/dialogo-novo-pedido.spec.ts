@@ -3,11 +3,19 @@ import { describe, expect, it } from 'vitest';
 import { DialogoNovoPedido } from './dialogo-novo-pedido';
 
 /** Preenche um campo pelo DOM, como quem usa a tela. */
-function preencher(elemento: HTMLElement, seletor: string, valor: string): void {
-  const campo = elemento.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(seletor);
+function preencher(
+  elemento: HTMLElement,
+  seletor: string,
+  valor: string,
+): void {
+  const campo = elemento.querySelector<
+    HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+  >(seletor);
   if (!campo) throw new Error(`campo ${seletor} não existe`);
   campo.value = valor;
-  campo.dispatchEvent(new Event(campo instanceof HTMLSelectElement ? 'change' : 'input'));
+  campo.dispatchEvent(
+    new Event(campo instanceof HTMLSelectElement ? 'change' : 'input'),
+  );
 }
 
 function montar() {
@@ -35,7 +43,9 @@ describe('DialogoNovoPedido', () => {
     preencher(elemento, '#pedido-fim', '2026-12-05');
     enviar();
     expect(emitidos).toHaveLength(0);
-    expect(elemento.textContent).toContain('O fim não pode ser antes do início.');
+    expect(elemento.textContent).toContain(
+      'O fim não pode ser antes do início.',
+    );
   });
 
   it('pede a pessoa antes de tudo', () => {
@@ -54,7 +64,12 @@ describe('DialogoNovoPedido', () => {
     preencher(elemento, '#pedido-observacao', '   ');
     enviar();
     expect(emitidos).toEqual([
-      { vinculoId: 'v1', tipo: 'ATESTADO', inicio: '2026-12-05', fim: '2026-12-06' },
+      {
+        vinculoId: 'v1',
+        tipo: 'ATESTADO',
+        inicio: '2026-12-05',
+        fim: '2026-12-06',
+      },
     ]);
   });
 });

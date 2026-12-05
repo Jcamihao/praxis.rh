@@ -1,11 +1,23 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { contar } from '../../../../compartilhado/contar';
 import { formatarPeriodoIso } from '../../../../compartilhado/data-iso';
 import { rotuloTipoAusencia } from '../../../../compartilhado/rotulo-tipo-ausencia';
-import { marcasDoEixo, posicaoHoje, type NovoPedido } from '../../dominio/ausencias';
+import {
+  marcasDoEixo,
+  posicaoHoje,
+  type NovoPedido,
+} from '../../dominio/ausencias';
 import { DialogoNovoPedido } from './dialogo-novo-pedido/dialogo-novo-pedido';
-import { TelaAusenciasService, type ItemPedido } from './tela-ausencias.service';
+import {
+  TelaAusenciasService,
+  type ItemPedido,
+} from './tela-ausencias.service';
 
 /** Ausências (design "Ausências"): pedidos, calendário de 49 dias e saldos de férias. */
 @Component({
@@ -30,7 +42,12 @@ export class TelaAusencias {
     void this.servico.atualizar();
   }
 
-  protected rotuloBarra(barra: { tipo: string; inicio: string; fim: string; situacao: string }): string {
+  protected rotuloBarra(barra: {
+    tipo: string;
+    inicio: string;
+    fim: string;
+    situacao: string;
+  }): string {
     const situacao = barra.situacao === 'PEDIDA' ? 'pedida' : 'aprovada';
     return `${rotuloTipoAusencia(barra.tipo)}, ${formatarPeriodoIso(barra.inicio, barra.fim)}, ${situacao}`;
   }

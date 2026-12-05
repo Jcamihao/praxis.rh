@@ -45,8 +45,22 @@ describe('gantt de ausências', () => {
 
   it('recorta o período pela janela e marca aprovada e pedida', () => {
     const itens: ItemCalendario[] = [
-      { id: 'a', vinculoId: 'v1', tipo: 'FERIAS', inicio: '2026-11-25', fim: '2026-12-10', situacao: 'PREVISTA' },
-      { id: 'b', vinculoId: 'v2', tipo: 'FERIAS', inicio: '2026-12-20', fim: '2026-12-26', situacao: 'PEDIDA' },
+      {
+        id: 'a',
+        vinculoId: 'v1',
+        tipo: 'FERIAS',
+        inicio: '2026-11-25',
+        fim: '2026-12-10',
+        situacao: 'PREVISTA',
+      },
+      {
+        id: 'b',
+        vinculoId: 'v2',
+        tipo: 'FERIAS',
+        inicio: '2026-12-20',
+        fim: '2026-12-26',
+        situacao: 'PEDIDA',
+      },
     ];
     const linhas = montarGantt(itens, de, nome);
     expect(linhas.map((l) => l.nome)).toEqual(['Ana', 'Bruno']);
@@ -60,9 +74,30 @@ describe('gantt de ausências', () => {
 
   it('some com recusada e cancelada e deixa o rótulo de fora nas barras curtas', () => {
     const itens: ItemCalendario[] = [
-      { id: 'r', vinculoId: 'v1', tipo: 'FERIAS', inicio: '2026-12-02', fim: '2026-12-09', situacao: 'RECUSADA' },
-      { id: 'c', vinculoId: 'v1', tipo: 'FERIAS', inicio: '2026-12-02', fim: '2026-12-09', situacao: 'CANCELADA' },
-      { id: 'k', vinculoId: 'v2', tipo: 'ATESTADO', inicio: '2026-12-03', fim: '2026-12-04', situacao: 'REGISTRADA' },
+      {
+        id: 'r',
+        vinculoId: 'v1',
+        tipo: 'FERIAS',
+        inicio: '2026-12-02',
+        fim: '2026-12-09',
+        situacao: 'RECUSADA',
+      },
+      {
+        id: 'c',
+        vinculoId: 'v1',
+        tipo: 'FERIAS',
+        inicio: '2026-12-02',
+        fim: '2026-12-09',
+        situacao: 'CANCELADA',
+      },
+      {
+        id: 'k',
+        vinculoId: 'v2',
+        tipo: 'ATESTADO',
+        inicio: '2026-12-03',
+        fim: '2026-12-04',
+        situacao: 'REGISTRADA',
+      },
     ];
     const linhas = montarGantt(itens, de, nome);
     expect(linhas).toHaveLength(1);
@@ -71,8 +106,22 @@ describe('gantt de ausências', () => {
 
   it('ignora período fora da janela e corta quem começa antes dela', () => {
     const itens: ItemCalendario[] = [
-      { id: 'antes', vinculoId: 'v1', tipo: 'FERIAS', inicio: '2026-10-01', fim: '2026-10-10', situacao: 'PREVISTA' },
-      { id: 'corta', vinculoId: 'v2', tipo: 'FERIAS', inicio: '2026-11-20', fim: '2026-12-03', situacao: 'PREVISTA' },
+      {
+        id: 'antes',
+        vinculoId: 'v1',
+        tipo: 'FERIAS',
+        inicio: '2026-10-01',
+        fim: '2026-10-10',
+        situacao: 'PREVISTA',
+      },
+      {
+        id: 'corta',
+        vinculoId: 'v2',
+        tipo: 'FERIAS',
+        inicio: '2026-11-20',
+        fim: '2026-12-03',
+        situacao: 'PREVISTA',
+      },
     ];
     const linhas = montarGantt(itens, de, nome);
     expect(linhas).toHaveLength(1);
@@ -95,6 +144,11 @@ describe('saldos', () => {
       { vinculoId: 'd', saldoDias: 20 },
       { vinculoId: 'e', saldoDias: 1 },
     ];
-    expect(maioresSaldos(saldos).map((s) => s.vinculoId)).toEqual(['b', 'd', 'c', 'a']);
+    expect(maioresSaldos(saldos).map((s) => s.vinculoId)).toEqual([
+      'b',
+      'd',
+      'c',
+      'a',
+    ]);
   });
 });

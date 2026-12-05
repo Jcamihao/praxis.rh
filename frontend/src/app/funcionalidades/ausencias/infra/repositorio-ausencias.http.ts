@@ -32,7 +32,9 @@ export class RepositorioAusenciasHttp extends RepositorioAusencias {
   async calendario(de: string, ate: string): Promise<ItemCalendario[]> {
     const params = new HttpParams().set('de', de).set('ate', ate);
     const resposta = await firstValueFrom(
-      this.http.get<{ itens: ItemCalendario[] }>('/ausencias/calendario', { params }),
+      this.http.get<{ itens: ItemCalendario[] }>('/ausencias/calendario', {
+        params,
+      }),
     );
     return resposta.itens;
   }

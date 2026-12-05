@@ -1,6 +1,11 @@
 import { inject, Injectable } from '@angular/core';
 import { CarregarPainelPessoasUseCase } from '../../pessoas/aplicacao/carregar-painel-pessoas.use-case';
-import type { PedidoDto, ItemCalendario, ResumoAusencias, SaldoFerias } from '../dominio/ausencias';
+import type {
+  PedidoDto,
+  ItemCalendario,
+  ResumoAusencias,
+  SaldoFerias,
+} from '../dominio/ausencias';
 import { RepositorioAusencias } from './repositorio-ausencias';
 
 export type PainelAusencias = {

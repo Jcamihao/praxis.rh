@@ -59,25 +59,6 @@
   color: var(--prax-preto);
 }
 
-.esqueleto {
-  background: none;
-  padding: 0;
-
-  .bloco {
-    display: block;
-    height: 72px;
-    border-radius: 16px;
-    background: var(--prax-apoio-2);
-    animation: pulsar 1.2s ease-in-out infinite;
-  }
-}
-
-@keyframes pulsar {
-  50% {
-    opacity: 0.5;
-  }
-}
-
 .secao {
   padding: 40px 0 0;
   border-bottom: 1px solid var(--prax-apoio-2);
@@ -111,21 +92,6 @@
     grid-column: 2;
     margin: 0;
     color: #5a5a5f;
-  }
-
-  .primario {
-    grid-column: 2;
-    justify-self: start;
-    margin-top: 12px;
-    min-height: var(--prax-alvo-toque);
-    padding: 0 20px;
-    border: 0;
-    border-radius: var(--prax-raio-pill);
-    background: var(--prax-preto);
-    color: var(--prax-branco);
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
   }
 }
 
@@ -178,25 +144,6 @@
     font: inherit;
     font-weight: 700;
     cursor: pointer;
-  }
-
-  .primario {
-    border: 0;
-    background: var(--prax-preto);
-    color: var(--prax-branco);
-  }
-
-  .secundario {
-    border: 1px solid var(--prax-preto);
-    background: transparent;
-    color: var(--prax-preto);
-  }
-
-  .texto {
-    border: 0;
-    background: transparent;
-    color: var(--prax-preto);
-    text-decoration: underline;
   }
 
   .estado-decisao {
@@ -264,7 +211,7 @@
   position: relative;
   height: 32px;
   border-radius: 6px;
-  background: linear-gradient(to right, transparent 0 calc(100% - 1px), #e6e6e8 calc(100% - 1px)) 0 0 / 14.2857% 100%;
+  background: #f4f4f5;
 }
 
 .barra {

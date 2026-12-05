@@ -1,7 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CarregarAusenciasUseCase, type PainelAusencias } from '../../aplicacao/carregar-ausencias.use-case';
+import {
+  CarregarAusenciasUseCase,
+  type PainelAusencias,
+} from '../../aplicacao/carregar-ausencias.use-case';
 import { CriarPedidoAusenciaUseCase } from '../../aplicacao/criar-pedido-ausencia.use-case';
 import { DecidirPedidoUseCase } from '../../aplicacao/decidir-pedido.use-case';
 import { hojeSaoPaulo, inicioJanela, somarDias } from '../../dominio/ausencias';
@@ -45,7 +48,8 @@ const painel = (): PainelAusencias => ({
 });
 
 describe('TelaAusencias', () => {
-  const executar = vi.fn<(de: string, ate: string) => Promise<PainelAusencias>>();
+  const executar =
+    vi.fn<(de: string, ate: string) => Promise<PainelAusencias>>();
   const decidir = vi.fn<(id: string, acao: string) => Promise<unknown>>();
   const criar = vi.fn<(pedido: unknown) => Promise<unknown>>();
 
@@ -57,7 +61,9 @@ describe('TelaAusencias', () => {
     const elemento = fixture.nativeElement as HTMLElement;
     const botao = (nome: string) =>
       [...elemento.querySelectorAll('button')].find(
-        (b) => b.getAttribute('aria-label') === nome || (b.textContent ?? '').trim() === nome,
+        (b) =>
+          b.getAttribute('aria-label') === nome ||
+          (b.textContent ?? '').trim() === nome,
       );
     return { fixture, elemento, botao };
   };
@@ -90,11 +96,18 @@ describe('TelaAusencias', () => {
     expect(executar).toHaveBeenCalledWith(de, somarDias(de, 48));
     expect(elemento.textContent).toContain('Ana Souza');
     expect(elemento.textContent).toContain('Caio Lima');
-    expect(elemento.querySelector('.cartao .numero-grande')?.textContent).toContain('18');
+    expect(
+      elemento.querySelector('.cartao .numero-grande')?.textContent,
+    ).toContain('18');
   });
 
   it('mostra o estado vazio dos pedidos', async () => {
-    executar.mockResolvedValue({ ...painel(), pedidos: [], calendario: [], saldos: [] });
+    executar.mockResolvedValue({
+      ...painel(),
+      pedidos: [],
+      calendario: [],
+      saldos: [],
+    });
     const { elemento } = await montar();
     expect(elemento.textContent).toContain('Nenhum pedido esperando decisão.');
     expect(elemento.textContent).toContain('Nenhuma ausência neste período.');
@@ -104,7 +117,9 @@ describe('TelaAusencias', () => {
   it('mostra erro com tentar de novo e recarrega ao clicar', async () => {
     executar.mockRejectedValueOnce({ status: 500, mensagem: 'x' });
     const { botao, fixture } = await montar();
-    expect(fixture.nativeElement.textContent).toContain('Não foi possível carregar as ausências.');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Não foi possível carregar as ausências.',
+    );
     executar.mockResolvedValue(painel());
     botao('Tentar de novo')?.click();
     await fixture.whenStable();

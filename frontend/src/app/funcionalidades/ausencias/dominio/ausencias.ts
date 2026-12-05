@@ -8,11 +8,7 @@ export const TIPOS_AUSENCIA = [
 export type TipoAusencia = (typeof TIPOS_AUSENCIA)[number];
 
 export type SituacaoAusencia =
-  | 'PEDIDA'
-  | 'PREVISTA'
-  | 'REGISTRADA'
-  | 'RECUSADA'
-  | 'CANCELADA';
+  'PEDIDA' | 'PREVISTA' | 'REGISTRADA' | 'RECUSADA' | 'CANCELADA';
 export type OrigemAusencia = 'DIRETA' | 'PEDIDO';
 
 /** Forma pública de uma ausência (CONTRATO-FERIAS e CONTRATO-PEDIDOS-AUSENCIA). Sem nome: só vinculoId. */
@@ -63,7 +59,20 @@ export type AcaoDecisao = 'aprovar' | 'recusar' | 'desfazer-decisao';
 export const DIAS_JANELA = 49;
 
 const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const MESES = [
+  'jan',
+  'fev',
+  'mar',
+  'abr',
+  'mai',
+  'jun',
+  'jul',
+  'ago',
+  'set',
+  'out',
+  'nov',
+  'dez',
+];
 
 /** Dia civil de São Paulo no formato AAAA-MM-DD, qualquer que seja o fuso de quem roda. */
 export function hojeSaoPaulo(agora: Date): string {
@@ -110,9 +119,15 @@ export function marcasDoEixo(de: string): Marca[] {
     const dia = Number(iso.slice(8, 10));
     const mes = Number(iso.slice(5, 7));
     if (dia === 1) {
-      marcas.push({ esquerdaPct: (indice / DIAS_JANELA) * 100, rotulo: `1 ${MESES[mes - 1]}` });
+      marcas.push({
+        esquerdaPct: (indice / DIAS_JANELA) * 100,
+        rotulo: `1 ${MESES[mes - 1]}`,
+      });
     } else if (dia % 7 === 0) {
-      marcas.push({ esquerdaPct: (indice / DIAS_JANELA) * 100, rotulo: String(dia) });
+      marcas.push({
+        esquerdaPct: (indice / DIAS_JANELA) * 100,
+        rotulo: String(dia),
+      });
     }
   }
   return marcas;
@@ -130,7 +145,11 @@ export type BarraGantt = {
   tipo: TipoAusencia;
 };
 
-export type LinhaGantt = { vinculoId: string; nome: string; barras: BarraGantt[] };
+export type LinhaGantt = {
+  vinculoId: string;
+  nome: string;
+  barras: BarraGantt[];
+};
 
 /**
  * Monta as linhas do calendário: uma por pessoa com algum período dentro da janela.
@@ -167,7 +186,9 @@ export function montarGantt(
     linha.barras.push(barra);
     porPessoa.set(item.vinculoId, linha);
   }
-  return [...porPessoa.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  return [...porPessoa.values()].sort((a, b) =>
+    a.nome.localeCompare(b.nome, 'pt-BR'),
+  );
 }
 
 /** Posição da linha "hoje" em %, ou null quando hoje está fora da janela. */
@@ -178,8 +199,18 @@ export function posicaoHoje(de: string, hoje: string): number | null {
 }
 
 const MESES_EXTENSO = [
-  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
 ];
 
 /** "dezembro e janeiro" para o subtítulo do hero, a partir da janela do calendário. */
@@ -190,6 +221,9 @@ export function descreverJanela(de: string, ate: string): string {
 }
 
 /** Quatro maiores saldos (o backend já ordena; a tela só corta por segurança). */
-export function maioresSaldos(saldos: SaldoFerias[], limite = 4): SaldoFerias[] {
+export function maioresSaldos(
+  saldos: SaldoFerias[],
+  limite = 4,
+): SaldoFerias[] {
   return [...saldos].sort((a, b) => b.saldoDias - a.saldoDias).slice(0, limite);
 }

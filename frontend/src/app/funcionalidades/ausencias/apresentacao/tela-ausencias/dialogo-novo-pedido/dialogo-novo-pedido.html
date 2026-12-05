@@ -1,5 +1,9 @@
 <prax-dialogo-modal titulo="Novo pedido" (fechar)="fechar.emit()">
-  <form class="formulario" novalidate (submit)="$event.preventDefault(); enviar()">
+  <form
+    class="formulario"
+    novalidate
+    (submit)="$event.preventDefault(); enviar()"
+  >
     <div class="campo">
       <label for="pedido-pessoa">Pessoa</label>
       <select
