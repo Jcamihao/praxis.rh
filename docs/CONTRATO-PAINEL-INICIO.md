@@ -38,3 +38,19 @@ Resposta 200 `{ data, naEmpresa: { presentes, total } | null, atrasos | null, au
 2. Dia não útil: sem situação (não conta como ausente).
 3. Início devolve nome decifrado e motivo de pedido (que pode ter dado de saúde) só para ADMIN e ANALISTA.
 4. Sem notificações e sem "bom dia" no servidor: texto de saudação é do front.
+
+
+## Decisoes do dev (backend, 2026-12-05)
+
+Registro dos desvios e das escolhas que o contrato deixou em aberto. Tudo que nao esta aqui segue o contrato.
+
+1. **Modulo desligado nos contadores (desvio de forma):** `contadores.naEmpresa`, `atrasados` e `ausentes` vem `null` com PONTO desligado; `emFerias` vem `null` com FERIAS desligado. Filtro `situacao` que depende do modulo desligado (NA_EMPRESA, ATRASADO, AUSENTE, EM_FERIAS) devolve lista vazia, nao erro.
+2. **Sem area:** `areas[].area` vem `null` (o front rotula "Sem area"). Ordem: nomes alfabeticos, nulo por ultimo.
+3. **Totais de area:** `areas[].total` e `naEmpresa` contam a lista JA filtrada; so `contadores` no topo ignora o filtro.
+4. **Inicio, pedidos:** `pedidosPendentes` reusa `PedidosAusenciaService.listar` (mesmo caminho da tela de pedidos). Isso decifra o motivo de ate 200 pedidos antes de cortar em 10, e grava leitura de texto na auditoria a cada carga do inicio. Desvio do "decifra so depois do teto": registrado para revisao.
+5. **Inicio, pendencias:** entram so as pendencias ainda nao lembradas (as lembradas saem da lista). Descricao "Sem registro" (dia sem marcacao) ou "Entrada sem saida" (marcacao sem saida). Para isso `PendenciasService.pendencias` expoe `semRegistro` internamente; a API de pendencias do ponto nao muda.
+6. **Inicio, chegadas:** todas as entradas de hoje, sem corte.
+7. **Teto de 500:** o painel e o inicio herdam o 422 de `PontoLeitura` (vinculos ativos acima de 500). O inicio nao tem filtro de empresa, entao escritorio grande recebe 422 no inicio tambem. Risco para revisao com o dono.
+8. **Gestor da mesma empresa:** garantido pelo app (422), nao pelo banco. A FK composta so garante o mesmo escritorio.
+9. **Saldo de ferias em lote:** novo `SaldoFeriasService.saldosEmLote` (mesma regra de `saldoFerias`). Nao refatorei `ResumoAusenciasService.saldos`, que tem logica parecida.
+10. **Teste de consultas:** o teste sem N+1 (`painel-inicio-consultas.e2e-spec.ts`) troca o PrismaService por um cliente com extensao de query so no teste. Nada muda em producao.
