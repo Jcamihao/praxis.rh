@@ -145,8 +145,6 @@
   }
 
   .estado-decisao {
-    font-weight: 700;
-
     &.recusado {
       color: #5a5a5f;
     }
@@ -176,7 +174,6 @@
   padding: 0;
   list-style: none;
   font-size: 12px;
-  color: #5a5a5f;
 
   li {
     position: absolute;
@@ -184,7 +181,6 @@
     white-space: nowrap;
   }
 
-  /* Primeiro rótulo (dia 1) fica alinhado à esquerda para não cortar na borda. */
   li.primeiro {
     transform: none;
   }
@@ -204,18 +200,13 @@
   min-height: 44px;
   padding: 6px 0;
 
-  .quem-linha {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-  }
-
   .nome {
     font-weight: 700;
     font-size: 15px;
   }
 
   .detalhe-linha {
+    display: block;
     color: #5a5a5f;
     font-size: 13px;
   }
@@ -224,7 +215,6 @@
 .trilho {
   position: relative;
   height: 32px;
-  border-radius: 6px;
   background: #f4f4f5;
 }
 

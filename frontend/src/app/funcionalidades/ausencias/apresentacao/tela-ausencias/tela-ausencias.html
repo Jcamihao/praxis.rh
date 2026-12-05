@@ -158,8 +158,8 @@
         <ul class="linhas" aria-label="Ausências por pessoa">
           @for (linha of servico.linhas(); track linha.vinculoId) {
             <li class="linha">
-              <span class="quem-linha">
-                <span class="nome">{{ linha.nome }}</span>
+              <span class="nome">
+                {{ linha.nome }}
                 <span class="detalhe-linha">{{ subtituloLinha(linha) }}</span>
               </span>
               <div class="trilho">
