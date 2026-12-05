@@ -72,6 +72,26 @@ describe('saldoDoVinculo', () => {
     expect(r).toBe(0);
   });
 
+  it('dia futuro (depois de hoje) nao conta no saldo', () => {
+    const r = saldoDoVinculo({
+      ...base,
+      marcacoes: [cheio('2026-12-11', 1140)],
+      ajustesMin: 0,
+    });
+    expect(r).toBe(0);
+  });
+
+  it('dia util desconta a jornada do vinculo, nao 480 fixo', () => {
+    const r = saldoDoVinculo({
+      ...base,
+      jornada: { ...JORNADA_PADRAO, jornadaDiariaMin: 360 },
+      marcacoes: [cheio('2026-12-07')],
+      ajustesMin: 0,
+    });
+    // 480 trabalhados - 360 = +120.
+    expect(r).toBe(120);
+  });
+
   it('admissao no meio do mes: so conta a partir do dia de admissao', () => {
     const r = saldoDoVinculo({
       ...base,

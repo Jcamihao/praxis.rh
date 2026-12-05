@@ -271,4 +271,53 @@ describe('grants do papel praxis_rh_app', () => {
     expect(await privilegio('LembretePonto', 'UPDATE')).toBe(false);
     expect(await privilegio('LembretePonto', 'INSERT')).toBe(true);
   });
+
+  it('UPDATE so nas colunas do contrato, em TODAS as colunas de cada tabela', async () => {
+    const esperado: Record<string, string[]> = {
+      JornadaVinculo: [
+        'atualizadoEm',
+        'diasUteis',
+        'entradaPrevistaMin',
+        'jornadaDiariaMin',
+      ],
+      MarcacaoPonto: [
+        'atualizadoEm',
+        'entrada',
+        'observacao',
+        'origem',
+        'retornoIntervalo',
+        'saida',
+        'saidaIntervalo',
+      ],
+      AjusteBancoHoras: [],
+      DiaNaoUtil: [],
+      LembretePonto: [],
+    };
+    for (const tabela of TABELAS) {
+      const linhas = await prisma.$queryRaw<{ coluna: string; ok: boolean }[]>`
+        SELECT column_name AS coluna,
+               has_column_privilege(${PAPEL}, ${`"${tabela}"`}, column_name, 'UPDATE') AS ok
+        FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = ${tabela}`;
+      expect(linhas.length).toBeGreaterThan(3);
+      const comUpdate = linhas
+        .filter((l) => l.ok)
+        .map((l) => l.coluna)
+        .sort();
+      expect({ tabela, comUpdate }).toEqual({
+        tabela,
+        comUpdate: esperado[tabela],
+      });
+    }
+  });
+
+  it('sem TRUNCATE, REFERENCES nem TRIGGER em nenhuma tabela do ponto', async () => {
+    for (const tabela of TABELAS) {
+      for (const p of ['TRUNCATE', 'REFERENCES', 'TRIGGER']) {
+        const [l] = await prisma.$queryRaw<{ ok: boolean }[]>`
+          SELECT has_table_privilege(${PAPEL}, ${`"${tabela}"`}, ${p}) AS ok`;
+        expect({ tabela, p, ok: l.ok }).toEqual({ tabela, p, ok: false });
+      }
+    }
+  });
 });

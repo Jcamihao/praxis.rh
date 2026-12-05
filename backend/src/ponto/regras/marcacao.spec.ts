@@ -48,6 +48,13 @@ describe('marcacao', () => {
       exigirBatidasValidas({ ...base, retornoIntervalo: 700 }),
     ).toThrow('ordem das batidas invalida');
     expect(() => exigirBatidasValidas(base)).not.toThrow();
+    // Horas iguais tambem sao recusadas (estritamente crescente).
+    expect(() => exigirBatidasValidas({ ...base, saida: 780 })).toThrow(
+      'ordem das batidas invalida',
+    );
+    expect(() =>
+      exigirBatidasValidas({ ...base, retornoIntervalo: 720 }),
+    ).toThrow('ordem das batidas invalida');
     // Saida nula (dia em aberto) nao precisa de ordem com a saida.
     expect(() => exigirBatidasValidas({ ...base, saida: null })).not.toThrow();
   });
