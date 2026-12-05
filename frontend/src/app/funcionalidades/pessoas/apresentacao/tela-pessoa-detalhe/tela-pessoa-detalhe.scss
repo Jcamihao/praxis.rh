@@ -5,8 +5,8 @@
   gap: 20px;
   background: var(--prax-preto);
   color: var(--prax-branco);
-  margin: -28px calc(var(--prax-padding-mobile) * -1) 0;
-  padding: 20px var(--prax-padding-mobile) 0;
+  margin: -28px calc(var(--prax-margem-pagina) * -1) 0;
+  padding: 20px var(--prax-margem-pagina) 0;
 
   h1 {
     margin: 0;
@@ -56,7 +56,7 @@
   }
 
   prax-icone {
-    font-size: 16px;
+    font-size: 12.8px;
   }
 }
 

@@ -2,10 +2,11 @@
 .hero {
   background: var(--prax-preto);
   color: var(--prax-branco);
-  margin: -28px calc(var(--prax-padding-mobile) * -1) 0;
-  padding: 32px var(--prax-padding-mobile) 4px;
+  margin: -28px calc(var(--prax-margem-pagina) * -1) 0;
+  padding: 32px var(--prax-margem-pagina) 4px;
 
   h1 {
+    font-weight: 900;
     margin: 0;
     color: var(--prax-branco);
     font-size: 44px;
@@ -192,6 +193,7 @@
 
     h2 {
       margin: 0;
+      font-weight: 900;
       font-size: 36px;
       line-height: 1;
       letter-spacing: -0.045em;
