@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;900&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E6E6E2;color:#0B0B0C;font-family:'Red Hat Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#0B0B0C;text-decoration:underline;text-underline-offset:3px}
+a:hover{color:#55555A}
+input,button{font-family:inherit}
+</style>
+</helmet>
+<div style="padding:56px;display:flex;flex-direction:column;gap:36px">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <h1 style="margin:0;display:flex;align-items:baseline;font-family:'Red Hat Display';font-weight:900;font-size:44px;letter-spacing:-0.045em;line-height:1">praxis<span style="display:inline-block;width:0.22em;height:0.22em;border-radius:50%;background:#38B6FF;margin:0 0.05em"></span>rh <span style="font-weight:700;font-size:22px;letter-spacing:-0.02em;color:#55555A;margin-left:14px">Mobile</span></h1>
+    <p style="margin:0;font-size:16px;color:#55555A">Quatro telas na direção editorial C. Cada celular navega pela barra de baixo, e as ações valem para todos.</p>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start">
+    <sc-for list="{{ phones }}" as="ph" hint-placeholder-count="4">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <span style="font-size:14px;font-weight:700;color:#55555A">{{ ph.label }}</span>
+        <div style="width:390px;height:844px;box-sizing:border-box;border-radius:56px;background:#0B0B0C;padding:10px;box-shadow:0 30px 60px rgba(11,11,12,0.18)">
+          <div style="width:100%;height:100%;border-radius:46px;overflow:hidden;background:#F4F4F2;display:flex;flex-direction:column;position:relative">
+            <div style="flex:1;overflow-y:auto;scrollbar-width:none">
+
+              <div style="background:#0B0B0C;color:#fff">
+                <div style="height:50px;display:flex;justify-content:space-between;align-items:center;padding:0 30px 0 36px;font-size:15px;font-weight:700">
+                  <span>9:41</span>
+                  <span style="width:120px;height:32px;border-radius:20px;background:#000;position:absolute;left:50%;top:12px;transform:translateX(-50%)"></span>
+                  <span style="display:flex;gap:6px;align-items:center">
+                    <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"></rect><rect x="5" y="5" width="3" height="7" rx="1" fill="#fff"></rect><rect x="10" y="2" width="3" height="10" rx="1" fill="#fff"></rect><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"></rect></svg>
+                    <svg width="26" height="12" viewBox="0 0 26 12"><rect x="0.5" y="0.5" width="22" height="11" rx="3" fill="none" stroke="#fff" opacity="0.5"></rect><rect x="2" y="2" width="17" height="8" rx="2" fill="#fff"></rect><rect x="24" y="4" width="1.5" height="4" rx="0.75" fill="#fff" opacity="0.5"></rect></svg>
+                  </span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 20px 4px">
+                  <div style="display:flex;align-items:baseline;font-family:'Red Hat Display';font-weight:900;font-size:28px;letter-spacing:-0.045em;line-height:1">praxis<span style="display:inline-block;width:0.22em;height:0.22em;border-radius:50%;background:#38B6FF;margin:0 0.05em"></span>rh</div>
+                  <div style="display:flex;gap:10px;align-items:center">
+                    <span style="position:relative;width:44px;height:44px;border-radius:50%;background:#1A1A1C;display:grid;place-items:center">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+                      <i style="position:absolute;top:10px;right:11px;width:9px;height:9px;border-radius:50%;background:#38B6FF"></i>
+                    </span>
+                    <span style="width:44px;height:44px;border-radius:50%;background:#fff;color:#0B0B0C;display:grid;place-items:center;font-family:'Red Hat Display';font-weight:900;font-size:16px">MS</span>
+                  </div>
+                </div>
+
+                <sc-if value="{{ ph.isHome }}" hint-placeholder-val="{{ false }}">
+                  <div style="padding:24px 20px 32px;display:flex;flex-direction:column;gap:16px">
+                    <div style="display:flex;flex-direction:column;gap:2px">
+                      <span style="font-family:'Red Hat Display';font-weight:700;font-size:22px;letter-spacing:-0.02em;color:#38B6FF">Bom dia, Marina.</span>
+                      <span style="font-size:14px;color:#A0A0A5">Quinta, 3 de dezembro</span>
+                    </div>
+                    <div style="display:flex;flex-direction:column">
+                      <sc-for list="{{ sentences }}" as="sn" hint-placeholder-count="4">
+                        <button onClick="{{ sn.onClick }}" data-phone="{{ ph.i }}" style="text-align:left;border:0;background:transparent;padding:0;cursor:pointer;color:#fff;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1.1;letter-spacing:-0.05em;display:flex;gap:0.22em;flex-wrap:wrap"><span>{{ sn.num }}</span><span style="color:#6E6E73">{{ sn.text }}</span></button>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{ ph.isPeople }}" hint-placeholder-val="{{ false }}">
+                  <div style="padding:24px 20px 0;display:flex;flex-direction:column;gap:16px">
+                    <div style="display:flex;flex-direction:column;gap:6px">
+                      <span style="font-family:'Red Hat Display';font-weight:900;font-size:52px;line-height:0.92;letter-spacing:-0.05em">Pessoas<span style="color:#38B6FF">.</span></span>
+                      <span style="font-size:14px;color:#C9C9CC">{{ total }} pessoas em {{ deptCount }} áreas.</span>
+                    </div>
+                    <label style="display:flex;align-items:center;gap:8px;background:#1A1A1C;border-radius:999px;padding:0 16px;height:46px;color:#A0A0A5">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                      <input placeholder="Nome, cargo ou ID" value="{{ query }}" onChange="{{ onSearch }}" style="border:0;outline:0;background:transparent;font-size:15px;flex:1;min-width:0;color:#fff">
+                    </label>
+                    <div style="display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;border-top:1px solid #2A2A2D;margin:0 -20px;padding:0 20px">
+                      <sc-for list="{{ chips }}" as="c" hint-placeholder-count="5">
+                        <button onClick="{{ c.onClick }}" style="flex:none;cursor:pointer;border:0;background:transparent;padding:14px 0 16px;font-family:'Red Hat Display';font-weight:700;font-size:17px;letter-spacing:-0.02em;color:{{ c.fg }};box-shadow:inset 0 3px 0 {{ c.line }};display:flex;gap:5px;align-items:baseline;white-space:nowrap">{{ c.label }}<span style="font-family:'Red Hat Text';font-size:12px;font-weight:500">{{ c.count }}</span></button>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{ ph.isPonto }}" hint-placeholder-val="{{ false }}">
+                  <div style="padding:24px 20px 0;display:flex;flex-direction:column;gap:18px">
+                    <div style="display:flex;flex-direction:column;gap:6px">
+                      <span style="font-family:'Red Hat Display';font-weight:900;font-size:52px;line-height:0.92;letter-spacing:-0.05em">Ponto<span style="color:#38B6FF">.</span></span>
+                      <span style="font-size:14px;color:#C9C9CC">Quinta, 3 de dezembro · atualizado às 15:20</span>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #2A2A2D">
+                      <sc-for list="{{ pontoStats }}" as="st" hint-placeholder-count="4">
+                        <div style="display:flex;flex-direction:column;gap:2px;padding:14px 0 18px"><span style="font-family:'Red Hat Display';font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em;color:{{ st.color }}">{{ st.value }}</span><span style="font-size:13px;font-weight:500;color:#C9C9CC">{{ st.label }}</span></div>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{ ph.isAus }}" hint-placeholder-val="{{ false }}">
+                  <div style="padding:24px 20px 0;display:flex;flex-direction:column;gap:18px">
+                    <div style="display:flex;flex-direction:column;gap:6px">
+                      <span style="font-family:'Red Hat Display';font-weight:900;font-size:52px;line-height:0.92;letter-spacing:-0.05em">Ausências<span style="color:#38B6FF">.</span></span>
+                      <span style="font-size:14px;color:#C9C9CC">Pedidos, férias e atestados.</span>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #2A2A2D">
+                      <sc-for list="{{ ausStats }}" as="st" hint-placeholder-count="3">
+                        <div style="display:flex;flex-direction:column;gap:2px;padding:14px 0 18px"><span style="font-family:'Red Hat Display';font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em;color:{{ st.color }}">{{ st.value }}</span><span style="font-size:13px;font-weight:500;color:#C9C9CC">{{ st.label }}</span></div>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-if>
+              </div>
+
+              <div style="padding:8px 20px 32px;display:flex;flex-direction:column">
+
+                <sc-if value="{{ ph.showReq }}" hint-placeholder-val="{{ false }}">
+                  <section style="display:flex;flex-direction:column;gap:12px;padding:24px 0 28px;border-bottom:1px solid #DEDEDA">
+                    <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="display:flex;gap:10px;align-items:baseline"><span style="font-size:13px;font-weight:500;color:#55555A">01</span><span style="font-family:'Red Hat Display';font-weight:900;font-size:30px;letter-spacing:-0.045em;line-height:1">Pedidos<span style="color:#38B6FF">.</span></span></span><span style="font-size:13px;font-weight:500;color:#55555A">{{ pendingLabel }}</span></div>
+                    <sc-for list="{{ requests }}" as="r" hint-placeholder-count="4">
+                      <article style="background:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px">
+                        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+                          <span style="font-family:'Red Hat Display';font-weight:900;font-size:24px;line-height:1;letter-spacing:-0.04em">{{ r.periodo }}</span>
+                          <span style="font-size:12px;color:#55555A;white-space:nowrap">{{ r.tipo }} · {{ r.diasLabel }}</span>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:700">{{ r.name }}</span><span style="font-size:14px;color:#55555A">{{ r.motivo }}</span></div>
+                        <sc-if value="{{ r.pending }}" hint-placeholder-val="{{ true }}">
+                          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                            <button onClick="{{ r.onReject }}" style="cursor:pointer;height:44px;border-radius:999px;border:1px solid #D6D6D2;background:#fff;font-size:15px;font-weight:500;color:#0B0B0C">Recusar</button>
+                            <button onClick="{{ r.onAccept }}" style="cursor:pointer;height:44px;border-radius:999px;border:0;background:#38B6FF;font-size:15px;font-weight:700;color:#0B0B0C">Aceitar</button>
+                          </div>
+                        </sc-if>
+                        <sc-if value="{{ r.done }}" hint-placeholder-val="{{ false }}">
+                          <div style="display:flex;justify-content:space-between;align-items:center;height:44px">
+                            <span style="display:flex;align-items:center;gap:6px;font-size:15px;font-weight:700"><i style="width:8px;height:8px;border-radius:50%;background:{{ r.doneDot }}"></i>{{ r.doneLabel }}</span>
+                            <button onClick="{{ r.onUndo }}" style="cursor:pointer;border:0;background:transparent;font-size:14px;color:#55555A;text-decoration:underline;text-underline-offset:3px;height:44px">Desfazer</button>
+                          </div>
+                        </sc-if>
+                      </article>
+                    </sc-for>
+                  </section>
+                </sc-if>
+
+                <sc-if value="{{ ph.isHome }}" hint-placeholder-val="{{ false }}">
+                  <section style="display:flex;flex-direction:column;gap:6px;padding:24px 0 28px;border-bottom:1px solid #DEDEDA">
+                    <span style="display:flex;gap:10px;align-items:baseline;margin-bottom:8px"><span style="font-size:13px;font-weight:500;color:#55555A">02</span><span style="font-family:'Red Hat Display';font-weight:900;font-size:30px;letter-spacing:-0.045em;line-height:1">Chegadas<span style="color:#38B6FF">.</span></span></span>
+                    <sc-for list="{{ timeline }}" as="t" hint-placeholder-count="6">
+                      <div style="display:grid;grid-template-columns:46px 18px 1fr auto;align-items:center;gap:10px;min-height:44px">
+                        <span style="font-size:13px;font-weight:500;color:#55555A;font-variant-numeric:tabular-nums">{{ t.time }}</span>
+                        <span style="position:relative;height:100%;display:grid;place-items:center"><i style="position:absolute;top:0;bottom:0;left:50%;width:1.5px;margin-left:-0.75px;background:#DEDEDA"></i><i style="position:relative;width:10px;height:10px;border-radius:50%;background:{{ t.dot }}"></i></span>
+                        <span style="font-size:15px;font-weight:500">{{ t.name }}</span>
+                        <span style="font-size:13px;font-weight:700">{{ t.late }}</span>
+                      </div>
+                    </sc-for>
+                    <button onClick="{{ ph.toPonto }}" style="margin-top:8px;cursor:pointer;height:44px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;color:#0B0B0C">Ver as {{ arrivalsCount }} entradas</button>
+                  </section>
+                </sc-if>
+
+                <sc-if value="{{ ph.showPend }}" hint-placeholder-val="{{ false }}">
+                  <section style="display:flex;flex-direction:column;padding:24px 0 28px;border-bottom:1px solid #DEDEDA">
+                    <span style="display:flex;gap:10px;align-items:baseline;margin-bottom:8px"><span style="font-size:13px;font-weight:500;color:#55555A">{{ ph.pendNum }}</span><span style="font-family:'Red Hat Display';font-weight:900;font-size:30px;letter-spacing:-0.045em;line-height:1">Pendências<span style="color:#38B6FF">.</span></span></span>
+                    <sc-for list="{{ pend }}" as="m" hint-placeholder-count="3">
+                      <div style="display:flex;flex-direction:column;gap:10px;padding:14px 0;border-top:1px solid #DEDEDA">
+                        <div style="display:flex;align-items:center;gap:12px">
+                          <span style="width:40px;height:40px;flex:none;border-radius:50%;background:#EDEDEA;display:grid;place-items:center;font-family:'Red Hat Display';font-weight:900;font-size:13px">{{ m.initials }}</span>
+                          <div style="display:flex;flex-direction:column;min-width:0"><span style="font-family:'Red Hat Display';font-weight:700;font-size:19px;letter-spacing:-0.02em">{{ m.name }}</span><span style="font-size:13px;color:#55555A">{{ m.sub }}</span></div>
+                        </div>
+                        <sc-if value="{{ m.open }}" hint-placeholder-val="{{ true }}">
+                          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                            <button onClick="{{ m.onRemind }}" style="cursor:pointer;height:44px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;color:#0B0B0C">{{ m.remindLabel }}</button>
+                            <button onClick="{{ m.onFix }}" style="cursor:pointer;height:44px;border-radius:999px;border:0;background:#38B6FF;font-size:15px;font-weight:700;color:#0B0B0C">Ajustar</button>
+                          </div>
+                        </sc-if>
+                        <sc-if value="{{ m.fixed }}" hint-placeholder-val="{{ false }}">
+                          <div style="display:flex;justify-content:space-between;align-items:center;height:44px">
+                            <span style="display:flex;align-items:center;gap:6px;font-size:15px;font-weight:700"><i style="width:8px;height:8px;border-radius:50%;background:#38B6FF"></i>Ajustado</span>
+                            <button onClick="{{ m.onUndo }}" style="cursor:pointer;border:0;background:transparent;font-size:14px;color:#55555A;text-decoration:underline;text-underline-offset:3px;height:44px">Desfazer</button>
+                          </div>
+                        </sc-if>
+                      </div>
+                    </sc-for>
+                  </section>
+                </sc-if>
+
+                <sc-if value="{{ ph.isPeople }}" hint-placeholder-val="{{ false }}">
+                  <sc-for list="{{ groups }}" as="g" hint-placeholder-count="4">
+                    <section style="display:flex;flex-direction:column;padding:24px 0 20px;border-bottom:1px solid #DEDEDA">
+                      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
+                        <span style="display:flex;gap:10px;align-items:baseline"><span style="font-size:13px;font-weight:500;color:#55555A">{{ g.num }}</span><span style="font-family:'Red Hat Display';font-weight:900;font-size:30px;letter-spacing:-0.045em;line-height:1">{{ g.name }}<span style="color:#38B6FF">.</span></span></span>
+                        <span style="font-size:13px;color:#55555A">{{ g.summary }}</span>
+                      </div>
+                      <sc-for list="{{ g.people }}" as="p" hint-placeholder-count="4">
+                        <div onClick="{{ p.onClick }}" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #DEDEDA;cursor:pointer;min-height:44px">
+                          <div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
+                            <span style="font-family:'Red Hat Display';font-weight:700;font-size:20px;line-height:1.1;letter-spacing:-0.03em">{{ p.name }}</span>
+                            <span style="font-size:13px;color:#55555A;display:flex;align-items:center;gap:6px"><i style="width:8px;height:8px;border-radius:50%;box-sizing:border-box;background:{{ p.dot }};border:1.5px solid {{ p.ring }}"></i>{{ p.statusLabel }} · {{ p.entrada }}</span>
+                          </div>
+                          <span style="flex:none;width:32px;height:32px;border-radius:50%;background:{{ p.plusBg }};color:{{ p.plusFg }};display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="transform:rotate({{ p.plusRot }});transition:transform .2s"><path d="M12 5v14M5 12h14"></path></svg></span>
+                        </div>
+                        <sc-if value="{{ p.open }}" hint-placeholder-val="{{ false }}">
+                          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:4px 0 18px;font-size:14px">
+                            <div style="display:flex;flex-direction:column;gap:2px;grid-column:1 / -1"><span style="font-size:12px;color:#55555A">Cargo</span><span style="font-weight:500">{{ p.role }}</span></div>
+                            <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#55555A">Na empresa desde</span><span style="font-weight:500">{{ p.since }}</span></div>
+                            <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#55555A">Gestor</span><span style="font-weight:500">{{ p.manager }}</span></div>
+                            <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#55555A">Saldo de férias</span><span style="font-weight:500">{{ p.vacation }}</span></div>
+                            <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#55555A">Banco de horas</span><span style="font-weight:500">{{ p.bank }}</span></div>
+                          </div>
+                        </sc-if>
+                      </sc-for>
+                    </section>
+                  </sc-for>
+                  <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+                    <div style="padding:40px 0;display:flex;flex-direction:column;gap:12px;align-items:flex-start">
+                      <span style="font-family:'Red Hat Display';font-weight:900;font-size:28px;letter-spacing:-0.04em">Ninguém por aqui<span style="color:#38B6FF">.</span></span>
+                      <button onClick="{{ clearFilters }}" style="cursor:pointer;height:44px;padding:0 18px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;color:#0B0B0C">Limpar filtros</button>
+                    </div>
+                  </sc-if>
+                </sc-if>
+
+                <sc-if value="{{ ph.isPonto }}" hint-placeholder-val="{{ false }}">
+                  <section style="display:flex;flex-direction:column;padding:24px 0 28px;border-bottom:1px solid #DEDEDA">
+                    <span style="display:flex;gap:10px;align-items:baseline;margin-bottom:8px"><span style="font-size:13px;font-weight:500;color:#55555A">02</span><span style="font-family:'Red Hat Display';font-weight:900;font-size:30px;letter-spacing:-0.045em;line-height:1">Hoje<span style="color:#38B6FF">.</span></span></span>
+                    <div style="display:grid;grid-template-columns:1fr 56px 64px;gap:10px;padding:8px 0;font-size:12px;font-weight:500;color:#55555A"><span>Pessoa</span><span>Entrada</span><span style="text-align:right">Horas</span></div>
+                    <sc-for list="{{ punches }}" as="r" hint-placeholder-count="10">
+                      <div style="display:grid;grid-template-columns:1fr 56px 64px;gap:10px;align-items:center;padding:11px 0;border-top:1px solid #DEDEDA;font-size:15px;font-variant-numeric:tabular-nums">
+                        <span style="font-weight:500;display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i style="width:8px;height:8px;flex:none;border-radius:50%;background:{{ r.dot }}"></i>{{ r.name }}</span>
+                        <span style="font-weight:{{ r.entradaW }}">{{ r.entrada }}</span>
+                        <span style="text-align:right;font-family:'Red Hat Display';font-weight:700;font-size:16px">{{ r.total }}</span>
+                      </div>
+                    </sc-for>
+                  </section>
+                  <section style="display:flex;flex-direction:column;padding:24px 0 8px">
+                    <span style="display:flex;gap:10px;align-items:baseline;margin-bottom:4px"><span style="font-size:13px;font-weight:500;color:#55555A">03</span><span style="font-family:'Red Hat Display';font-weight:900;font-size:30px;letter-spacing:-0.045em;line-height:1">Banco de horas<span style="color:#38B6FF">.</span></span></span>
+                    <span style="font-size:13px;color:#55555A;margin-bottom:12px">Azul está devendo horas.</span>
+                    <sc-for list="{{ bank }}" as="b" hint-placeholder-count="10">
+                      <div style="display:grid;grid-template-columns:110px minmax(0,1fr) 40px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #DEDEDA">
+                        <span style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ b.short }}</span>
+                        <div style="position:relative;height:12px"><i style="position:absolute;left:50%;top:-7px;bottom:-7px;width:1.5px;background:#0B0B0C"></i><i style="position:absolute;top:0;bottom:0;left:{{ b.left }};width:{{ b.width }};background:{{ b.color }};border-radius:999px"></i></div>
+                        <span style="text-align:right;font-family:'Red Hat Display';font-weight:700;font-size:14px">{{ b.label }}</span>
+                      </div>
+                    </sc-for>
+                  </section>
+                </sc-if>
+
+                <sc-if value="{{ ph.isAus }}" hint-placeholder-val="{{ false }}">
+                  <section style="display:flex;flex-direction:column;padding:24px 0 28px;border-bottom:1px solid #DEDEDA">
+                    <span style="display:flex;gap:10px;align-items:baseline;margin-bottom:4px"><span style="font-size:13px;font-weight:500;color:#55555A">02</span><span style="font-family:'Red Hat Display';font-weight:900;font-size:30px;letter-spacing:-0.045em;line-height:1">Calendário<span style="color:#38B6FF">.</span></span></span>
+                    <span style="font-size:13px;color:#55555A;margin-bottom:14px">Preto aprovado. Contorno azul espera você.</span>
+                    <div style="position:relative;height:16px;font-size:11px;font-weight:500;color:#55555A;overflow:hidden;margin-bottom:6px">
+                      <sc-for list="{{ calTicks }}" as="t" hint-placeholder-count="5">
+                        <span style="position:absolute;left:{{ t.left }};white-space:nowrap;font-weight:{{ t.weight }};color:{{ t.color }}">{{ t.label }}</span>
+                      </sc-for>
+                    </div>
+                    <sc-for list="{{ calRows }}" as="c" hint-placeholder-count="6">
+                      <div style="display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid #DEDEDA">
+                        <span style="font-size:13px"><span style="font-weight:700">{{ c.name }}</span> <span style="color:#55555A">· {{ c.tipo }}</span></span>
+                        <div style="position:relative;height:18px">
+                          <i style="position:absolute;left:{{ todayLeft }};top:-4px;bottom:-4px;width:1.5px;background:#38B6FF"></i>
+                          <span style="position:absolute;top:0;bottom:0;left:{{ c.left }};width:{{ c.width }};box-sizing:border-box;border-radius:5px;background:{{ c.bg }};border:2px solid {{ c.border }}"></span>
+                          <span style="position:absolute;top:0;bottom:0;left:{{ c.labelLeft }};transform:translateX({{ c.labelShift }});display:flex;align-items:center;padding:0 6px;font-size:11px;font-weight:700;white-space:nowrap">{{ c.label }}</span>
+                        </div>
+                      </div>
+                    </sc-for>
+                  </section>
+                  <section style="display:flex;flex-direction:column;gap:12px;padding:24px 0 8px">
+                    <span style="display:flex;gap:10px;align-items:baseline"><span style="font-size:13px;font-weight:500;color:#55555A">03</span><span style="font-family:'Red Hat Display';font-weight:900;font-size:30px;letter-spacing:-0.045em;line-height:1">Saldos<span style="color:#38B6FF">.</span></span></span>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                      <sc-for list="{{ saldos }}" as="v" hint-placeholder-count="4">
+                        <div style="background:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px">
+                          <span style="display:flex;align-items:baseline;gap:5px"><span style="font-family:'Red Hat Display';font-weight:900;font-size:40px;line-height:0.9;letter-spacing:-0.05em">{{ v.days }}</span><span style="font-size:13px;color:#55555A">dias</span></span>
+                          <span style="display:flex;flex-direction:column"><span style="font-size:14px;font-weight:700">{{ v.name }}</span><span style="font-size:12px;color:#55555A">{{ v.dept }}</span></span>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </section>
+                </sc-if>
+              </div>
+            </div>
+
+            <nav style="flex:none;background:#fff;border-top:1px solid #E2E2DE;display:grid;grid-template-columns:repeat(4,1fr);padding:8px 8px 26px">
+              <button onClick="{{ ph.tabs.home.onClick }}" style="border:0;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:48px;padding-top:4px;color:{{ ph.tabs.home.fg }};font-size:11px;font-weight:700">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M9 22V12h6v10"></path></svg>Início<i style="width:5px;height:5px;border-radius:50%;background:{{ ph.tabs.home.dot }}"></i></button>
+              <button onClick="{{ ph.tabs.people.onClick }}" style="border:0;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:48px;padding-top:4px;color:{{ ph.tabs.people.fg }};font-size:11px;font-weight:700">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>Pessoas<i style="width:5px;height:5px;border-radius:50%;background:{{ ph.tabs.people.dot }}"></i></button>
+              <button onClick="{{ ph.tabs.ponto.onClick }}" style="border:0;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:48px;padding-top:4px;color:{{ ph.tabs.ponto.fg }};font-size:11px;font-weight:700">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>Ponto<i style="width:5px;height:5px;border-radius:50%;background:{{ ph.tabs.ponto.dot }}"></i></button>
+              <button onClick="{{ ph.tabs.aus.onClick }}" style="border:0;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:48px;padding-top:4px;color:{{ ph.tabs.aus.fg }};font-size:11px;font-weight:700">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>Ausências<i style="width:5px;height:5px;border-radius:50%;background:{{ ph.tabs.aus.dot }}"></i></button>
+            </nav>
+            <i style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#0B0B0C"></i>
+
+            <sc-if value="{{ ph.hasToast }}" hint-placeholder-val="{{ false }}">
+              <div style="position:absolute;left:16px;right:16px;bottom:104px;background:#0B0B0C;color:#fff;padding:14px 16px;border-radius:16px;font-size:14px;display:flex;align-items:center;gap:10px"><i style="width:8px;height:8px;flex:none;border-radius:50%;background:#38B6FF"></i>{{ toast }}</div>
+            </sc-if>
+          </div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const PEOPLE = [
+ ['PX-0001','Ana Ribeiro','Produto','Product designer','presente','08:41','mar 2022','Henrique Alves','18 dias','+6h'],
+ ['PX-0002','Bruno Carvalho','Engenharia','Dev back-end','atrasado','09:27','ago 2023','Henrique Alves','12 dias','+14h'],
+ ['PX-0003','Camila Duarte','Comercial','Executiva de contas','presente','08:12','jan 2021','Larissa Costa','30 dias','+2h'],
+ ['PX-0004','Diego Martins','Engenharia','Dev front-end','ferias','—','jun 2022','Henrique Alves','8 dias','0h'],
+ ['PX-0005','Eduarda Lima','Operações','Analista de operações','presente','07:58','out 2023','Isabela Rocha','14 dias','+9h'],
+ ['PX-0006','Felipe Souza','Comercial','SDR','atrasado','09:14','fev 2024','Larissa Costa','6 dias','−3h'],
+ ['PX-0007','Gabriela Nunes','Pessoas','Analista de RH','presente','08:30','abr 2022','Natália Freitas','20 dias','+1h'],
+ ['PX-0008','Henrique Alves','Engenharia','Tech lead','presente','08:05','set 2020','Marina Santos','24 dias','+11h'],
+ ['PX-0009','Isabela Rocha','Operações','Coordenadora de operações','ausente','—','mai 2021','Marina Santos','16 dias','+4h'],
+ ['PX-0010','João Pedro Melo','Produto','Product manager','atrasado','09:48','nov 2022','Marina Santos','10 dias','−6h'],
+ ['PX-0011','Larissa Costa','Comercial','Gerente comercial','presente','08:20','jul 2020','Marina Santos','28 dias','+3h'],
+ ['PX-0012','Marcos Teixeira','Engenharia','Analista de QA','ausente','—','mar 2024','Henrique Alves','4 dias','−2h'],
+ ['PX-0013','Natália Freitas','Pessoas','Business partner','presente','07:52','jan 2022','Marina Santos','22 dias','+5h'],
+ ['PX-0014','Otávio Barros','Operações','Assistente de operações','presente','08:47','set 2024','Isabela Rocha','2 dias','+1h'],
+ ['PX-0015','Paula Azevedo','Produto','UX writer','ferias','—','fev 2023','João Pedro Melo','5 dias','0h'],
+ ['PX-0016','Rafael Moura','Engenharia','Dev mobile','presente','08:58','mai 2023','Henrique Alves','15 dias','+7h'],
+].map(a => ({ id:a[0], name:a[1], dept:a[2], role:a[3], status:a[4], entrada:a[5], since:a[6], manager:a[7], vacation:a[8], bank:a[9],
+  initials: a[1].split(' ').filter((w,i,arr)=>i===0||i===arr.length-1).map(w=>w[0]).join('') }));
+const byId = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
+const REQUESTS = [
+ { id:'r1', pid:'PX-0003', tipo:'Férias', periodo:'05/01 – 16/01', dias:12, motivo:'Viagem em família' },
+ { id:'r2', pid:'PX-0009', tipo:'Atestado', periodo:'03/12 – 05/12', dias:3, motivo:'Consulta e repouso' },
+ { id:'r3', pid:'PX-0002', tipo:'Folga', periodo:'12/12', dias:1, motivo:'Compensação de banco de horas' },
+ { id:'r4', pid:'PX-0001', tipo:'Férias', periodo:'22/12 – 02/01', dias:12, motivo:'Fim de ano' },
+];
+const MISSING = [
+ { pid:'PX-0014', sub:'Sem registro de saída ontem' },
+ { pid:'PX-0012', sub:'Sem entrada hoje, sem pedido' },
+ { pid:'PX-0016', sub:'Intervalo sem retorno ontem' },
+];
+const STATUS = {
+ presente:{ label:'Presente', dot:'#0B0B0C', ring:'#0B0B0C' },
+ atrasado:{ label:'Atrasado', dot:'#38B6FF', ring:'#38B6FF' },
+ ausente:{ label:'Ausente', dot:'transparent', ring:'#55555A' },
+ ferias:{ label:'Em férias', dot:'#B4B4B8', ring:'#B4B4B8' },
+};
+const ABS = [
+ { pid:'PX-0004', tipo:'Férias', from:'2026-11-24', to:'2026-12-12' },
+ { pid:'PX-0015', tipo:'Férias', from:'2026-12-01', to:'2026-12-19' },
+ { pid:'PX-0009', tipo:'Atestado', from:'2026-12-03', to:'2026-12-05', req:'r2' },
+ { pid:'PX-0002', tipo:'Folga', from:'2026-12-12', to:'2026-12-12', req:'r3' },
+ { pid:'PX-0001', tipo:'Férias', from:'2026-12-22', to:'2027-01-02', req:'r4' },
+ { pid:'PX-0003', tipo:'Férias', from:'2027-01-05', to:'2027-01-16', req:'r1' },
+];
+const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+const NOW = 15*60+20;
+const fmt = m => `${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`;
+const DAY0 = Date.UTC(2026,11,1), SPAN = 49;
+const dIdx = s => { const [y,m,d] = s.split('-').map(Number); return Math.round((Date.UTC(y,m-1,d) - DAY0)/864e5); };
+const ddmm = s => `${s.slice(8)}/${s.slice(5,7)}`;
+const first = n => n.split(' ')[0];
+
+class Component extends DCLogic {
+  state = { screens: ['home','people','ponto','aus'], decisions:{}, reminded:{}, fixed:{}, query:'', filter:'todos', open:null, toast:'', toastPhone:-1 };
+  flash(i, msg) { clearTimeout(this._t); this.setState({ toast: msg, toastPhone: i }); this._t = setTimeout(() => this.setState({ toast: '' }), 2200); }
+  setScreen(i, k, patch = {}) { this.setState(s => { const screens = [...s.screens]; screens[i] = k; return { screens, ...patch }; }); }
+
+  renderVals() {
+    const s = this.state;
+    const counts = {}; for (const k of Object.keys(STATUS)) counts[k] = PEOPLE.filter(p => p.status === k).length;
+    const dentro = counts.presente + counts.atrasado, total = PEOPLE.length;
+    const pending = REQUESTS.filter(r => !s.decisions[r.id]).length;
+    const lateMin = p => toMin(p.entrada) - 540;
+    const lastPhone = { i: 0 };
+
+    const decide = (id, v) => () => this.setState(st => ({ decisions: { ...st.decisions, [id]: v } }));
+    const requests = REQUESTS.map(r => { const p = byId[r.pid], d = s.decisions[r.id];
+      return { ...r, name: p.name, diasLabel: r.dias === 1 ? '1 dia' : `${r.dias} dias`, pending: !d, done: !!d,
+        doneLabel: d === 'ok' ? 'Aceito' : 'Recusado', doneDot: d === 'ok' ? '#38B6FF' : '#B4B4B8',
+        onAccept: decide(r.id,'ok'), onReject: decide(r.id,'no'), onUndo: decide(r.id,null) }; });
+
+    const arrivals = PEOPLE.filter(p => p.entrada !== '—').sort((a,b) => toMin(a.entrada) - toMin(b.entrada));
+    const timeline = arrivals.slice(0, 6).map(p => ({ time: p.entrada, name: p.name, late: p.status === 'atrasado' ? `+${lateMin(p)} min` : '', dot: p.status === 'atrasado' ? '#38B6FF' : '#0B0B0C' }));
+
+    const pend = MISSING.map(m => { const p = byId[m.pid], f = !!s.fixed[m.pid];
+      return { name: p.name, initials: p.initials, sub: m.sub, open: !f, fixed: f, remindLabel: s.reminded[m.pid] ? 'Lembrado' : 'Lembrar',
+        onRemind: () => this.setState(st => ({ reminded: { ...st.reminded, [m.pid]: true } })),
+        onFix: () => this.setState(st => ({ fixed: { ...st.fixed, [m.pid]: true } })),
+        onUndo: () => this.setState(st => ({ fixed: { ...st.fixed, [m.pid]: false } })) }; });
+    const openPend = pend.filter(x => x.open).length;
+
+    const punches = arrivals.map((p, i) => { const o = 720 + (i*7)%40, b = o + 60 + (i%3)*3, late = p.status === 'atrasado';
+      return { name: p.name, entrada: p.entrada, total: fmt(NOW - toMin(p.entrada) - (b - o)), dot: late ? '#38B6FF' : '#0B0B0C', entradaW: late ? 700 : 400 }; });
+    const bv = p => parseInt(p.bank.replace('−','-'), 10);
+    const maxB = Math.max(...PEOPLE.map(p => Math.abs(bv(p))));
+    const bank = [...PEOPLE].sort((a,b) => bv(b) - bv(a)).map(p => { const v = bv(p), w = Math.abs(v)/maxB*50;
+      return { short: `${first(p.name)} ${p.name.split(' ').slice(-1)[0][0]}.`, label: p.bank, width: `${w}%`, left: v >= 0 ? '50%' : `${50-w}%`, color: v < 0 ? '#38B6FF' : '#0B0B0C' }; });
+    const teamBank = PEOPLE.reduce((t,p) => t + bv(p), 0);
+    const pontoStats = [
+      { value: arrivals.length, label: 'entradas hoje', color: '#fff' },
+      { value: counts.atrasado, label: 'atrasos', color: '#38B6FF' },
+      { value: openPend, label: openPend === 1 ? 'pendência' : 'pendências', color: '#fff' },
+      { value: `${teamBank > 0 ? '+' : ''}${teamBank}h`, label: 'banco da equipe', color: '#fff' },
+    ];
+    const ausStats = [
+      { value: pending, label: 'pedidos', color: '#38B6FF' },
+      { value: counts.ferias, label: 'em férias', color: '#fff' },
+      { value: ABS.filter(a => a.tipo === 'Atestado' && s.decisions[a.req] !== 'no').length, label: 'atestado', color: '#fff' },
+    ];
+    const calRows = ABS.map(a => { const d = a.req ? s.decisions[a.req] : 'ok'; if (d === 'no') return null;
+      const st = Math.max(0, dIdx(a.from)), en = Math.min(SPAN-1, dIdx(a.to)), ok = d === 'ok', endPct = (en+1)/SPAN*100, right = endPct > 70;
+      return { name: byId[a.pid].name, tipo: ok ? a.tipo : `${a.tipo} · pendente`, left: `${st/SPAN*100}%`, width: `${(en-st+1)/SPAN*100}%`,
+        bg: ok ? '#0B0B0C' : '#fff', border: ok ? '#0B0B0C' : '#38B6FF',
+        label: a.from === a.to ? ddmm(a.from) : `${ddmm(a.from)} – ${ddmm(a.to)}`,
+        labelLeft: right ? `${st/SPAN*100}%` : `${endPct}%`, labelShift: right ? '-100%' : '0' }; }).filter(Boolean);
+    const calTicks = [[0,'1 dez'],[13,'14'],[27,'28'],[31,'1 jan'],[41,'11']].map(([i,l]) => ({ left: `${i/SPAN*100}%`, label: l, weight: l.includes(' ') ? 700 : 500, color: l.includes(' ') ? '#0B0B0C' : '#55555A' }));
+    const saldos = [...PEOPLE].sort((a,b) => parseInt(b.vacation) - parseInt(a.vacation)).slice(0,4).map(p => ({ days: parseInt(p.vacation), name: p.name, dept: p.dept }));
+
+    const q = s.query.trim().toLowerCase();
+    const match = p => (s.filter === 'todos' || (s.filter === 'dentro' ? ['presente','atrasado'].includes(p.status) : p.status === s.filter)) && (!q || `${p.name} ${p.role} ${p.id}`.toLowerCase().includes(q));
+    const rows = PEOPLE.filter(match).sort((a,b) => a.name.localeCompare(b.name)).map(p => { const st = STATUS[p.status], open = s.open === p.id;
+      return { ...p, statusLabel: st.label, dot: st.dot, ring: st.ring, open, plusBg: open ? '#0B0B0C' : '#EDEDEA', plusFg: open ? '#fff' : '#0B0B0C', plusRot: open ? '45deg' : '0deg',
+        onClick: () => this.setState({ open: open ? null : p.id }) }; });
+    const depts = [...new Set(PEOPLE.map(p => p.dept))].sort();
+    const groups = depts.map(d => ({ name: d, people: rows.filter(r => r.dept === d) })).filter(g => g.people.length)
+      .map((g,i) => ({ ...g, num: String(i+1).padStart(2,'0'), summary: `${g.people.length} ${g.people.length === 1 ? 'pessoa' : 'pessoas'}` }));
+    const chips = [['todos','Todos',total],['dentro','Na empresa',dentro],['atrasado','Atrasados',counts.atrasado],['ausente','Ausentes',counts.ausente],['ferias','Em férias',counts.ferias]]
+      .map(([k,label,n]) => ({ label, count: n, fg: s.filter === k ? '#fff' : '#8A8A8F', line: s.filter === k ? '#38B6FF' : 'transparent', onClick: () => this.setState({ filter: k, open: null }) }));
+
+    const tab = (i, k) => ({ fg: s.screens[i] === k ? '#0B0B0C' : '#8A8A8F', dot: s.screens[i] === k ? '#38B6FF' : 'transparent', onClick: () => this.setScreen(i, k) });
+    const LABELS = { home: 'Início', people: 'Pessoas', ponto: 'Ponto', aus: 'Ausências' };
+    const phones = s.screens.map((k, i) => ({ i, label: LABELS[k],
+      isHome: k === 'home', isPeople: k === 'people', isPonto: k === 'ponto', isAus: k === 'aus',
+      showReq: k === 'home' || k === 'aus', showPend: k === 'home' || k === 'ponto', pendNum: k === 'home' ? '03' : '01',
+      toPonto: () => this.setScreen(i, 'ponto'),
+      hasToast: !!s.toast && s.toastPhone === i,
+      tabs: { home: tab(i,'home'), people: tab(i,'people'), ponto: tab(i,'ponto'), aus: tab(i,'aus') } }));
+    // Ponto page puts Pendências first; Hoje/Banco follow inside isPonto block.
+
+    const sentences = [
+      { num: `${dentro} de ${total}`, text: 'na empresa.', onClick: () => {} },
+      { num: `${counts.atrasado}`, text: 'atrasos.', onClick: () => {} },
+      { num: `${counts.ausente}`, text: 'ausentes.', onClick: () => {} },
+      { num: `${pending}`, text: pending === 1 ? 'pedido para você.' : 'pedidos para você.', onClick: () => {} },
+    ];
+
+    return { phones, sentences, requests, pendingLabel: pending ? `${pending} para revisar` : 'Tudo revisado.', timeline, arrivalsCount: arrivals.length,
+      pend, punches, bank, pontoStats, ausStats, calRows, calTicks, todayLeft: `${2.5/SPAN*100}%`, saldos,
+      groups, chips, total, deptCount: depts.length, empty: rows.length === 0, query: s.query,
+      onSearch: e => this.setState({ query: e.target.value, open: null }), clearFilters: () => this.setState({ query: '', filter: 'todos' }),
+      toast: s.toast };
+  }
+}
+</script>
+</body>
+</html>
