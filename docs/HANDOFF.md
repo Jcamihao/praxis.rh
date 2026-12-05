@@ -2,6 +2,47 @@
 
 Este documento é para quem continuar o projeto sem ter visto a conversa. Leia inteiro antes de mexer.
 
+## Front alinhado ao design (2026-12-05)
+
+Branch de trabalho: `feat/front-alinhamento`, tipo feat, base `develop`, só local (sem push). Contrato da fatia: `docs/CONTRATO-FRONT-ALINHAMENTO.md` (seção "Pedidos ao backend" no fim). Textos novos que dependem da aprovação do dono: `docs/TEXTOS-A-VALIDAR.md`.
+
+**Estrutura.** Cada tela fica em pasta própria: `src/app/funcionalidades/<func>/apresentacao/<tela>/` com `<tela>.html`, `.scss`, `.ts`, `.service.ts` e `.spec.ts`. Subcomponentes ficam em subpasta da própria tela. Camadas: `dominio/` (regras puras), `aplicacao/` (use-cases e portas), `infra/` (HttpClient), `apresentacao/`. O service da tela chama use-cases, nunca HttpClient.
+
+**Regra sem inline.** Proibido `template:` e `styles:` em `@Component`; só `templateUrl` e `styleUrl`. Conferir com `grep -rn "template:\|styles:" src/app --include=*.ts | grep -v "\.spec\.ts"`, que tem de voltar vazio.
+
+**Telas e rotas.** Início `/`, Pessoas `/pessoas` (nova `/pessoas/nova`, detalhe `/pessoas/:id`), Ponto `/ponto` (pessoa `/ponto/:vinculoId`), Ausências `/ausencias`, Lembretes `/lembretes`, Admissões `/admissoes`, candidato `/candidato/:token`. Itens da navegação só aparecem com o módulo ligado em `GET /auth/eu` (PESSOAS, ADMISSAO, PONTO, FERIAS; Lembretes não depende de módulo).
+
+**Como rodar a pilha de e2e (Chromium, desktop e celular).** Passo a passo, com variáveis só por nome:
+1. `cd frontend && npx ng build` (o e2e serve o `dist/`; sem build novo, testa o bundle antigo).
+2. Postgres descartável: `docker run -d --rm --name praxis-rh-front5 --memory 384m --cpus 0.5 -e POSTGRES_PASSWORD=<gerada na hora> -p 127.0.0.1:5437:5432 -v <raiz>/docker/initdb:/docker-entrypoint-initdb.d:ro postgres:16-alpine`. A porta 5432 é de outro projeto: não usar.
+3. No `backend/`: `prisma migrate deploy` com o papel dono; criar o escritório com `node dist/ferramentas/criar-escritorio.js --nome ... --email ... --nome-admin ...` (senha em `PRAXIS_RH_ADMIN_SENHA`); ligar os módulos por SQL (PESSOAS, ADMISSAO, PONTO, FERIAS, com `ON CONFLICT ... DO UPDATE SET ativo = true`, porque o criar deixa linhas inativas).
+4. API em 3210 (`node dist/main`, com `PORT=3210`, `PRAXIS_RH_ORIGENS=http://127.0.0.1:3200`, `PRAXIS_RH_MASTER_KEY`, `PRAXIS_RH_JWT_SECRET`, `DATABASE_URL` e `DATABASE_URL_OWNER`). Front em 3200: `E2E_PORTA_FRONT=3200 E2E_URL_API=http://127.0.0.1:3210 node frontend/e2e/servidor.mjs`.
+5. Playwright (pinado em 1.65.2, um worker): `E2E_ADMIN_EMAIL`, `E2E_ADMIN_SENHA` e `E2E_URL_API` no ambiente; `npx playwright test e2e/<arquivo>.e2e.ts --project=desktop --workers=1` e depois `--project=celular`.
+6. Derrubar só o que subiu, pelo PID (`ss -ltnp`), e `docker stop praxis-rh-front5`. Segredos gerados com `openssl rand`, nunca em arquivo nem no chat.
+
+**Números verdes (2026-12-05, Node 22).** Testes unitários do front: 86 arquivos e 452 testes, verdes em UTC, America/Sao_Paulo e Asia/Tokyo. Build: sem aviso, bundle inicial 484,14 kB (limite 500). ESLint e Prettier limpos. Grep de inline vazio. E2E `fluxo-ponto-ausencias`: desktop 7/7 e celular 7/7 (rodado nesta etapa, pilha nova). Os números de e2e das etapas 2 a 4 (`fluxo-inicio-pessoas`, `fluxo-telas-novas`, `fluxo-candidato`, `fluxo-analista`) são da etapa 4 e não foram refeitos nesta etapa.
+
+**Decisões tomadas.**
+- Teto de 500 vínculos: o `GET /inicio` e o `GET /pessoas/painel` respondem 422 acima disso; a tela mostra a mensagem do 422. Decisão ainda aberta com o dono no backend.
+- Busca de pessoas no front, sobre a lista já carregada (até 500 itens). Não existe `POST /pessoas/painel/buscar`; o termo digitado nunca vai para a URL.
+- Desfazer com confirmação: no Ponto, desfazer um ajuste abre diálogo que avisa que apaga todas as batidas do dia.
+- Gantt de Ausências: o rótulo da data vai dentro da barra só quando a largura medida na tela comporta (mínimo de 96 px); senão fica fora, à direita. Sem medida, vale a regra de 7 dias. Primeiro rótulo do eixo alinhado à esquerda.
+- Aviso de falha de ação usa o pastel de erro (`--notice-error`), com ícone. Hoje só Ausências usa o tom de erro; Início, Ponto, Lembretes e Pessoa (detalhe) ainda usam o tom de sucesso em aviso de falha (ver "O que falta").
+
+**Pedidos ao backend abertos** (detalhe no contrato):
+1. Início com teto de 500 vínculos (sem filtro de empresa, escritório grande não abre a tela).
+2. Limpar dado pessoal já salvo: `PATCH /pessoas/:id` recusa `null` em campo de texto (400). A tela bloqueia a ação com mensagem.
+3. Candidato sem resumo de confirmação e sem passos: muda o fluxo, é decisão de produto.
+
+**O que falta (ordem sugerida).**
+1. Trocar o tom de erro do aviso nas telas Início, Ponto, Lembretes e Pessoa detalhe (mesmo padrão de Ausências).
+2. Admissões: redesenho do painel conforme `Admissão · Painel.dc.html` (lista, nova, detalhe). Na etapa 4 só os indicadores mudaram.
+3. Dono aprovar os textos de `docs/TEXTOS-A-VALIDAR.md`.
+4. Decisões abertas listadas nos contratos (desfazer do ajuste de ponto que apaga a marcação inteira, Lembretes sem visual no design).
+5. Revisão de acessibilidade medida e contraste de borda de campo do candidato (AA 1.4.11 não medido).
+
+**O que não foi verificado.** Firefox e Safari (e2e só em Chromium); leitor de tela; aparelho real; visual do gantt em 390 px por captura (a correção tem teste unitário da regra, não captura); e2e completo dos outros fluxos nesta etapa; mutantes do front da etapa 5.
+
 ## Ponto de retomada imediato (2026-12-05, Claude)
 
 **Backend dos módulos do roteiro fechado e mergeado na `develop` (push feito):** Indicadores (mutantes 12/12, `docs/MUTANTES-INDICADORES.md`), Lembretes, Pessoas (cadastro e `Vinculo`), Férias/Ausências (módulo `FERIAS`) e Ponto com banco de horas (módulo `PONTO`). Contratos: `docs/CONTRATO-LEMBRETES.md`, `CONTRATO-PESSOAS.md`, `CONTRATO-FERIAS.md`, `CONTRATO-PONTO.md` (cada um com as decisões do dev e as minhas para o dono revisar). Mutantes: `docs/MUTANTES-*.md`. Fluxo usado: dev haiku, revisor sonnet com mutantes, conferência do agente principal com banco real, merge `--no-ff`.
