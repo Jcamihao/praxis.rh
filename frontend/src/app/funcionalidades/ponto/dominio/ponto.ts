@@ -114,7 +114,7 @@ export function validarBatidas(batidas: Batidas): string | null {
 export function formatarSaldo(minutos: number | null): string {
   if (minutos === null) return '—';
   if (minutos === 0) return '0h';
-  const sinal = minutos > 0 ? '+' : '-';
+  const sinal = minutos > 0 ? '+' : '−'; // U+2212, como no design
   return `${sinal}${formatarDuracao(Math.abs(minutos))}`;
 }
 

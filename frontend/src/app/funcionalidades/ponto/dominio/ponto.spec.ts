@@ -68,7 +68,7 @@ describe('validarBatidas', () => {
 describe('saldos e durações', () => {
   it('formata saldo com sinal e duração sem sinal', () => {
     expect(formatarSaldo(150)).toBe('+2h 30min');
-    expect(formatarSaldo(-45)).toBe('-45min');
+    expect(formatarSaldo(-45)).toBe('−45min');
     expect(formatarSaldo(0)).toBe('0h');
     expect(formatarSaldo(null)).toBe('—');
     expect(formatarDuracao(452)).toBe('7h 32min');

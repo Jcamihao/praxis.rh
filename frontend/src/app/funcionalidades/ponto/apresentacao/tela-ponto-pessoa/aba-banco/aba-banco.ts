@@ -68,7 +68,7 @@ export class AbaBanco {
   protected readonly mascararData = mascararData;
 
   protected readonly saldoTexto = computed(() =>
-    this.sinalVisual(formatarSaldo(this.saldoMin())),
+    formatarSaldo(this.saldoMin()),
   );
   protected readonly saldoLegenda = computed(() =>
     this.saldoMin() >= 0 ? 'de crédito no banco' : 'a compensar',
@@ -97,7 +97,7 @@ export class AbaBanco {
   }
 
   protected valor(ajuste: AjustePonto): string {
-    return this.sinalVisual(formatarSaldo(ajuste.minutos));
+    return formatarSaldo(ajuste.minutos);
   }
 
   protected atualizar(parte: Partial<FormAjusteBanco>): void {
@@ -127,9 +127,5 @@ export class AbaBanco {
         minutos: '',
         motivo: '',
       }));
-  }
-
-  private sinalVisual(texto: string): string {
-    return texto.replace('-', '−');
   }
 }

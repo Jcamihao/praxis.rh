@@ -64,7 +64,7 @@ export class TelaPontoPessoa {
 
   /** "+2h em 14/11: Plantão no fechamento do mês." */
   protected resumoAjuste(ajuste: AjustePonto): string {
-    const valor = formatarSaldo(ajuste.minutos).replace('-', '−');
+    const valor = formatarSaldo(ajuste.minutos);
     return `${valor} em ${diaMes(ajuste.dia)}: ${ajuste.motivo}.`;
   }
 }
