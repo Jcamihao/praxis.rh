@@ -177,6 +177,18 @@ export function posicaoHoje(de: string, hoje: string): number | null {
   return ((indice + 0.5) / DIAS_JANELA) * 100;
 }
 
+const MESES_EXTENSO = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+];
+
+/** "dezembro e janeiro" para o subtítulo do hero, a partir da janela do calendário. */
+export function descreverJanela(de: string, ate: string): string {
+  const mesDe = MESES_EXTENSO[Number(de.slice(5, 7)) - 1];
+  const mesAte = MESES_EXTENSO[Number(ate.slice(5, 7)) - 1];
+  return mesDe === mesAte ? mesDe : `${mesDe} e ${mesAte}`;
+}
+
 /** Quatro maiores saldos (o backend já ordena; a tela só corta por segurança). */
 export function maioresSaldos(saldos: SaldoFerias[], limite = 4): SaldoFerias[] {
   return [...saldos].sort((a, b) => b.saldoDias - a.saldoDias).slice(0, limite);

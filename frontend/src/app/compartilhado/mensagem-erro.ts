@@ -12,3 +12,12 @@ export function mensagemDeErro(falha: unknown, padrao: string): string {
   if (erro?.status === 403) return 'Você não tem acesso a este módulo.';
   return padrao;
 }
+
+/** Para formulários: 400 e 409 trazem a mensagem do contrato (texto fixo, sem valor ecoado); o resto cai no padrão. */
+export function mensagemDeFalha(falha: unknown, padrao: string): string {
+  const erro = falha as Partial<ErroApi> | null;
+  if ((erro?.status === 400 || erro?.status === 409) && erro.mensagem) {
+    return erro.mensagem;
+  }
+  return mensagemDeErro(falha, padrao);
+}

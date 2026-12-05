@@ -1,7 +1,17 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 export type NomeIcone =
-  'inicio' | 'pessoas' | 'admissoes' | 'empresas' | 'sino' | 'busca';
+  | 'inicio'
+  | 'pessoas'
+  | 'admissoes'
+  | 'empresas'
+  | 'sino'
+  | 'busca'
+  | 'ponto'
+  | 'ausencias'
+  | 'lembretes'
+  | 'mais'
+  | 'fechar';
 
 /** Ícones do conjunto Lucide (traço 2, pontas arredondadas). Decorativo: o texto vem do vizinho. */
 @Component({

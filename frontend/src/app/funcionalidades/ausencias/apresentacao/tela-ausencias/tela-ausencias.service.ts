@@ -1,0 +1,169 @@
+import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { mensagemDeErro, mensagemDeFalha } from '../../../../compartilhado/mensagem-erro';
+import { CarregarAusenciasUseCase, type PainelAusencias } from '../../aplicacao/carregar-ausencias.use-case';
+import { CriarPedidoAusenciaUseCase } from '../../aplicacao/criar-pedido-ausencia.use-case';
+import { DecidirPedidoUseCase } from '../../aplicacao/decidir-pedido.use-case';
+import {
+  DIAS_JANELA,
+  descreverJanela,
+  hojeSaoPaulo,
+  inicioJanela,
+  maioresSaldos,
+  montarGantt,
+  somarDias,
+  type NovoPedido,
+  type PedidoDto,
+} from '../../dominio/ausencias';
+
+export type SituacaoPedido = 'PENDENTE' | 'ACEITO' | 'RECUSADO';
+export type ItemPedido = PedidoDto & { status: SituacaoPedido };
+
+type Decisao = { pedido: PedidoDto; status: 'ACEITO' | 'RECUSADO' };
+
+/**
+ * Estado da tela Ausências. A decisão de um pedido fica visível (Aceito/Recusado com Desfazer)
+ * até a tela ser recarregada, como no design; o backend é a fonte da verdade.
+ */
+@Injectable()
+export class TelaAusenciasService {
+  private readonly carregar = inject(CarregarAusenciasUseCase);
+  private readonly decidirPedido = inject(DecidirPedidoUseCase);
+  private readonly criar = inject(CriarPedidoAusenciaUseCase);
+  private readonly destruir = inject(DestroyRef);
+  private ultima = 0;
+  private temporizadorAviso: ReturnType<typeof setTimeout> | null = null;
+
+  readonly carregando = signal(true);
+  readonly erro = signal<string | null>(null);
+  readonly painel = signal<PainelAusencias | null>(null);
+  readonly de = signal('');
+  readonly hoje = signal('');
+  readonly ocupado = signal<string | null>(null);
+  readonly aviso = signal<string | null>(null);
+  readonly dialogoAberto = signal(false);
+  readonly salvandoNovo = signal(false);
+  readonly erroNovo = signal<string | null>(null);
+  private readonly decisoes = signal<Map<string, Decisao>>(new Map());
+
+  readonly pedidos = computed<ItemPedido[]>(() => {
+    const base = this.painel()?.pedidos ?? [];
+    const decisoes = this.decisoes();
+    const pendentes: ItemPedido[] = base
+      .filter((pedido) => !decisoes.has(pedido.id))
+      .map((pedido) => ({ ...pedido, status: 'PENDENTE' }));
+    const feitos: ItemPedido[] = [...decisoes.values()].map(({ pedido, status }) => ({ ...pedido, status }));
+    return [...pendentes, ...feitos].sort((a, b) => a.inicio.localeCompare(b.inicio));
+  });
+  readonly pendentes = computed(() => this.pedidos().filter((p) => p.status === 'PENDENTE').length);
+  readonly linhas = computed(() => {
+    const painel = this.painel();
+    if (!painel) return [];
+    return montarGantt(painel.calendario, this.de(), (id) => painel.nomes.get(id) ?? 'Pessoa');
+  });
+  readonly saldos = computed(() => maioresSaldos(this.painel()?.saldos ?? []));
+  readonly pessoas = computed(() =>
+    [...(this.painel()?.nomes ?? new Map<string, string>()).entries()]
+      .map(([vinculoId, nome]) => ({ vinculoId, nome }))
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
+  );
+  readonly subtitulo = computed(() => {
+    const de = this.de();
+    return de ? descreverJanela(de, somarDias(de, DIAS_JANELA - 1)) : '';
+  });
+  readonly nomePessoa = (vinculoId: string): string =>
+    this.painel()?.nomes.get(vinculoId) ?? 'Pessoa';
+
+  constructor() {
+    this.destruir.onDestroy(() => {
+      if (this.temporizadorAviso) clearTimeout(this.temporizadorAviso);
+    });
+  }
+
+  async atualizar(): Promise<void> {
+    const requisicao = ++this.ultima;
+    if (!this.painel()) this.carregando.set(true);
+    this.erro.set(null);
+    const hoje = hojeSaoPaulo(new Date());
+    const de = inicioJanela(hoje);
+    this.hoje.set(hoje);
+    this.de.set(de);
+    try {
+      const painel = await this.carregar.executar(de, somarDias(de, DIAS_JANELA - 1));
+      if (requisicao === this.ultima) this.painel.set(painel);
+    } catch (falha) {
+      if (requisicao === this.ultima) {
+        this.erro.set(mensagemDeErro(falha, 'Não foi possível carregar as ausências.'));
+      }
+    } finally {
+      if (requisicao === this.ultima) this.carregando.set(false);
+    }
+  }
+
+  async decidir(pedido: ItemPedido, acao: 'aprovar' | 'recusar'): Promise<void> {
+    if (this.ocupado()) return;
+    this.ocupado.set(pedido.id);
+    try {
+      await this.decidirPedido.executar(pedido.id, acao);
+      const decisoes = new Map(this.decisoes());
+      decisoes.set(pedido.id, {
+        pedido,
+        status: acao === 'aprovar' ? 'ACEITO' : 'RECUSADO',
+      });
+      this.decisoes.set(decisoes);
+      await this.atualizar();
+      this.mostrarAviso(acao === 'aprovar' ? 'Pedido aceito.' : 'Pedido recusado.');
+    } catch (falha) {
+      this.mostrarAviso(mensagemDeFalha(falha, 'Não foi possível decidir o pedido.'));
+    } finally {
+      this.ocupado.set(null);
+    }
+  }
+
+  async desfazer(pedido: ItemPedido): Promise<void> {
+    if (this.ocupado()) return;
+    this.ocupado.set(pedido.id);
+    try {
+      await this.decidirPedido.executar(pedido.id, 'desfazer-decisao');
+      const decisoes = new Map(this.decisoes());
+      decisoes.delete(pedido.id);
+      this.decisoes.set(decisoes);
+      await this.atualizar();
+      this.mostrarAviso('Decisão desfeita.');
+    } catch (falha) {
+      this.mostrarAviso(mensagemDeFalha(falha, 'Não foi possível desfazer a decisão.'));
+    } finally {
+      this.ocupado.set(null);
+    }
+  }
+
+  abrirDialogo(): void {
+    this.erroNovo.set(null);
+    this.dialogoAberto.set(true);
+  }
+
+  fecharDialogo(): void {
+    if (this.salvandoNovo()) return;
+    this.dialogoAberto.set(false);
+  }
+
+  async criarPedido(novo: NovoPedido): Promise<void> {
+    this.salvandoNovo.set(true);
+    this.erroNovo.set(null);
+    try {
+      await this.criar.executar(novo);
+      this.dialogoAberto.set(false);
+      await this.atualizar();
+      this.mostrarAviso('Pedido criado.');
+    } catch (falha) {
+      this.erroNovo.set(mensagemDeFalha(falha, 'Não foi possível criar o pedido.'));
+    } finally {
+      this.salvandoNovo.set(false);
+    }
+  }
+
+  private mostrarAviso(texto: string): void {
+    this.aviso.set(texto);
+    if (this.temporizadorAviso) clearTimeout(this.temporizadorAviso);
+    this.temporizadorAviso = setTimeout(() => this.aviso.set(null), 2400);
+  }
+}
