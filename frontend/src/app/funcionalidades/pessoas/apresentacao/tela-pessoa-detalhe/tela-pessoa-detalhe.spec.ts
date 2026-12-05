@@ -1,5 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import {
+  ActivatedRoute,
+  convertToParamMap,
+  provideRouter,
+} from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AtualizarDadosPessoaUseCase,
@@ -9,6 +13,7 @@ import {
 import { CarregarPainelPessoasUseCase } from '../../aplicacao/carregar-painel-pessoas.use-case';
 import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
 import type { DetalhePessoa, VinculoPessoa } from '../../dominio/cadastro';
+import { TelaPessoaDetalhe } from './tela-pessoa-detalhe';
 import { TelaPessoaDetalheService } from './tela-pessoa-detalhe.service';
 
 const vinculo: VinculoPessoa = {
@@ -179,5 +184,30 @@ describe('TelaPessoaDetalheService', () => {
     servico.definirVinculo('cargo', 'Gerente');
     await servico.salvarVinculo(vinculo);
     expect(servico.erroVinculo()).toBe('Você não tem acesso a este módulo.');
+  });
+
+  it('a tela mostra o rótulo humano da admissão, nunca o código do status', async () => {
+    obter.mockResolvedValue(
+      detalhe({
+        admissoes: [
+          {
+            id: 'a1',
+            cargo: 'Auxiliar',
+            status: 'EM_CONFERENCIA',
+            dataInicio: '2026-12-15',
+          },
+        ],
+      }),
+    );
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: { snapshot: { paramMap: convertToParamMap({ id: 'p1' }) } },
+    });
+    const fixture = TestBed.createComponent(TelaPessoaDetalhe);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Em conferência');
+    expect(texto).not.toContain('EM_CONFERENCIA');
   });
 });

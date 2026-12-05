@@ -273,4 +273,17 @@ describe('TelaListaAdmissoes', () => {
       'traco',
     ]);
   });
+
+  it('indicadores mostram os números da rota do escritório, não a conta da página', async () => {
+    const t = montar();
+    await t.estabilizar();
+
+    const texto = (
+      t.elemento.querySelector('.indicadores')?.textContent ?? ''
+    ).replace(/\s+/g, ' ');
+    // A página tem 2 abertas e 4 para conferir; a rota diz 4, 2 e 1.
+    expect(texto).toContain('4 abertas');
+    expect(texto).toContain('2 começam em até 7 dias');
+    expect(texto).toContain('1 para conferir');
+  });
 });
