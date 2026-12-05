@@ -1,0 +1,32 @@
+:host {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--prax-preto);
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 900;
+  font-size: 14px;
+}
+
+:host(.cor-1) {
+  background: var(--avatar-1);
+}
+
+:host(.cor-2) {
+  background: var(--avatar-2);
+}
+
+:host(.cor-3) {
+  background: var(--avatar-3);
+}
+
+:host(.cor-4) {
+  background: var(--avatar-4);
+}
+
+:host(.cor-5) {
+  background: var(--avatar-5);
+}
