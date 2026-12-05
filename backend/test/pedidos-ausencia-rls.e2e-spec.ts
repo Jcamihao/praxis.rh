@@ -195,6 +195,17 @@ describe('isolamento por escritorio nas colunas novas', () => {
     expect(count).toBe(0);
   });
 
+  it('UPDATE de origem e negado ao runtime (a origem nunca muda depois do INSERT)', async () => {
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.ausencia.updateMany({
+          where: { id: pedidoA },
+          data: { origem: 'DIRETA' },
+        }),
+      ),
+    ).rejects.toThrow();
+  });
+
   it('gravar pedido de B com vinculo de A: recusado pela FK composta', async () => {
     await expect(
       tenant.run(B, (tx) =>
