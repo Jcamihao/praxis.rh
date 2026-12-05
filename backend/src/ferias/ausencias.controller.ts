@@ -20,6 +20,7 @@ import {
   CriarAusenciaDto,
   ListarAusenciasDto,
 } from './dto';
+import { modoDoCalendario } from './regras';
 
 // Ausencia tem observacao de saude: toda resposta e nao cacheada.
 const SEM_CACHE = () => Header('Cache-Control', 'no-store');
@@ -45,10 +46,23 @@ export class AusenciasController {
     @UsuarioAtual() usuario: UsuarioAutenticado,
     @Query() consulta: CalendarioDto,
   ) {
-    return this.ausencias.calendario(
+    const modo = modoDoCalendario(consulta);
+    if (modo.modo === 'mes') {
+      return this.ausencias.calendario(
+        usuario.escritorioId,
+        usuario.usuarioId,
+        {
+          mes: modo.mes,
+          empresaClienteId: consulta.empresaClienteId,
+        },
+      );
+    }
+    return this.ausencias.janela(
       usuario.escritorioId,
       usuario.usuarioId,
-      consulta,
+      modo.de,
+      modo.ate,
+      consulta.empresaClienteId,
     );
   }
 

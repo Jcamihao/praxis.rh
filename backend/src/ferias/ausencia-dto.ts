@@ -1,5 +1,6 @@
 import {
   diasCorridos,
+  type OrigemAusencia,
   type SituacaoAusencia,
   type TipoAusencia,
 } from './regras';
@@ -13,11 +14,16 @@ export type AusenciaDto = {
   fim: string;
   dias: number;
   situacao: SituacaoAusencia;
+  origem: OrigemAusencia;
   observacao: string | null;
   criadoEm: string;
+  decididoEm: string | null;
 };
 
-// Campos lidos do banco (observacao ainda cifrada).
+// Pedido (rotas de pedidos e de decisao): alem do DTO, o motivo da recusa decifrado (ou null).
+export type PedidoDto = AusenciaDto & { motivoRecusa: string | null };
+
+// Campos lidos do banco (observacao e motivoRecusa ainda cifrados).
 export const SELECAO_AUSENCIA = {
   id: true,
   vinculoId: true,
@@ -25,8 +31,11 @@ export const SELECAO_AUSENCIA = {
   inicio: true,
   fim: true,
   situacao: true,
+  origem: true,
   observacao: true,
+  motivoRecusa: true,
   criadoEm: true,
+  decididoEm: true,
 } as const;
 
 export type LinhaAusencia = {
@@ -36,8 +45,11 @@ export type LinhaAusencia = {
   inicio: Date;
   fim: Date;
   situacao: string;
+  origem: string;
   observacao: string | null;
+  motivoRecusa: string | null;
   criadoEm: Date;
+  decididoEm: Date | null;
 };
 
 export function ausenciaParaDto(
@@ -54,7 +66,20 @@ export function ausenciaParaDto(
     fim,
     dias: diasCorridos(inicio, fim),
     situacao: linha.situacao as SituacaoAusencia,
+    origem: linha.origem as OrigemAusencia,
     observacao: observacaoClara,
     criadoEm: linha.criadoEm.toISOString(),
+    decididoEm: linha.decididoEm?.toISOString() ?? null,
+  };
+}
+
+export function pedidoParaDto(
+  linha: LinhaAusencia,
+  observacaoClara: string | null,
+  motivoClaro: string | null,
+): PedidoDto {
+  return {
+    ...ausenciaParaDto(linha, observacaoClara),
+    motivoRecusa: motivoClaro,
   };
 }

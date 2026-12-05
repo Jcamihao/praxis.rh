@@ -7,3 +7,8 @@ export const TABELA_AUSENCIA = 'Ausencia';
 export function aadDaObservacao(id: string, escritorioId: string): string {
   return aadDe(TABELA_AUSENCIA, 'observacao', id, escritorioId);
 }
+
+// Motivo da recusa: texto do colaborador ou da equipe, pode ter dado de saude. Mesmo padrao de AAD.
+export function aadDoMotivoRecusa(id: string, escritorioId: string): string {
+  return aadDe(TABELA_AUSENCIA, 'motivoRecusa', id, escritorioId);
+}

@@ -6,6 +6,9 @@ import {
   CalendarioDto,
   CriarAusenciaDto,
   ListarAusenciasDto,
+  ListarPedidosDto,
+  RecusarPedidoDto,
+  SaldosAusenciasDto,
 } from './dto';
 
 const UUID = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
@@ -76,6 +79,30 @@ describe('ListarAusenciasDto e CalendarioDto', () => {
   it('mes no formato AAAA-MM com mes de 01 a 12', async () => {
     expect(await erros(CalendarioDto, { mes: '2026-12' })).toBe(0);
     expect(await erros(CalendarioDto, { mes: '2026-13' })).toBe(1);
-    expect(await erros(CalendarioDto, {})).toBe(1);
+    // mes agora e opcional: a escolha entre mes e de/ate e feita em modoDoCalendario (regras).
+    expect(await erros(CalendarioDto, {})).toBe(0);
+    expect(
+      await erros(CalendarioDto, { de: '2026-12-01', ate: '2026-12-31' }),
+    ).toBe(0);
+    expect(await erros(CalendarioDto, { de: '2026-2-3' })).toBe(1);
+  });
+});
+
+describe('ListarPedidosDto e SaldosAusenciasDto', () => {
+  it('situacao fora de PEDIDA, RECUSADA, TODAS: 1 erro', async () => {
+    expect(await erros(ListarPedidosDto, { situacao: 'PREVISTA' })).toBe(1);
+    expect(await erros(ListarPedidosDto, { situacao: 'TODAS' })).toBe(0);
+  });
+
+  it('limite entre 1 e 50, inteiro; texto: erro', async () => {
+    expect(await erros(SaldosAusenciasDto, { limite: '4' })).toBe(0);
+    expect(await erros(SaldosAusenciasDto, { limite: 0 })).toBe(1);
+    expect(await erros(SaldosAusenciasDto, { limite: 51 })).toBe(1);
+    expect(await erros(SaldosAusenciasDto, { limite: 'abc' })).toBe(1);
+  });
+
+  it('motivo da recusa: ate 200 caracteres', async () => {
+    expect(await erros(RecusarPedidoDto, { motivo: 'a'.repeat(200) })).toBe(0);
+    expect(await erros(RecusarPedidoDto, { motivo: 'a'.repeat(201) })).toBe(1);
   });
 });

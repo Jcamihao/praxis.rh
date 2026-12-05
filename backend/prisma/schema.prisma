@@ -62,6 +62,7 @@ model Usuario {
   lembretesConcluidos   Lembrete[]         @relation("LembreteConcluidoPor")
   vinculosCriados       Vinculo[]          @relation("VinculoCriadoPor")
   ausenciasCriadas      Ausencia[]         @relation("AusenciaCriadaPor")
+  ausenciasDecididas    Ausencia[]         @relation("AusenciaDecididaPor")
   marcacoesCriadas      MarcacaoPonto[]    @relation("MarcacaoCriadaPor")
   ajustesBancoCriados   AjusteBancoHoras[] @relation("AjusteCriadoPor")
   lembretesPontoCriados LembretePonto[]    @relation("LembretePontoLembradoPor")
@@ -321,20 +322,25 @@ model Vinculo {
 // Observacao cifrada (AAD aadDe('Ausencia', 'observacao', id, escritorioId)). Sem sobreposicao no mesmo vinculo (service + lock).
 // Ver migrations 20261206110000_ausencia e docs/CONTRATO-FERIAS.md.
 model Ausencia {
-  id           String     @id @default(uuid())
-  escritorioId String
-  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  vinculoId    String
-  vinculo      Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
-  tipo         String
-  inicio       DateTime   @db.Date
-  fim          DateTime   @db.Date
-  situacao     String
-  observacao   String?
-  criadoPorId  String
-  criadoPor    Usuario    @relation("AusenciaCriadaPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
-  criadoEm     DateTime   @default(now())
-  canceladoEm  DateTime?
+  id            String     @id @default(uuid())
+  escritorioId  String
+  escritorio    Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId     String
+  vinculo       Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  tipo          String
+  inicio        DateTime   @db.Date
+  fim           DateTime   @db.Date
+  situacao      String
+  observacao    String?
+  criadoPorId   String
+  criadoPor     Usuario    @relation("AusenciaCriadaPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm      DateTime   @default(now())
+  origem        String     @default("DIRETA")
+  decididoPorId String?
+  decididoPor   Usuario?   @relation("AusenciaDecididaPor", fields: [decididoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  decididoEm    DateTime?
+  motivoRecusa  String?
+  canceladoEm   DateTime?
 
   @@unique([id, escritorioId])
   @@index([vinculoId, escritorioId])

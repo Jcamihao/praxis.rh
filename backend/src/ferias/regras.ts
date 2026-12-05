@@ -14,13 +14,25 @@ export const TIPOS_AUSENCIA = [
 ] as const;
 export type TipoAusencia = (typeof TIPOS_AUSENCIA)[number];
 export const SITUACOES_AUSENCIA = [
+  'PEDIDA',
   'PREVISTA',
   'REGISTRADA',
   'CANCELADA',
+  'RECUSADA',
 ] as const;
 export type SituacaoAusencia = (typeof SITUACOES_AUSENCIA)[number];
+// Ocupam o vinculo (contam em sobreposicao, fracionamento e saldo). Pedido pendente ou recusado nao ocupa.
+export const SITUACOES_QUE_OCUPAM: SituacaoAusencia[] = [
+  'PREVISTA',
+  'REGISTRADA',
+];
+// Pedido vem de quem lanca no escritorio (DIRETA) ou de um pedido que passa por aceite (PEDIDO).
+export const ORIGENS_AUSENCIA = ['DIRETA', 'PEDIDO'] as const;
+export type OrigemAusencia = (typeof ORIGENS_AUSENCIA)[number];
 
 export const TAMANHO_OBSERVACAO = 500;
+export const TAMANHO_MOTIVO_RECUSA = 200;
+export const TAMANHO_JANELA_CALENDARIO = 92;
 export const MESES_PERIODO_AQUISITIVO = 12;
 export const DIAS_DIREITO = 30;
 export const MAX_FRACOES = 3;
@@ -171,9 +183,10 @@ export type AusenciaParaValidar = PeriodoDeAusencia & {
   tipo: TipoAusencia;
 };
 
-// Regra completa de uma ausencia nova ou alterada. `outras` = ausencias NAO canceladas do mesmo vinculo.
-// A propria ausencia (mesmo id) e ignorada. Chamar sob o lock do vinculo (ver service).
-export function validarAusencia(
+// Regras objetivas de um periodo (sem olhar sobreposicao): ordem das datas, vinculo, 12 meses, 30 dias e fracionamento.
+// `outras` = ausencias que ocupam o vinculo (PREVISTA e REGISTRADA). A propria ausencia (mesmo id) e ignorada.
+// Usada no pedido (aceite ainda nao feito) e, com a sobreposicao, na aprovacao.
+export function validarPedido(
   nova: AusenciaParaValidar,
   vinculo: VinculoDatas,
   agora: Date,
@@ -196,22 +209,79 @@ export function validarAusencia(
       diasCorridos(nova.inicio, nova.fim),
     ]);
   }
-  exigirSemSobreposicao(nova.inicio, nova.fim, demais);
+}
+
+// Regra completa de uma ausencia nova ou alterada: o pedido + nenhuma sobreposicao. Chamar sob o lock do vinculo.
+export function validarAusencia(
+  nova: AusenciaParaValidar,
+  vinculo: VinculoDatas,
+  agora: Date,
+  outras: AusenciaParaRegra[],
+): void {
+  validarPedido(nova, vinculo, agora, outras);
+  exigirSemSobreposicao(
+    nova.inicio,
+    nova.fim,
+    outras.filter((o) => o.id !== nova.id),
+  );
 }
 
 // Observacao: opcional, aparada, ate 500 caracteres; vazia vira null. Nunca ecoa o texto na mensagem.
 export function observacaoValida(valor: unknown): string | null {
+  return textoLivreValido(valor, TAMANHO_OBSERVACAO, 'observacao');
+}
+
+// Motivo da recusa: mesmas regras da observacao, teto proprio. Nunca ecoa o texto.
+export function motivoRecusaValido(valor: unknown): string | null {
+  return textoLivreValido(valor, TAMANHO_MOTIVO_RECUSA, 'motivo');
+}
+
+function textoLivreValido(
+  valor: unknown,
+  tamanho: number,
+  campo: string,
+): string | null {
   if (valor === undefined || valor === null) return null;
   if (typeof valor !== 'string') {
-    throw new BadRequestException('observacao invalida');
+    throw new BadRequestException(`${campo} invalida`);
   }
   const limpa = valor.trim();
-  if (limpa.length > TAMANHO_OBSERVACAO) {
+  if (limpa.length > tamanho) {
     throw new BadRequestException(
-      `observacao deve ter ate ${TAMANHO_OBSERVACAO} caracteres`,
+      `${campo} deve ter ate ${tamanho} caracteres`,
     );
   }
   return limpa === '' ? null : limpa;
+}
+
+// Calendario: ou `mes` (AAAA-MM, formato antigo) ou a janela [de, ate] (ate 92 dias). Nunca os dois.
+export type ModoCalendario =
+  { modo: 'mes'; mes: string } | { modo: 'janela'; de: string; ate: string };
+
+export function modoDoCalendario(consulta: {
+  mes?: string;
+  de?: string;
+  ate?: string;
+}): ModoCalendario {
+  const { mes, de, ate } = consulta;
+  if (mes !== undefined) {
+    if (de !== undefined || ate !== undefined) {
+      throw new BadRequestException('use mes ou de e ate, nao os dois');
+    }
+    return { modo: 'mes', mes };
+  }
+  if (de === undefined || ate === undefined) {
+    throw new BadRequestException('informe mes, ou de e ate');
+  }
+  if (ate < de) {
+    throw new BadRequestException('ate anterior ao de');
+  }
+  if (numeroDoDia(ate) - numeroDoDia(de) + 1 > TAMANHO_JANELA_CALENDARIO) {
+    throw new BadRequestException(
+      `janela de calendario maior que ${TAMANHO_JANELA_CALENDARIO} dias`,
+    );
+  }
+  return { modo: 'janela', de, ate };
 }
 
 export type FeriasDoVinculo = PeriodoDeAusencia & {
