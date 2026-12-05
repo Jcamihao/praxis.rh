@@ -8,7 +8,11 @@ import { TelaModeloEmpresa } from './funcionalidades/empresas/apresentacao/tela-
 import {
   exigeModulo,
   exigeSessao,
+  rotaInicial,
 } from './funcionalidades/auth/apresentacao/guardas';
+import { TelaSemAcesso } from './funcionalidades/auth/apresentacao/tela-sem-acesso/tela-sem-acesso';
+import { TelaInicio } from './funcionalidades/inicio/apresentacao/tela-inicio/tela-inicio';
+import { TelaPessoas } from './funcionalidades/pessoas/apresentacao/tela-pessoas/tela-pessoas';
 import { TelaLogin } from './funcionalidades/auth/apresentacao/tela-login/tela-login';
 
 import { capturarTokenDoLink } from './funcionalidades/candidato/apresentacao/guarda-token';
@@ -32,7 +36,17 @@ export const routes: Routes = [
     component: Moldura,
     canActivate: [exigeSessao],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'admissoes' },
+      {
+        path: '',
+        pathMatch: 'full',
+        canActivate: [rotaInicial],
+        component: TelaInicio,
+      },
+      {
+        path: 'pessoas',
+        canActivate: [exigeModulo('PESSOAS')],
+        component: TelaPessoas,
+      },
       {
         path: 'admissoes',
         canActivate: [exigeModulo('ADMISSAO')],
@@ -42,7 +56,7 @@ export const routes: Routes = [
           { path: ':id', component: TelaDetalheAdmissao },
         ],
       },
-      { path: 'sem-acesso', children: [] },
+      { path: 'sem-acesso', component: TelaSemAcesso },
       {
         path: 'empresas',
         canActivate: [exigeModulo('ADMISSAO')],

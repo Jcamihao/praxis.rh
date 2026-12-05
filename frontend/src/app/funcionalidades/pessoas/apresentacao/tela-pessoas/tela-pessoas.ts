@@ -1,0 +1,68 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+} from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { contar } from '../../../../compartilhado/contar';
+import {
+  situacaoValida,
+  type ContadoresPainel,
+  type SituacaoFiltro,
+} from '../../dominio/painel';
+import { LinhaPessoa } from './linha-pessoa/linha-pessoa';
+import { TelaPessoasService } from './tela-pessoas.service';
+
+type OpcaoFiltro = {
+  valor: SituacaoFiltro;
+  rotulo: string;
+  contador: keyof ContadoresPainel;
+};
+
+/** Pessoas (design "Pessoas"): busca, filtros com contadores, áreas e linhas expansíveis. */
+@Component({
+  selector: 'prax-tela-pessoas',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [LinhaPessoa],
+  providers: [TelaPessoasService],
+  templateUrl: './tela-pessoas.html',
+  styleUrl: './tela-pessoas.scss',
+})
+export class TelaPessoas {
+  protected readonly servico = inject(TelaPessoasService);
+  private readonly rota = inject(ActivatedRoute);
+
+  protected readonly contar = contar;
+  protected readonly filtros: OpcaoFiltro[] = [
+    { valor: 'TODOS', rotulo: 'Todos', contador: 'todos' },
+    { valor: 'NA_EMPRESA', rotulo: 'Na empresa', contador: 'naEmpresa' },
+    { valor: 'ATRASADO', rotulo: 'Atrasados', contador: 'atrasados' },
+    { valor: 'AUSENTE', rotulo: 'Ausentes', contador: 'ausentes' },
+    { valor: 'EM_FERIAS', rotulo: 'Em férias', contador: 'emFerias' },
+  ];
+  protected readonly resumo = computed(() => {
+    const painel = this.servico.painel();
+    if (!painel) return '';
+    return `${contar(painel.contadores.todos, 'pessoa', 'pessoas')} em ${contar(painel.areas.length, 'área', 'áreas')}. Toque num nome para ver os detalhes.`;
+  });
+
+  constructor() {
+    const situacao = situacaoValida(
+      this.rota.snapshot.queryParamMap.get('situacao'),
+    );
+    void this.servico.iniciar(situacao);
+  }
+
+  protected contadorDe(opcao: OpcaoFiltro): number | null {
+    return this.servico.painel()?.contadores[opcao.contador] ?? null;
+  }
+
+  protected aoDigitar(evento: Event): void {
+    this.servico.digitar((evento.target as HTMLInputElement).value);
+  }
+
+  protected numeroSecao(indice: number): string {
+    return String(indice + 1).padStart(2, '0');
+  }
+}

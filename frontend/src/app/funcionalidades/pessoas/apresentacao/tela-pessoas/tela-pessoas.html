@@ -1,0 +1,113 @@
+<section class="hero" aria-labelledby="titulo-pessoas">
+  <div class="cabeca">
+    <div>
+      <h1 id="titulo-pessoas">
+        Pessoas<span class="ponto" aria-hidden="true">.</span>
+      </h1>
+      @if (resumo()) {
+        <p class="subtitulo">{{ resumo() }}</p>
+      }
+    </div>
+    <label class="busca">
+      <span class="sr-only">Buscar por nome ou cargo</span>
+      <input
+        type="search"
+        placeholder="Nome ou cargo"
+        aria-label="Buscar por nome ou cargo"
+        [value]="servico.busca()"
+        (input)="aoDigitar($event)"
+      />
+    </label>
+  </div>
+
+  <div class="filtros" role="group" aria-label="Filtrar por situação">
+    @for (opcao of filtros; track opcao.valor) {
+      <button
+        type="button"
+        class="filtro"
+        [class.ativo]="servico.situacao() === opcao.valor"
+        [attr.aria-pressed]="servico.situacao() === opcao.valor"
+        (click)="servico.mudarSituacao(opcao.valor)"
+      >
+        {{ opcao.rotulo }}
+        @if (contadorDe(opcao) !== null) {
+          <span class="numero">{{ contadorDe(opcao) }}</span>
+        }
+      </button>
+    }
+  </div>
+</section>
+
+@if (servico.painel(); as painel) {
+  @if (servico.erro(); as mensagem) {
+    <div class="erro" role="alert">
+      <p>{{ mensagem }}</p>
+      <button
+        type="button"
+        class="secundario"
+        (click)="servico.mudarSituacao(servico.situacao())"
+      >
+        Tentar de novo
+      </button>
+    </div>
+  }
+
+  @if (servico.areas().length === 0) {
+    <div class="vazio">
+      <p>Ninguém por aqui.</p>
+      <button
+        type="button"
+        class="secundario"
+        (click)="servico.limparFiltros()"
+      >
+        Limpar filtros
+      </button>
+    </div>
+  }
+
+  @for (
+    area of servico.areas();
+    track area.area ?? 'sem-area';
+    let i = $index
+  ) {
+    <section class="area" [attr.aria-labelledby]="'area-' + i">
+      <h2 [id]="'area-' + i">
+        <span class="numero-secao">{{ numeroSecao(i) }}</span>
+        {{ area.area ?? 'Sem área'
+        }}<span class="ponto" aria-hidden="true">.</span>
+      </h2>
+      <p class="resumo-area">
+        {{ contar(area.total, 'pessoa', 'pessoas') }} · {{ area.naEmpresa }} na
+        empresa
+      </p>
+      <ul class="linhas">
+        @for (pessoa of area.itens; track pessoa.vinculoId) {
+          <li>
+            <prax-linha-pessoa
+              [pessoa]="pessoa"
+              [expandida]="servico.expandida() === pessoa.vinculoId"
+              (alternar)="servico.alternar($event)"
+            />
+          </li>
+        }
+      </ul>
+    </section>
+  }
+} @else if (servico.erro(); as mensagem) {
+  <div class="erro" role="alert">
+    <p>{{ mensagem }}</p>
+    <button
+      type="button"
+      class="secundario"
+      (click)="servico.iniciar(servico.situacao())"
+    >
+      Tentar de novo
+    </button>
+  </div>
+} @else {
+  <ul class="esqueleto" aria-label="Carregando as pessoas">
+    <li></li>
+    <li></li>
+    <li></li>
+  </ul>
+}

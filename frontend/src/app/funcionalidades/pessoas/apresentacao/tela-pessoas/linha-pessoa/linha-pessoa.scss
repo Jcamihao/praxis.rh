@@ -1,0 +1,125 @@
+.cabecalho {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: var(--prax-alvo-toque);
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--prax-apoio-1);
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.identidade {
+  display: grid;
+  min-width: 0;
+}
+
+.nome {
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.cargo {
+  color: var(--prax-cinza);
+  font-size: 14px;
+}
+
+.entrada {
+  font-variant-numeric: tabular-nums;
+  min-width: 56px;
+
+  &.atrasado {
+    font-weight: 700;
+  }
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  min-width: 120px;
+}
+
+.bolinha {
+  display: inline-block;
+  width: var(--prax-bolinha);
+  height: var(--prax-bolinha);
+  border-radius: 50%;
+
+  &.cheio {
+    background: var(--prax-preto);
+  }
+
+  &.azul {
+    background: var(--prax-azul);
+  }
+
+  &.cinza-claro {
+    background: var(--prax-apoio-4);
+  }
+
+  &.anel {
+    background: transparent;
+    border: 2px solid var(--prax-cinza);
+  }
+}
+
+.mais {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--prax-apoio-3);
+  font-size: 18px;
+  transition: transform 0.15s;
+}
+
+.cabecalho[aria-expanded='true'] .mais {
+  transform: rotate(45deg);
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+}
+
+.detalhe {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px 24px;
+  margin: 0 0 12px;
+  padding: 12px 0 4px;
+
+  dt {
+    color: var(--prax-cinza);
+    font-size: 12px;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-weight: 700;
+  }
+}
+
+@media (max-width: 720px) {
+  .cabecalho {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .status {
+    min-width: 0;
+  }
+
+  .status {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}

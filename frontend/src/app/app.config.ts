@@ -19,6 +19,10 @@ import { RepositorioCandidato } from './funcionalidades/candidato/aplicacao/repo
 import { RepositorioCandidatoHttp } from './funcionalidades/candidato/infra/repositorio-candidato.http';
 import { RepositorioSessao } from './funcionalidades/auth/aplicacao/repositorio-sessao';
 import { RepositorioSessaoHttp } from './funcionalidades/auth/infra/repositorio-sessao.http';
+import { RepositorioInicio } from './funcionalidades/inicio/aplicacao/repositorio-inicio';
+import { RepositorioInicioHttp } from './funcionalidades/inicio/infra/repositorio-inicio.http';
+import { RepositorioPainelPessoas } from './funcionalidades/pessoas/aplicacao/repositorio-painel-pessoas';
+import { RepositorioPainelPessoasHttp } from './funcionalidades/pessoas/infra/repositorio-painel-pessoas.http';
 
 // A ordem importa: erro é o mais externo (normaliza por último), sessão vê o
 // 401 cru antes da normalização e o CSRF roda em cada tentativa (inclusive a
@@ -36,5 +40,10 @@ export const appConfig: ApplicationConfig = {
     { provide: RepositorioPessoas, useClass: RepositorioPessoasHttp },
     { provide: RepositorioEmpresas, useClass: RepositorioEmpresasHttp },
     { provide: RepositorioCandidato, useClass: RepositorioCandidatoHttp },
+    { provide: RepositorioInicio, useClass: RepositorioInicioHttp },
+    {
+      provide: RepositorioPainelPessoas,
+      useClass: RepositorioPainelPessoasHttp,
+    },
   ],
 };

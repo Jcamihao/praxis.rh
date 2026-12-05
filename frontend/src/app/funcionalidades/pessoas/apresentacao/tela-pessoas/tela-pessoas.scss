@@ -1,0 +1,137 @@
+.hero {
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  margin: -28px calc(var(--prax-padding-mobile) * -1) 0;
+  padding: 32px var(--prax-padding-mobile) 24px;
+
+  h1 {
+    color: var(--prax-branco);
+    font-size: clamp(44px, 5.6vw, 76px);
+    line-height: 0.92;
+    letter-spacing: -0.05em;
+    margin: 0;
+  }
+
+  .ponto {
+    color: var(--prax-azul);
+  }
+}
+
+.cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px 24px;
+}
+
+.subtitulo {
+  margin: 8px 0 0;
+  color: var(--prax-apoio-4);
+}
+
+.busca input {
+  min-height: 46px;
+  min-width: min(320px, 100%);
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--prax-raio-pill);
+  background: #1a1a1c;
+  color: var(--prax-branco);
+  font: inherit;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #2a2a2d;
+}
+
+.filtro {
+  min-height: var(--prax-alvo-toque);
+  border: 0;
+  background: transparent;
+  color: #8a8a8f;
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 700;
+  font-size: 20px;
+  cursor: pointer;
+
+  &.ativo {
+    color: var(--prax-branco);
+    box-shadow: inset 0 3px 0 var(--prax-azul);
+  }
+
+  .numero {
+    margin-left: 4px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.area {
+  padding: 24px 0 8px;
+  border-bottom: 1px solid var(--prax-apoio-2);
+
+  h2 {
+    font-size: 36px;
+    font-weight: 900;
+    letter-spacing: -0.045em;
+    margin: 0;
+  }
+
+  .numero-secao {
+    font-size: 14px;
+    color: var(--prax-cinza);
+    vertical-align: top;
+  }
+
+  .ponto {
+    color: var(--prax-azul);
+  }
+}
+
+.resumo-area {
+  margin: 4px 0 8px;
+  color: var(--prax-cinza);
+  font-size: 14px;
+}
+
+.linhas {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.vazio {
+  padding: 48px 0;
+  text-align: center;
+
+  p {
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: 36px;
+    margin: 0 0 16px;
+  }
+}
+
+.erro {
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--notice-error);
+  color: var(--prax-preto);
+}
+
+.secundario {
+  min-height: var(--prax-alvo-toque);
+  padding: 8px 18px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-branco);
+  font: inherit;
+  cursor: pointer;
+}

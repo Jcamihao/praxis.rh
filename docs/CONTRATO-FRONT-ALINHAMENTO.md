@@ -62,4 +62,5 @@ Estados em **toda** tela: carregando (skeleton), vazio, erro com tentar de novo,
 
 ## Pedidos ao backend (preencher durante o trabalho)
 
-(vazio)
+1. **Busca por nome em `GET /pessoas/painel`.** Hoje a busca fica no front (sobre a lista já carregada) para não pôr nome de pessoa na URL (regra de dado pessoal em URL). Pedido: aceitar o termo em `POST /pessoas/painel/buscar` (corpo), como a busca de admissões, para o front passar a usar a API. Enquanto isso, o filtro de situação vai à API e a busca é local.
+2. **Início com teto de 500 vínculos.** O `GET /inicio` herda o 422 acima de 500 vínculos ativos (decisão 7 do backend, ainda aberta com o dono). O front mostra a mensagem do 422 no erro da tela. Sem filtro de empresa no início, escritório grande não abre a tela.
