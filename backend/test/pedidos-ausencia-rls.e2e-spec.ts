@@ -115,6 +115,21 @@ describe('CHECK das colunas de pedido', () => {
     ).rejects.toThrow();
   });
 
+  it('origem fora da lista (ex.: OUTRA) e recusada', async () => {
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.ausencia.create({
+          data: {
+            ...pedidoBase(A, vinculoA, usuarioA),
+            id: randomUUID(),
+            situacao: 'REGISTRADA',
+            origem: 'OUTRA',
+          },
+        }),
+      ),
+    ).rejects.toThrow();
+  });
+
   it('PEDIDA com origem DIRETA e recusada (pedido so existe com origem PEDIDO)', async () => {
     await expect(
       tenant.run(A, (tx) =>

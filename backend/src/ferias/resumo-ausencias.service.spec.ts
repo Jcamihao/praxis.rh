@@ -5,10 +5,10 @@ const AGORA = new Date('2026-06-01T15:00:00Z');
 const dia = (s: string) => new Date(`${s}T00:00:00Z`);
 
 // Vinculos: N ativos + 1 desligado. Ferias: uma por vinculo ativo (periodo 0 ja concluido em 2026).
-function montar(n: number) {
+function montar(n: number, agora: Date = AGORA, admissao = '2024-01-15') {
   const vinculos = Array.from({ length: n }, (_, i) => ({
     id: `v${i}`,
-    dataAdmissao: dia('2024-01-15'),
+    dataAdmissao: dia(admissao),
     dataDesligamento: i === n - 1 ? dia('2025-06-30') : null,
   }));
   const ferias = vinculos
@@ -30,7 +30,7 @@ function montar(n: number) {
     run: jest.fn((_e: string, fn: (t: unknown) => unknown) => fn(tx)),
   };
   return {
-    service: new ResumoAusenciasService(tenant as never, () => AGORA),
+    service: new ResumoAusenciasService(tenant as never, () => agora),
     tx,
   };
 }
@@ -44,6 +44,7 @@ describe('ResumoAusenciasService.saldos', () => {
     for (const t of [pequeno.tx, grande.tx]) {
       expect(t.vinculo.findMany).toHaveBeenCalledTimes(1);
       expect(t.ausencia.findMany).toHaveBeenCalledTimes(1);
+      expect(t.ausencia.count).not.toHaveBeenCalled();
     }
   });
 
@@ -87,6 +88,20 @@ describe('ResumoAusenciasService.saldos', () => {
       select: { vinculoId: true, inicio: true, fim: true, situacao: true },
     });
   });
+
+  it('vinculo desligado e vinculo de saldo zero ficam fora', async () => {
+    const { service } = montar(2);
+    const r = await service.saldos(randomUUID(), {});
+    expect(r.itens.map((i) => i.vinculoId)).toEqual(['v0']);
+  });
+
+  it('usa o dia de Sao Paulo, nao o de UTC (22h de 01/06 em SP = 02/06 em UTC)', async () => {
+    const noite = new Date('2026-06-02T01:00:00Z');
+    // Admissao 2025-06-02: o primeiro periodo so completa em 02/06/2026 (SP ainda e 01/06).
+    const { service, tx } = montar(2, noite, '2025-06-02');
+    tx.ausencia.findMany.mockImplementation(() => Promise.resolve([]));
+    expect((await service.saldos(randomUUID(), {})).itens).toEqual([]);
+  });
 });
 
 describe('ResumoAusenciasService.resumo', () => {
@@ -99,5 +114,35 @@ describe('ResumoAusenciasService.resumo', () => {
     expect(tx.ausencia.count).toHaveBeenNthCalledWith(1, {
       where: { escritorioId: esc, origem: 'PEDIDO', situacao: 'PEDIDA' },
     });
+  });
+
+  it('"agora" usa o dia de Sao Paulo, nao o de UTC', async () => {
+    const noite = new Date('2026-06-02T01:00:00Z');
+    const { service, tx } = montar(1, noite);
+    await service.resumo(randomUUID(), {});
+    expect(tx.ausencia.count).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: expect.objectContaining({
+          inicio: { lte: dia('2026-06-01') },
+          fim: { gte: dia('2026-06-01') },
+        }),
+      }),
+    );
+  });
+
+  it('"agora" so conta periodos que ocupam o vinculo (PREVISTA e REGISTRADA)', async () => {
+    const { service, tx } = montar(1);
+    await service.resumo(randomUUID(), {});
+    for (const n of [2, 3]) {
+      expect(tx.ausencia.count).toHaveBeenNthCalledWith(
+        n,
+        expect.objectContaining({
+          where: expect.objectContaining({
+            situacao: { in: ['PREVISTA', 'REGISTRADA'] },
+          }),
+        }),
+      );
+    }
   });
 });

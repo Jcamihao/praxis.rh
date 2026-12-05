@@ -212,6 +212,34 @@ describe('autenticacao, CSRF e cabecalhos (pedidos)', () => {
   });
 });
 
+describe('Cache-Control das escritas de pedido', () => {
+  it('pedir, aprovar, desfazer e recusar respondem no-store', async () => {
+    const s = await sessaoDe(emailAna);
+    const r = await enviar('post', s, '/ausencias/pedidos', {
+      vinculoId: vinculoA,
+      tipo: 'ATESTADO',
+      inicio: '2035-01-08',
+      fim: '2035-01-09',
+    }).expect(201);
+    expect(r.headers['cache-control']).toBe('no-store');
+    const id = (r.body as Pedido).id;
+    for (const [rota, corpo] of [
+      ['aprovar', undefined],
+      ['desfazer-decisao', undefined],
+      ['recusar', { motivo: 'sem cobertura' }],
+    ] as const) {
+      const x = await enviar(
+        'post',
+        s,
+        `/ausencias/${id}/${rota}`,
+        corpo,
+      ).expect(200);
+      expect(x.headers['cache-control']).toBe('no-store');
+    }
+    await enviar('post', s, `/ausencias/${id}/cancelar`).expect(200);
+  });
+});
+
 describe('modulo FERIAS nos pedidos', () => {
   it('escritorio sem FERIAS: 403 em pedidos, resumo e saldos', async () => {
     const s = await sessaoDe(emailAdmC);
