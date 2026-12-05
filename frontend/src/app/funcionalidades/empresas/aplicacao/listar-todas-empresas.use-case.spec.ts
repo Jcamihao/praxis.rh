@@ -11,10 +11,9 @@ const empresa = (n: number) =>
   ({ id: 'e' + n, nome: 'Empresa ' + n }) as Empresa;
 
 function preparar(paginas: Empresa[][], total: number) {
-  const listar = vi.fn(async (pagina: number) => ({
-    itens: paginas[pagina - 1] ?? [],
-    total,
-  }));
+  const listar = vi.fn((pagina: number) =>
+    Promise.resolve({ itens: paginas[pagina - 1] ?? [], total }),
+  );
   TestBed.configureTestingModule({
     providers: [
       { provide: ListarEmpresasUseCase, useValue: { executar: listar } },
