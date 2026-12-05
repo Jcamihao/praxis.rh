@@ -391,6 +391,38 @@ describe('PedidosAusenciaService: listar', () => {
 });
 
 describe('PedidosAusenciaService: escritorio em toda consulta e segredo fora de log, erro e auditoria', () => {
+  it('observacao do pedido fora de console, de erro e da auditoria (pedir)', async () => {
+    const espioes = (['log', 'info', 'warn', 'error', 'debug'] as const).map(
+      (m) => jest.spyOn(console, m).mockImplementation(() => undefined),
+    );
+    try {
+      const { service, tx } = montar({});
+      const base = {
+        vinculoId: VIN,
+        tipo: 'ATESTADO' as const,
+        inicio: '2026-08-03',
+        fim: '2026-08-04',
+      };
+      await service.pedir(ESC, USU, { ...base, observacao: 'obs-segredo' });
+      expect(JSON.stringify(tx.auditoria.create.mock.calls)).not.toContain(
+        'segredo',
+      );
+      for (const e of espioes) {
+        expect(JSON.stringify(e.mock.calls)).not.toContain('segredo');
+      }
+      const erro = await service
+        .pedir(ESC, USU, {
+          ...base,
+          observacao: 'obs-segredo' + 'a'.repeat(500),
+        })
+        .catch((e: Error) => e);
+      expect(erro).toBeInstanceOf(BadRequestException);
+      expect((erro as Error).message).not.toContain('segredo');
+    } finally {
+      espioes.forEach((e) => e.mockRestore());
+    }
+  });
+
   it('listar filtra pelo escritorio e so por pedidos', async () => {
     const { service, tx } = montar({});
     await service.listar(ESC, USU, {});
