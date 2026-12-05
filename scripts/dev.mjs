@@ -243,8 +243,10 @@ switch (comando) {
     exigirDocker();
     const env = lerEnv();
     dizer('construindo e subindo tudo em containers (banco, migrations, backend e front)...');
-    rodar('docker', ['compose', '--profile', 'app', 'up', '-d', '--build']);
     const url = `http://localhost:${env.PRAXIS_RH_PORTA_APP || 8080}`;
+    rodar('docker', ['compose', '--profile', 'app', 'up', '-d', '--build'], {
+      env: { PRAXIS_RH_ORIGENS_APP: url },
+    });
     dizer('esperando o app responder (migrations rodam primeiro)...');
     if (!(await esperarSaude(`${url}/saude`, 120))) {
       falhar('o app nao respondeu em 120 s. Veja: npm run docker:logs');
