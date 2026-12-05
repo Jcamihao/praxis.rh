@@ -115,6 +115,17 @@ describe('DialogoNovoPedido', () => {
     expect(texto).toContain('Em até 3 períodos');
   });
 
+  it('mostra o limite do motivo vindo do domínio (200)', () => {
+    const { elemento, escolherAna } = montar();
+    escolherAna();
+    expect(elemento.querySelector('.contador')?.textContent?.trim()).toBe(
+      '0/200',
+    );
+    expect(
+      elemento.querySelector<HTMLTextAreaElement>('#pedido-motivo')?.maxLength,
+    ).toBe(200);
+  });
+
   it('bloqueia o envio quando o período passa do saldo', () => {
     const { elemento, emitidos, escolherAna, digitar, clicar } = montar();
     escolherAna();

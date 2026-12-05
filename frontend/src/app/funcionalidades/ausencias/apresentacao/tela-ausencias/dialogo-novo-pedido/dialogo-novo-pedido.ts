@@ -63,8 +63,15 @@ export class DialogoNovoPedido {
   readonly escolheu = output<string | null>();
   readonly fechar = output<void>();
 
+  // Cópia por spread de propósito. No `ng test` o Vite (SSR transform) trata campo de classe que é só um
+  // identificador importado como cópia feita no carregamento do módulo; o esbuild do teste carrega o
+  // domínio de forma tardia (`__esm`), então a cópia sai `undefined` na rodada completa. Spread e getter
+  // leem o valor na hora do uso e não sofrem isso. O build de produção não é afetado.
   protected readonly tipos = [...OPCOES_TIPO_PEDIDO];
-  protected readonly tamanhoMotivo = TAMANHO_MOTIVO_MAX;
+  // Getter, não campo: ver a nota em `tipos`. Campo com identificador importado vira cópia no carregamento.
+  protected get tamanhoMotivo(): number {
+    return TAMANHO_MOTIVO_MAX;
+  }
   protected readonly consulta = signal('');
   protected readonly pessoaId = signal('');
   protected readonly tipo = signal<TipoAusencia>('FERIAS');
