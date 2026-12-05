@@ -7,7 +7,8 @@ import {
   ListarTodasEmpresasUseCase,
 } from './listar-todas-empresas.use-case';
 
-const empresa = (n: number) => ({ id: 'e' + n, nome: 'Empresa ' + n }) as Empresa;
+const empresa = (n: number) =>
+  ({ id: 'e' + n, nome: 'Empresa ' + n }) as Empresa;
 
 function preparar(paginas: Empresa[][], total: number) {
   const listar = vi.fn(async (pagina: number) => ({
@@ -15,7 +16,9 @@ function preparar(paginas: Empresa[][], total: number) {
     total,
   }));
   TestBed.configureTestingModule({
-    providers: [{ provide: ListarEmpresasUseCase, useValue: { executar: listar } }],
+    providers: [
+      { provide: ListarEmpresasUseCase, useValue: { executar: listar } },
+    ],
   });
   return { listar, caso: TestBed.inject(ListarTodasEmpresasUseCase) };
 }

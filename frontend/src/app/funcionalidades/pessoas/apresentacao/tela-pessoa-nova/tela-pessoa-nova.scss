@@ -163,6 +163,12 @@
 }
 
 @media (max-width: 800px) {
+  .hero .voltar {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--prax-alvo-toque);
+  }
+
   .linha {
     grid-template-columns: 1fr;
   }
