@@ -49,3 +49,20 @@ DTO: `{ id, vinculoId, tipo, inicio, fim, dias, situacao, observacao: string|nul
 4. Sem fluxo de aprovação (solicitar e aprovar); só registrar e cancelar.
 5. Sem feriados nem calendário de dias úteis (dias corridos).
 6. Sem anexo de atestado (arquivo): entra com o armazenamento depois, se o dono quiser.
+
+## Decisoes do dev
+
+Desvios e escolhas de implementacao. Revisar com o dono junto com a secao 6.
+
+1. **Sobreposicao sem extensao**: o banco nao tem exclusion constraint (seria `btree_gist`). O service faz `SELECT ... FOR UPDATE` na linha do Vinculo, checa a agenda do vinculo e so depois grava. Duas ausencias simultaneas do mesmo vinculo rodam em serie; o teste `ferias-corrida` prova (e um mutante sem o lock falha).
+2. **Periodo aquisitivo das ferias**: ferias que comecam no periodo p contam no periodo p-1 (ja completo). Antes de 12 meses de vinculo: 400.
+3. **Fracionamento**: maximo 3 fracoes, cada uma com 5 dias ou mais, total ate 30 por periodo, e uma com 14 dias ou mais quando ha mais de uma. Limite conhecido: uma fracao isolada de 5 a 13 dias e aceita (a regra de 14 so vale com mais de uma fracao).
+4. **Vinculo ativo**: ferias exigem vinculo ATIVO hoje (mesma regra de Pessoas). Qualquer ausencia fica dentro de [dataAdmissao, dataDesligamento].
+5. **Estado**: alterar ausencia CANCELADA = 409; registrar CANCELADA = 409; cancelar e registrar ja feitos = 200 sem efeito (idempotentes). Ferias e licenca so nascem PREVISTA (tambem garantido por CHECK).
+6. **Leitura da observacao**: cada resposta de lista ou calendario que traz observacao grava uma linha LEU (alvo `Ausencia`, sem id). Nao ha LEU por item.
+7. **Calendario**: contagem de ausentes por dia sem limite; `itens` limitado a 200.
+8. **Criacao do escritorio**: `criar-escritorio` liga so PESSOAS e ADMISSAO (`MODULOS_NA_CRIACAO`). FERIAS liga pelo `ModulosService`.
+9. **Desligar PESSOAS**: a checagem agora cobre todos os dependentes (ADMISSAO e FERIAS), nao so o primeiro.
+10. **Auditoria**: novos valores `REGISTROU` (acao) e `Ausencia` (recurso).
+11. **Saldo**: lista periodos do 0 ao ultimo completo ou com ferias marcadas. `usado` = REGISTRADA; `previsto` = PREVISTA; `saldo` = 30 - usado - previsto.
+12. **Dias**: sempre corridos, as duas pontas contam.
