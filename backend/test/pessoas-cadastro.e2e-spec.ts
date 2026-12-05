@@ -354,6 +354,9 @@ describe('GET /pessoas', () => {
 describe('GET /pessoas/:id', () => {
   it('detalhe com dados decifrados, vinculos e admissoes, e grava LEU', async () => {
     const r = await ler(sessaoA(), `/pessoas/${carla}`).expect(200);
+    expect(r.headers['cache-control']).toBe('no-store');
+    const lista = await ler(sessaoA(), '/pessoas').expect(200);
+    expect(lista.headers['cache-control']).toBe('no-store');
     expect(resposta<Detalhe>(r)).toEqual(
       expect.objectContaining({
         id: carla,
@@ -585,14 +588,41 @@ describe('PATCH /vinculos/:id', () => {
       (v: { empresaClienteId: string; situacao: string }) =>
         v.empresaClienteId === empresa1 && v.situacao === 'DESLIGADO',
     );
-    await enviar(sessaoA(), 'post', `/pessoas/${erica}/vinculos`, {
-      empresaClienteId: empresa1,
-      cargo: 'Auxiliar',
-      dataAdmissao: '2026-06-01',
-    }).expect(201);
+    const criado = await enviar(
+      sessaoA(),
+      'post',
+      `/pessoas/${erica}/vinculos`,
+      {
+        empresaClienteId: empresa1,
+        cargo: 'Auxiliar',
+        dataAdmissao: '2026-06-01',
+      },
+    ).expect(201);
     await enviar(sessaoA(), 'patch', `/vinculos/${desligado.id}`, {
       dataDesligamento: null,
     }).expect(409);
+    // Sem outro ativo: desliga o novo e reativa o antigo (null apaga o desligamento).
+    await enviar(
+      sessaoA(),
+      'patch',
+      `/vinculos/${resposta<{ id: string }>(criado).id}`,
+      { dataDesligamento: '2026-06-02' },
+    ).expect(200);
+    const reativado = await enviar(
+      sessaoA(),
+      'patch',
+      `/vinculos/${desligado.id}`,
+      {
+        dataDesligamento: null,
+      },
+    ).expect(200);
+    expect(
+      resposta<{ situacao: string; dataDesligamento: string | null }>(
+        reativado,
+      ),
+    ).toEqual(
+      expect.objectContaining({ situacao: 'ATIVO', dataDesligamento: null }),
+    );
   });
 
   it('vinculo de outro escritorio = 404', async () => {

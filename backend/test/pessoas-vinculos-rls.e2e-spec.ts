@@ -197,6 +197,32 @@ describe('constraints do banco', () => {
       tenant.run(A, (tx) => tx.vinculo.createMany({ data: [novoVinculo()] })),
     ).rejects.toThrow(/unique/i);
   });
+
+  it('dois vinculos da mesma admissao sao barrados pelo indice unico', async () => {
+    const admissaoA = randomUUID();
+    await tenant.run(A, (tx) =>
+      tx.admissao.create({
+        data: {
+          id: admissaoA,
+          escritorioId: A,
+          empresaClienteId: empresaA,
+          pessoaId: pessoaA,
+          cargo: 'Analista',
+          dataInicio: new Date('2027-01-04T00:00:00Z'),
+          status: 'AGUARDANDO_CANDIDATO',
+          criadoPorId: usuarioA,
+        },
+      }),
+    );
+    const encerrado = novoVinculo({
+      admissaoId: admissaoA,
+      dataDesligamento: new Date('2026-07-01T00:00:00Z'),
+    });
+    await tenant.run(A, (tx) => tx.vinculo.createMany({ data: [encerrado] }));
+    await expect(
+      tenant.run(A, (tx) => tx.vinculo.createMany({ data: [encerrado] })),
+    ).rejects.toThrow(/unique/i);
+  });
 });
 
 describe('privilegios de praxis_rh_app', () => {
