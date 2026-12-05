@@ -29,9 +29,14 @@ function montar(n: number, agora: Date = AGORA, admissao = '2024-01-15') {
   const tenant = {
     run: jest.fn((_e: string, fn: (t: unknown) => unknown) => fn(tx)),
   };
+  // where da n-esima contagem (0 = pedidos, 1 = ferias agora, 2 = atestado agora).
+  const onde = (n: number) =>
+    (tx.ausencia.count.mock.calls[n] as unknown as [{ where: object }])[0]
+      .where;
   return {
     service: new ResumoAusenciasService(tenant as never, () => agora),
     tx,
+    onde,
   };
 }
 
@@ -118,31 +123,21 @@ describe('ResumoAusenciasService.resumo', () => {
 
   it('"agora" usa o dia de Sao Paulo, nao o de UTC', async () => {
     const noite = new Date('2026-06-02T01:00:00Z');
-    const { service, tx } = montar(1, noite);
+    const { service, onde } = montar(1, noite);
     await service.resumo(randomUUID(), {});
-    expect(tx.ausencia.count).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({
-        where: expect.objectContaining({
-          inicio: { lte: dia('2026-06-01') },
-          fim: { gte: dia('2026-06-01') },
-        }),
-      }),
-    );
+    expect(onde(1)).toMatchObject({
+      inicio: { lte: dia('2026-06-01') },
+      fim: { gte: dia('2026-06-01') },
+    });
   });
 
   it('"agora" so conta periodos que ocupam o vinculo (PREVISTA e REGISTRADA)', async () => {
-    const { service, tx } = montar(1);
+    const { service, onde } = montar(1);
     await service.resumo(randomUUID(), {});
-    for (const n of [2, 3]) {
-      expect(tx.ausencia.count).toHaveBeenNthCalledWith(
-        n,
-        expect.objectContaining({
-          where: expect.objectContaining({
-            situacao: { in: ['PREVISTA', 'REGISTRADA'] },
-          }),
-        }),
-      );
+    for (const n of [1, 2]) {
+      expect(onde(n)).toMatchObject({
+        situacao: { in: ['PREVISTA', 'REGISTRADA'] },
+      });
     }
   });
 });

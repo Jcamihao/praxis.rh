@@ -70,7 +70,7 @@ async function pedidoNovo(vinculoId: string): Promise<string> {
       fim: '2025-03-12',
     })
     .expect(201);
-  return res.body.id as string;
+  return (res.body as { id: string }).id;
 }
 
 beforeAll(async () => {
