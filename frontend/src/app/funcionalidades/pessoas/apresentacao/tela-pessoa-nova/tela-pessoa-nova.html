@@ -1,0 +1,125 @@
+<section class="hero" aria-labelledby="titulo-nova">
+  <a class="voltar" routerLink="/pessoas">← Pessoas</a>
+  <h1 id="titulo-nova">
+    Nova pessoa<span class="ponto" aria-hidden="true">.</span>
+  </h1>
+  <p class="subtitulo">
+    Quem trabalha na empresa. Dados pessoais você completa depois, no cadastro.
+  </p>
+</section>
+
+@if (servico.erroCarga(); as texto) {
+  <section class="estado" role="alert">
+    <p>{{ texto }}</p>
+  </section>
+} @else if (servico.carregando()) {
+  <ul class="esqueleto" aria-busy="true" aria-label="Carregando as empresas">
+    <li></li>
+    <li></li>
+  </ul>
+} @else {
+  <form class="formulario" (submit)="salvar($event)" novalidate>
+    <div class="campo">
+      <label for="pessoa-nome">Nome completo</label>
+      <input
+        id="pessoa-nome"
+        type="text"
+        autocomplete="off"
+        maxlength="120"
+        [value]="servico.rascunho().nome"
+        (input)="servico.definir('nome', valorDe($event))"
+      />
+    </div>
+
+    <div class="campo">
+      <label for="pessoa-empresa">Empresa</label>
+      <select
+        id="pessoa-empresa"
+        (change)="servico.definir('empresaClienteId', valorDe($event))"
+      >
+        <option value="" [selected]="!servico.rascunho().empresaClienteId">
+          Escolha a empresa
+        </option>
+        @for (empresa of servico.empresas(); track empresa.id) {
+          <option
+            [value]="empresa.id"
+            [selected]="empresa.id === servico.rascunho().empresaClienteId"
+          >
+            {{ empresa.nome }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="linha">
+      <div class="campo">
+        <label for="pessoa-cargo">Cargo</label>
+        <input
+          id="pessoa-cargo"
+          type="text"
+          autocomplete="off"
+          maxlength="120"
+          [value]="servico.rascunho().cargo"
+          (input)="servico.definir('cargo', valorDe($event))"
+        />
+      </div>
+      <div class="campo">
+        <label for="pessoa-admissao">Data de admissão</label>
+        <input
+          id="pessoa-admissao"
+          type="date"
+          [value]="servico.rascunho().dataAdmissao"
+          (input)="servico.definir('dataAdmissao', valorDe($event))"
+        />
+      </div>
+    </div>
+
+    <div class="linha">
+      <div class="campo">
+        <label for="pessoa-area"
+          >Área <span class="opcional">(opcional)</span></label
+        >
+        <input
+          id="pessoa-area"
+          type="text"
+          autocomplete="off"
+          maxlength="60"
+          [value]="servico.rascunho().area"
+          (input)="servico.definir('area', valorDe($event))"
+        />
+      </div>
+      <div class="campo">
+        <label for="pessoa-gestor"
+          >Gestor <span class="opcional">(opcional)</span></label
+        >
+        <select
+          id="pessoa-gestor"
+          (change)="servico.definir('gestorVinculoId', valorDe($event))"
+        >
+          <option value="">Sem gestor</option>
+          @for (gestor of servico.gestores(); track gestor.vinculoId) {
+            <option
+              [value]="gestor.vinculoId"
+              [selected]="
+                gestor.vinculoId === servico.rascunho().gestorVinculoId
+              "
+            >
+              {{ gestor.nome }}
+            </option>
+          }
+        </select>
+      </div>
+    </div>
+
+    @if (servico.erro(); as texto) {
+      <p class="erro" role="alert">{{ texto }}</p>
+    }
+
+    <div class="acoes">
+      <a class="secundario" routerLink="/pessoas">Cancelar</a>
+      <button type="submit" class="primario" [disabled]="servico.salvando()">
+        {{ servico.salvando() ? 'Salvando…' : 'Salvar pessoa' }}
+      </button>
+    </div>
+  </form>
+}

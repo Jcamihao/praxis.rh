@@ -10,7 +10,10 @@ export class RepositorioPainelPessoasHttp extends RepositorioPainelPessoas {
 
   // Só a situação vai à API: a busca fica no front, sobre a lista já carregada (decisão do dono, contrato do front).
   painel(filtro: FiltroPainel): Promise<PainelPessoas> {
-    const params = new HttpParams().set('situacao', filtro.situacao);
+    let params = new HttpParams().set('situacao', filtro.situacao);
+    if (filtro.empresaClienteId) {
+      params = params.set('empresaClienteId', filtro.empresaClienteId);
+    }
     return firstValueFrom(
       this.http.get<PainelPessoas>('/pessoas/painel', { params }),
     );

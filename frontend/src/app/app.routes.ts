@@ -14,7 +14,6 @@ import { TelaSemAcesso } from './funcionalidades/auth/apresentacao/tela-sem-aces
 import { TelaInicio } from './funcionalidades/inicio/apresentacao/tela-inicio/tela-inicio';
 import { TelaPessoas } from './funcionalidades/pessoas/apresentacao/tela-pessoas/tela-pessoas';
 import { TelaLogin } from './funcionalidades/auth/apresentacao/tela-login/tela-login';
-import { TelaLembretes } from './funcionalidades/lembretes/apresentacao/tela-lembretes/tela-lembretes';
 
 import { capturarTokenDoLink } from './funcionalidades/candidato/apresentacao/guarda-token';
 
@@ -30,6 +29,20 @@ const carregarTelaPontoPessoa = () =>
 const carregarTelaAusencias = () =>
   import('./funcionalidades/ausencias/apresentacao/tela-ausencias/tela-ausencias').then(
     (modulo) => modulo.TelaAusencias,
+  );
+
+// Telas de cadastro e lembretes também carregam sob demanda (orçamento do bundle inicial).
+const carregarTelaPessoaNova = () =>
+  import('./funcionalidades/pessoas/apresentacao/tela-pessoa-nova/tela-pessoa-nova').then(
+    (modulo) => modulo.TelaPessoaNova,
+  );
+const carregarTelaPessoaDetalhe = () =>
+  import('./funcionalidades/pessoas/apresentacao/tela-pessoa-detalhe/tela-pessoa-detalhe').then(
+    (modulo) => modulo.TelaPessoaDetalhe,
+  );
+const carregarTelaLembretes = () =>
+  import('./funcionalidades/lembretes/apresentacao/tela-lembretes/tela-lembretes').then(
+    (modulo) => modulo.TelaLembretes,
   );
 
 const carregarTelaCandidato = () =>
@@ -60,7 +73,12 @@ export const routes: Routes = [
       {
         path: 'pessoas',
         canActivate: [exigeModulo('PESSOAS')],
-        component: TelaPessoas,
+        children: [
+          { path: '', component: TelaPessoas },
+          // "nova" antes de ":id": senão cairia no detalhe.
+          { path: 'nova', loadComponent: carregarTelaPessoaNova },
+          { path: ':id', loadComponent: carregarTelaPessoaDetalhe },
+        ],
       },
       {
         path: 'admissoes',
@@ -85,7 +103,7 @@ export const routes: Routes = [
         loadComponent: carregarTelaAusencias,
       },
       // Lembretes não depende de módulo: vale para qualquer escritório.
-      { path: 'lembretes', component: TelaLembretes },
+      { path: 'lembretes', loadComponent: carregarTelaLembretes },
       { path: 'sem-acesso', component: TelaSemAcesso },
       {
         path: 'empresas',

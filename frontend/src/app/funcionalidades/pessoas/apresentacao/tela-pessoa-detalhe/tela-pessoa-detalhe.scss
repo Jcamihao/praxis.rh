@@ -1,0 +1,261 @@
+.hero {
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  margin: -28px calc(var(--prax-padding-mobile) * -1) 0;
+  padding: 24px var(--prax-padding-mobile) 28px;
+
+  h1 {
+    color: var(--prax-branco);
+    font-size: clamp(40px, 5vw, 64px);
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+    margin: 8px 0 0;
+  }
+
+  .ponto {
+    color: var(--prax-azul);
+  }
+
+  .voltar {
+    color: var(--prax-apoio-4);
+  }
+}
+
+.subtitulo {
+  margin: 8px 0 0;
+  color: var(--prax-apoio-4);
+}
+
+.aviso-acao {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+}
+
+.estado {
+  margin: 32px 0;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--prax-branco);
+}
+
+.esqueleto {
+  margin: 24px 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    height: 56px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    background: var(--prax-apoio-2);
+  }
+}
+
+.secao {
+  display: grid;
+  gap: 16px;
+  padding: 32px 0 24px;
+  border-bottom: 1px solid var(--prax-apoio-2);
+}
+
+.titulo {
+  .numero {
+    display: block;
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 700;
+  }
+
+  h2 {
+    margin: 4px 0 4px;
+    font-size: 32px;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  .ponto {
+    color: var(--prax-azul);
+  }
+
+  p {
+    margin: 0;
+    color: #5a5a5f;
+    font-size: 14px;
+  }
+}
+
+.dados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+
+  div {
+    display: grid;
+    gap: 2px;
+  }
+
+  .largo {
+    grid-column: 1 / -1;
+  }
+
+  dt {
+    color: #5a5a5f;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 16px;
+  }
+}
+
+.vinculos,
+.admissoes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--prax-apoio-2);
+  }
+}
+
+.resumo-vinculo {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.nome-empresa {
+  margin: 0;
+  font-family: var(--prax-fonte-titulo);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.detalhe {
+  margin: 4px 0 0;
+  color: #5a5a5f;
+  font-size: 14px;
+}
+
+.vazio {
+  margin: 0;
+  color: #5a5a5f;
+}
+
+.formulario {
+  display: grid;
+  gap: 16px;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.campo {
+  display: grid;
+  gap: 6px;
+
+  label {
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .opcional {
+    font-weight: 400;
+    color: #5a5a5f;
+  }
+
+  input,
+  select {
+    min-height: var(--prax-alvo-toque);
+    padding: 10px 14px;
+    border: 1px solid var(--prax-preto);
+    border-radius: 12px;
+    background: var(--prax-branco);
+    color: var(--prax-preto);
+    font: inherit;
+  }
+
+  input:focus-visible,
+  select:focus-visible {
+    outline: 3px solid var(--prax-azul);
+    outline-offset: 2px;
+  }
+}
+
+.erro {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--notice-error);
+  color: var(--prax-preto);
+}
+
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  button {
+    min-height: var(--prax-alvo-toque);
+    padding: 0 20px;
+    border-radius: var(--prax-raio-pill);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .primario {
+    border: 0;
+    background: var(--prax-preto);
+    color: var(--prax-branco);
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
+  .secundario {
+    border: 1px solid var(--prax-preto);
+    background: transparent;
+    color: var(--prax-preto);
+  }
+}
+
+.acao-texto {
+  justify-self: start;
+  min-height: var(--prax-alvo-toque);
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--prax-azul);
+  outline-offset: 2px;
+}
+
+@media (max-width: 800px) {
+  .linha,
+  .dados {
+    grid-template-columns: 1fr;
+  }
+}

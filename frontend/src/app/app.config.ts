@@ -27,6 +27,8 @@ import { RepositorioAusencias } from './funcionalidades/ausencias/aplicacao/repo
 import { RepositorioAusenciasHttp } from './funcionalidades/ausencias/infra/repositorio-ausencias.http';
 import { RepositorioPonto } from './funcionalidades/ponto/aplicacao/repositorio-ponto';
 import { RepositorioPontoHttp } from './funcionalidades/ponto/infra/repositorio-ponto.http';
+import { RepositorioCadastroPessoas } from './funcionalidades/pessoas/aplicacao/repositorio-cadastro-pessoas';
+import { RepositorioCadastroPessoasHttp } from './funcionalidades/pessoas/infra/repositorio-cadastro-pessoas.http';
 import { RepositorioLembretes } from './funcionalidades/lembretes/aplicacao/repositorio-lembretes';
 import { RepositorioLembretesHttp } from './funcionalidades/lembretes/infra/repositorio-lembretes.http';
 
@@ -54,5 +56,9 @@ export const appConfig: ApplicationConfig = {
     { provide: RepositorioAusencias, useClass: RepositorioAusenciasHttp },
     { provide: RepositorioPonto, useClass: RepositorioPontoHttp },
     { provide: RepositorioLembretes, useClass: RepositorioLembretesHttp },
+    {
+      provide: RepositorioCadastroPessoas,
+      useClass: RepositorioCadastroPessoasHttp,
+    },
   ],
 };

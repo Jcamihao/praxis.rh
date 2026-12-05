@@ -46,6 +46,8 @@ export type PainelPessoas = {
 
 export type FiltroPainel = {
   situacao: SituacaoFiltro;
+  /** Opcional: limita o painel a uma empresa (usado para listar gestores possíveis). */
+  empresaClienteId?: string;
 };
 
 /** Valor da URL ou o padrão TODOS: nunca deixa passar um valor fora da lista. */

@@ -4,7 +4,7 @@ import {
   computed,
   inject,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { contar } from '../../../../compartilhado/contar';
 import {
   situacaoValida,
@@ -25,7 +25,7 @@ type OpcaoFiltro = {
 @Component({
   selector: 'prax-tela-pessoas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone, LinhaPessoa],
+  imports: [Icone, LinhaPessoa, RouterLink],
   providers: [TelaPessoasService],
   templateUrl: './tela-pessoas.html',
   styleUrl: './tela-pessoas.scss',

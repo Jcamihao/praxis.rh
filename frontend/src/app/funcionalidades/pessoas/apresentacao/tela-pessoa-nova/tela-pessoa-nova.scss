@@ -1,0 +1,142 @@
+.hero {
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  margin: -28px calc(var(--prax-padding-mobile) * -1) 0;
+  padding: 24px var(--prax-padding-mobile) 28px;
+
+  h1 {
+    color: var(--prax-branco);
+    font-size: clamp(40px, 5vw, 64px);
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+    margin: 8px 0 0;
+  }
+
+  .ponto {
+    color: var(--prax-azul);
+  }
+
+  .voltar {
+    color: var(--prax-apoio-4);
+  }
+}
+
+.subtitulo {
+  margin: 8px 0 0;
+  color: var(--prax-apoio-4);
+}
+
+.estado {
+  margin: 32px 0;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--prax-branco);
+}
+
+.esqueleto {
+  margin: 24px 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    height: 56px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    background: var(--prax-apoio-2);
+  }
+}
+
+.formulario {
+  display: grid;
+  gap: 20px;
+  max-width: 760px;
+  padding: 32px 0;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.campo {
+  display: grid;
+  gap: 6px;
+
+  label {
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .opcional {
+    font-weight: 400;
+    color: #5a5a5f;
+  }
+
+  input,
+  select {
+    min-height: var(--prax-alvo-toque);
+    padding: 10px 14px;
+    border: 1px solid var(--prax-preto);
+    border-radius: 12px;
+    background: var(--prax-branco);
+    color: var(--prax-preto);
+    font: inherit;
+  }
+
+  input:focus-visible,
+  select:focus-visible {
+    outline: 3px solid var(--prax-azul);
+    outline-offset: 2px;
+  }
+}
+
+.erro {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--notice-error);
+  color: var(--prax-preto);
+}
+
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  a,
+  button {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--prax-alvo-toque);
+    padding: 0 20px;
+    border-radius: var(--prax-raio-pill);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .primario {
+    border: 0;
+    background: var(--prax-preto);
+    color: var(--prax-branco);
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
+  .secundario {
+    border: 1px solid var(--prax-preto);
+    color: var(--prax-preto);
+  }
+}
+
+@media (max-width: 800px) {
+  .linha {
+    grid-template-columns: 1fr;
+  }
+}

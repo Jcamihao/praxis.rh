@@ -171,3 +171,21 @@
   font: inherit;
   cursor: pointer;
 }
+
+.adicionar {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.adicionar:focus-visible {
+  outline: 3px solid var(--prax-branco);
+  outline-offset: 2px;
+}
