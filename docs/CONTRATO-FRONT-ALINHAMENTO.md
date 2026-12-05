@@ -62,5 +62,15 @@ Estados em **toda** tela: carregando (skeleton), vazio, erro com tentar de novo,
 
 ## Pedidos ao backend (preencher durante o trabalho)
 
-1. **Busca por nome em `GET /pessoas/painel`.** Hoje a busca fica no front (sobre a lista já carregada) para não pôr nome de pessoa na URL (regra de dado pessoal em URL). Pedido: aceitar o termo em `POST /pessoas/painel/buscar` (corpo), como a busca de admissões, para o front passar a usar a API. Enquanto isso, o filtro de situação vai à API e a busca é local.
-2. **Início com teto de 500 vínculos.** O `GET /inicio` herda o 422 acima de 500 vínculos ativos (decisão 7 do backend, ainda aberta com o dono). O front mostra a mensagem do 422 no erro da tela. Sem filtro de empresa no início, escritório grande não abre a tela.
+1. **Início com teto de 500 vínculos.** O `GET /inicio` herda o 422 acima de 500 vínculos ativos (decisão 7 do backend, ainda aberta com o dono). O front mostra a mensagem do 422 no erro da tela. Sem filtro de empresa no início, escritório grande não abre a tela.
+
+Decisão do dono (2026-12-05, registrada na revisão da etapa 2): **não** haverá `POST /pessoas/painel/buscar`. A busca de Pessoas fica no front, sobre a lista já carregada (até 500 itens), e só o filtro de situação vai à API. O termo digitado nunca vai para a URL.
+
+## Pendências explícitas (fora da etapa 2, não implementar antes da etapa indicada)
+
+Itens do design que a etapa 2 deixou de propósito, para não entregar botão sem ação:
+
+- **Etapas 3 e 4 (Ponto e Ausências):** Início sem os botões Aceitar, Recusar e Desfazer dos pedidos, sem o botão Lembrar das pendências de ponto e sem o texto "Você decide. A pessoa recebe o aviso na hora." (o texto atual é "Pedidos de ausência esperando decisão."); a frase "N pedidos para você." não é link até existir a tela Ausências; na lista de chegadas do celular falta o botão "Ver as N entradas" (leva ao Ponto); "Lembretes" do Início é só um resumo em texto, sem link, até existir `/lembretes`.
+- **Etapa 4 (Pessoas, cadastro):** botão "+ Adicionar pessoa" no hero de Pessoas (leva a `/pessoas/nova`) e a busca por ID do vínculo (hoje só nome e cargo).
+- **Navegação:** itens Ponto, Ausências e Lembretes entram na moldura junto das suas telas.
+- **Início, marca das 09:00:** a linha tracejada de 09:00 da linha do tempo não existe porque `GET /inicio` não devolve a entrada prevista de cada pessoa (o azul vem de `atrasado`); o texto diz "Azul chegou depois do horário." Se o dono quiser a marca, pedir `entradaPrevista` ao backend.
