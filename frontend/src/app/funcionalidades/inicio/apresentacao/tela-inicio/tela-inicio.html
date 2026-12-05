@@ -39,10 +39,10 @@
       }
       @if (dados.pedidos !== null) {
         <li>
-          <span class="sem-link">
+          <a routerLink="/ausencias">
             <strong>{{ dados.pedidos }}</strong>
             {{ dados.pedidos === 1 ? 'pedido' : 'pedidos' }} para você.
-          </span>
+          </a>
         </li>
       }
     </ul>
@@ -102,6 +102,11 @@
       } @else {
         <p class="vazio">Ninguém registrou entrada hoje.</p>
       }
+      @if (dados.chegadas.length) {
+        <a class="ver-entradas" routerLink="/ponto"
+          >Ver as {{ dados.chegadas.length }} entradas</a
+        >
+      }
     </div>
   </section>
 
@@ -111,12 +116,12 @@
       <h2 id="titulo-pedidos">
         Pedidos<span class="ponto" aria-hidden="true">.</span>
       </h2>
-      <p>Pedidos de ausência esperando decisão.</p>
+      <p>Você decide. Pedidos de ausência esperando decisão.</p>
     </header>
     <div class="miolo">
-      @if (dados.pedidosPendentes.length) {
+      @if (servico.pedidos().length) {
         <ul class="lista">
-          @for (pedido of dados.pedidosPendentes; track pedido.id) {
+          @for (pedido of servico.pedidos(); track pedido.id) {
             <li>
               <div class="quando-pedido">
                 <span class="periodo">{{
@@ -133,6 +138,48 @@
                   <span class="detalhe">{{ pedido.motivo }}</span>
                 }
               </div>
+              @if (pedido.status === 'PENDENTE') {
+                <div class="acoes-pedido">
+                  <button
+                    type="button"
+                    class="secundario"
+                    [disabled]="servico.ocupado() === pedido.id"
+                    [attr.aria-label]="'Recusar pedido de ' + pedido.nome"
+                    (click)="servico.decidir(pedido, 'recusar')"
+                  >
+                    Recusar
+                  </button>
+                  <button
+                    type="button"
+                    class="primario"
+                    [disabled]="servico.ocupado() === pedido.id"
+                    [attr.aria-label]="'Aceitar pedido de ' + pedido.nome"
+                    (click)="servico.decidir(pedido, 'aprovar')"
+                  >
+                    Aceitar
+                  </button>
+                </div>
+              } @else {
+                <div class="acoes-pedido">
+                  <span class="decidido"
+                    >•
+                    {{
+                      pedido.status === 'ACEITO' ? 'Aceito' : 'Recusado'
+                    }}</span
+                  >
+                  <button
+                    type="button"
+                    class="acao-texto"
+                    [disabled]="servico.ocupado() === pedido.id"
+                    [attr.aria-label]="
+                      'Desfazer decisão do pedido de ' + pedido.nome
+                    "
+                    (click)="servico.desfazer(pedido)"
+                  >
+                    Desfazer
+                  </button>
+                </div>
+              }
             </li>
           }
         </ul>
@@ -164,6 +211,22 @@
                 >{{ pendencia.descricao }} em
                 {{ formatarPeriodoIso(pendencia.dia, pendencia.dia) }}.</span
               >
+              <button
+                type="button"
+                class="secundario"
+                [disabled]="
+                  servico.lembrado(pendencia) ||
+                  servico.ocupado() ===
+                    pendencia.vinculoId + ':' + pendencia.dia
+                "
+                [attr.aria-label]="
+                  (servico.lembrado(pendencia) ? 'Lembrado: ' : 'Lembrar ') +
+                  pendencia.nome
+                "
+                (click)="servico.lembrar(pendencia)"
+              >
+                {{ servico.lembrado(pendencia) ? 'Lembrado' : 'Lembrar' }}
+              </button>
             </li>
           }
         </ul>

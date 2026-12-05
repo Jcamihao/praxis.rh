@@ -3,6 +3,8 @@ import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CarregarInicioUseCase } from '../../aplicacao/carregar-inicio.use-case';
 import type { Inicio } from '../../dominio/inicio';
+import { DecidirPedidoUseCase } from '../../../ausencias/aplicacao/decidir-pedido.use-case';
+import { LembrarPendenciaPontoUseCase } from '../../../ponto/aplicacao/acoes-ponto.use-cases';
 import { TelaInicio } from './tela-inicio';
 
 const inicioVazio: Inicio = {
@@ -41,6 +43,11 @@ describe('TelaInicio', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        { provide: DecidirPedidoUseCase, useValue: { executar: vi.fn() } },
+        {
+          provide: LembrarPendenciaPontoUseCase,
+          useValue: { executar: vi.fn() },
+        },
         { provide: CarregarInicioUseCase, useValue: { executar } },
       ],
     });
