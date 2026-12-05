@@ -48,6 +48,7 @@ O app abre em **http://localhost:8080/** (troque a porta com `PRAXIS_RH_PORTA_AP
 | `npm run db:migrate` | Aplica as migrations pendentes. |
 | `npm run db:reset` | **Apaga o banco local** (volume `praxis_rh_pgdata`) e recria. |
 | `npm run escritorio:criar -- --nome ... --email ... --nome-admin ...` | Cria escritório e primeiro administrador. |
+| `npm run semear -- --email admin@exemplo.com` | Enche o escritório com dados fictícios (12 pessoas, ponto de 30 dias, férias e pedidos). Pede a senha; precisa do `npm run dev` rodando e dos módulos Pessoas, Ponto e Férias ligados. Não repete se já houver pessoas. |
 | `npm run build` / `lint` / `format:check` | Gates do backend e do front. |
 | `npm test` | Testes unitários do backend e do front. |
 | `npm run test:e2e` | E2E do backend (precisa do banco no ar). |
