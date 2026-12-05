@@ -8,6 +8,7 @@ import { LembretesModule } from './lembretes/lembretes.module';
 import { AuthModule } from './auth/auth.module';
 import { LimiteTentativasModule } from './limite-tentativas/limite-tentativas.module';
 import { PessoasModule } from './pessoas/pessoas.module';
+import { PontoModule } from './ponto/ponto.module';
 import { ModulosModule } from './modulos/modulos.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PublicoModule } from './publico/publico.module';
@@ -26,6 +27,7 @@ import { SaudeController } from './saude/saude.controller';
     AdmissoesModule,
     LembretesModule,
     FeriasModule,
+    PontoModule,
     PublicoModule,
   ],
   controllers: [SaudeController],
