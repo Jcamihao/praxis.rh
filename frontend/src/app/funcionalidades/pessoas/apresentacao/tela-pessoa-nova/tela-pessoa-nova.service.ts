@@ -53,7 +53,7 @@ export class TelaPessoaNovaService {
     this.carregando.set(true);
     this.erroCarga.set(null);
     try {
-      const pagina = await this.empresasUseCase.executar(1, 100);
+      const pagina = await this.empresasUseCase.executar(1, 50);
       this.empresas.set(pagina.itens);
     } catch (falha) {
       this.erroCarga.set(
