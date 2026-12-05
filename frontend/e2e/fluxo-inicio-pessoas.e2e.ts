@@ -216,9 +216,10 @@ test('navegação: barra inferior no celular, pílula no topo no desktop', async
     'Empresas',
     'Ponto',
     'Ausências',
+    'Lembretes',
   ]);
   await expect(nav.locator('a.ativa')).toHaveText('Início');
-  await expect(nav.locator('a svg')).toHaveCount(6);
+  await expect(nav.locator('a svg')).toHaveCount(7);
   const caixa = await nav.boundingBox();
   const tela = page.viewportSize();
   if (!caixa || !tela) throw new Error('sem medidas');
