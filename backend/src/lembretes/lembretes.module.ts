@@ -12,5 +12,6 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     LembretesService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
+  exports: [LembretesService],
 })
 export class LembretesModule {}
