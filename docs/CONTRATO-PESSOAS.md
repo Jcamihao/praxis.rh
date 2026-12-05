@@ -34,3 +34,16 @@ Fatia pedida pelo dono em 2026-12-05. Só backend. Hoje `Pessoa` é só o candid
 3. Sem demissão com motivo, sem salário e sem dado de folha (isso é o módulo Folha, depois).
 4. Busca por nome só em memória, com teto de 500 (limite herdado da cifra).
 5. Sem exclusão de pessoa (LGPD de eliminação fica para decisão do dono).
+
+## Decisoes do dev
+
+Registro do que foi decidido ao implementar (backend, fatia PESSOAS). Onde o texto acima e mais geral, vale esta secao.
+
+1. **Grant de nome na Pessoa.** O PATCH de cadastro corrige o nome, entao `praxis_rh_app` ganhou UPDATE em `Pessoa.nome` (grant aditivo na migration `20261205100000_vinculo`). Continua sem DELETE e sem UPDATE em `escritorioId`.
+2. **Auditoria.** Nao havia acao de leitura de dado pessoal: entrou `LEU` (em `ACOES`) e o recurso `Vinculo`. A acao `LEU_DOCUMENTO` continua separada, para documento.
+3. **Situacao da pessoa no filtro.** `ATIVO` = tem ao menos um vinculo ativo (no escopo da empresa, se informada). `DESLIGADO` = tem vinculo e nenhum ativo. `TODOS` (padrao) = sem filtro; com `empresaClienteId`, quem tem vinculo naquela empresa. Pessoa sem vinculo so aparece em `TODOS`.
+4. **Teto da listagem.** `GET /pessoas` le as 500 mais recentes (apos o filtro de situacao e empresa, no banco), decifra o nome, filtra pela busca e ordena. O `total` conta so o que coube nessas 500. Sem campo extra de truncamento (mantido o formato `{ itens, total, pagina }`). Limite herdado da cifra: pessoa mais antiga que a janela nao aparece na busca por nome.
+5. **Codigos de erro.** Formato de data e de campo: 400. Data impossivel, CPF com digito errado (regra do candidato) e nascimento futuro: 422. `dataDesligamento` antes de `dataAdmissao`: 422. Vinculo ativo repetido na mesma empresa (criar ou reativar): 409 com texto fixo. Admissao ja vinculada: 409 `admissao ja tem vinculo`. Admissao de outra pessoa ou empresa: 422. Admissao, pessoa, empresa ou vinculo de outro escritorio: 404 generico.
+6. **Detalhe e PATCH.** `GET /pessoas/:id` grava `LEU`. O PATCH devolve o mesmo detalhe (com dados decifrados) e grava so `ALTEROU`, sem `LEU`. O PATCH repetido com o mesmo corpo devolve o mesmo resultado (testado).
+7. **Indice parcial fora do Prisma.** O indice unico parcial de vinculo ativo (`WHERE dataDesligamento IS NULL`) e o CHECK de datas existem so na migration. Um `prisma migrate dev` futuro pode tentar remover o indice como drift: nao aceitar essa remocao.
+8. **Limpeza de teste.** `test/acesso-owner.ts` apaga `Vinculo` antes de admissao, usuario, pessoa e empresa.
