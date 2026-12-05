@@ -31,4 +31,22 @@
   --prax-bolinha: 9px; /* ponto de status (nunca só cor: sempre com texto) */
   --prax-alvo-toque: 44px;
   --prax-padding-mobile: 20px;
+
+  /* Pastéis (brandbook v3): só etiquetas, avisos e avatares, sempre com texto preto. */
+  --pastel-pink: #f7cdea;
+  --pastel-yellow: #f4d56a;
+  --pastel-blue: #c3d2f0;
+  --pastel-periwinkle: #a9bfea;
+  --pastel-sand: #edd47a;
+  --pastel-olive: #aebb7f;
+  --tag-ok: var(--pastel-blue);
+  --tag-pending: var(--pastel-yellow);
+  --tag-alert: var(--pastel-pink);
+  --notice-error: var(--pastel-pink);
+  --notice-ok: var(--pastel-blue);
+  --avatar-1: var(--pastel-sand);
+  --avatar-2: var(--pastel-olive);
+  --avatar-3: var(--pastel-periwinkle);
+  --avatar-4: var(--pastel-yellow);
+  --avatar-5: var(--pastel-pink);
 }

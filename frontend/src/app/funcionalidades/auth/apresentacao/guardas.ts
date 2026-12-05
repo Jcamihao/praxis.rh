@@ -30,6 +30,16 @@ export const exigeModulo =
     });
   };
 
+/** Rota "/": Início se PESSOAS estiver ligado; senão a primeira área liberada. */
+export const rotaInicial: CanActivateFn = (): boolean | UrlTree => {
+  const sessao = inject(SessaoStore);
+  const router = inject(Router);
+  if (!sessao.autenticado()) return router.createUrlTree(['/login']);
+  if (sessao.temModulo('PESSOAS')) return true;
+  if (sessao.temModulo('ADMISSAO')) return router.createUrlTree(['/admissoes']);
+  return router.createUrlTree(['/sem-acesso']);
+};
+
 export const exigeAdmin: CanActivateFn = (): boolean | UrlTree => {
   const sessao = inject(SessaoStore);
   const router = inject(Router);

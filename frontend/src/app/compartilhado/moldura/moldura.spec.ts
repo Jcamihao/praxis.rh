@@ -57,7 +57,7 @@ describe('Moldura', () => {
       a.textContent?.trim(),
     );
 
-    expect(links).toEqual(['Admissões', 'Empresas']);
+    expect(links).toEqual(['Início', 'Pessoas', 'Admissões', 'Empresas']);
     expect(painel.querySelector('.nome')?.textContent?.trim()).toBe('Ana');
     expect(painel.querySelector('.papel')?.textContent?.trim()).toBe(
       'Analista',
