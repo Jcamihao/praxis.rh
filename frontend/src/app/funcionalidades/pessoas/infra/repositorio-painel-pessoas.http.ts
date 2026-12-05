@@ -8,7 +8,7 @@ import { RepositorioPainelPessoas } from '../aplicacao/repositorio-painel-pessoa
 export class RepositorioPainelPessoasHttp extends RepositorioPainelPessoas {
   private readonly http = inject(HttpClient);
 
-  // Só a situação vai à API: a busca por nome fica no front (ver Pedidos ao backend).
+  // Só a situação vai à API: a busca fica no front, sobre a lista já carregada (decisão do dono, contrato do front).
   painel(filtro: FiltroPainel): Promise<PainelPessoas> {
     const params = new HttpParams().set('situacao', filtro.situacao);
     return firstValueFrom(

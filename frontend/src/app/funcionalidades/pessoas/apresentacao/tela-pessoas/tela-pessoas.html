@@ -9,7 +9,7 @@
       }
     </div>
     <label class="busca">
-      <span class="sr-only">Buscar por nome ou cargo</span>
+      <prax-icone nome="busca" />
       <input
         type="search"
         placeholder="Nome ou cargo"
@@ -71,15 +71,17 @@
     let i = $index
   ) {
     <section class="area" [attr.aria-labelledby]="'area-' + i">
-      <h2 [id]="'area-' + i">
+      <header class="titulo">
         <span class="numero-secao">{{ numeroSecao(i) }}</span>
-        {{ area.area ?? 'Sem área'
-        }}<span class="ponto" aria-hidden="true">.</span>
-      </h2>
-      <p class="resumo-area">
-        {{ contar(area.total, 'pessoa', 'pessoas') }} · {{ area.naEmpresa }} na
-        empresa
-      </p>
+        <h2 [id]="'area-' + i">
+          {{ area.area ?? 'Sem área'
+          }}<span class="ponto" aria-hidden="true">.</span>
+        </h2>
+        <p class="resumo-area">
+          {{ contar(area.total, 'pessoa', 'pessoas') }} ·
+          {{ area.naEmpresa }} na empresa
+        </p>
+      </header>
       <ul class="linhas">
         @for (pessoa of area.itens; track pessoa.vinculoId) {
           <li>

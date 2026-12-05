@@ -54,6 +54,9 @@ describe('TelaPessoas', () => {
   const executar = vi.fn<(filtro: FiltroPainel) => Promise<PainelPessoas>>();
 
   const montar = async (query: Record<string, string> = {}) => {
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: { snapshot: { queryParamMap: convertToParamMap(query) } },
+    });
     const fixture = TestBed.createComponent(TelaPessoas);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -132,5 +135,22 @@ describe('TelaPessoas', () => {
     fixture.detectChanges();
     expect(cabecalhos[0].getAttribute('aria-expanded')).toBe('false');
     expect(cabecalhos[1].getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('abre a linha da pessoa pedida na URL (vindo do Início) e respeita o filtro', async () => {
+    executar.mockResolvedValue(painel);
+    const { elemento } = await montar({ pessoa: 'v2', situacao: 'AUSENTE' });
+    expect(executar).toHaveBeenCalledWith({ situacao: 'AUSENTE' });
+    const abertas = elemento.querySelectorAll(
+      'prax-linha-pessoa button[aria-expanded="true"]',
+    );
+    expect(abertas).toHaveLength(1);
+    expect(abertas[0].textContent).toContain('Caio Lima');
+  });
+
+  it('ignora situação inventada na URL', async () => {
+    executar.mockResolvedValue(painel);
+    await montar({ situacao: 'QUALQUER' });
+    expect(executar).toHaveBeenCalledWith({ situacao: 'TODOS' });
   });
 });

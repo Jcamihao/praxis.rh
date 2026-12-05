@@ -47,8 +47,12 @@ export class TelaPessoasService {
       });
   }
 
-  async iniciar(situacao: SituacaoFiltro): Promise<void> {
+  async iniciar(
+    situacao: SituacaoFiltro,
+    expandida: string | null = null,
+  ): Promise<void> {
     this.situacao.set(situacao);
+    this.expandida.set(expandida);
     await this.atualizar();
   }
 

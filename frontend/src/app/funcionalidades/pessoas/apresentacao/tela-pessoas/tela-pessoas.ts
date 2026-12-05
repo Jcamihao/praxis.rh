@@ -11,6 +11,7 @@ import {
   type ContadoresPainel,
   type SituacaoFiltro,
 } from '../../dominio/painel';
+import { Icone } from '../../../../compartilhado/icone/icone';
 import { LinhaPessoa } from './linha-pessoa/linha-pessoa';
 import { TelaPessoasService } from './tela-pessoas.service';
 
@@ -24,7 +25,7 @@ type OpcaoFiltro = {
 @Component({
   selector: 'prax-tela-pessoas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LinhaPessoa],
+  imports: [Icone, LinhaPessoa],
   providers: [TelaPessoasService],
   templateUrl: './tela-pessoas.html',
   styleUrl: './tela-pessoas.scss',
@@ -51,7 +52,9 @@ export class TelaPessoas {
     const situacao = situacaoValida(
       this.rota.snapshot.queryParamMap.get('situacao'),
     );
-    void this.servico.iniciar(situacao);
+    // Vem do avatar da linha do tempo do Início: abre a pessoa na lista (só o id do vínculo vai na URL).
+    const pessoa = this.rota.snapshot.queryParamMap.get('pessoa');
+    void this.servico.iniciar(situacao, pessoa);
   }
 
   protected contadorDe(opcao: OpcaoFiltro): number | null {
