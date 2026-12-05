@@ -25,7 +25,10 @@
 
 @if (servico.erro(); as texto) {
   <section class="estado" role="alert">
-    <p>{{ texto }}</p>
+    <p class="frase">
+      <prax-icone nome="alerta" />
+      {{ texto }}
+    </p>
     <button type="button" class="secundario" (click)="servico.atualizar()">
       Tentar de novo
     </button>
@@ -38,54 +41,69 @@
   </ul>
 } @else {
   @if (!servico.totalAbertos() && !servico.concluidos().length) {
-    <p class="vazio">Nenhum lembrete por aqui.</p>
+    <section class="estado">
+      <p class="frase">Nenhum lembrete por aqui.</p>
+      <p class="apoio">Crie um para não esquecer uma tarefa com data.</p>
+      <button type="button" class="secundario" (click)="servico.abrirNovo()">
+        Criar o primeiro
+      </button>
+    </section>
   }
 
-  @for (grupo of servico.secoes(); track grupo.chave) {
-    @if (grupo.itens.length) {
-      <section class="secao" [attr.aria-labelledby]="'titulo-' + grupo.chave">
-        <header class="titulo">
-          <h2 [id]="'titulo-' + grupo.chave">
-            {{ grupo.titulo }}<span class="ponto" aria-hidden="true">.</span>
-          </h2>
-        </header>
-        <ul class="lista">
-          @for (item of grupo.itens; track item.id) {
-            <li [class.concluido]="item.situacao === 'CONCLUIDO'">
-              <button
-                type="button"
-                class="concluir"
-                [attr.aria-pressed]="item.situacao === 'CONCLUIDO'"
-                [attr.aria-label]="
-                  (item.situacao === 'CONCLUIDO' ? 'Reabrir ' : 'Concluir ') +
-                  item.titulo
-                "
-                [disabled]="servico.ocupado() === item.id"
-                (click)="alternar(item)"
-              >
-                <span aria-hidden="true">{{
-                  item.situacao === 'CONCLUIDO' ? '✓' : ''
-                }}</span>
-              </button>
-              <div class="quem">
-                <span class="nome">{{ item.titulo }}</span>
-                <span class="detalhe" [class.atrasado]="item.atrasado">{{
-                  rotuloPrazo(item)
-                }}</span>
-              </div>
-              <button
-                type="button"
-                class="acao-texto"
-                [attr.aria-label]="'Apagar ' + item.titulo"
-                (click)="pedirApagar(item)"
-              >
-                Apagar
-              </button>
-            </li>
-          }
-        </ul>
-      </section>
-    }
+  @for (grupo of servico.secoesVisiveis(); track grupo.chave; let i = $index) {
+    <section class="secao" [attr.aria-labelledby]="'titulo-' + grupo.chave">
+      <header class="titulo">
+        <span class="numero">0{{ i + 1 }}</span>
+        <h2 [id]="'titulo-' + grupo.chave">
+          {{ grupo.titulo }}<span class="ponto" aria-hidden="true">.</span>
+        </h2>
+        <p class="resumo">
+          {{
+            grupo.itens.length === 1
+              ? '1 lembrete'
+              : grupo.itens.length + ' lembretes'
+          }}
+        </p>
+      </header>
+      <ul class="lista">
+        @for (item of grupo.itens; track item.id) {
+          <li [class.concluido]="item.situacao === 'CONCLUIDO'">
+            <button
+              type="button"
+              class="concluir"
+              [attr.aria-pressed]="item.situacao === 'CONCLUIDO'"
+              [attr.aria-label]="
+                (item.situacao === 'CONCLUIDO' ? 'Reabrir ' : 'Concluir ') +
+                item.titulo
+              "
+              [disabled]="servico.ocupado() === item.id"
+              (click)="alternar(item)"
+            >
+              @if (item.situacao === 'CONCLUIDO') {
+                <prax-icone nome="check" />
+              }
+            </button>
+            <div class="quem">
+              <span class="nome">{{ item.titulo }}</span>
+              <span class="detalhe" [class.atrasado]="item.atrasado">
+                @if (item.atrasado) {
+                  <span class="bolinha disco-azul" aria-hidden="true"></span>
+                }
+                {{ rotuloPrazo(item) }}
+              </span>
+            </div>
+            <button
+              type="button"
+              class="acao-texto"
+              [attr.aria-label]="'Apagar ' + item.titulo"
+              (click)="pedirApagar(item)"
+            >
+              Apagar
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
   }
 }
 

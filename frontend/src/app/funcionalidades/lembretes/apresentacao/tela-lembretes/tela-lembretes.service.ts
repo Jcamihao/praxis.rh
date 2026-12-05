@@ -63,6 +63,11 @@ export class TelaLembretesService {
     ];
   });
 
+  /** Só os grupos com itens, na ordem da tela: a numeração 01, 02… segue o que aparece. */
+  readonly secoesVisiveis = computed(() =>
+    this.secoes().filter((secao) => secao.itens.length),
+  );
+
   async atualizar(): Promise<void> {
     if (!this.abertos().length && !this.concluidos().length) {
       this.carregando.set(true);

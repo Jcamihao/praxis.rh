@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Icone } from '../../../../compartilhado/icone/icone';
 import { formatarDataIso } from '../../../../compartilhado/data-iso';
 import { DialogoApagarLembrete } from './dialogo-apagar-lembrete/dialogo-apagar-lembrete';
 import { DialogoNovoLembrete } from './dialogo-novo-lembrete/dialogo-novo-lembrete';
@@ -10,7 +11,7 @@ import { TelaLembretesService } from './tela-lembretes.service';
 @Component({
   selector: 'prax-tela-lembretes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogoNovoLembrete, DialogoApagarLembrete],
+  imports: [DialogoNovoLembrete, DialogoApagarLembrete, Icone],
   providers: [TelaLembretesService],
   templateUrl: './tela-lembretes.html',
   styleUrl: './tela-lembretes.scss',
