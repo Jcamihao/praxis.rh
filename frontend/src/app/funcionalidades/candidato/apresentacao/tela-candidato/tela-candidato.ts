@@ -13,6 +13,7 @@ import { TokenDoLink } from '../../aplicacao/token-do-link';
 import type { AdmissaoPublica } from '../../dominio/admissao-publica';
 import { textoDiasAteInicio } from '../../dominio/dias-ate-inicio';
 import { etapaDaAdmissao, type EtapaAdmissao } from '../../dominio/etapa';
+import { Icone } from '../../../../compartilhado/icone/icone';
 import { ListaDocumentos } from './lista-documentos/lista-documentos';
 import { TelaDadosPessoais } from './tela-dados-pessoais/tela-dados-pessoais';
 import { TelaEstado } from './tela-estado/tela-estado';
@@ -54,7 +55,7 @@ const TEXTO_CONFIRMACAO = {
 @Component({
   selector: 'prax-candidato',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TelaDadosPessoais, ListaDocumentos, TelaEstado],
+  imports: [TelaDadosPessoais, ListaDocumentos, TelaEstado, Icone],
   templateUrl: './tela-candidato.html',
   styleUrl: './tela-candidato.scss',
 })
@@ -68,6 +69,13 @@ export class TelaCandidato implements OnInit {
   protected readonly admissao = signal<AdmissaoPublica | null>(null);
   protected readonly estado = signal<EstadoTela>('carregando');
   protected readonly mensagemAbertura = signal<string | null>(null);
+  /** Sem a faixa da admissão (carregando, erro, link inválido), o conteúdo fica no meio. */
+  protected readonly centrado = computed(
+    () =>
+      this.estado() === 'invalido' ||
+      this.estado() === 'erro' ||
+      this.admissao() === null,
+  );
   protected readonly prazo = computed(() => {
     const adm = this.admissao();
     return adm ? textoDiasAteInicio(adm.diasAteInicio) : '';

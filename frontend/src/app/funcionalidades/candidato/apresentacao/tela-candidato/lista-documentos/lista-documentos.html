@@ -1,7 +1,9 @@
 <section class="documentos" aria-labelledby="titulo-documentos">
   <p class="etapa">
     <span class="numero">2 de 2</span>
-    <strong id="titulo-documentos" #titulo tabindex="-1">Documentos</strong>
+    <strong id="titulo-documentos" class="titulo" #titulo tabindex="-1"
+      >Documentos</strong
+    >
   </p>
   <p class="ajuda">
     Envie foto ou PDF de cada documento. PDF, JPG ou PNG, até 5 MB.
@@ -23,12 +25,11 @@
           </span>
           <span class="situacao">
             <span
-              class="bolinha"
-              aria-hidden="true"
-              [class.anel]="documento.situacao === 'FALTA'"
-              [class.quadrado]="documento.situacao === 'ILEGIVEL'"
-            ></span>
-            {{ rotuloSituacao(documento.situacao) }}
+              class="etiqueta"
+              [class.falta]="documento.situacao === 'FALTA'"
+              [class.ilegivel]="documento.situacao === 'ILEGIVEL'"
+              >{{ rotuloSituacao(documento.situacao) }}</span
+            >
           </span>
         </div>
 
@@ -37,7 +38,9 @@
         }
 
         @if (erros()[documento.tipo]; as texto) {
-          <p class="erro" role="alert">{{ texto }}</p>
+          <p class="erro" role="alert">
+            <prax-icone nome="alerta" />{{ texto }}
+          </p>
         }
 
         <div class="acao-arquivo">
@@ -49,7 +52,12 @@
             [disabled]="enviandoTipo() !== null"
             (change)="aoEscolher(documento, $event)"
           />
-          <label class="acao" [attr.for]="'arquivo-' + documento.tipo">
+          <label
+            class="acao"
+            [class.primaria]="documento.situacao === 'FALTA'"
+            [attr.for]="'arquivo-' + documento.tipo"
+          >
+            <prax-icone nome="enviar" />
             {{
               enviandoTipo() === documento.tipo
                 ? 'Enviando…'

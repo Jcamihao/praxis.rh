@@ -1,20 +1,44 @@
 .estado {
   display: grid;
-  gap: 12px;
-  padding: 8px 0;
+  gap: 18px;
+  justify-items: start;
 
+  h1,
   h2 {
     margin: 0;
     font-family: var(--prax-fonte-titulo);
     font-weight: 900;
-    font-size: 28px;
-    line-height: 1.15;
-    letter-spacing: -0.03em;
+    font-size: 34px;
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+    text-wrap: pretty;
   }
 
   p {
     margin: 0;
-    font-size: 16px;
+    font-size: 18px;
+    line-height: 1.5;
     color: var(--prax-cinza);
+  }
+}
+
+.circulo {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  font-size: 26px;
+  background: var(--prax-branco);
+  color: var(--prax-preto);
+
+  &.preto {
+    background: var(--prax-preto);
+    color: var(--prax-branco);
+  }
+
+  &.azul {
+    background: var(--prax-azul);
+    color: var(--prax-preto);
   }
 }

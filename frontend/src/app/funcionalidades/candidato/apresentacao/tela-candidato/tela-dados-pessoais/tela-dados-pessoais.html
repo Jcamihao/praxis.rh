@@ -1,12 +1,16 @@
 <form class="dados" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
   <p class="etapa">
     <span class="numero">1 de 2</span>
-    <strong id="titulo-dados" #titulo tabindex="-1">Dados pessoais</strong>
+    <strong id="titulo-dados" class="titulo" #titulo tabindex="-1"
+      >Dados pessoais</strong
+    >
   </p>
 
   <p class="leitura">
     <span class="rotulo-campo">Nome</span>
-    <span class="valor">{{ admissao().dados.nome }}</span>
+    <span class="valor"
+      >{{ admissao().dados.nome }}<prax-icone nome="cadeado"
+    /></span>
   </p>
 
   <div class="campo">
@@ -22,7 +26,9 @@
       (input)="aoDigitarCpf($event)"
     />
     @if (erros().cpf; as texto) {
-      <p id="erro-cpf" class="erro" role="alert">{{ texto }}</p>
+      <p id="erro-cpf" class="erro" role="alert">
+        <prax-icone nome="alerta" />{{ texto }}
+      </p>
     }
   </div>
 
@@ -37,7 +43,9 @@
       [attr.aria-describedby]="erros().rg ? 'erro-rg' : null"
     />
     @if (erros().rg; as texto) {
-      <p id="erro-rg" class="erro" role="alert">{{ texto }}</p>
+      <p id="erro-rg" class="erro" role="alert">
+        <prax-icone nome="alerta" />{{ texto }}
+      </p>
     }
   </div>
 
@@ -51,7 +59,9 @@
       [attr.aria-describedby]="erros().nascimento ? 'erro-nascimento' : null"
     />
     @if (erros().nascimento; as texto) {
-      <p id="erro-nascimento" class="erro" role="alert">{{ texto }}</p>
+      <p id="erro-nascimento" class="erro" role="alert">
+        <prax-icone nome="alerta" />{{ texto }}
+      </p>
     }
   </div>
 
@@ -66,7 +76,9 @@
       [attr.aria-describedby]="erros().endereco ? 'erro-endereco' : null"
     />
     @if (erros().endereco; as texto) {
-      <p id="erro-endereco" class="erro" role="alert">{{ texto }}</p>
+      <p id="erro-endereco" class="erro" role="alert">
+        <prax-icone nome="alerta" />{{ texto }}
+      </p>
     }
   </div>
 
@@ -82,12 +94,14 @@
       [attr.aria-describedby]="erros().telefone ? 'erro-telefone' : null"
     />
     @if (erros().telefone; as texto) {
-      <p id="erro-telefone" class="erro" role="alert">{{ texto }}</p>
+      <p id="erro-telefone" class="erro" role="alert">
+        <prax-icone nome="alerta" />{{ texto }}
+      </p>
     }
   </div>
 
   @if (mensagem(); as texto) {
-    <p class="erro" role="alert">{{ texto }}</p>
+    <p class="erro" role="alert"><prax-icone nome="alerta" />{{ texto }}</p>
   }
 
   <button type="submit" class="acao" [disabled]="enviando()">

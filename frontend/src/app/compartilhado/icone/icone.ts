@@ -11,7 +11,12 @@ export type NomeIcone =
   | 'ausencias'
   | 'lembretes'
   | 'mais'
-  | 'fechar';
+  | 'fechar'
+  | 'check'
+  | 'alerta'
+  | 'cadeado'
+  | 'enviar'
+  | 'link-quebrado';
 
 /** Ícones do conjunto Lucide (traço 2, pontas arredondadas). Decorativo: o texto vem do vizinho. */
 @Component({

@@ -1,6 +1,6 @@
 .documentos {
   display: grid;
-  gap: 16px;
+  gap: 14px;
 }
 
 .etapa {
@@ -8,20 +8,37 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
-  font-family: var(--prax-fonte-titulo);
-  font-size: 22px;
+  gap: 10px;
 }
 
 .numero {
-  font-family: var(--prax-fonte-texto);
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--prax-cinza);
+}
+
+.titulo {
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 900;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.045em;
+
+  &::after {
+    content: '.' / '';
+    color: var(--prax-azul);
+  }
+
+  &:focus {
+    outline: none;
+    box-shadow: none;
+  }
 }
 
 .ajuda {
   margin: 0;
   font-size: 15px;
+  line-height: 1.5;
   color: var(--prax-cinza);
 }
 
@@ -30,27 +47,28 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 12px;
+  gap: 14px;
 }
 
 .documento {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   padding: 16px;
-  border: 1px solid var(--prax-apoio-2);
   border-radius: var(--prax-raio-cartao);
   background: var(--prax-branco);
 }
 
 .cabecalho {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 10px;
 }
 
 .nome {
+  font-size: 17px;
   font-weight: 700;
+  line-height: 1.3;
 }
 
 .opcional {
@@ -59,44 +77,68 @@
 }
 
 .situacao {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-fundo);
 }
 
-/* Forma além da cor: cheio = enviado, anel = falta, quadrado = ilegível. */
-.bolinha {
-  display: inline-block;
-  width: var(--prax-bolinha);
-  height: var(--prax-bolinha);
-  border-radius: 50%;
-  background: var(--prax-preto);
+/* Etiqueta pastel, texto preto. Forma além da cor: Falta = contorno tracejado, Enviado = pastel liso,
+ * Ilegível = pastel com borda preta. O texto sempre diz a situação. */
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--tag-ok);
+  color: var(--prax-preto);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.15;
+  white-space: nowrap;
 
-  &.anel {
+  &.falta {
+    border-radius: var(--prax-raio-pill);
+    border: 1px dashed var(--prax-cinza);
     background: transparent;
-    border: 2px solid currentColor;
+    color: var(--prax-cinza);
   }
 
-  &.quadrado {
-    border-radius: 2px;
-    background: var(--prax-branco);
-    border: 2px solid var(--prax-preto);
+  &.ilegivel {
+    border: 1.5px solid var(--prax-preto);
+    background: var(--tag-alert);
   }
 }
 
 .aviso {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 500;
 }
 
 .erro {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   margin: 0;
-  padding: 8px 12px;
-  border-left: 4px solid var(--prax-preto);
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 1.4;
   font-weight: 700;
+}
+
+.vazio {
+  margin: 0;
+  padding: 32px 20px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 .acao-arquivo {
@@ -118,16 +160,26 @@
   }
 }
 
+/* Reenviar: contorno. Enviar (falta): azul, texto preto. */
 .acao {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  min-height: var(--prax-alvo-toque);
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
   padding: 0 20px;
+  border: 1px solid var(--prax-apoio-3);
   border-radius: var(--prax-raio-pill);
-  background: var(--prax-preto);
-  color: var(--prax-branco);
+  background: transparent;
+  color: var(--prax-preto);
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
+
+  &.primaria {
+    border: 0;
+    background: var(--prax-azul);
+  }
 }
 
 .arquivo:disabled + .acao {

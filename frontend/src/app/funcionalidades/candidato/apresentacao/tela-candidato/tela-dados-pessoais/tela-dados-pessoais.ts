@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Icone } from '../../../../../compartilhado/icone/icone';
 import type { ErroApi } from '../../../../../nucleo/http/erro-api';
 import {
   desfechoDoErro,
@@ -37,7 +38,7 @@ const CAMPOS_NA_ORDEM: (keyof ErrosDadosPessoais)[] = [
 @Component({
   selector: 'prax-dados-pessoais',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Icone],
   templateUrl: './tela-dados-pessoais.html',
   styleUrl: './tela-dados-pessoais.scss',
 })

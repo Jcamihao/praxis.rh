@@ -1,4 +1,9 @@
 <section class="estado">
+  @if (icone(); as nome) {
+    <span class="circulo" [class]="'circulo ' + tom()">
+      <prax-icone [nome]="nome" />
+    </span>
+  }
   @if (principal()) {
     <h1>{{ titulo() }}</h1>
   } @else {

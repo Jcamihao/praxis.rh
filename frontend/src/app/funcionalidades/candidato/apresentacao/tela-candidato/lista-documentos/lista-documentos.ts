@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { Icone } from '../../../../../compartilhado/icone/icone';
 import type { ErroApi } from '../../../../../nucleo/http/erro-api';
 import { rotuloTipo } from '../../../../../compartilhado/rotulos-documento';
 import {
@@ -35,6 +36,7 @@ import {
 @Component({
   selector: 'prax-lista-documentos',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Icone],
   templateUrl: './lista-documentos.html',
   styleUrl: './lista-documentos.scss',
 })
