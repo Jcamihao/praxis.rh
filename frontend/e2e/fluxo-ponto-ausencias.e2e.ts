@@ -145,8 +145,18 @@ test('Ponto: lembrar uma pendência e ajustar e desfazer um dia', async ({
   await dialogo.getByLabel('Saída', { exact: true }).fill('18:00');
   await dialogo.getByRole('button', { name: 'Salvar ajuste' }).click();
   await expect(marcos).toContainText('• Ajustado');
-  await marcos
-    .getByRole('button', { name: 'Desfazer ajuste de Marcos Teixeira' })
+  // Desfazer apaga as batidas do dia: pede confirmação. Voltar não muda nada.
+  const desfazer = marcos.getByRole('button', {
+    name: 'Desfazer ajuste de Marcos Teixeira',
+  });
+  await desfazer.click();
+  await expect(page.getByRole('dialog')).toContainText('Marcos Teixeira');
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(marcos).toContainText('• Ajustado');
+  await desfazer.click();
+  await page
+    .getByRole('button', { name: 'Apagar batidas do dia', exact: true })
     .click();
   await expect(
     marcos.getByRole('button', { name: 'Ajustar registro de Marcos Teixeira' }),
