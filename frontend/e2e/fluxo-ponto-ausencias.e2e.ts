@@ -87,10 +87,50 @@ test('Ausências: Novo pedido valida antes de enviar', async ({ page }) => {
   await page.getByRole('button', { name: 'Novo pedido' }).click();
   const dialogo = page.getByRole('dialog');
   await expect(dialogo).toBeVisible();
-  await dialogo.getByRole('button', { name: 'Enviar pedido' }).click();
-  await expect(dialogo).toContainText('Escolha uma pessoa.');
+  await dialogo.getByRole('button', { name: 'Criar pedido' }).click();
+  await expect(dialogo).toContainText('Escolha a pessoa.');
+  await expect(dialogo).toContainText('Informe o início.');
   await dialogo.getByRole('button', { name: 'Cancelar' }).click();
   await expect(dialogo).toBeHidden();
+});
+
+test('Ausências: Novo pedido mostra saldo e regras de férias e cria um atestado', async ({
+  page,
+  isMobile,
+}) => {
+  await entrar(page, ADMIN);
+  await irPara(page, 'Ausências');
+  await page.getByRole('button', { name: 'Novo pedido' }).click();
+  const dialogo = page.getByRole('dialog');
+  await dialogo.getByLabel('Buscar pessoa por nome').fill('lariss');
+  await dialogo.getByRole('button', { name: /Larissa Costa/ }).click();
+  await expect(dialogo).toContainText('Pré-vendas');
+  await expect(dialogo).toContainText('Saldo de férias');
+  await expect(dialogo).toContainText('Depois de 12 meses de vínculo');
+
+  await dialogo.getByLabel('Início').fill('01/03/2030');
+  await dialogo.getByLabel('Fim').fill('10/04/2030');
+  await expect(dialogo).toContainText('41 dias corridos');
+  await expect(dialogo).toContainText(
+    'Férias vão até 30 dias. Encurte o período.',
+  );
+  await acessibilidade(page, isMobile);
+  await dialogo.getByRole('button', { name: 'Criar pedido' }).click();
+  await expect(dialogo).toBeVisible();
+
+  await dialogo.getByRole('radio', { name: 'Atestado' }).click();
+  await dialogo.getByLabel('Fim').fill('02/03/2030');
+  await expect(dialogo).not.toContainText('Saldo de férias');
+  await dialogo.getByRole('button', { name: 'Criar pedido' }).click();
+  await expect(dialogo).toBeHidden();
+
+  const larissa = linha(page, 'Larissa Costa');
+  await expect(larissa).toContainText('Atestado · 2 dias');
+  // Deixa o estado como encontrou: o pedido criado aqui é recusado.
+  await larissa
+    .getByRole('button', { name: 'Recusar pedido de Larissa Costa' })
+    .click();
+  await expect(larissa).toContainText('• Recusado');
 });
 
 test('Ponto: resumo, pendências, hoje e banco de horas', async ({
