@@ -47,3 +47,7 @@ Registro do que foi decidido ao implementar (backend, fatia PESSOAS). Onde o tex
 6. **Detalhe e PATCH.** `GET /pessoas/:id` grava `LEU`. O PATCH devolve o mesmo detalhe (com dados decifrados) e grava so `ALTEROU`, sem `LEU`. O PATCH repetido com o mesmo corpo devolve o mesmo resultado (testado).
 7. **Indice parcial fora do Prisma.** O indice unico parcial de vinculo ativo (`WHERE dataDesligamento IS NULL`) e o CHECK de datas existem so na migration. Um `prisma migrate dev` futuro pode tentar remover o indice como drift: nao aceitar essa remocao.
 8. **Limpeza de teste.** `test/acesso-owner.ts` apaga `Vinculo` antes de admissao, usuario, pessoa e empresa.
+
+## Decisao aberta do dono (achada na revisao, 2026-12-05)
+
+"ATIVO" na leitura inclui vinculo com `dataDesligamento` hoje ou futura, mas o indice unico parcial e o 409 so olham `dataDesligamento IS NULL`. Pessoa com desligamento agendado que ganha novo vinculo na mesma empresa aparece com dois vinculos ATIVOS na leitura. Seguimos o contrato; o dono decide se o desligamento agendado libera um novo vinculo (exigiria nova migration).
