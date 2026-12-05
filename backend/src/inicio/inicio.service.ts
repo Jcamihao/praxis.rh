@@ -5,7 +5,6 @@ import { PedidosAusenciaService } from '../ferias/pedidos-ausencia.service';
 import { ResumoAusenciasService } from '../ferias/resumo-ausencias.service';
 import { LembretesService } from '../lembretes/lembretes.service';
 import { ModulosService } from '../modulos/modulos.service';
-import { BancoHorasService } from '../ponto/banco-horas.service';
 import { type ItemHoje, PainelHojeService } from '../ponto/painel-hoje.service';
 import { PendenciasService } from '../ponto/pendencias.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
@@ -25,7 +24,6 @@ export class InicioService {
     private readonly modulos: ModulosService,
     private readonly painelHoje: PainelHojeService,
     private readonly pendencias: PendenciasService,
-    private readonly bancoHoras: BancoHorasService,
     private readonly resumoAusencias: ResumoAusenciasService,
     private readonly pedidos: PedidosAusenciaService,
     private readonly lembretes: LembretesService,
@@ -55,9 +53,12 @@ export class InicioService {
       : [];
     const pedidosBrutos = ligados.ferias
       ? (
-          await this.pedidos.listar(escritorioId, usuarioId, {
-            situacao: 'PEDIDA',
-          })
+          await this.pedidos.listar(
+            escritorioId,
+            usuarioId,
+            { situacao: 'PEDIDA' },
+            LIMITE_LISTAS_INICIO,
+          )
         ).itens
       : [];
     const resumoFerias = ligados.ferias
@@ -65,14 +66,13 @@ export class InicioService {
       : null;
     const lembretes = await this.lembretes.resumo(escritorioId);
 
-    const chegadasTop = chegadasBrutas;
     const pedidosTop = pedidosBrutos.slice(0, LIMITE_LISTAS_INICIO);
     const pendenciasTop = pendenciasBrutas.slice(0, LIMITE_LISTAS_INICIO);
 
     // Nomes em lote, so para quem entra na resposta (depois de todos os limites).
     const nomes = await this.tenant.run(escritorioId, (tx) =>
       this.leitura.nomesDeVinculos(tx, escritorioId, [
-        ...chegadasTop.map((i) => i.vinculoId),
+        ...chegadasBrutas.map((i) => i.vinculoId),
         ...pedidosTop.map((p) => p.vinculoId),
         ...pendenciasTop.map((p) => p.vinculoId),
       ]),
@@ -87,7 +87,7 @@ export class InicioService {
       atrasos: dia ? dia.atrasos : null,
       ausentes: dia ? dia.ausentes : null,
       pedidos: resumoFerias ? resumoFerias.pedidos : null,
-      chegadas: chegadasTop.map((i) => chegadaDe(i, nomeDe(i.vinculoId))),
+      chegadas: chegadasBrutas.map((i) => chegadaDe(i, nomeDe(i.vinculoId))),
       pedidosPendentes: pedidosTop.map((p) => ({
         id: p.id,
         vinculoId: p.vinculoId,

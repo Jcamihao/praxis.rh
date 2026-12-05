@@ -390,6 +390,19 @@ describe('PedidosAusenciaService: listar', () => {
   });
 });
 
+describe('PedidosAusenciaService: listar com limite', () => {
+  it('limite corta no banco (take), antes de decifrar; sem limite, teto de 200; limite acima do teto, 200', async () => {
+    const { service, tx } = montar({});
+    await service.listar(ESC, USU, {}, 10);
+    await service.listar(ESC, USU, {});
+    await service.listar(ESC, USU, {}, 5000);
+    const takes = tx.ausencia.findMany.mock.calls.map(
+      (c) => (c[0] as unknown as { take: number }).take,
+    );
+    expect(takes).toEqual([10, 200, 200]);
+  });
+});
+
 describe('PedidosAusenciaService: escritorio em toda consulta e segredo fora de log, erro e auditoria', () => {
   it('observacao do pedido fora de console, de erro e da auditoria (pedir)', async () => {
     const espioes = (['log', 'info', 'warn', 'error', 'debug'] as const).map(
