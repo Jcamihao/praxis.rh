@@ -5,7 +5,7 @@
   "testRegex": ".e2e-spec.ts$",
   "testPathIgnorePatterns": [
     "/node_modules/",
-    "/(rls|auditoria-rls|armazenamento-rls|sessao-rls|modulos-rls|empresas-rls|pessoas-rls|pessoas-vinculos-rls|admissoes-rls|lembretes-rls|publico-rls|exportacao-falha|exportacao-trava|armazenamento-minio)\\.e2e-spec\\.ts$"
+    "/(rls|auditoria-rls|armazenamento-rls|sessao-rls|modulos-rls|empresas-rls|pessoas-rls|pessoas-vinculos-rls|admissoes-rls|lembretes-rls|ferias-rls|publico-rls|exportacao-falha|exportacao-trava|armazenamento-minio)\\.e2e-spec\\.ts$"
   ],
   "setupFiles": [
     "<rootDir>/permite-segredo-de-teste.ts",
