@@ -1,13 +1,40 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { RequerModulo } from '../modulos/requer-modulo';
-import { BuscarPessoaDto, CriarPessoaDto } from './dto';
+import {
+  AtualizarPessoaDto,
+  BuscarPessoaDto,
+  CriarPessoaDto,
+  CriarVinculoDto,
+  ListarPessoasDto,
+} from './dto';
+import { PessoasCadastroService } from './pessoas-cadastro.service';
 import { PessoasService } from './pessoas.service';
+import { VinculosService } from './vinculos.service';
 
+// Dado pessoal: toda resposta e nao cacheada.
+const SEM_CACHE = () => Header('Cache-Control', 'no-store');
+
+// Fixas (GET sem id, POST buscar) antes das dinamicas (:id). Nenhuma rota fixa colide com ':id'.
 @RequerModulo('PESSOAS')
 @Controller('pessoas')
 export class PessoasController {
-  constructor(private readonly pessoas: PessoasService) {}
+  constructor(
+    private readonly pessoas: PessoasService,
+    private readonly cadastro: PessoasCadastroService,
+    private readonly vinculos: VinculosService,
+  ) {}
 
   @Post()
   criar(
@@ -28,5 +55,53 @@ export class PessoasController {
     @Body() dto: BuscarPessoaDto,
   ) {
     return this.pessoas.buscar(usuario.escritorioId, dto.termo);
+  }
+
+  @Get()
+  @SEM_CACHE()
+  listar(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Query() consulta: ListarPessoasDto,
+  ) {
+    return this.cadastro.listar(usuario.escritorioId, consulta);
+  }
+
+  @Get(':id')
+  @SEM_CACHE()
+  obter(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.cadastro.obter(usuario.escritorioId, usuario.usuarioId, id);
+  }
+
+  @Patch(':id')
+  @SEM_CACHE()
+  atualizar(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AtualizarPessoaDto,
+  ) {
+    return this.cadastro.atualizar(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      id,
+      dto,
+    );
+  }
+
+  @Post(':id/vinculos')
+  @SEM_CACHE()
+  criarVinculo(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CriarVinculoDto,
+  ) {
+    return this.vinculos.criar(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      id,
+      dto,
+    );
   }
 }

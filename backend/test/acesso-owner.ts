@@ -40,6 +40,8 @@ export async function apagarEscritorios(ids: string[]): Promise<void> {
       // Admissao, documento e link (R1, Task 4): link -> documento -> admissao, antes de Arquivo
       // (documento aponta para arquivo), de Usuario (criadoPor) e de Pessoa e Empresa (FK RESTRICT).
       // Lembrete: referencia Usuario e Admissao (FK RESTRICT), antes de ambos.
+      // Vinculo: referencia Pessoa, EmpresaCliente, Admissao e Usuario (FK RESTRICT), antes de todos.
+      await tx.vinculo.deleteMany({ where: { escritorioId: id } });
       await tx.lembrete.deleteMany({ where: { escritorioId: id } });
       await tx.linkCandidato.deleteMany({ where: { escritorioId: id } });
       await tx.documentoEnviado.deleteMany({ where: { escritorioId: id } });

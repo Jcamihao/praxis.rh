@@ -31,6 +31,7 @@ model Escritorio {
   lembretes          Lembrete[]
   documentosEnviados DocumentoEnviado[]
   linksCandidato     LinkCandidato[]
+  vinculos           Vinculo[]
 }
 
 model Usuario {
@@ -48,11 +49,12 @@ model Usuario {
   // Alvo de FK composta para tabelas filhas (sessao, etc.): garante o mesmo escritorio.
   auditorias           Auditoria[]
   sessoes              Sessao[]
-  admissoesCriadas     Admissao[]   @relation("AdmissaoCriadaPor")
-  admissoesExportadas  Admissao[]   @relation("AdmissaoExportadaPor")
+  admissoesCriadas     Admissao[]         @relation("AdmissaoCriadaPor")
+  admissoesExportadas  Admissao[]         @relation("AdmissaoExportadaPor")
   documentosConferidos DocumentoEnviado[]
-  lembretesCriados     Lembrete[]  @relation("LembreteCriadoPor")
-  lembretesConcluidos Lembrete[]  @relation("LembreteConcluidoPor")
+  lembretesCriados     Lembrete[]         @relation("LembreteCriadoPor")
+  lembretesConcluidos  Lembrete[]         @relation("LembreteConcluidoPor")
+  vinculosCriados      Vinculo[]          @relation("VinculoCriadoPor")
 
   @@unique([id, escritorioId])
 }
@@ -130,6 +132,7 @@ model EmpresaCliente {
   modelos      ModeloDocumentos[]
 
   admissoes Admissao[]
+  vinculos  Vinculo[]
 
   @@unique([escritorioId, cnpj])
   @@unique([id, escritorioId])
@@ -176,6 +179,7 @@ model Pessoa {
   telefone     String?
   criadoEm     DateTime   @default(now())
   admissoes    Admissao[]
+  vinculos     Vinculo[]
 
   @@unique([id, escritorioId])
   @@index([escritorioId, criadoEm])
@@ -203,6 +207,7 @@ model Admissao {
   documentos       DocumentoEnviado[]
   links            LinkCandidato[]
   lembretes        Lembrete[]
+  vinculo          Vinculo?
 
   @@unique([id, escritorioId])
   @@index([escritorioId, criadoEm])
@@ -269,4 +274,30 @@ model Lembrete {
 
   @@unique([id, escritorioId])
   @@index([escritorioId, concluidoEm, venceEm])
+}
+
+// Vinculo de trabalho (pessoas): a pessoa trabalha na empresa-cliente de dataAdmissao ate dataDesligamento.
+// A situacao (ATIVO/DESLIGADO) e derivada da data em src/pessoas/regras.ts. Cargo e texto puro.
+model Vinculo {
+  id               String         @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio     @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  pessoaId         String
+  pessoa           Pessoa         @relation(fields: [pessoaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId String
+  empresa          EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  cargo            String
+  dataAdmissao     DateTime       @db.Date
+  dataDesligamento DateTime?      @db.Date
+  admissaoId       String?
+  admissao         Admissao?      @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoPorId      String
+  criadoPor        Usuario        @relation("VinculoCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime       @default(now())
+
+  // Uma admissao gera no maximo um vinculo (NULL nao conta: vinculo manual fica sem admissao).
+  @@unique([id, escritorioId])
+  @@unique([admissaoId, escritorioId])
+  @@index([escritorioId, pessoaId])
+  @@index([escritorioId, empresaClienteId])
 }

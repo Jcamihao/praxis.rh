@@ -106,21 +106,22 @@ describe('grants do papel praxis_rh_app (R1: pessoa)', () => {
       expect(await temPrivilegioDeTabela('Pessoa', 'INSERT')).toBe(true);
     });
 
-    it('UPDATE so em cpf, rg, nascimento, endereco e telefone (conferido em todas as colunas)', async () => {
+    it('UPDATE so em nome, cpf, rg, nascimento, endereco e telefone (conferido em todas as colunas)', async () => {
       expect(await colunasComUpdate('Pessoa')).toEqual([
         'cpf',
         'endereco',
         'nascimento',
+        'nome',
         'rg',
         'telefone',
       ]);
     });
 
-    it('UPDATE negado na tabela inteira e na coluna nome', async () => {
+    it('UPDATE negado na tabela inteira (escritorioId e criadoEm de fora)', async () => {
       expect(await temPrivilegioDeTabela('Pessoa', 'UPDATE')).toBe(false);
-      expect(await temPrivilegioEmColuna('Pessoa', 'nome', 'UPDATE')).toBe(
-        false,
-      );
+      expect(
+        await temPrivilegioEmColuna('Pessoa', 'escritorioId', 'UPDATE'),
+      ).toBe(false);
     });
 
     it('DELETE negado', async () => {
@@ -268,5 +269,24 @@ describe('grants do papel praxis_rh_app (lembretes: Lembrete)', () => {
 
   it('UPDATE negado na tabela inteira', async () => {
     expect(await temPrivilegioDeTabela('Lembrete', 'UPDATE')).toBe(false);
+  });
+});
+
+describe('grants do papel praxis_rh_app (pessoas: Vinculo)', () => {
+  it('SELECT e INSERT na tabela, sem DELETE', async () => {
+    expect(await temPrivilegioDeTabela('Vinculo', 'SELECT')).toBe(true);
+    expect(await temPrivilegioDeTabela('Vinculo', 'INSERT')).toBe(true);
+    expect(await temPrivilegioDeTabela('Vinculo', 'DELETE')).toBe(false);
+  });
+
+  it('UPDATE so em cargo e dataDesligamento (conferido em todas as colunas)', async () => {
+    expect(await colunasComUpdate('Vinculo')).toEqual([
+      'cargo',
+      'dataDesligamento',
+    ]);
+  });
+
+  it('UPDATE negado na tabela inteira', async () => {
+    expect(await temPrivilegioDeTabela('Vinculo', 'UPDATE')).toBe(false);
   });
 });

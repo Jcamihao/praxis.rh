@@ -151,12 +151,17 @@ describe('RLS de Pessoa', () => {
     ).toThrow('falha ao decifrar');
   });
 
-  it('o app nao atualiza nome nem apaga pessoa (permission denied)', async () => {
+  it('o app corrige o nome (PATCH de cadastro, grant de nome) mas nao muda escritorioId nem apaga pessoa', async () => {
+    await tenant.run(
+      A,
+      (tx) =>
+        tx.$executeRaw`UPDATE "Pessoa" SET "nome" = 'x' WHERE "id" = ${pessoaA}`,
+    );
     await expect(
       tenant.run(
         A,
         (tx) =>
-          tx.$executeRaw`UPDATE "Pessoa" SET "nome" = 'x' WHERE "id" = ${pessoaA}`,
+          tx.$executeRaw`UPDATE "Pessoa" SET "escritorioId" = ${B} WHERE "id" = ${pessoaA}`,
       ),
     ).rejects.toThrow(/permission denied/);
     await expect(

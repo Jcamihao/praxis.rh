@@ -1,15 +1,7 @@
-import { diaCivil } from '../comum/datas';
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { AuditoriaService } from '../auditoria/auditoria.service';
-import { hojeEmSaoPaulo } from '../comum/datas';
-import { validarCpf } from '../comum/documentos-br';
 import { normalizarParaBusca } from '../comum/normalizar-busca';
 import { CriptografiaService } from '../criptografia/criptografia.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
@@ -19,6 +11,7 @@ import {
   type CampoCandidato,
   type CampoCifrado,
 } from './campos';
+import { validarCampo } from './validacao';
 
 type Tx = Prisma.TransactionClient;
 
@@ -28,12 +21,11 @@ export type DadosPessoa = {
   nome: string;
 } & Partial<DadosCandidato>;
 export type PessoaResumo = { id: string; nome: string };
+// Campos enviados num PATCH: so os presentes entram. Cada um e validado e cifrado.
+export type CamposPessoa = Partial<Record<CampoCifrado, string>>;
 
 const LIMITE_LIDAS = 500;
 const LIMITE_RESULTADOS = 50;
-const TAMANHO_TEXTO = 200;
-const TELEFONE_RE = /^\d{8,15}$/;
-const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SELECAO_LEITURA = {
   id: true,
   nome: true,
@@ -43,47 +35,6 @@ const SELECAO_LEITURA = {
   endereco: true,
   telefone: true,
 } as const;
-
-// As mensagens nunca trazem o valor digitado.
-function textoValido(valor: string, campo: string): string {
-  const limpo = valor.trim();
-  if (limpo === '' || limpo.length > TAMANHO_TEXTO) {
-    throw new BadRequestException(`${campo} invalido`);
-  }
-  return limpo;
-}
-
-function telefoneValido(valor: string): string {
-  const digitos = valor.replace(/[\s().-]/g, '');
-  if (!TELEFONE_RE.test(digitos)) {
-    throw new BadRequestException('telefone invalido');
-  }
-  return digitos;
-}
-
-// Formato AAAA-MM-DD (400); data inexistente, como 2026-02-30, ou que nao e passada (422).
-function nascimentoValido(valor: string): string {
-  if (!DATA_RE.test(valor))
-    throw new BadRequestException('nascimento invalido');
-  const data = new Date(`${valor}T00:00:00Z`);
-  if (Number.isNaN(data.getTime()) || diaCivil(data) !== valor) {
-    throw new UnprocessableEntityException('nascimento invalido');
-  }
-  if (valor >= hojeEmSaoPaulo()) {
-    throw new UnprocessableEntityException('nascimento deve ser data passada');
-  }
-  return valor;
-}
-
-function validarDados(dados: DadosCandidato): DadosCandidato {
-  return {
-    cpf: validarCpf(dados.cpf),
-    rg: textoValido(dados.rg, 'rg'),
-    nascimento: nascimentoValido(dados.nascimento),
-    endereco: textoValido(dados.endereco, 'endereco'),
-    telefone: telefoneValido(dados.telefone),
-  };
-}
 
 @Injectable()
 export class PessoasService {
@@ -130,14 +81,27 @@ export class PessoasService {
     pessoaId: string,
     dados: DadosCandidato,
   ): Promise<void> {
-    const validos = validarDados(dados);
-    const cifrados = {} as DadosCandidato;
-    for (const campo of CAMPOS_CANDIDATO) {
+    const campos: CamposPessoa = {};
+    for (const campo of CAMPOS_CANDIDATO) campos[campo] = dados[campo];
+    await this.atualizarCampos(tx, escritorioId, pessoaId, campos);
+  }
+
+  // Corrige so os campos enviados (PATCH do cadastro e o PUT do candidato usam este caminho).
+  async atualizarCampos(
+    tx: Tx,
+    escritorioId: string,
+    pessoaId: string,
+    campos: CamposPessoa,
+  ): Promise<void> {
+    const cifrados: CamposPessoa = {};
+    for (const campo of Object.keys(campos) as CampoCifrado[]) {
+      const valor = campos[campo];
+      if (valor === undefined) continue;
       cifrados[campo] = this.cifrar(
         escritorioId,
         pessoaId,
         campo,
-        validos[campo],
+        validarCampo(campo, valor),
       );
     }
     const { count } = await tx.pessoa.updateMany({
@@ -186,6 +150,11 @@ export class PessoasService {
         this.decifrar(escritorioId, l.id, 'nome', l.nome),
       ]),
     );
+  }
+
+  // Decifra so o nome de uma pessoa (listagens que nao precisam dos outros campos).
+  decifrarNome(escritorioId: string, pessoaId: string, valor: string): string {
+    return this.decifrar(escritorioId, pessoaId, 'nome', valor);
   }
 
   // Le as mais recentes (teto de LIMITE_LIDAS), decifra o nome e filtra. Termo vazio acha todas.
