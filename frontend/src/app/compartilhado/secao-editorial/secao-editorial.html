@@ -11,6 +11,7 @@
     @if (resumo()) {
       <p class="resumo">{{ resumo() }}</p>
     }
+    <ng-content select="[lateral]" />
   </header>
   <div class="corpo"><ng-content /></div>
 </section>

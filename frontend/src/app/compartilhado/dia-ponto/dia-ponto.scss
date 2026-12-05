@@ -1,0 +1,143 @@
+:host {
+  display: block;
+  line-height: normal;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: 72px repeat(4, minmax(0, 1fr)) 80px 150px;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 8px;
+  margin: 0 -8px;
+  border-top: 1px solid var(--prax-apoio-1);
+  border-radius: 10px;
+
+  &.cinza {
+    background: var(--prax-fundo);
+  }
+}
+
+.dia {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 0 0 64px;
+
+  b {
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: 20px;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.semana {
+  font-size: 13px;
+  color: var(--prax-cinza);
+}
+
+.batida,
+.horas {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.horas {
+  font-weight: 700;
+}
+
+.apagada {
+  color: var(--prax-cinza);
+}
+
+.batidas-linha,
+.horas-celular {
+  display: none;
+}
+
+.situacao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-start;
+  flex: 1 1 100%;
+}
+
+.etiqueta {
+  padding: 4px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &.feriado {
+    border-radius: 6px;
+    background: var(--pastel-blue);
+  }
+
+  &.pendente {
+    border-radius: 6px;
+    background: var(--pastel-pink);
+  }
+
+  &.ausencia {
+    border: 1px dashed var(--prax-cinza);
+    border-radius: 999px;
+  }
+
+  &.folga {
+    color: var(--prax-cinza);
+  }
+}
+
+.ajustar {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  margin-left: auto;
+  border: 1px solid var(--prax-preto);
+  border-radius: 999px;
+  background: var(--prax-branco);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .linha {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .batida,
+  .horas {
+    display: none;
+  }
+
+  .batidas-linha {
+    display: flex;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    gap: 10px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    white-space: pre;
+  }
+
+  .horas-celular {
+    display: inline;
+    margin-left: auto;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ajustar {
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
