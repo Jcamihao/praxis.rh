@@ -42,8 +42,8 @@ function montar(ativos: Partial<Record<string, boolean>> = {}) {
 }
 
 describe('lista de modulos', () => {
-  it('MODULOS tem exatamente PESSOAS, ADMISSAO e FERIAS', () => {
-    expect([...MODULOS]).toEqual(['PESSOAS', 'ADMISSAO', 'FERIAS']);
+  it('MODULOS tem exatamente PESSOAS, ADMISSAO, FERIAS e PONTO', () => {
+    expect([...MODULOS]).toEqual(['PESSOAS', 'ADMISSAO', 'FERIAS', 'PONTO']);
   });
 
   it('criacao do escritorio liga so PESSOAS e ADMISSAO (FERIAS e ligado depois)', () => {
@@ -219,6 +219,28 @@ describe('ModulosService.desligar', () => {
     const { service, tx, upsert } = montar();
     await expect(service.desligar(tx, ator, 'X' as never)).rejects.toThrow(
       'modulo invalido',
+    );
+    expect(upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('ModulosService: PONTO depende de PESSOAS', () => {
+  it('ligar PONTO sem PESSOAS ativo: 409, nada gravado', async () => {
+    const { service, tx, upsert } = montar({ PESSOAS: false });
+    await expect(service.ligar(tx, ator, 'PONTO')).rejects.toThrow(
+      'PONTO exige PESSOAS ligado',
+    );
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it('desligar PESSOAS com PONTO ligado: 409', async () => {
+    const { service, tx, upsert } = montar({
+      PESSOAS: true,
+      FERIAS: false,
+      PONTO: true,
+    });
+    await expect(service.desligar(tx, ator, 'PESSOAS')).rejects.toThrow(
+      'PESSOAS nao pode ser desligado com PONTO ligado',
     );
     expect(upsert).not.toHaveBeenCalled();
   });

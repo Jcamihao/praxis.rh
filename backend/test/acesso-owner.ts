@@ -42,6 +42,12 @@ export async function apagarEscritorios(ids: string[]): Promise<void> {
       // Lembrete: referencia Usuario e Admissao (FK RESTRICT), antes de ambos.
       // Vinculo: referencia Pessoa, EmpresaCliente, Admissao e Usuario (FK RESTRICT), antes de todos.
       // Ausencia referencia Vinculo e Usuario (FK RESTRICT): apaga antes de ambos.
+      // Ponto: filhos de Vinculo e Usuario (FK RESTRICT). Apagam antes de Vinculo, Usuario e Escritorio.
+      await tx.lembretePonto.deleteMany({ where: { escritorioId: id } });
+      await tx.ajusteBancoHoras.deleteMany({ where: { escritorioId: id } });
+      await tx.marcacaoPonto.deleteMany({ where: { escritorioId: id } });
+      await tx.jornadaVinculo.deleteMany({ where: { escritorioId: id } });
+      await tx.diaNaoUtil.deleteMany({ where: { escritorioId: id } });
       await tx.ausencia.deleteMany({ where: { escritorioId: id } });
       await tx.vinculo.deleteMany({ where: { escritorioId: id } });
       await tx.lembrete.deleteMany({ where: { escritorioId: id } });
