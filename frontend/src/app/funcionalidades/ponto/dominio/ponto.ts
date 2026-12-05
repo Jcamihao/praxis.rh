@@ -121,6 +121,27 @@ export function formatarDuracao(minutos: number | null): string {
   return resto ? `${horas}h ${resto}min` : `${horas}h`;
 }
 
+/** Valida o ajuste de banco antes do envio (a API confere de novo). Minutos zero ou fora de ±720 são recusados. */
+export function validarAjusteBanco(ajuste: { dia: string; minutos: number; motivo: string }): string | null {
+  if (!ajuste.dia) return 'Informe o dia.';
+  if (!Number.isInteger(ajuste.minutos) || ajuste.minutos === 0 || Math.abs(ajuste.minutos) > 720) {
+    return 'Informe minutos entre -720 e 720, diferentes de zero.';
+  }
+  if (!ajuste.motivo.trim()) return 'Informe o motivo.';
+  if (ajuste.motivo.trim().length > 200) return 'O motivo tem até 200 caracteres.';
+  return null;
+}
+
+/** Valida a jornada: entrada prevista em HH:MM, jornada de 60 a 720 minutos e ao menos um dia útil. */
+export function validarJornada(jornada: JornadaPonto): string | null {
+  if (!HORA.test(jornada.entradaPrevista)) return 'Use o formato de hora HH:MM.';
+  if (!Number.isInteger(jornada.jornadaDiariaMin) || jornada.jornadaDiariaMin < 60 || jornada.jornadaDiariaMin > 720) {
+    return 'A jornada diária vai de 60 a 720 minutos.';
+  }
+  if (jornada.diasUteis.length === 0) return 'Escolha pelo menos um dia útil.';
+  return null;
+}
+
 export type BarraBanco = { lado: 'direita' | 'esquerda' | null; larguraPct: number };
 
 /**
