@@ -56,3 +56,25 @@ Verificado em 2026-12-05: captura lado a lado do diálogo em 1440 e 390 px contr
 
 Nota de teste: no spec do diálogo, `tipos = OPCOES_TIPO_PEDIDO` chegava `undefined` na rodada completa do `ng test` (e certo com o arquivo sozinho). Não achei a causa; `[...OPCOES_TIPO_PEDIDO]` resolve. Vale revisar se aparecer em outra tela.
 
+
+### Nova pessoa e Detalhe da pessoa (T3)
+
+Ligado à API existente (nenhuma rota nova): `POST /pessoas` (nome), `PATCH /pessoas/:id` (CPF, telefone, RG, nascimento, endereço), `POST /pessoas/:id/vinculos`, `PATCH /vinculos/:id` (desligamento) e a leitura do detalhe. O cadastro grava em passos; se um passo falha depois de a pessoa existir, o formulário guarda o progresso e o "Tentar de novo" continua do passo que faltou, sem duplicar a pessoa. Componentes novos do kit em `compartilhado/`: `secao-editorial` (seção numerada de título grande), `toast` e `esqueleto-lista` (este veio de Lembretes). O campo do formulário é `campo-formulario` em `pessoas/apresentacao/`.
+
+| Diferença | Motivo |
+|---|---|
+| O botão "Preencher com exemplo" não foi levado. | Pedido do dono da tarefa: é ajuda de protótipo, não funcionalidade. |
+| O campo E-mail não existe no cadastro nem no detalhe (o protótipo tem E-mail; o app mostra RG, Nascimento e Endereço). | Falta de API: a pessoa não tem e-mail no contrato. RG, nascimento e endereço existem na API e já eram editáveis. |
+| CPF é obrigatório no cadastro (o protótipo também), mas a API cria a pessoa só com nome; o CPF vai no PATCH logo em seguida. | Falta de API: não há rota que crie pessoa com todos os dados de uma vez. |
+| Telefone, CPF, data de admissão e desligamento têm máscara e validação no front (dígitos do CPF conferidos, data real, desligamento não anterior à admissão). | Sem desvio de aparência; a API devolve o mesmo erro como segunda barreira. |
+| Erro 422 da API que cita CPF aparece no campo CPF; outros 400, 409 e 422 aparecem no aviso rosa com o texto do contrato. | Falta no protótipo: o design só tem o aviso genérico. |
+| Detalhe: abas Dados, Vínculos e Admissões ligadas com contagem; a aba Vínculos lista todos os vínculos da pessoa (inclusive encerrados, com etiqueta tracejada). Gestor mostra "Sem gestor" quando a API não traz nome. | O protótipo mostra dados fictícios; os rótulos vêm da API. |
+| Editar vínculo muda só o desligamento; empresa, cargo, área, gestor e admissão aparecem somente leitura no cartão. | Falta de API: `PATCH /vinculos/:id` aceita só desligamento (CONTRATO-PESSOAS). O botão "Editar" segue o desenho, com os demais campos travados. |
+| Novo vínculo abre no próprio cartão, abaixo da lista, como no protótipo; vínculo repetido na mesma empresa e data volta 409 da API e aparece no aviso rosa. | Sem desvio. |
+| Admissões ligadas: lista vazia mostra "Nenhuma admissão ligada a esta pessoa." com o atalho Nova admissão. | Falta no protótipo: o design só mostra a lista cheia. |
+| O aviso "Pessoa cadastrada." chega ao detalhe pelo estado da navegação (não pela URL), some em 3,6 s e não guarda nada em storage. | Dado pessoal não pode ir na URL nem em storage. |
+| Títulos h1, h2 e h3 em peso 900 explícito. | O `h1,h2,h3` global fica em 700; o protótipo usa 900. A comparação lado a lado acusou. |
+| A largura do conteúdo é a da casca do app (sem a margem de 72 px do protótipo no desktop). | Fora do escopo: a casca é compartilhada por todas as telas; a T3 não a altera. |
+| Barra de navegação do topo com Admissões, Empresas e Sair (o protótipo mostra só 5 itens). | Fora do escopo: é a casca real do app, com os módulos do usuário. |
+
+Verificado em 2026-12-05: captura lado a lado em 1440 e 390 px, contra o protótipo renderizado, de Nova pessoa (vazia e com erros) e do Detalhe (Dados, edição de dados, Vínculos, Novo vínculo, Admissões ligadas vazia). Hero, seções, cartões, campos e botões batem em tipografia e espaçamento. e2e `fluxo-telas-novas` (5 testes) em desktop e celular verdes, com contraste e alvo de toque medidos; `ng test` com 536 testes em UTC, America/Sao_Paulo e Asia/Tokyo; `ng build` sem aviso. Não verificado: comparação pixel a pixel, os estados 401, 403 e 429 no navegador (só por teste unitário), leitor de tela, Admissões ligadas com itens reais (a pessoa do e2e não tem admissão; a lista cheia só por teste unitário). `fluxo-inicio-pessoas`: 10 de 11 verdes; o que falha espera a saudação "Marina" e a semente da stack real tem outro nome ("Admin"), sem relação com a T3.
