@@ -93,12 +93,12 @@ Red Hat Display e Red Hat Text são gratuitas e carregadas do Google Fonts (`tok
 - `components/`:
   - **brand:** Logo, DotTitle, Icon
   - **actions:** Button, IconButton
-  - **forms:** TextField, Select, SearchField, Checkbox, Switch
+  - **forms:** TextField, Select, SearchField, Checkbox, Switch, ChoiceChips, WeekdayPicker, DurationField
   - **feedback:** StatusPill (+ StatusDot), Tag, Notice, Toast, Skeleton, EmptyState
   - **navigation:** TopBar, NavPill, FilterTabs, BottomTabs
   - **layout:** Hero, StatRow, EditorialSection, Card
   - **overlays:** Dialog, Menu
-  - **data:** Avatar, ExpandableRow, DetailGrid, BarRow
+  - **data:** Avatar, ExpandableRow, DetailGrid, BarRow, ReminderRow, PunchDayRow
 - `ui_kits/painel/`: praxis.rh desktop (Início, Pessoas, Admissões, Detalhe).
 - `ui_kits/candidato/`: praxis.rh área do candidato no celular (Dados, Documentos, Confirmação).
 - `SKILL.md`: uso como Agent Skill.

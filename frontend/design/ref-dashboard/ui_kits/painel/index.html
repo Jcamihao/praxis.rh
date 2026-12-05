@@ -34,7 +34,7 @@ function App() {
   return <div style={{minHeight:'100vh',background:'var(--bg-page)'}}>
     <div style={{position:'relative'}}>
       <TopBar active={navActive} onNavigate={go} notifications onLogo={() => go('inicio')} onUser={() => setMenu(!menu)} user={{name:'Marina Santos',role:'Pessoas e cultura',initials:'MS'}}
-        items={[{key:'inicio',label:'Início',icon:'home'},{key:'pessoas',label:'Pessoas',icon:'users'},{key:'adm',label:'Admissões',icon:'user-plus'}]}>{hero}</TopBar>
+        items={[{key:'inicio',label:'Início',icon:'house'},{key:'pessoas',label:'Pessoas',icon:'users'},{key:'adm',label:'Admissões',icon:'user-plus'}]}>{hero}</TopBar>
       {menu && <Menu style={{position:'absolute',right:32,top:84,zIndex:30}} header={{title:'Marina Santos',subtitle:'marina@contabilbase.com.br'}} items={[{label:'Empresas e modelos',icon:'building-2'},{label:'Configurações',icon:'settings'},{label:'Sair',icon:'log-out',separator:true},{label:'Sair de todos os dispositivos',icon:'monitor'}]}/>}
     </div>
     <main style={{maxWidth:'var(--container-max)',margin:'0 auto',padding:'32px 32px 120px',display:'flex',flexDirection:'column',gap:24}}>
