@@ -11,6 +11,13 @@
 @if (servico.erroCarga(); as texto) {
   <section class="estado" role="alert">
     <p>{{ texto }}</p>
+    <button
+      type="button"
+      class="secundario"
+      (click)="servico.carregarEmpresas()"
+    >
+      Tentar de novo
+    </button>
   </section>
 } @else if (servico.carregando()) {
   <ul class="esqueleto" aria-busy="true" aria-label="Carregando as empresas">
@@ -18,6 +25,12 @@
     <li></li>
   </ul>
 } @else {
+  @if (!servico.empresas().length) {
+    <section class="estado">
+      <p>Nenhuma empresa cadastrada. Cadastre a empresa antes da pessoa.</p>
+      <a class="secundario" routerLink="/empresas">Ir para Empresas</a>
+    </section>
+  }
   <form class="formulario" (submit)="salvar($event)" novalidate>
     <div class="campo">
       <label for="pessoa-nome">Nome completo</label>

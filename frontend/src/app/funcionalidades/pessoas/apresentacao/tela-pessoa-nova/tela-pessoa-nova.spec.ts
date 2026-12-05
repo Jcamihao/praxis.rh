@@ -86,4 +86,36 @@ describe('TelaPessoaNovaService', () => {
     expect(servico.pessoaSemVinculo()).toBe('p7');
     expect(servico.erro()).toBe('data inválida');
   });
+
+  it('manda área e gestor escolhidos no vínculo', async () => {
+    cadastrar.mockResolvedValue('p9');
+    const servico = TestBed.inject(TelaPessoaNovaService);
+    servico.definir('nome', 'Ana');
+    servico.definir('empresaClienteId', 'e1');
+    servico.definir('cargo', 'Vendedora');
+    servico.definir('dataAdmissao', '2026-12-05');
+    servico.definir('area', ' Comercial ');
+    servico.definir('gestorVinculoId', 'v7');
+    await servico.salvar();
+    expect(cadastrar).toHaveBeenCalledWith(
+      'Ana',
+      expect.objectContaining({ area: 'Comercial', gestorVinculoId: 'v7' }),
+      undefined,
+    );
+  });
+
+  it('pede as empresas em páginas de no máximo 50 e guarda o erro da carga', async () => {
+    const servico = TestBed.inject(TelaPessoaNovaService);
+    await servico.carregarEmpresas();
+    for (const [, limite] of listar.mock.calls) expect(limite).toBeLessThanOrEqual(50);
+    listar.mockRejectedValue({
+      status: 429,
+      mensagem: 'x',
+      retryAfterSegundos: 7,
+    });
+    await servico.carregarEmpresas();
+    expect(servico.erroCarga()).toBe(
+      'Muitas tentativas. Tente de novo em 7 segundos.',
+    );
+  });
 });

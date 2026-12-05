@@ -26,6 +26,9 @@
 @if (servico.erro(); as texto) {
   <section class="estado" role="alert">
     <p>{{ texto }}</p>
+    <button type="button" class="secundario" (click)="recarregarTela()">
+      Tentar de novo
+    </button>
   </section>
 } @else if (servico.carregando()) {
   <ul class="esqueleto" aria-busy="true" aria-label="Carregando a pessoa">
@@ -318,7 +321,7 @@
         @for (a of d.admissoes; track a.id) {
           <li>
             <a [routerLink]="['/admissoes', a.id]"
-              >{{ a.cargo }} · {{ a.status }} · início
+              >{{ a.cargo }} · {{ rotuloAdmissao(a.status) }} · início
               {{ formatarDataIso(a.dataInicio) }}</a
             >
           </li>

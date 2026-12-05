@@ -1,9 +1,15 @@
-import { inject, Injectable, signal, computed } from '@angular/core';
+import {
+  computed,
+  DestroyRef,
+  inject,
+  Injectable,
+  signal,
+} from '@angular/core';
 import {
   mensagemDeErro,
   mensagemDeFalha,
 } from '../../../../compartilhado/mensagem-erro';
-import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
+import { ListarTodasEmpresasUseCase } from '../../../empresas/aplicacao/listar-todas-empresas.use-case';
 import type { Empresa } from '../../../empresas/dominio/empresa';
 import {
   AtualizarDadosPessoaUseCase,
@@ -53,8 +59,16 @@ export class TelaPessoaDetalheService {
   private readonly obter = inject(ObterPessoaUseCase);
   private readonly atualizarDados = inject(AtualizarDadosPessoaUseCase);
   private readonly atualizarVinculo = inject(AtualizarVinculoUseCase);
-  private readonly empresasUseCase = inject(ListarEmpresasUseCase);
+  private readonly empresasUseCase = inject(ListarTodasEmpresasUseCase);
   private readonly painel = inject(CarregarPainelPessoasUseCase);
+
+  private temporizadorAviso: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      if (this.temporizadorAviso) clearTimeout(this.temporizadorAviso);
+    });
+  }
 
   readonly carregando = signal(true);
   readonly erro = signal<string | null>(null);
@@ -108,12 +122,12 @@ export class TelaPessoaDetalheService {
     this.carregando.set(true);
     this.erro.set(null);
     try {
-      const [detalhe, pagina] = await Promise.all([
+      const [detalhe, empresas] = await Promise.all([
         this.obter.executar(id),
-        this.empresasUseCase.executar(1, 100),
+        this.empresasUseCase.executar(),
       ]);
       this.detalhe.set(detalhe);
-      this.empresas.set(pagina.itens);
+      this.empresas.set(empresas);
       void this.carregarNomesGestores(detalhe.vinculos);
     } catch (falha) {
       this.erro.set(
@@ -162,6 +176,13 @@ export class TelaPessoaDetalheService {
     for (const campo of Object.keys(novos) as (keyof DadosPessoais)[]) {
       const valor = novos[campo] ?? null;
       if (valor === null && campo === 'nome') continue;
+      // A API recusa null nos dados pessoais (400): o dado já salvo só pode ser trocado, não apagado.
+      if (valor === null && atual[campo] !== null) {
+        this.erroDados.set(
+          'Um dado já salvo não pode ficar vazio. Troque pelo valor certo.',
+        );
+        return;
+      }
       if (valor !== (atual[campo] ?? null)) {
         mudou[campo] = valor as string;
       }
@@ -286,6 +307,7 @@ export class TelaPessoaDetalheService {
 
   private mostrarAviso(texto: string): void {
     this.aviso.set(texto);
-    setTimeout(() => this.aviso.set(null), 2400);
+    if (this.temporizadorAviso) clearTimeout(this.temporizadorAviso);
+    this.temporizadorAviso = setTimeout(() => this.aviso.set(null), 2400);
   }
 }

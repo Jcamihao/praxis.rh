@@ -143,4 +143,40 @@ describe('TelaPessoaDetalheService', () => {
       dataDesligamento: null,
     });
   });
+
+  it('pede as empresas em páginas de no máximo 50 (teto da API; 100 dava 400 e a tela não abria)', async () => {
+    obter.mockResolvedValue(detalhe());
+    const servico = TestBed.inject(TelaPessoaDetalheService);
+    await servico.carregar('p1');
+    expect(listar).toHaveBeenCalled();
+    for (const [, limite] of listar.mock.calls) expect(limite).toBeLessThanOrEqual(50);
+    expect(servico.erro()).toBeNull();
+  });
+
+  it('dado já salvo apagado no campo não vai à API (ela recusa null): mostra a mensagem', async () => {
+    obter.mockResolvedValue(detalhe());
+    const servico = TestBed.inject(TelaPessoaDetalheService);
+    await servico.carregar('p1');
+    servico.iniciarEdicaoDados();
+    servico.rascunhoDados.set({
+      ...(servico.rascunhoDados() as object),
+      cpf: '',
+    } as never);
+    await servico.salvarDados();
+    expect(atualizarDados).not.toHaveBeenCalled();
+    expect(servico.erroDados()).toBe(
+      'Um dado já salvo não pode ficar vazio. Troque pelo valor certo.',
+    );
+  });
+
+  it('403 do vínculo mostra a mensagem de acesso, não texto da API', async () => {
+    obter.mockResolvedValue(detalhe());
+    atualizarVinculo.mockRejectedValue({ status: 403, mensagem: 'x' });
+    const servico = TestBed.inject(TelaPessoaDetalheService);
+    await servico.carregar('p1');
+    await servico.iniciarEdicaoVinculo(vinculo);
+    servico.definirVinculo('cargo', 'Gerente');
+    await servico.salvarVinculo(vinculo);
+    expect(servico.erroVinculo()).toBe('Você não tem acesso a este módulo.');
+  });
 });

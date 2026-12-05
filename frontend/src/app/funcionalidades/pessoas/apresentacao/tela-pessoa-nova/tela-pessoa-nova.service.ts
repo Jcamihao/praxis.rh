@@ -4,7 +4,7 @@ import {
   mensagemDeFalha,
 } from '../../../../compartilhado/mensagem-erro';
 import type { Empresa } from '../../../empresas/dominio/empresa';
-import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
+import { ListarTodasEmpresasUseCase } from '../../../empresas/aplicacao/listar-todas-empresas.use-case';
 import {
   CadastrarPessoaUseCase,
   PessoaCriadaSemVinculo,
@@ -27,7 +27,7 @@ export type OpcaoGestor = { vinculoId: string; nome: string };
 /** Estado da tela Nova pessoa. Chama use-cases; nunca HttpClient. */
 @Injectable()
 export class TelaPessoaNovaService {
-  private readonly empresasUseCase = inject(ListarEmpresasUseCase);
+  private readonly empresasUseCase = inject(ListarTodasEmpresasUseCase);
   private readonly painel = inject(CarregarPainelPessoasUseCase);
   private readonly cadastrar = inject(CadastrarPessoaUseCase);
 
@@ -53,8 +53,7 @@ export class TelaPessoaNovaService {
     this.carregando.set(true);
     this.erroCarga.set(null);
     try {
-      const pagina = await this.empresasUseCase.executar(1, 50);
-      this.empresas.set(pagina.itens);
+      this.empresas.set(await this.empresasUseCase.executar());
     } catch (falha) {
       this.erroCarga.set(
         mensagemDeErro(falha, 'Não foi possível carregar as empresas.'),

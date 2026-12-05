@@ -10,6 +10,10 @@ import {
   formatarCpf,
   formatarTelefone,
 } from '../../../admissoes/dominio/mascaras';
+import {
+  rotuloStatus,
+  type StatusAdmissao,
+} from '../../../admissoes/dominio/status-admissao';
 import { rotuloVinculo, type VinculoPessoa } from '../../dominio/cadastro';
 import {
   TelaPessoaDetalheService,
@@ -35,8 +39,16 @@ export class TelaPessoaDetalhe implements OnInit {
   protected readonly rotuloVinculo = rotuloVinculo;
 
   ngOnInit(): void {
-    const id = this.rota.snapshot.paramMap.get('id') ?? '';
-    void this.servico.carregar(id);
+    this.recarregarTela();
+  }
+
+  protected recarregarTela(): void {
+    void this.servico.carregar(this.rota.snapshot.paramMap.get('id') ?? '');
+  }
+
+  /** O contrato manda o status em caixa alta; a tela mostra o rótulo humano. */
+  protected rotuloAdmissao(status: string): string {
+    return rotuloStatus(status as StatusAdmissao);
   }
 
   protected valorDe(evento: Event): string {
