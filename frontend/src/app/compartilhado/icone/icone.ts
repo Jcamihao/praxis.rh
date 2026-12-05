@@ -1,0 +1,15 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+
+export type NomeIcone =
+  'inicio' | 'pessoas' | 'admissoes' | 'empresas' | 'sino' | 'busca';
+
+/** Ícones do conjunto Lucide (traço 2, pontas arredondadas). Decorativo: o texto vem do vizinho. */
+@Component({
+  selector: 'prax-icone',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './icone.html',
+  styleUrl: './icone.scss',
+})
+export class Icone {
+  readonly nome = input.required<NomeIcone>();
+}

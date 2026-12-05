@@ -13,6 +13,7 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
+import { Icone } from '../icone/icone';
 import { iniciais } from '../iniciais';
 import { SairUseCase } from '../../funcionalidades/auth/aplicacao/sair.use-case';
 import { SessaoStore } from '../../funcionalidades/auth/aplicacao/sessao.store';
@@ -29,7 +30,7 @@ import {
 @Component({
   selector: 'prax-moldura',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Icone, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './moldura.html',
   styleUrl: './moldura.scss',
 })

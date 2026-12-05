@@ -1,5 +1,7 @@
 <header class="topo">
-  <a class="logo" routerLink="/">praxis<span class="dominio">.rh</span></a>
+  <a class="logo" routerLink="/" aria-label="praxis.rh, ir para o início"
+    >praxis<span class="separador" aria-hidden="true"></span>rh</a
+  >
 
   <nav class="pill" aria-label="Navegação principal">
     @if (sessao.temModulo('PESSOAS')) {
@@ -7,17 +9,27 @@
         routerLink="/"
         [routerLinkActiveOptions]="{ exact: true }"
         routerLinkActive="ativa"
-        >Início</a
       >
-      <a routerLink="/pessoas" routerLinkActive="ativa">Pessoas</a>
+        <prax-icone nome="inicio" /><span>Início</span>
+      </a>
+      <a routerLink="/pessoas" routerLinkActive="ativa">
+        <prax-icone nome="pessoas" /><span>Pessoas</span>
+      </a>
     }
     @if (sessao.temModulo('ADMISSAO')) {
-      <a routerLink="/admissoes" routerLinkActive="ativa">Admissões</a>
-      <a routerLink="/empresas" routerLinkActive="ativa">Empresas</a>
+      <a routerLink="/admissoes" routerLinkActive="ativa">
+        <prax-icone nome="admissoes" /><span>Admissões</span>
+      </a>
+      <a routerLink="/empresas" routerLinkActive="ativa">
+        <prax-icone nome="empresas" /><span>Empresas</span>
+      </a>
     }
   </nav>
 
   <div class="usuario">
+    <span class="sino" aria-hidden="true">
+      <prax-icone nome="sino" /><span class="aviso"></span>
+    </span>
     <span class="avatar" aria-hidden="true">{{ iniciais() }}</span>
     <span class="identidade">
       <span class="nome">{{ nome() }}</span>
