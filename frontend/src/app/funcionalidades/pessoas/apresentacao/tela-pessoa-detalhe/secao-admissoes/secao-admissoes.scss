@@ -1,0 +1,145 @@
+.cartao {
+  margin: 0;
+  padding: 4px 24px;
+  list-style: none;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--prax-apoio-1);
+
+  &:first-child {
+    border-top: 0;
+  }
+}
+
+.textos {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.titulo-linha {
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.detalhe {
+  font-size: 13px;
+  color: var(--prax-cinza);
+}
+
+.etiqueta {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--prax-apoio-1);
+  font-size: 14px;
+  font-weight: 500;
+
+  &.st-AGUARDANDO_CANDIDATO {
+    background: var(--tag-pending);
+  }
+
+  &.st-EM_CONFERENCIA {
+    background: var(--tag-ok);
+  }
+
+  &.st-COMPLETA {
+    background: var(--avatar-3);
+  }
+
+  &.st-EXPORTADA {
+    background: var(--avatar-2);
+  }
+
+  &.st-CANCELADA {
+    background: var(--prax-apoio-2);
+    color: var(--prax-cinza);
+  }
+}
+
+.abrir {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  margin-left: auto;
+  padding: 0 18px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  color: var(--prax-preto);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--prax-preto);
+  }
+}
+
+.abrir {
+  position: relative;
+}
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Vazio (EmptyState): cartão com uma frase grande e uma ação. */
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 40px 32px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+
+  .frase {
+    max-width: 640px;
+    margin: 0;
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: clamp(26px, 3vw, 40px);
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+    text-wrap: pretty;
+  }
+}
+
+.acao-azul {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+
+  prax-icone {
+    font-size: 13.6px;
+  }
+}
+
+@media (max-width: 800px) {
+  .estado {
+    padding: 32px 20px;
+  }
+}

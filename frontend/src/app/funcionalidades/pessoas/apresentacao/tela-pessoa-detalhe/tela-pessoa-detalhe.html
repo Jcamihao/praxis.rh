@@ -1,338 +1,86 @@
 <section class="hero" aria-labelledby="titulo-pessoa">
-  <a class="voltar" routerLink="/pessoas">← Pessoas</a>
+  <a class="voltar" routerLink="/pessoas"
+    ><prax-icone nome="seta-esquerda" />Pessoas</a
+  >
+  <div class="texto">
+    @if (servico.detalhe(); as d) {
+      <h1 id="titulo-pessoa">
+        {{ d.nome }}<span class="ponto" aria-hidden="true">.</span>
+      </h1>
+      @if (servico.vinculoDoHero(); as v) {
+        <p class="subtitulo">
+          {{ v.cargo }} · {{ servico.nomeEmpresa()(v.empresaClienteId) }}
+        </p>
+      } @else {
+        <p class="subtitulo">Sem vínculo ainda.</p>
+      }
+    } @else {
+      <h1 id="titulo-pessoa">
+        Pessoa<span class="ponto" aria-hidden="true">.</span>
+      </h1>
+    }
+  </div>
   @if (servico.detalhe(); as d) {
-    <h1 id="titulo-pessoa">
-      {{ d.nome }}<span class="ponto" aria-hidden="true">.</span>
-    </h1>
-    <p class="subtitulo">
-      {{
-        d.vinculos.length === 1
-          ? '1 vínculo.'
-          : d.vinculos.length + ' vínculos.'
-      }}
-      Dados e vínculos de trabalho.
-    </p>
-  } @else {
-    <h1 id="titulo-pessoa">
-      Pessoa<span class="ponto" aria-hidden="true">.</span>
-    </h1>
+    <div class="abas" role="tablist" aria-label="Seções da pessoa">
+      <button
+        type="button"
+        role="tab"
+        class="aba"
+        [class.ativa]="servico.aba() === 'dados'"
+        [attr.aria-selected]="servico.aba() === 'dados'"
+        (click)="abrir('dados')"
+      >
+        Dados
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="aba"
+        [class.ativa]="servico.aba() === 'vinculos'"
+        [attr.aria-selected]="servico.aba() === 'vinculos'"
+        (click)="abrir('vinculos')"
+      >
+        Vínculos<span class="contagem">{{ d.vinculos.length }}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="aba"
+        [class.ativa]="servico.aba() === 'admissoes'"
+        [attr.aria-selected]="servico.aba() === 'admissoes'"
+        (click)="abrir('admissoes')"
+      >
+        Admissões ligadas<span class="contagem">{{ d.admissoes.length }}</span>
+      </button>
+    </div>
   }
 </section>
 
-@if (servico.aviso(); as texto) {
-  <p class="aviso-acao" role="status">{{ texto }}</p>
-}
-
-@if (servico.erro(); as texto) {
-  <section class="estado">
-    <prax-aviso-erro [texto]="texto" />
-    <button type="button" class="secundario" (click)="recarregarTela()">
-      Tentar de novo
-    </button>
-  </section>
-} @else if (servico.carregando()) {
-  <ul class="esqueleto" aria-busy="true" aria-label="Carregando a pessoa">
-    <li></li>
-    <li></li>
-    <li></li>
-  </ul>
-} @else if (servico.detalhe(); as d) {
-  <section class="secao" aria-labelledby="titulo-dados">
-    <header class="titulo">
-      <span class="numero">01</span>
-      <h2 id="titulo-dados">
-        Dados pessoais<span class="ponto" aria-hidden="true">.</span>
-      </h2>
-    </header>
-
-    <div class="conteudo">
-      @if (servico.editandoDados()) {
-        <form
-          class="formulario"
-          (submit)="$event.preventDefault(); servico.salvarDados()"
-          novalidate
-        >
-          @if (servico.rascunhoDados(); as r) {
-            <div class="linha">
-              <div class="campo">
-                <label for="dado-nome">Nome completo</label>
-                <input
-                  id="dado-nome"
-                  type="text"
-                  maxlength="120"
-                  [value]="r.nome"
-                  (input)="campoDados('nome', $event)"
-                />
-              </div>
-              <div class="campo">
-                <label for="dado-cpf">CPF</label>
-                <input
-                  id="dado-cpf"
-                  type="text"
-                  inputmode="numeric"
-                  [value]="r.cpf"
-                  (input)="campoDados('cpf', $event)"
-                />
-              </div>
-            </div>
-            <div class="linha">
-              <div class="campo">
-                <label for="dado-rg">RG</label>
-                <input
-                  id="dado-rg"
-                  type="text"
-                  [value]="r.rg"
-                  (input)="campoDados('rg', $event)"
-                />
-              </div>
-              <div class="campo">
-                <label for="dado-nascimento">Nascimento</label>
-                <input
-                  id="dado-nascimento"
-                  type="date"
-                  [value]="r.nascimento"
-                  (input)="campoDados('nascimento', $event)"
-                />
-              </div>
-            </div>
-            <div class="linha">
-              <div class="campo">
-                <label for="dado-endereco">Endereço</label>
-                <input
-                  id="dado-endereco"
-                  type="text"
-                  [value]="r.endereco"
-                  (input)="campoDados('endereco', $event)"
-                />
-              </div>
-              <div class="campo">
-                <label for="dado-telefone">Telefone</label>
-                <input
-                  id="dado-telefone"
-                  type="tel"
-                  inputmode="tel"
-                  [value]="r.telefone"
-                  (input)="campoDados('telefone', $event)"
-                />
-              </div>
-            </div>
-          }
-          @if (servico.erroDados(); as texto) {
-            <prax-aviso-erro [texto]="texto" />
-          }
-          <div class="acoes">
-            <button
-              type="button"
-              class="secundario"
-              (click)="servico.cancelarEdicaoDados()"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              class="primario"
-              [disabled]="servico.salvandoDados()"
-            >
-              Salvar dados
-            </button>
-          </div>
-        </form>
-      } @else {
-        <dl class="dados">
-          <div>
-            <dt>CPF</dt>
-            <dd>{{ formatarCpf(d.cpf) ?? 'Não informado' }}</dd>
-          </div>
-          <div>
-            <dt>RG</dt>
-            <dd>{{ d.rg ?? 'Não informado' }}</dd>
-          </div>
-          <div>
-            <dt>Nascimento</dt>
-            <dd>
-              {{
-                d.nascimento ? formatarDataIso(d.nascimento) : 'Não informado'
-              }}
-            </dd>
-          </div>
-          <div>
-            <dt>Telefone</dt>
-            <dd>{{ formatarTelefone(d.telefone) ?? 'Não informado' }}</dd>
-          </div>
-          <div class="largo">
-            <dt>Endereço</dt>
-            <dd>{{ d.endereco ?? 'Não informado' }}</dd>
-          </div>
-        </dl>
-        <button
-          type="button"
-          class="acao-texto"
-          (click)="servico.iniciarEdicaoDados()"
-        >
-          Editar dados
-        </button>
+<div class="miolo">
+  @if (servico.erro(); as texto) {
+    <section class="estado erro" role="alert">
+      <p class="frase"><prax-icone nome="alerta" />{{ texto }}</p>
+      <button type="button" class="contorno" (click)="recarregarTela()">
+        <prax-icone nome="recarregar" />Tentar de novo
+      </button>
+    </section>
+  } @else if (servico.carregando()) {
+    <prax-esqueleto-lista rotulo="Carregando a pessoa" />
+  } @else if (servico.detalhe()) {
+    @switch (servico.aba()) {
+      @case ('dados') {
+        <prax-secao-dados />
       }
-    </div>
-  </section>
-
-  <section class="secao" aria-labelledby="titulo-vinculos">
-    <header class="titulo">
-      <span class="numero">02</span>
-      <h2 id="titulo-vinculos">
-        Vínculos<span class="ponto" aria-hidden="true">.</span>
-      </h2>
-      <p>Cargo, área e gestor de cada empresa em que a pessoa trabalha.</p>
-    </header>
-
-    @if (d.vinculos.length) {
-      <ul class="vinculos">
-        @for (v of d.vinculos; track v.id) {
-          <li>
-            @if (
-              servico.vinculoEmEdicao() === v.id && servico.rascunhoVinculo();
-              as r
-            ) {
-              <form
-                class="formulario"
-                (submit)="$event.preventDefault(); salvarVinculo(v)"
-                novalidate
-              >
-                <p class="nome-empresa">
-                  {{ servico.nomeEmpresa()(v.empresaClienteId) }}
-                </p>
-                <div class="linha">
-                  <div class="campo">
-                    <label [attr.for]="'v-cargo-' + v.id">Cargo</label>
-                    <input
-                      [id]="'v-cargo-' + v.id"
-                      type="text"
-                      maxlength="120"
-                      [value]="r.cargo"
-                      (input)="campoVinculo('cargo', $event)"
-                    />
-                  </div>
-                  <div class="campo">
-                    <label [attr.for]="'v-area-' + v.id"
-                      >Área <span class="opcional">(opcional)</span></label
-                    >
-                    <input
-                      [id]="'v-area-' + v.id"
-                      type="text"
-                      maxlength="60"
-                      [value]="r.area"
-                      (input)="campoVinculo('area', $event)"
-                    />
-                  </div>
-                </div>
-                <div class="linha">
-                  <div class="campo">
-                    <label [attr.for]="'v-gestor-' + v.id"
-                      >Gestor <span class="opcional">(opcional)</span></label
-                    >
-                    <select
-                      [id]="'v-gestor-' + v.id"
-                      (change)="campoVinculo('gestorVinculoId', $event)"
-                    >
-                      <option value="">Sem gestor</option>
-                      @for (g of servico.gestoresEdicao(); track g.vinculoId) {
-                        <option
-                          [value]="g.vinculoId"
-                          [selected]="g.vinculoId === r.gestorVinculoId"
-                        >
-                          {{ g.nome }}
-                        </option>
-                      }
-                    </select>
-                  </div>
-                  <div class="campo">
-                    <label [attr.for]="'v-desligamento-' + v.id"
-                      >Desligamento
-                      <span class="opcional">(vazio = ativo)</span></label
-                    >
-                    <input
-                      [id]="'v-desligamento-' + v.id"
-                      type="date"
-                      [value]="r.dataDesligamento"
-                      (input)="campoVinculo('dataDesligamento', $event)"
-                    />
-                  </div>
-                </div>
-                @if (servico.erroVinculo(); as texto) {
-                  <prax-aviso-erro [texto]="texto" />
-                }
-                <div class="acoes">
-                  <button
-                    type="button"
-                    class="secundario"
-                    (click)="servico.cancelarEdicaoVinculo()"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    class="primario"
-                    [disabled]="servico.salvandoVinculo()"
-                  >
-                    Salvar vínculo
-                  </button>
-                </div>
-              </form>
-            } @else {
-              <div class="resumo-vinculo">
-                <div>
-                  <p class="nome-empresa">
-                    {{ servico.nomeEmpresa()(v.empresaClienteId) }}
-                  </p>
-                  <p class="detalhe">
-                    {{ v.cargo }} · desde
-                    {{ formatarDataIso(v.dataAdmissao) }} ·
-                    {{ rotuloVinculo(v) }}
-                  </p>
-                  <p class="detalhe">
-                    {{ v.area ?? 'Sem área' }} · {{ gestorDe(v) }}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  class="acao-texto"
-                  [attr.aria-label]="
-                    'Editar vínculo em ' +
-                    servico.nomeEmpresa()(v.empresaClienteId)
-                  "
-                  (click)="editarVinculo(v)"
-                >
-                  Editar
-                </button>
-              </div>
-            }
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="vazio">Sem vínculo ainda.</p>
+      @case ('vinculos') {
+        <prax-secao-vinculos />
+      }
+      @case ('admissoes') {
+        <prax-secao-admissoes />
+      }
     }
-  </section>
+  }
+</div>
 
-  <section class="secao" aria-labelledby="titulo-admissoes">
-    <header class="titulo">
-      <span class="numero">03</span>
-      <h2 id="titulo-admissoes">
-        Admissões<span class="ponto" aria-hidden="true">.</span>
-      </h2>
-    </header>
-    @if (d.admissoes.length) {
-      <ul class="admissoes">
-        @for (a of d.admissoes; track a.id) {
-          <li>
-            <a [routerLink]="['/admissoes', a.id]"
-              >{{ a.cargo }} · {{ rotuloAdmissao(a.status) }} · início
-              {{ formatarDataIso(a.dataInicio) }}</a
-            >
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="vazio">Nenhuma admissão ligada a esta pessoa.</p>
-    }
-  </section>
+@if (servico.aviso(); as texto) {
+  <prax-toast [texto]="texto" />
 }

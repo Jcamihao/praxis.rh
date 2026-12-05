@@ -1,277 +1,172 @@
+/* Hero escuro da Rodada 3: voltar, nome (72 px, 44 no celular), resumo do vínculo e abas. */
 .hero {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   background: var(--prax-preto);
   color: var(--prax-branco);
   margin: -28px calc(var(--prax-padding-mobile) * -1) 0;
-  padding: 24px var(--prax-padding-mobile) 28px;
+  padding: 20px var(--prax-padding-mobile) 0;
 
   h1 {
+    margin: 0;
+    font-weight: 900;
     color: var(--prax-branco);
-    font-size: clamp(40px, 5vw, 64px);
-    line-height: 0.95;
+    font-size: 44px;
+    line-height: 0.92;
     letter-spacing: -0.05em;
-    margin: 8px 0 0;
+    text-wrap: pretty;
   }
 
   .ponto {
     color: var(--prax-azul);
   }
 
-  .voltar {
-    color: var(--prax-apoio-4);
-  }
-}
-
-.subtitulo {
-  margin: 8px 0 0;
-  color: var(--prax-apoio-4);
-}
-
-.estado {
-  display: grid;
-  gap: 14px;
-  justify-items: start;
-  margin: 32px 0;
-  padding: 40px 32px;
-  border-radius: var(--prax-raio-cartao);
-  background: var(--prax-branco);
-
-  p {
-    margin: 0;
-    font-family: var(--prax-fonte-titulo);
-    font-weight: 900;
-    font-size: clamp(22px, 2.6vw, 32px);
-    line-height: 1.1;
-    letter-spacing: -0.04em;
-  }
-
-  .secundario {
-    min-height: var(--prax-alvo-toque);
-    padding: 0 20px;
-    border: 1px solid var(--prax-preto);
-    border-radius: var(--prax-raio-pill);
-    background: transparent;
-    color: var(--prax-preto);
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-  }
-}
-
-.esqueleto {
-  margin: 24px 0;
-  padding: 0;
-  list-style: none;
-
-  li {
-    height: 56px;
-    margin-bottom: 12px;
-    border-radius: 12px;
-    background: var(--prax-apoio-2);
-  }
-}
-
-/* Seção editorial: título de 220 px à esquerda, conteúdo à direita. */
-.secao {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 48px;
-  padding: 24px 0 32px;
-  border-bottom: 1px solid var(--prax-apoio-2);
-
-  > :not(.titulo) {
-    flex: 1 1 520px;
+  .texto {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
     min-width: 0;
   }
 }
 
-.titulo {
-  flex: 0 0 220px;
-  display: grid;
-  gap: 6px;
-  align-content: start;
+@media (min-width: 721px) {
+  .hero {
+    padding-top: 32px;
 
-  .numero {
-    font-size: 14px;
-    color: var(--prax-cinza);
-    font-variant-numeric: tabular-nums;
-  }
-
-  h2 {
-    margin: 0;
-    font-size: 36px;
-    line-height: 1;
-    letter-spacing: -0.045em;
-  }
-
-  .ponto {
-    color: var(--prax-azul);
-  }
-
-  p {
-    margin: 0;
-    color: var(--prax-cinza);
-    font-size: 14px;
+    h1 {
+      font-size: 72px;
+    }
   }
 }
 
-.dados {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 24px;
-  margin: 0;
+.voltar {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: #a0a0a5;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
 
-  div {
-    display: grid;
-    gap: 2px;
+  &:hover {
+    color: var(--prax-branco);
   }
 
-  .largo {
-    grid-column: 1 / -1;
-  }
-
-  dt {
-    color: var(--prax-cinza);
-    font-size: 13px;
-    font-weight: 700;
-  }
-
-  dd {
-    margin: 0;
+  prax-icone {
     font-size: 16px;
   }
 }
 
-.vinculos,
-.admissoes {
+.subtitulo {
   margin: 0;
-  padding: 0;
-  list-style: none;
-
-  li {
-    padding: 14px 0;
-    border-bottom: 1px solid var(--prax-apoio-2);
-  }
+  max-width: 640px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #c9c9cc;
+  text-wrap: pretty;
 }
 
-.resumo-vinculo {
+/* Abas (FilterTabs do kit): título de 19 px com barra azul de 3 px em cima da ativa. */
+.abas {
   display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: flex-start;
+  gap: 28px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-top: 1px solid #2a2a2d;
 }
 
-.nome-empresa {
-  margin: 0;
+.aba {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 16px 0 18px;
+  border: 0;
+  background: transparent;
+  color: #8a8a8f;
   font-family: var(--prax-fonte-titulo);
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 700;
-}
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  box-shadow: inset 0 3px 0 transparent;
+  cursor: pointer;
 
-.detalhe {
-  margin: 4px 0 0;
-  color: var(--prax-cinza);
-  font-size: 14px;
-}
-
-.vazio {
-  margin: 0;
-  color: var(--prax-cinza);
-}
-
-.formulario {
-  display: grid;
-  gap: 16px;
-}
-
-.linha {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-.campo {
-  display: grid;
-  gap: 8px;
-
-  label {
-    font-weight: 700;
-    font-size: 14px;
+  &.ativa {
+    color: var(--prax-branco);
+    box-shadow: inset 0 3px 0 var(--prax-azul);
   }
 
-  .opcional {
-    font-weight: 400;
-    color: var(--prax-cinza);
-  }
-
-  input,
-  select {
-    min-height: 52px;
-    padding: 0 16px;
-    border: 1.5px solid var(--prax-cinza);
-    border-radius: 12px;
-    background: var(--prax-branco);
-    color: var(--prax-preto);
-    font: inherit;
-    font-variant-numeric: tabular-nums;
+  .contagem {
+    font-family: var(--prax-fonte-texto);
+    font-size: 13px;
+    font-weight: 500;
   }
 }
 
-/* Aviso de erro do kit: rosa pastel, texto preto, ícone e frase em negrito. */
-.acoes {
+.miolo {
   display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 32px;
+}
 
-  button {
-    min-height: var(--prax-alvo-toque);
-    padding: 0 20px;
-    border-radius: var(--prax-raio-pill);
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-  }
+/* Erro (ErrorNotice): cartão rosa com uma frase grande e a ação. */
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 36px 32px;
+  border: 2px solid var(--prax-preto);
+  border-radius: var(--prax-raio-cartao);
+  background: var(--notice-error);
 
-  .primario {
-    border: 0;
-    background: var(--prax-azul);
-    color: var(--prax-preto);
+  .frase {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 680px;
+    margin: 0;
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: clamp(26px, 3vw, 40px);
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+    text-wrap: pretty;
 
-    &:disabled {
-      opacity: 0.5;
-      cursor: default;
+    prax-icone {
+      flex: none;
+      font-size: 24px;
     }
   }
-
-  .secundario {
-    border: 1px solid var(--prax-preto);
-    background: transparent;
-    color: var(--prax-preto);
-  }
 }
 
-.acao-texto {
-  justify-self: start;
-  min-height: var(--prax-alvo-toque);
-  padding: 0 12px;
-  border: 0;
+.contorno {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border: 1.5px solid var(--prax-preto);
+  border-radius: var(--prax-raio-pill);
   background: transparent;
   color: var(--prax-preto);
   font: inherit;
+  font-size: 15px;
   font-weight: 700;
-  text-decoration: underline;
   cursor: pointer;
+
+  prax-icone {
+    font-size: 13.6px;
+  }
 }
 
 @media (max-width: 800px) {
-  .hero .voltar {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--prax-alvo-toque);
-  }
-
-  .linha,
-  .dados {
-    grid-template-columns: 1fr;
+  .estado {
+    padding: 32px 20px;
   }
 }

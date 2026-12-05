@@ -140,12 +140,30 @@ test('Pessoa nova e detalhe: cadastra com vínculo e abre o detalhe', async ({
   await cadastrarEmpresa(page, empresa, cnpjUnico());
 
   await page.goto('pessoas/nova');
+  await expect(
+    page.getByRole('heading', { level: 1, name: /^Nova pessoa/ }),
+  ).toBeVisible();
+  // Formulário vazio: cada campo obrigatório mostra o seu erro e o aviso do topo aparece.
+  await botao(page, 'Salvar pessoa').click();
+  await expect(page.getByText('Confira os campos marcados.')).toBeVisible();
+  await expect(page.getByText('Escreva o nome.')).toBeVisible();
+  await expect(
+    page.getByText('CPF inválido. Confira os números.'),
+  ).toBeVisible();
+  await expect(page.getByText('Escolha a empresa.')).toBeVisible();
+  await expect(page.getByText('Informe a data de admissão.')).toBeVisible();
+
   const nome = 'Ana Telas ' + RODADA;
-  await page.getByLabel('Nome completo').fill(nome);
-  await page.getByLabel('Empresa').selectOption({ label: empresa });
+  await page.getByLabel('Nome', { exact: true }).fill(nome);
+  await page.getByLabel('CPF').fill('39053344705');
+  await expect(page.getByLabel('CPF')).toHaveValue('390.533.447-05');
+  await page.getByLabel(/^Telefone/).fill('11977332190');
+  await expect(page.getByLabel(/^Telefone/)).toHaveValue('(11) 97733-2190');
+  await page.getByLabel('Empresa-cliente').selectOption({ label: empresa });
   await page.getByLabel('Cargo').fill('Analista de RH');
-  await page.locator('input[type=date]').fill('2026-12-15');
   await page.getByLabel(/^Área/).fill('Comercial');
+  await page.getByLabel('Data de admissão').fill('15122026');
+  await expect(page.getByLabel('Data de admissão')).toHaveValue('15/12/2026');
   expect(await falhasDeContraste(page)).toEqual([]);
   if (isMobile) expect(await falhasDeAlvo(page)).toEqual([]);
   await botao(page, 'Salvar pessoa').click();
@@ -154,17 +172,53 @@ test('Pessoa nova e detalhe: cadastra com vínculo e abre o detalhe', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: new RegExp(nome) }),
   ).toBeVisible();
-  // A área digitada no cadastro chegou ao vínculo.
-  await expect(page.getByText('Comercial · Sem gestor')).toBeVisible();
+  await expect(page.getByText('Pessoa cadastrada.')).toBeVisible();
+  await expect(page.locator('.subtitulo')).toHaveText(
+    'Analista de RH · ' + empresa,
+  );
   expect(page.url()).not.toContain(nome.split(' ')[0]!);
   expect(await falhasDeContraste(page)).toEqual([]);
   if (isMobile) expect(await falhasDeAlvo(page)).toEqual([]);
 
+  // Aba Dados: CPF e telefone chegaram à API e voltam com máscara; editar o telefone.
+  await expect(page.getByText('390.533.447-05')).toBeVisible();
+  await expect(page.getByText('(11) 97733-2190')).toBeVisible();
+  await page.getByRole('button', { name: 'Editar dados' }).click();
+  await page.getByLabel(/^Telefone/).fill('11988887777');
+  await botao(page, 'Salvar dados').click();
+  await expect(page.getByText('Dados salvos.')).toBeVisible();
+  await expect(page.getByText('(11) 98888-7777')).toBeVisible();
+
+  // Aba Vínculos: cartão do design, edição na linha e Novo vínculo repetido (409 da API).
+  await page.getByRole('tab', { name: /^Vínculos/ }).click();
+  await expect(page.getByText('Analista de RH · Comercial')).toBeVisible();
+  await expect(page.getByText('Ativo', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /^Editar vínculo em/ }).click();
   await page.getByLabel(/^Área/).fill('Pessoas');
   await botao(page, 'Salvar vínculo').click();
   await expect(page.getByText('Vínculo salvo.')).toBeVisible();
-  await expect(page.getByText('Pessoas · Sem gestor')).toBeVisible();
+  await expect(page.getByText('Analista de RH · Pessoas')).toBeVisible();
+  expect(await falhasDeContraste(page)).toEqual([]);
+
+  await page.getByRole('button', { name: 'Novo vínculo' }).click();
+  await botao(page, 'Criar vínculo').click();
+  await expect(page.getByText('Escolha a empresa.')).toBeVisible();
+  await page.getByLabel('Empresa-cliente').selectOption({ label: empresa });
+  await page.getByLabel('Cargo').fill('Coordenadora');
+  await page.getByLabel(/^Área/).fill('Pessoas');
+  await page.getByLabel('Data de admissão').fill('16122026');
+  await botao(page, 'Criar vínculo').click();
+  await expect(page.locator('prax-aviso-erro')).toBeVisible();
+  expect(await falhasDeContraste(page)).toEqual([]);
+  if (isMobile) expect(await falhasDeAlvo(page)).toEqual([]);
+  await botao(page, 'Cancelar').click();
+
+  // Aba Admissões ligadas: nada ligado a esta pessoa.
+  await page.getByRole('tab', { name: /^Admissões ligadas/ }).click();
+  await expect(
+    page.getByText('Nenhuma admissão ligada a esta pessoa.'),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Nova admissão' })).toBeVisible();
 });
 
 test('Admissões: painel com indicadores, detalhe e etiqueta de situação', async ({
