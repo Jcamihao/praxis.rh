@@ -54,3 +54,10 @@ Registro dos desvios e das escolhas que o contrato deixou em aberto. Tudo que na
 8. **Gestor da mesma empresa:** garantido pelo app (422), nao pelo banco. A FK composta so garante o mesmo escritorio.
 9. **Saldo de ferias em lote:** novo `SaldoFeriasService.saldosEmLote` (mesma regra de `saldoFerias`). Nao refatorei `ResumoAusenciasService.saldos`, que tem logica parecida.
 10. **Teste de consultas:** o teste sem N+1 (`painel-inicio-consultas.e2e-spec.ts`) troca o PrismaService por um cliente com extensao de query so no teste. Nada muda em producao.
+
+## Revisao (2026-12-05)
+
+- Decisao 4 corrigida: o inicio agora pede so 10 pedidos ao `PedidosAusenciaService.listar` (parametro `limite`, corte no banco antes de decifrar). O LEU de `Ausencia` so e gravado quando algum motivo e devolvido, sem dado pessoal na linha.
+- Decisao 8 reforcada: alem do 422 do app, um gatilho no banco (`Vinculo_gestor_mesma_empresa_trg`) barra gestor de outra empresa-cliente. `empresaClienteId` do vinculo nao tem grant de UPDATE (testado).
+- Decisao do dono pendente (decisao 7): o inicio herda o 422 acima de 500 vinculos ativos e nao tem filtro de empresa; escritorio grande nao abre o inicio. Opcoes: aceitar, ou o inicio passa a agregar com filtro de empresa, ou o teto do inicio sobe com contagem no banco.
+- Ciclo de gestor: so de dois niveis (A<->B). Ciclo A->B->C->A passa; o contrato pede so dois niveis.
