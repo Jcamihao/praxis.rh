@@ -1,0 +1,105 @@
+import { BadRequestException } from '@nestjs/common';
+import { AuditoriaService } from '../auditoria/auditoria.service';
+import {
+  PessoasCadastroService,
+  filtroSituacao,
+} from './pessoas-cadastro.service';
+import { PessoasService } from './pessoas.service';
+import type { TenantPrismaService } from '../prisma/tenant-prisma.service';
+
+const AGORA = new Date('2026-12-04T18:00:00Z');
+const ESC = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
+const USR = '0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d';
+
+// Tx falso: so a listagem usa pessoa.findMany. Nomes "cifrados" = texto puro nesta unidade.
+function montar(nomes: { id: string; nome: string }[]) {
+  const findMany = jest.fn(() => nomes.map((n) => ({ ...n })));
+  const tx = { pessoa: { findMany } };
+  const tenant = {
+    run: jest.fn((_esc: string, fn: (t: unknown) => unknown) => fn(tx)),
+  };
+  const auditoria = { registrar: jest.fn(() => undefined) };
+  const pessoas = {
+    decifrarNome: jest.fn((_e: string, _id: string, v: string) => v),
+  } as unknown as PessoasService;
+  const servico = new PessoasCadastroService(
+    tenant as unknown as TenantPrismaService,
+    auditoria as unknown as AuditoriaService,
+    pessoas,
+  );
+  return { servico, findMany, auditoria };
+}
+
+const gerar = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    id: `id-${String(i).padStart(3, '0')}`,
+    nome: `Pessoa ${String(i).padStart(3, '0')}`,
+  }));
+
+describe('filtroSituacao', () => {
+  it('TODOS sem empresa nao filtra', () => {
+    expect(filtroSituacao('TODOS', undefined, AGORA)).toEqual({});
+  });
+
+  it('ATIVO usa vinculo sem desligamento ou com desligamento hoje/futuro', () => {
+    const w = filtroSituacao('ATIVO', undefined, AGORA) as {
+      vinculos: { some: { OR: unknown[] } };
+    };
+    expect(w.vinculos.some.OR).toEqual([
+      { dataDesligamento: null },
+      { dataDesligamento: { gte: new Date('2026-12-04T00:00:00Z') } },
+    ]);
+  });
+
+  it('DESLIGADO exige vinculo e nenhum vinculo ativo', () => {
+    const w = filtroSituacao('DESLIGADO', undefined, AGORA) as {
+      AND: unknown[];
+    };
+    expect(w.AND).toHaveLength(2);
+  });
+});
+
+describe('PessoasCadastroService.listar', () => {
+  it('ordena por nome, sem acento e sem caixa, e pagina de 50', async () => {
+    const { servico } = montar(gerar(120));
+    const p1 = await servico.listar(ESC, { pagina: 1 });
+    expect(p1.total).toBe(120);
+    expect(p1.itens).toHaveLength(50);
+    expect(p1.itens[0].nome).toBe('Pessoa 000');
+    const p3 = await servico.listar(ESC, { pagina: 3 });
+    expect(p3.itens).toHaveLength(20);
+    expect(p3.pagina).toBe(3);
+  });
+
+  it('busca ignora acento e caixa; pagina alem do fim vem vazia', async () => {
+    const { servico } = montar([
+      { id: 'a', nome: 'José da Silva' },
+      { id: 'b', nome: 'Maria Souza' },
+    ]);
+    const r = await servico.listar(ESC, { busca: 'JOSE' });
+    expect(r).toEqual({
+      itens: [{ id: 'a', nome: 'José da Silva' }],
+      total: 1,
+      pagina: 1,
+    });
+    const fora = await servico.listar(ESC, { pagina: 9 });
+    expect(fora.itens).toEqual([]);
+    expect(fora.total).toBe(2);
+  });
+
+  it('listagem nao grava auditoria (so o nome e decifrado)', async () => {
+    const { servico, auditoria } = montar(gerar(2));
+    await servico.listar(ESC, {});
+    expect(auditoria.registrar).not.toHaveBeenCalled();
+  });
+});
+
+describe('PessoasCadastroService.atualizar', () => {
+  it('corpo sem campo de dado = 400 antes de tocar no banco', async () => {
+    const { servico, findMany } = montar([]);
+    await expect(servico.atualizar(ESC, USR, 'id', {})).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(findMany).not.toHaveBeenCalled();
+  });
+});

@@ -1,9 +1,26 @@
 import { Transform } from 'class-transformer';
-import { IsString, Length, MaxLength } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  MaxLength,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 
 // Espacos nas pontas saem antes de validar: nome so com espacos vira vazio e e recusado.
 const aparado = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
+
+const DATA_FORMATO = /^\d{4}-\d{2}-\d{2}$/;
+
+// Campo opcional: so e validado quando veio no corpo (null vem e e recusado pelo tipo).
+const Enviado = (campo: string) =>
+  ValidateIf((o: Record<string, unknown>) => o[campo] !== undefined);
 
 export class CriarPessoaDto {
   @Transform(aparado)
@@ -18,4 +35,99 @@ export class BuscarPessoaDto {
   @IsString()
   @MaxLength(120)
   termo!: string;
+}
+
+export const SITUACOES_PESSOA = ['ATIVO', 'DESLIGADO', 'TODOS'] as const;
+export type SituacaoPessoa = (typeof SITUACOES_PESSOA)[number];
+
+// Pagina vem como texto na query: converte para numero antes de validar (so digitos).
+const numeroDaQuery = ({ value }: { value: unknown }) =>
+  typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
+
+export class ListarPessoasDto {
+  @IsOptional()
+  @Transform(aparado)
+  @IsString({ message: 'busca invalida' })
+  @MaxLength(120, { message: 'busca invalida' })
+  busca?: string;
+
+  @IsOptional()
+  @IsIn(SITUACOES_PESSOA, { message: 'situacao invalida' })
+  situacao?: SituacaoPessoa;
+
+  @IsOptional()
+  @IsUUID('all', { message: 'empresaClienteId invalido' })
+  empresaClienteId?: string;
+
+  @IsOptional()
+  @Transform(numeroDaQuery)
+  @IsInt({ message: 'pagina invalida' })
+  @Min(1, { message: 'pagina invalida' })
+  pagina?: number;
+}
+
+// Pelo menos um campo: a checagem e do service (corpo vazio = 400). Campo a mais e recusado pelo pipe.
+export class AtualizarPessoaDto {
+  @Enviado('nome')
+  @Transform(aparado)
+  @IsString({ message: 'nome invalido' })
+  nome?: string;
+
+  @Enviado('cpf')
+  @Transform(aparado)
+  @IsString({ message: 'cpf invalido' })
+  cpf?: string;
+
+  @Enviado('rg')
+  @Transform(aparado)
+  @IsString({ message: 'rg invalido' })
+  rg?: string;
+
+  @Enviado('nascimento')
+  @Transform(aparado)
+  @IsString({ message: 'nascimento invalido' })
+  nascimento?: string;
+
+  @Enviado('endereco')
+  @Transform(aparado)
+  @IsString({ message: 'endereco invalido' })
+  endereco?: string;
+
+  @Enviado('telefone')
+  @Transform(aparado)
+  @IsString({ message: 'telefone invalido' })
+  telefone?: string;
+}
+
+export class CriarVinculoDto {
+  @IsUUID('all', { message: 'empresaClienteId invalido' })
+  empresaClienteId!: string;
+
+  @Transform(aparado)
+  @IsString({ message: 'cargo invalido' })
+  cargo!: string;
+
+  @IsString({ message: 'dataAdmissao invalido' })
+  @Matches(DATA_FORMATO, { message: 'dataAdmissao invalido' })
+  dataAdmissao!: string;
+
+  @IsOptional()
+  @IsUUID('all', { message: 'admissaoId invalido' })
+  admissaoId?: string;
+}
+
+// cargo e dataDesligamento. dataDesligamento null = reativar (desfaz o desligamento). Ausente = nao mexe.
+export class AtualizarVinculoDto {
+  @Enviado('cargo')
+  @Transform(aparado)
+  @IsString({ message: 'cargo invalido' })
+  cargo?: string;
+
+  @ValidateIf(
+    (o: AtualizarVinculoDto) =>
+      o.dataDesligamento !== undefined && o.dataDesligamento !== null,
+  )
+  @IsString({ message: 'dataDesligamento invalido' })
+  @Matches(DATA_FORMATO, { message: 'dataDesligamento invalido' })
+  dataDesligamento?: string | null;
 }
