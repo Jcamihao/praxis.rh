@@ -24,6 +24,16 @@
         <prax-icone nome="empresas" /><span>Empresas</span>
       </a>
     }
+    @if (sessao.temModulo('PONTO')) {
+      <a routerLink="/ponto" routerLinkActive="ativa">
+        <prax-icone nome="ponto" /><span>Ponto</span>
+      </a>
+    }
+    @if (sessao.temModulo('FERIAS')) {
+      <a routerLink="/ausencias" routerLinkActive="ativa">
+        <prax-icone nome="ausencias" /><span>Ausências</span>
+      </a>
+    }
   </nav>
 
   <div class="usuario">

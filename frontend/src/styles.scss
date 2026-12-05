@@ -190,3 +190,44 @@ h3 {
   border-radius: 50%;
   background: var(--prax-apoio-4);
 }
+
+/* Ações de pedido, de ponto e de lembrete (etapa 3): Início, Ausências e Ponto. */
+.acoes-pedido {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.acao-texto {
+  min-height: var(--prax-alvo-toque);
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.estado-decisao,
+.decidido {
+  font-weight: 700;
+}
+
+.ver-entradas {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--prax-alvo-toque);
+  margin-top: 12px;
+  color: var(--prax-preto);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+@media (min-width: 801px) {
+  .ver-entradas {
+    display: none;
+  }
+}

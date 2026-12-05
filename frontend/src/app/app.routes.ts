@@ -17,6 +17,20 @@ import { TelaLogin } from './funcionalidades/auth/apresentacao/tela-login/tela-l
 
 import { capturarTokenDoLink } from './funcionalidades/candidato/apresentacao/guarda-token';
 
+// Telas novas da etapa 3 carregam sob demanda: o bundle inicial já está perto do orçamento.
+const carregarTelaPonto = () =>
+  import('./funcionalidades/ponto/apresentacao/tela-ponto/tela-ponto').then(
+    (modulo) => modulo.TelaPonto,
+  );
+const carregarTelaPontoPessoa = () =>
+  import('./funcionalidades/ponto/apresentacao/tela-ponto-pessoa/tela-ponto-pessoa').then(
+    (modulo) => modulo.TelaPontoPessoa,
+  );
+const carregarTelaAusencias = () =>
+  import('./funcionalidades/ausencias/apresentacao/tela-ausencias/tela-ausencias').then(
+    (modulo) => modulo.TelaAusencias,
+  );
+
 const carregarTelaCandidato = () =>
   import('./funcionalidades/candidato/apresentacao/tela-candidato/tela-candidato').then(
     (modulo) => modulo.TelaCandidato,
@@ -55,6 +69,19 @@ export const routes: Routes = [
           { path: 'nova', component: TelaNovaAdmissao },
           { path: ':id', component: TelaDetalheAdmissao },
         ],
+      },
+      {
+        path: 'ponto',
+        canActivate: [exigeModulo('PONTO')],
+        children: [
+          { path: '', loadComponent: carregarTelaPonto },
+          { path: ':vinculoId', loadComponent: carregarTelaPontoPessoa },
+        ],
+      },
+      {
+        path: 'ausencias',
+        canActivate: [exigeModulo('FERIAS')],
+        loadComponent: carregarTelaAusencias,
       },
       { path: 'sem-acesso', component: TelaSemAcesso },
       {
