@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CriarEmpresaUseCase } from '../aplicacao/criar-empresa.use-case';
+import { CriarEmpresaUseCase } from '../../../aplicacao/criar-empresa.use-case';
 import { DialogoNovaEmpresa } from './dialogo-nova-empresa';
 
 describe('DialogoNovaEmpresa', () => {

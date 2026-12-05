@@ -13,14 +13,14 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import { iniciais } from './iniciais';
-import { SairUseCase } from '../funcionalidades/auth/aplicacao/sair.use-case';
-import { SessaoStore } from '../funcionalidades/auth/aplicacao/sessao.store';
+import { iniciais } from '../iniciais';
+import { SairUseCase } from '../../funcionalidades/auth/aplicacao/sair.use-case';
+import { SessaoStore } from '../../funcionalidades/auth/aplicacao/sessao.store';
 import {
   PARAMETRO_AVISO,
   TEXTO_AVISO_ACESSO,
   VALOR_AVISO_ACESSO,
-} from '../funcionalidades/auth/apresentacao/aviso-acesso';
+} from '../../funcionalidades/auth/apresentacao/aviso-acesso';
 
 /**
  * Moldura do painel: topo preto com logo, navegação em pílula (só módulos

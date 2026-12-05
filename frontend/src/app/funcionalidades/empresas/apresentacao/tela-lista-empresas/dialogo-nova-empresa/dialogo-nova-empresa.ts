@@ -6,11 +6,11 @@ import {
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { DialogoModal } from '../../../compartilhado/dialogo-modal';
-import type { ErroApi } from '../../../nucleo/http/erro-api';
-import { CriarEmpresaUseCase } from '../aplicacao/criar-empresa.use-case';
-import { validarNovaEmpresa, type Empresa } from '../dominio/empresa';
-import { mensagemDaFalha } from './mensagem-falha';
+import { DialogoModal } from '../../../../../compartilhado/dialogo-modal/dialogo-modal';
+import type { ErroApi } from '../../../../../nucleo/http/erro-api';
+import { CriarEmpresaUseCase } from '../../../aplicacao/criar-empresa.use-case';
+import { validarNovaEmpresa, type Empresa } from '../../../dominio/empresa';
+import { mensagemDaFalha } from '../../mensagem-falha';
 
 /** Cadastro de empresa (TELAS-R1 §1.5). Confere o formato antes e mostra a resposta do servidor. */
 @Component({

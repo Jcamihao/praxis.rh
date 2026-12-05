@@ -4,7 +4,7 @@ import {
   input,
   output,
 } from '@angular/core';
-import { DialogoModal } from '../../../compartilhado/dialogo-modal';
+import { DialogoModal } from '../../../../../compartilhado/dialogo-modal/dialogo-modal';
 
 /** Aviso antes da primeira exportação (TELAS-R2 §2): dado pessoal em texto claro. */
 @Component({
@@ -12,7 +12,7 @@ import { DialogoModal } from '../../../compartilhado/dialogo-modal';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DialogoModal],
   templateUrl: './dialogo-exportacao.html',
-  styleUrl: './dialogos.scss',
+  styleUrl: '../dialogos.scss',
 })
 export class DialogoExportacao {
   readonly nomeArquivo = input.required<string>();

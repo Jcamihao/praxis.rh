@@ -9,18 +9,18 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
-import type { Pagina } from '../../../compartilhado/pagina';
-import { ListarAdmissoesUseCase } from '../aplicacao/listar-admissoes.use-case';
-import type { AdmissaoPainel } from '../dominio/admissao-painel';
-import { formatarData } from '../dominio/formatar-data';
-import { pluralizar } from '../dominio/plural';
+import type { Pagina } from '../../../../compartilhado/pagina';
+import { ListarAdmissoesUseCase } from '../../aplicacao/listar-admissoes.use-case';
+import type { AdmissaoPainel } from '../../dominio/admissao-painel';
+import { formatarData } from '../../dominio/formatar-data';
+import { pluralizar } from '../../dominio/plural';
 import {
   estaAberta,
   formaStatus,
   rotuloStatus,
   opcoesStatus,
   type StatusAdmissao,
-} from '../dominio/status-admissao';
+} from '../../dominio/status-admissao';
 
 /**
  * Lista do painel (TELAS-R1 §1.2): hero preto com filtros por estado,

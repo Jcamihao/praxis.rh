@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import type { Pagina } from '../../../compartilhado/pagina';
-import type { AdmissaoPainel } from '../dominio/admissao-painel';
-import { ListarAdmissoesUseCase } from '../aplicacao/listar-admissoes.use-case';
+import type { Pagina } from '../../../../compartilhado/pagina';
+import type { AdmissaoPainel } from '../../dominio/admissao-painel';
+import { ListarAdmissoesUseCase } from '../../aplicacao/listar-admissoes.use-case';
 import { TelaListaAdmissoes } from './tela-lista-admissoes';
 
 type Resultado = Pagina<AdmissaoPainel> & { limitado: boolean };

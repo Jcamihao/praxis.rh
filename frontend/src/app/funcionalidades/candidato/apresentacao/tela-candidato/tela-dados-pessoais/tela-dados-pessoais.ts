@@ -11,16 +11,16 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import type { ErroApi } from '../../../nucleo/http/erro-api';
-import { desfechoDoErro, type Desfecho } from '../aplicacao/desfecho-erro';
-import { SalvarDadosUseCase } from '../aplicacao/salvar-dados.use-case';
-import type { AdmissaoPublica } from '../dominio/admissao-publica';
-import { mascararCpf } from '../dominio/cpf';
+import type { ErroApi } from '../../../../../nucleo/http/erro-api';
+import { desfechoDoErro, type Desfecho } from '../../../aplicacao/desfecho-erro';
+import { SalvarDadosUseCase } from '../../../aplicacao/salvar-dados.use-case';
+import type { AdmissaoPublica } from '../../../dominio/admissao-publica';
+import { mascararCpf } from '../../../dominio/cpf';
 import {
   dataLocal,
   validarDadosPessoais,
   type ErrosDadosPessoais,
-} from '../dominio/dados-pessoais';
+} from '../../../dominio/dados-pessoais';
 
 const CAMPOS_NA_ORDEM: (keyof ErrosDadosPessoais)[] = [
   'cpf',

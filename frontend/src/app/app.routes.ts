@@ -1,20 +1,20 @@
 import type { Routes } from '@angular/router';
-import { Moldura } from './compartilhado/moldura';
-import { TelaListaAdmissoes } from './funcionalidades/admissoes/apresentacao/tela-lista-admissoes';
-import { TelaDetalheAdmissao } from './funcionalidades/admissoes/apresentacao/tela-detalhe-admissao';
-import { TelaNovaAdmissao } from './funcionalidades/admissoes/apresentacao/tela-nova-admissao';
-import { TelaListaEmpresas } from './funcionalidades/empresas/apresentacao/tela-lista-empresas';
-import { TelaModeloEmpresa } from './funcionalidades/empresas/apresentacao/tela-modelo-empresa';
+import { Moldura } from './compartilhado/moldura/moldura';
+import { TelaListaAdmissoes } from './funcionalidades/admissoes/apresentacao/tela-lista-admissoes/tela-lista-admissoes';
+import { TelaDetalheAdmissao } from './funcionalidades/admissoes/apresentacao/tela-detalhe-admissao/tela-detalhe-admissao';
+import { TelaNovaAdmissao } from './funcionalidades/admissoes/apresentacao/tela-nova-admissao/tela-nova-admissao';
+import { TelaListaEmpresas } from './funcionalidades/empresas/apresentacao/tela-lista-empresas/tela-lista-empresas';
+import { TelaModeloEmpresa } from './funcionalidades/empresas/apresentacao/tela-modelo-empresa/tela-modelo-empresa';
 import {
   exigeModulo,
   exigeSessao,
 } from './funcionalidades/auth/apresentacao/guardas';
-import { TelaLogin } from './funcionalidades/auth/apresentacao/tela-login';
+import { TelaLogin } from './funcionalidades/auth/apresentacao/tela-login/tela-login';
 
 import { capturarTokenDoLink } from './funcionalidades/candidato/apresentacao/guarda-token';
 
 const carregarTelaCandidato = () =>
-  import('./funcionalidades/candidato/apresentacao/tela-candidato').then(
+  import('./funcionalidades/candidato/apresentacao/tela-candidato/tela-candidato').then(
     (modulo) => modulo.TelaCandidato,
   );
 

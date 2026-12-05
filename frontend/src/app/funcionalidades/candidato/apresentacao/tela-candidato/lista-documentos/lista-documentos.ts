@@ -9,24 +9,24 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { ErroApi } from '../../../nucleo/http/erro-api';
-import { rotuloTipo } from '../../../compartilhado/rotulos-documento';
-import { desfechoDoErro, type Desfecho } from '../aplicacao/desfecho-erro';
-import { EnviarDocumentoUseCase } from '../aplicacao/enviar-documento.use-case';
+import type { ErroApi } from '../../../../../nucleo/http/erro-api';
+import { rotuloTipo } from '../../../../../compartilhado/rotulos-documento';
+import { desfechoDoErro, type Desfecho } from '../../../aplicacao/desfecho-erro';
+import { EnviarDocumentoUseCase } from '../../../aplicacao/enviar-documento.use-case';
 import type {
   AdmissaoPublica,
   DocumentoPublico,
-} from '../dominio/admissao-publica';
+} from '../../../dominio/admissao-publica';
 import {
   acaoDoDocumento,
   rotuloSituacaoDocumento,
   TEXTO_AVISO_ILEGIVEL,
-} from '../dominio/documentos-publicos';
+} from '../../../dominio/documentos-publicos';
 import {
   ACEITOS_NO_SELETOR,
   mensagemErroArquivo,
   validarArquivo,
-} from '../dominio/regras-arquivo';
+} from '../../../dominio/regras-arquivo';
 
 /** Passo 2 do candidato: envio e reenvio, um arquivo por vez. */
 @Component({

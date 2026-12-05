@@ -5,7 +5,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { DialogoModal } from '../../../compartilhado/dialogo-modal';
+import { DialogoModal } from '../../../../../compartilhado/dialogo-modal/dialogo-modal';
 
 /** Cancelamento em duas etapas (TELAS-R1 1.4): texto, depois confirmação. */
 @Component({
@@ -13,7 +13,7 @@ import { DialogoModal } from '../../../compartilhado/dialogo-modal';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DialogoModal],
   templateUrl: './dialogo-cancelamento.html',
-  styleUrl: './dialogos.scss',
+  styleUrl: '../dialogos.scss',
 })
 export class DialogoCancelamento {
   readonly pessoaNome = input.required<string>();

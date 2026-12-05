@@ -12,9 +12,9 @@ import {
   vi,
   type MockInstance,
 } from 'vitest';
-import type { Perfil } from '../funcionalidades/auth/dominio/perfil';
-import { RepositorioSessao } from '../funcionalidades/auth/aplicacao/repositorio-sessao';
-import { SessaoStore } from '../funcionalidades/auth/aplicacao/sessao.store';
+import type { Perfil } from '../../funcionalidades/auth/dominio/perfil';
+import { RepositorioSessao } from '../../funcionalidades/auth/aplicacao/repositorio-sessao';
+import { SessaoStore } from '../../funcionalidades/auth/aplicacao/sessao.store';
 import { Moldura } from './moldura';
 
 describe('Moldura', () => {

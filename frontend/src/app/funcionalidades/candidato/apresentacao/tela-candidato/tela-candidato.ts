@@ -6,16 +6,16 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import type { ErroApi } from '../../../nucleo/http/erro-api';
-import { AbrirAdmissaoUseCase } from '../aplicacao/abrir-admissao.use-case';
-import { desfechoDoErro, type Desfecho } from '../aplicacao/desfecho-erro';
-import { TokenDoLink } from '../aplicacao/token-do-link';
-import type { AdmissaoPublica } from '../dominio/admissao-publica';
-import { textoDiasAteInicio } from '../dominio/dias-ate-inicio';
-import { etapaDaAdmissao, type EtapaAdmissao } from '../dominio/etapa';
-import { ListaDocumentos } from './lista-documentos';
-import { TelaDadosPessoais } from './tela-dados-pessoais';
-import { TelaEstado } from './tela-estado';
+import type { ErroApi } from '../../../../nucleo/http/erro-api';
+import { AbrirAdmissaoUseCase } from '../../aplicacao/abrir-admissao.use-case';
+import { desfechoDoErro, type Desfecho } from '../../aplicacao/desfecho-erro';
+import { TokenDoLink } from '../../aplicacao/token-do-link';
+import type { AdmissaoPublica } from '../../dominio/admissao-publica';
+import { textoDiasAteInicio } from '../../dominio/dias-ate-inicio';
+import { etapaDaAdmissao, type EtapaAdmissao } from '../../dominio/etapa';
+import { ListaDocumentos } from './lista-documentos/lista-documentos';
+import { TelaDadosPessoais } from './tela-dados-pessoais/tela-dados-pessoais';
+import { TelaEstado } from './tela-estado/tela-estado';
 
 type EstadoTela =
   | 'carregando'

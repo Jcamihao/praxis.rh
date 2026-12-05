@@ -2,18 +2,18 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Type } from '@angular/core';
-import { AbrirAdmissaoUseCase } from '../aplicacao/abrir-admissao.use-case';
-import { EnviarDocumentoUseCase } from '../aplicacao/enviar-documento.use-case';
-import { SalvarDadosUseCase } from '../aplicacao/salvar-dados.use-case';
-import { TokenDoLink } from '../aplicacao/token-do-link';
+import { AbrirAdmissaoUseCase } from '../../aplicacao/abrir-admissao.use-case';
+import { EnviarDocumentoUseCase } from '../../aplicacao/enviar-documento.use-case';
+import { SalvarDadosUseCase } from '../../aplicacao/salvar-dados.use-case';
+import { TokenDoLink } from '../../aplicacao/token-do-link';
 import type {
   AdmissaoPublica,
   DadosPublicos,
   DocumentoPublico,
-} from '../dominio/admissao-publica';
+} from '../../dominio/admissao-publica';
 import { TelaCandidato } from './tela-candidato';
-import { ListaDocumentos } from './lista-documentos';
-import { TelaDadosPessoais } from './tela-dados-pessoais';
+import { ListaDocumentos } from './lista-documentos/lista-documentos';
+import { TelaDadosPessoais } from './tela-dados-pessoais/tela-dados-pessoais';
 
 const TOKEN = 'TOKEN-SECRETO-DE-TESTE-0123456789';
 

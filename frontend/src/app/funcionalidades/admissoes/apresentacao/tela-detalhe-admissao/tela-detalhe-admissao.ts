@@ -7,35 +7,35 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import type { ErroApi } from '../../../nucleo/http/erro-api';
-import { ServicoDownload } from '../../../compartilhado/servico-download';
-import { AprovarDocumentoUseCase } from '../aplicacao/aprovar-documento.use-case';
-import { BaixarDocumentoUseCase } from '../aplicacao/baixar-documento.use-case';
-import { CancelarAdmissaoUseCase } from '../aplicacao/cancelar-admissao.use-case';
-import { ExportarAdmissaoUseCase } from '../aplicacao/exportar-admissao.use-case';
-import { GerarNovoLinkUseCase } from '../aplicacao/gerar-novo-link.use-case';
-import { MarcarIlegivelUseCase } from '../aplicacao/marcar-ilegivel.use-case';
-import { MontarMensagemLink } from '../aplicacao/montar-mensagem-link';
-import { ObterAdmissaoUseCase } from '../aplicacao/obter-admissao.use-case';
+import type { ErroApi } from '../../../../nucleo/http/erro-api';
+import { ServicoDownload } from '../../../../compartilhado/servico-download';
+import { AprovarDocumentoUseCase } from '../../aplicacao/aprovar-documento.use-case';
+import { BaixarDocumentoUseCase } from '../../aplicacao/baixar-documento.use-case';
+import { CancelarAdmissaoUseCase } from '../../aplicacao/cancelar-admissao.use-case';
+import { ExportarAdmissaoUseCase } from '../../aplicacao/exportar-admissao.use-case';
+import { GerarNovoLinkUseCase } from '../../aplicacao/gerar-novo-link.use-case';
+import { MarcarIlegivelUseCase } from '../../aplicacao/marcar-ilegivel.use-case';
+import { MontarMensagemLink } from '../../aplicacao/montar-mensagem-link';
+import { ObterAdmissaoUseCase } from '../../aplicacao/obter-admissao.use-case';
 import {
   valorOuPendente,
   type AdmissaoDetalhe,
   type DocumentoAdmissao,
-} from '../dominio/admissao-detalhe';
-import { acoesPermitidas } from '../dominio/acoes-permitidas';
+} from '../../dominio/admissao-detalhe';
+import { acoesPermitidas } from '../../dominio/acoes-permitidas';
 import {
   podeAprovar,
   podeMarcarIlegivel,
   rotuloStatusDocumento,
   tamanhoTexto,
-} from '../dominio/documento';
-import { rotuloTipo } from '../../../compartilhado/rotulos-documento';
-import { rotuloStatus } from '../dominio/status-admissao';
-import { formatarData } from '../dominio/formatar-data';
-import { formatarCpf, formatarTelefone } from '../dominio/mascaras';
-import { pluralizar } from '../dominio/plural';
-import { DialogoCancelamento } from './dialogo-cancelamento';
-import { DialogoExportacao } from './dialogo-exportacao';
+} from '../../dominio/documento';
+import { rotuloTipo } from '../../../../compartilhado/rotulos-documento';
+import { rotuloStatus } from '../../dominio/status-admissao';
+import { formatarData } from '../../dominio/formatar-data';
+import { formatarCpf, formatarTelefone } from '../../dominio/mascaras';
+import { pluralizar } from '../../dominio/plural';
+import { DialogoCancelamento } from './dialogo-cancelamento/dialogo-cancelamento';
+import { DialogoExportacao } from './dialogo-exportacao/dialogo-exportacao';
 
 const CHAVE_EXPORTAR = 'exportar';
 

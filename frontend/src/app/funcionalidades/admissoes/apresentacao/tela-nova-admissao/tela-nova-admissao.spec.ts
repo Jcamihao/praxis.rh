@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { RepositorioEmpresas } from '../../empresas/aplicacao/repositorio-empresas';
-import { CriarAdmissaoUseCase } from '../aplicacao/criar-admissao.use-case';
-import { RepositorioPessoas } from '../aplicacao/repositorio-pessoas';
+import { RepositorioEmpresas } from '../../../empresas/aplicacao/repositorio-empresas';
+import { CriarAdmissaoUseCase } from '../../aplicacao/criar-admissao.use-case';
+import { RepositorioPessoas } from '../../aplicacao/repositorio-pessoas';
 import { TelaNovaAdmissao } from './tela-nova-admissao';
 
 describe('TelaNovaAdmissao', () => {

@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SessaoStore } from '../../auth/aplicacao/sessao.store';
-import type { Perfil } from '../../auth/dominio/perfil';
-import { ListarEmpresasUseCase } from '../aplicacao/listar-empresas.use-case';
-import type { Empresa } from '../dominio/empresa';
+import { SessaoStore } from '../../../auth/aplicacao/sessao.store';
+import type { Perfil } from '../../../auth/dominio/perfil';
+import { ListarEmpresasUseCase } from '../../aplicacao/listar-empresas.use-case';
+import type { Empresa } from '../../dominio/empresa';
 import { TelaListaEmpresas } from './tela-lista-empresas';
 
 const empresa: Empresa = {

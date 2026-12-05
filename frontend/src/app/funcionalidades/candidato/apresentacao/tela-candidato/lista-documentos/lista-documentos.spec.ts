@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { EnviarDocumentoUseCase } from '../aplicacao/enviar-documento.use-case';
+import { EnviarDocumentoUseCase } from '../../../aplicacao/enviar-documento.use-case';
 import type {
   AdmissaoPublica,
   DocumentoPublico,
-} from '../dominio/admissao-publica';
+} from '../../../dominio/admissao-publica';
 import { ListaDocumentos } from './lista-documentos';
 
 const documentos: DocumentoPublico[] = [

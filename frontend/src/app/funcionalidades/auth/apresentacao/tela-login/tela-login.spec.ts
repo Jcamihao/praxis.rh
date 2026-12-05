@@ -10,8 +10,8 @@ import {
   vi,
   type MockInstance,
 } from 'vitest';
-import type { Perfil } from '../dominio/perfil';
-import { RepositorioSessao } from '../aplicacao/repositorio-sessao';
+import type { Perfil } from '../../dominio/perfil';
+import { RepositorioSessao } from '../../aplicacao/repositorio-sessao';
 import { TelaLogin } from './tela-login';
 
 describe('TelaLogin', () => {

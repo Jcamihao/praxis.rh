@@ -5,11 +5,11 @@ import {
   provideRouter,
 } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SessaoStore } from '../../auth/aplicacao/sessao.store';
-import type { Perfil } from '../../auth/dominio/perfil';
-import { LerModeloUseCase } from '../aplicacao/ler-modelo.use-case';
-import { ObterEmpresaUseCase } from '../aplicacao/obter-empresa.use-case';
-import { SalvarModeloUseCase } from '../aplicacao/salvar-modelo.use-case';
+import { SessaoStore } from '../../../auth/aplicacao/sessao.store';
+import type { Perfil } from '../../../auth/dominio/perfil';
+import { LerModeloUseCase } from '../../aplicacao/ler-modelo.use-case';
+import { ObterEmpresaUseCase } from '../../aplicacao/obter-empresa.use-case';
+import { SalvarModeloUseCase } from '../../aplicacao/salvar-modelo.use-case';
 import { TelaModeloEmpresa } from './tela-modelo-empresa';
 
 const empresa = {

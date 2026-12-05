@@ -6,22 +6,22 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { SessaoStore } from '../../auth/aplicacao/sessao.store';
+import { SessaoStore } from '../../../auth/aplicacao/sessao.store';
 import {
   rotuloTipo,
   TIPOS_DOCUMENTO_PADRAO,
-} from '../../../compartilhado/rotulos-documento';
-import { LerModeloUseCase } from '../aplicacao/ler-modelo.use-case';
-import { ObterEmpresaUseCase } from '../aplicacao/obter-empresa.use-case';
-import { SalvarModeloUseCase } from '../aplicacao/salvar-modelo.use-case';
-import { formatarCnpj, type Empresa } from '../dominio/empresa';
+} from '../../../../compartilhado/rotulos-documento';
+import { LerModeloUseCase } from '../../aplicacao/ler-modelo.use-case';
+import { ObterEmpresaUseCase } from '../../aplicacao/obter-empresa.use-case';
+import { SalvarModeloUseCase } from '../../aplicacao/salvar-modelo.use-case';
+import { formatarCnpj, type Empresa } from '../../dominio/empresa';
 import {
   LIMITE_ITENS_MODELO,
   validarModelo,
   validarNovoItem,
   type ItemModelo,
-} from '../dominio/modelo-documentos';
-import { mensagemDaFalha } from './mensagem-falha';
+} from '../../dominio/modelo-documentos';
+import { mensagemDaFalha } from '../mensagem-falha';
 
 /** Modelo de documentos (TELAS-R1 §1.6): edição só para ADMIN; ANALISTA lê. */
 @Component({

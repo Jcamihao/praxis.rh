@@ -5,15 +5,15 @@ import {
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import type { ErroApi } from '../../../nucleo/http/erro-api';
-import { RepositorioEmpresas } from '../../empresas/aplicacao/repositorio-empresas';
-import { CriarAdmissaoUseCase } from '../aplicacao/criar-admissao.use-case';
-import { MontarMensagemLink } from '../aplicacao/montar-mensagem-link';
+import type { ErroApi } from '../../../../nucleo/http/erro-api';
+import { RepositorioEmpresas } from '../../../empresas/aplicacao/repositorio-empresas';
+import { CriarAdmissaoUseCase } from '../../aplicacao/criar-admissao.use-case';
+import { MontarMensagemLink } from '../../aplicacao/montar-mensagem-link';
 import {
   RepositorioPessoas,
   type PessoaOpcao,
-} from '../aplicacao/repositorio-pessoas';
-import { dataInicioValida } from '../dominio/data-inicio';
+} from '../../aplicacao/repositorio-pessoas';
+import { dataInicioValida } from '../../dominio/data-inicio';
 
 const LIMITE_EMPRESAS = 50;
 

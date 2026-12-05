@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SalvarDadosUseCase } from '../aplicacao/salvar-dados.use-case';
-import type { AdmissaoPublica } from '../dominio/admissao-publica';
+import { SalvarDadosUseCase } from '../../../aplicacao/salvar-dados.use-case';
+import type { AdmissaoPublica } from '../../../dominio/admissao-publica';
 import { TelaDadosPessoais } from './tela-dados-pessoais';
 
 const admissao: AdmissaoPublica = {

@@ -6,8 +6,8 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { EntrarUseCase } from '../aplicacao/entrar.use-case';
-import type { ErroApi } from '../../../nucleo/http/erro-api';
+import { EntrarUseCase } from '../../aplicacao/entrar.use-case';
+import type { ErroApi } from '../../../../nucleo/http/erro-api';
 
 /** Tela de login (TELAS-R1 §1.1): uma mensagem só, sem dizer qual campo errou. */
 @Component({

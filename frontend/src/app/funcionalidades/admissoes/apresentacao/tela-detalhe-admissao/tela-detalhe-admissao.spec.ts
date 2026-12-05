@@ -5,15 +5,15 @@ import {
   provideRouter,
 } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ServicoDownload } from '../../../compartilhado/servico-download';
-import { AprovarDocumentoUseCase } from '../aplicacao/aprovar-documento.use-case';
-import { BaixarDocumentoUseCase } from '../aplicacao/baixar-documento.use-case';
-import { CancelarAdmissaoUseCase } from '../aplicacao/cancelar-admissao.use-case';
-import { ExportarAdmissaoUseCase } from '../aplicacao/exportar-admissao.use-case';
-import { GerarNovoLinkUseCase } from '../aplicacao/gerar-novo-link.use-case';
-import { MarcarIlegivelUseCase } from '../aplicacao/marcar-ilegivel.use-case';
-import { ObterAdmissaoUseCase } from '../aplicacao/obter-admissao.use-case';
-import type { AdmissaoDetalhe } from '../dominio/admissao-detalhe';
+import { ServicoDownload } from '../../../../compartilhado/servico-download';
+import { AprovarDocumentoUseCase } from '../../aplicacao/aprovar-documento.use-case';
+import { BaixarDocumentoUseCase } from '../../aplicacao/baixar-documento.use-case';
+import { CancelarAdmissaoUseCase } from '../../aplicacao/cancelar-admissao.use-case';
+import { ExportarAdmissaoUseCase } from '../../aplicacao/exportar-admissao.use-case';
+import { GerarNovoLinkUseCase } from '../../aplicacao/gerar-novo-link.use-case';
+import { MarcarIlegivelUseCase } from '../../aplicacao/marcar-ilegivel.use-case';
+import { ObterAdmissaoUseCase } from '../../aplicacao/obter-admissao.use-case';
+import type { AdmissaoDetalhe } from '../../dominio/admissao-detalhe';
 import { TelaDetalheAdmissao } from './tela-detalhe-admissao';
 
 const admissao = (extra: Partial<AdmissaoDetalhe> = {}): AdmissaoDetalhe => ({

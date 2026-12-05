@@ -6,13 +6,13 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { Pagina } from '../../../compartilhado/pagina';
-import { SessaoStore } from '../../auth/aplicacao/sessao.store';
-import { formatarData } from '../../admissoes/dominio/formatar-data';
-import { pluralizar } from '../../admissoes/dominio/plural';
-import { ListarEmpresasUseCase } from '../aplicacao/listar-empresas.use-case';
-import { formatarCnpj, type Empresa } from '../dominio/empresa';
-import { DialogoNovaEmpresa } from './dialogo-nova-empresa';
+import type { Pagina } from '../../../../compartilhado/pagina';
+import { SessaoStore } from '../../../auth/aplicacao/sessao.store';
+import { formatarData } from '../../../admissoes/dominio/formatar-data';
+import { pluralizar } from '../../../admissoes/dominio/plural';
+import { ListarEmpresasUseCase } from '../../aplicacao/listar-empresas.use-case';
+import { formatarCnpj, type Empresa } from '../../dominio/empresa';
+import { DialogoNovaEmpresa } from './dialogo-nova-empresa/dialogo-nova-empresa';
 
 /** Lista de empresas (TELAS-R1 §1.5): cadastro só para ADMIN; ANALISTA só lê. */
 @Component({
