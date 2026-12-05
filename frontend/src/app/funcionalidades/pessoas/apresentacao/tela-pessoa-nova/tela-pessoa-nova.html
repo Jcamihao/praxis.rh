@@ -44,17 +44,16 @@
     }
 
     <form class="formulario" (submit)="salvar($event)" novalidate>
-      <section class="secao com-linha" aria-labelledby="titulo-cadastro">
-        <header class="titulo">
-          <span class="numero">01</span>
-          <h2 id="titulo-cadastro">
-            Cadastro<span class="ponto" aria-hidden="true">.</span>
-          </h2>
-          <p class="resumo">Quem é a pessoa.</p>
-        </header>
+      <prax-secao-editorial
+        idTitulo="titulo-cadastro"
+        numero="01"
+        titulo="Cadastro"
+        resumo="Quem é a pessoa."
+        [comLinha]="true"
+      >
         <div class="campos">
           <prax-campo-formulario
-            id="pessoa-nome"
+            idCampo="pessoa-nome"
             rotulo="Nome"
             placeholder="Nome completo"
             [tamanhoMaximo]="120"
@@ -63,7 +62,7 @@
             (alterou)="servico.definir('nome', $event)"
           />
           <prax-campo-formulario
-            id="pessoa-cpf"
+            idCampo="pessoa-cpf"
             rotulo="CPF"
             placeholder="000.000.000-00"
             modo="numeric"
@@ -73,7 +72,7 @@
             (alterou)="servico.definir('cpf', $event)"
           />
           <prax-campo-formulario
-            id="pessoa-telefone"
+            idCampo="pessoa-telefone"
             rotulo="Telefone"
             placeholder="(00) 00000-0000"
             modo="tel"
@@ -84,22 +83,18 @@
             (alterou)="servico.definir('telefone', $event)"
           />
         </div>
-      </section>
+      </prax-secao-editorial>
 
-      <section class="secao" aria-labelledby="titulo-vinculo">
-        <header class="titulo">
-          <span class="numero">02</span>
-          <h2 id="titulo-vinculo">
-            Vínculo<span class="ponto" aria-hidden="true">.</span>
-          </h2>
-          <p class="resumo">
-            Onde a pessoa trabalha. Dá para criar outros vínculos depois.
-          </p>
-        </header>
-        <div class="corpo">
+      <prax-secao-editorial
+        idTitulo="titulo-vinculo"
+        numero="02"
+        titulo="Vínculo"
+        resumo="Onde a pessoa trabalha. Dá para criar outros vínculos depois."
+      >
+        <div class="corpo-vinculo">
           <div class="campos">
             <prax-campo-formulario
-              id="pessoa-empresa"
+              idCampo="pessoa-empresa"
               tipo="select"
               rotulo="Empresa-cliente"
               placeholder="Escolha a empresa"
@@ -109,7 +104,7 @@
               (alterou)="servico.definir('empresaClienteId', $event)"
             />
             <prax-campo-formulario
-              id="pessoa-cargo"
+              idCampo="pessoa-cargo"
               rotulo="Cargo"
               placeholder="Ex.: Auxiliar administrativo"
               [tamanhoMaximo]="80"
@@ -118,7 +113,7 @@
               (alterou)="servico.definir('cargo', $event)"
             />
             <prax-campo-formulario
-              id="pessoa-area"
+              idCampo="pessoa-area"
               rotulo="Área"
               placeholder="Ex.: Administrativo"
               [tamanhoMaximo]="60"
@@ -128,7 +123,7 @@
               (alterou)="servico.definir('area', $event)"
             />
             <prax-campo-formulario
-              id="pessoa-gestor"
+              idCampo="pessoa-gestor"
               tipo="select"
               rotulo="Gestor"
               placeholder="Sem gestor"
@@ -139,7 +134,7 @@
               (alterou)="servico.definir('gestorVinculoId', $event)"
             />
             <prax-campo-formulario
-              id="pessoa-admissao"
+              idCampo="pessoa-admissao"
               rotulo="Data de admissão"
               placeholder="dd/mm/aaaa"
               modo="numeric"
@@ -150,7 +145,7 @@
               (alterou)="servico.definir('admissao', $event)"
             />
             <prax-campo-formulario
-              id="pessoa-desligamento"
+              idCampo="pessoa-desligamento"
               rotulo="Desligamento"
               placeholder="dd/mm/aaaa"
               modo="numeric"
@@ -172,7 +167,7 @@
             </button>
           </div>
         </div>
-      </section>
+      </prax-secao-editorial>
     </form>
   }
 </div>

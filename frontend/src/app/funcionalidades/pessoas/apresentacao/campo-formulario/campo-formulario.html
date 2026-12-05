@@ -1,5 +1,5 @@
 <div class="campo">
-  <label class="cabecalho" [for]="id()">
+  <label class="cabecalho" [for]="idCampo()">
     <span
       >{{ rotulo() }}
       @if (opcional()) {
@@ -12,10 +12,10 @@
   </label>
   @if (tipo() === 'select') {
     <select
-      [id]="id()"
+      [id]="idCampo()"
       [class.com-erro]="!!erro()"
       [attr.aria-invalid]="erro() ? 'true' : null"
-      [attr.aria-describedby]="erro() ? id() + '-erro' : null"
+      [attr.aria-describedby]="erro() ? idCampo() + '-erro' : null"
       (change)="aoEscolher($event)"
     >
       <option value="" [selected]="!valor()">{{ placeholder() }}</option>
@@ -27,7 +27,7 @@
     </select>
   } @else {
     <input
-      [id]="id()"
+      [id]="idCampo()"
       type="text"
       autocomplete="off"
       [class.com-erro]="!!erro()"
@@ -35,13 +35,13 @@
       [attr.maxlength]="tamanhoMaximo()"
       [attr.placeholder]="placeholder() || null"
       [attr.aria-invalid]="erro() ? 'true' : null"
-      [attr.aria-describedby]="erro() ? id() + '-erro' : null"
+      [attr.aria-describedby]="erro() ? idCampo() + '-erro' : null"
       [value]="valor()"
       (input)="aoDigitar($event)"
     />
   }
   @if (erro(); as texto) {
-    <span class="erro" role="alert" [id]="id() + '-erro'"
+    <span class="erro" role="alert" [id]="idCampo() + '-erro'"
       ><prax-icone nome="alerta" />{{ texto }}</span
     >
   }

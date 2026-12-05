@@ -1,0 +1,55 @@
+:host {
+  display: block;
+}
+
+.secao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  padding: 16px 0 32px;
+
+  &.com-linha {
+    border-bottom: 1px solid var(--prax-apoio-2);
+  }
+}
+
+.titulo {
+  flex: 0 0 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  h2 {
+    margin: 0;
+    font-weight: 900;
+    font-size: 36px;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+}
+
+.numero,
+.resumo {
+  margin: 0;
+  font-size: 14px;
+  color: var(--prax-cinza);
+}
+
+.numero {
+  font-weight: 500;
+}
+
+.ponto {
+  color: var(--prax-azul);
+}
+
+.corpo {
+  flex: 1 1 min(100%, 520px);
+  min-width: 0;
+}
+
+@media (max-width: 800px) {
+  .titulo {
+    flex-basis: 100%;
+  }
+}

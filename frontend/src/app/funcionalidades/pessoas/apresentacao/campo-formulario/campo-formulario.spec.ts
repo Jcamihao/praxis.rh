@@ -5,7 +5,7 @@ import { CampoFormulario } from './campo-formulario';
 
 function montar(entradas: Record<string, unknown>) {
   const fixture = TestBed.createComponent(CampoFormulario);
-  fixture.componentRef.setInput('id', 'campo-x');
+  fixture.componentRef.setInput('idCampo', 'campo-x');
   fixture.componentRef.setInput('rotulo', 'CPF');
   for (const [nome, valor] of Object.entries(entradas)) {
     fixture.componentRef.setInput(nome, valor);

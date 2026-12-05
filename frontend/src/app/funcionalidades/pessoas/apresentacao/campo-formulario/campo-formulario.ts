@@ -21,7 +21,8 @@ export type OpcaoCampo = { valor: string; rotulo: string };
   styleUrl: './campo-formulario.scss',
 })
 export class CampoFormulario {
-  readonly id = input.required<string>();
+  /** Não se chama `id`: o atributo estático ficaria também no elemento hospedeiro e duplicaria o id. */
+  readonly idCampo = input.required<string>();
   readonly rotulo = input.required<string>();
   readonly tipo = input<'texto' | 'select'>('texto');
   readonly valor = input('');

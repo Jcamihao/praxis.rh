@@ -7,6 +7,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { mascararData } from '../../../../compartilhado/data-br';
 import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
+import { SecaoEditorial } from '../../../../compartilhado/secao-editorial/secao-editorial';
 import { EsqueletoLista } from '../../../../compartilhado/esqueleto-lista/esqueleto-lista';
 import { Icone } from '../../../../compartilhado/icone/icone';
 import {
@@ -24,7 +25,14 @@ import { TelaPessoaNovaService } from './tela-pessoa-nova.service';
 @Component({
   selector: 'prax-tela-pessoa-nova',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoErro, CampoFormulario, EsqueletoLista, Icone, RouterLink],
+  imports: [
+    AvisoErro,
+    CampoFormulario,
+    EsqueletoLista,
+    Icone,
+    RouterLink,
+    SecaoEditorial,
+  ],
   providers: [TelaPessoaNovaService],
   templateUrl: './tela-pessoa-nova.html',
   styleUrl: './tela-pessoa-nova.scss',
