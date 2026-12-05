@@ -231,3 +231,12 @@ h3 {
     display: none;
   }
 }
+
+/* Alvo de toque de 44 px em telas pequenas (medido pelo e2e de celular). */
+@media (max-width: 800px) {
+  .primario,
+  .secundario,
+  .acao-texto {
+    min-height: var(--prax-alvo-toque);
+  }
+}
