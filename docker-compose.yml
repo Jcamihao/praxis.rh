@@ -50,7 +50,8 @@ services:
       DATABASE_URL: postgresql://praxis_rh_app:praxis_rh_app@postgres:5432/praxis_rh
       PRAXIS_RH_MASTER_KEY: ${PRAXIS_RH_MASTER_KEY:-}
       PRAXIS_RH_JWT_SECRET: ${PRAXIS_RH_JWT_SECRET:-}
-      PRAXIS_RH_ORIGENS: http://localhost:${PRAXIS_RH_PORTA_APP:-8080}
+      # O npm run docker:up define esta variavel a partir de PRAXIS_RH_PORTA_APP.
+      PRAXIS_RH_ORIGENS: ${PRAXIS_RH_ORIGENS_APP:-http://localhost:8080}
     depends_on:
       postgres:
         condition: service_healthy
