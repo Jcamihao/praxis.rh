@@ -107,7 +107,8 @@ describe('TelaPessoaNovaService', () => {
   it('pede as empresas em páginas de no máximo 50 e guarda o erro da carga', async () => {
     const servico = TestBed.inject(TelaPessoaNovaService);
     await servico.carregarEmpresas();
-    for (const [, limite] of listar.mock.calls) expect(limite).toBeLessThanOrEqual(50);
+    for (const [, limite] of listar.mock.calls)
+      expect(limite).toBeLessThanOrEqual(50);
     listar.mockRejectedValue({
       status: 429,
       mensagem: 'x',

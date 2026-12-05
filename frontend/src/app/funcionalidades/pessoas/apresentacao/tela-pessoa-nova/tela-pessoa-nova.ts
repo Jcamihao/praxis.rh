@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { Icone } from '../../../../compartilhado/icone/icone';
 import { TelaPessoaNovaService } from './tela-pessoa-nova.service';
 
 /** Nova pessoa (design "Pessoas"): nome, vínculo com empresa, cargo, área e gestor. */
 @Component({
   selector: 'prax-tela-pessoa-nova',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, Icone],
   providers: [TelaPessoaNovaService],
   templateUrl: './tela-pessoa-nova.html',
   styleUrl: './tela-pessoa-nova.scss',

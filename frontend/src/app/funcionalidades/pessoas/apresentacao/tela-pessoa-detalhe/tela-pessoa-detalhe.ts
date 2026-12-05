@@ -5,6 +5,7 @@ import {
   OnInit,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Icone } from '../../../../compartilhado/icone/icone';
 import { formatarDataIso } from '../../../../compartilhado/data-iso';
 import {
   formatarCpf,
@@ -25,7 +26,7 @@ import {
 @Component({
   selector: 'prax-tela-pessoa-detalhe',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, Icone],
   providers: [TelaPessoaDetalheService],
   templateUrl: './tela-pessoa-detalhe.html',
   styleUrl: './tela-pessoa-detalhe.scss',

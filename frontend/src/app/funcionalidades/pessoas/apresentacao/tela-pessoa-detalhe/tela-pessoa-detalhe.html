@@ -45,130 +45,136 @@
       </h2>
     </header>
 
-    @if (servico.editandoDados()) {
-      <form
-        class="formulario"
-        (submit)="$event.preventDefault(); servico.salvarDados()"
-        novalidate
-      >
-        @if (servico.rascunhoDados(); as r) {
-          <div class="linha">
-            <div class="campo">
-              <label for="dado-nome">Nome completo</label>
-              <input
-                id="dado-nome"
-                type="text"
-                maxlength="120"
-                [value]="r.nome"
-                (input)="campoDados('nome', $event)"
-              />
+    <div class="conteudo">
+      @if (servico.editandoDados()) {
+        <form
+          class="formulario"
+          (submit)="$event.preventDefault(); servico.salvarDados()"
+          novalidate
+        >
+          @if (servico.rascunhoDados(); as r) {
+            <div class="linha">
+              <div class="campo">
+                <label for="dado-nome">Nome completo</label>
+                <input
+                  id="dado-nome"
+                  type="text"
+                  maxlength="120"
+                  [value]="r.nome"
+                  (input)="campoDados('nome', $event)"
+                />
+              </div>
+              <div class="campo">
+                <label for="dado-cpf">CPF</label>
+                <input
+                  id="dado-cpf"
+                  type="text"
+                  inputmode="numeric"
+                  [value]="r.cpf"
+                  (input)="campoDados('cpf', $event)"
+                />
+              </div>
             </div>
-            <div class="campo">
-              <label for="dado-cpf">CPF</label>
-              <input
-                id="dado-cpf"
-                type="text"
-                inputmode="numeric"
-                [value]="r.cpf"
-                (input)="campoDados('cpf', $event)"
-              />
+            <div class="linha">
+              <div class="campo">
+                <label for="dado-rg">RG</label>
+                <input
+                  id="dado-rg"
+                  type="text"
+                  [value]="r.rg"
+                  (input)="campoDados('rg', $event)"
+                />
+              </div>
+              <div class="campo">
+                <label for="dado-nascimento">Nascimento</label>
+                <input
+                  id="dado-nascimento"
+                  type="date"
+                  [value]="r.nascimento"
+                  (input)="campoDados('nascimento', $event)"
+                />
+              </div>
             </div>
+            <div class="linha">
+              <div class="campo">
+                <label for="dado-endereco">Endereço</label>
+                <input
+                  id="dado-endereco"
+                  type="text"
+                  [value]="r.endereco"
+                  (input)="campoDados('endereco', $event)"
+                />
+              </div>
+              <div class="campo">
+                <label for="dado-telefone">Telefone</label>
+                <input
+                  id="dado-telefone"
+                  type="tel"
+                  inputmode="tel"
+                  [value]="r.telefone"
+                  (input)="campoDados('telefone', $event)"
+                />
+              </div>
+            </div>
+          }
+          @if (servico.erroDados(); as texto) {
+            <p class="erro" role="alert">
+              <prax-icone nome="alerta" />{{ texto }}
+            </p>
+          }
+          <div class="acoes">
+            <button
+              type="button"
+              class="secundario"
+              (click)="servico.cancelarEdicaoDados()"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="primario"
+              [disabled]="servico.salvandoDados()"
+            >
+              Salvar dados
+            </button>
           </div>
-          <div class="linha">
-            <div class="campo">
-              <label for="dado-rg">RG</label>
-              <input
-                id="dado-rg"
-                type="text"
-                [value]="r.rg"
-                (input)="campoDados('rg', $event)"
-              />
-            </div>
-            <div class="campo">
-              <label for="dado-nascimento">Nascimento</label>
-              <input
-                id="dado-nascimento"
-                type="date"
-                [value]="r.nascimento"
-                (input)="campoDados('nascimento', $event)"
-              />
-            </div>
+        </form>
+      } @else {
+        <dl class="dados">
+          <div>
+            <dt>CPF</dt>
+            <dd>{{ formatarCpf(d.cpf) ?? 'Não informado' }}</dd>
           </div>
-          <div class="linha">
-            <div class="campo">
-              <label for="dado-endereco">Endereço</label>
-              <input
-                id="dado-endereco"
-                type="text"
-                [value]="r.endereco"
-                (input)="campoDados('endereco', $event)"
-              />
-            </div>
-            <div class="campo">
-              <label for="dado-telefone">Telefone</label>
-              <input
-                id="dado-telefone"
-                type="tel"
-                inputmode="tel"
-                [value]="r.telefone"
-                (input)="campoDados('telefone', $event)"
-              />
-            </div>
+          <div>
+            <dt>RG</dt>
+            <dd>{{ d.rg ?? 'Não informado' }}</dd>
           </div>
-        }
-        @if (servico.erroDados(); as texto) {
-          <p class="erro" role="alert">{{ texto }}</p>
-        }
-        <div class="acoes">
-          <button
-            type="button"
-            class="secundario"
-            (click)="servico.cancelarEdicaoDados()"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            class="primario"
-            [disabled]="servico.salvandoDados()"
-          >
-            Salvar dados
-          </button>
-        </div>
-      </form>
-    } @else {
-      <dl class="dados">
-        <div>
-          <dt>CPF</dt>
-          <dd>{{ formatarCpf(d.cpf) ?? 'Não informado' }}</dd>
-        </div>
-        <div>
-          <dt>RG</dt>
-          <dd>{{ d.rg ?? 'Não informado' }}</dd>
-        </div>
-        <div>
-          <dt>Nascimento</dt>
-          <dd>
-            {{ d.nascimento ? formatarDataIso(d.nascimento) : 'Não informado' }}
-          </dd>
-        </div>
-        <div>
-          <dt>Telefone</dt>
-          <dd>{{ formatarTelefone(d.telefone) ?? 'Não informado' }}</dd>
-        </div>
-        <div class="largo">
-          <dt>Endereço</dt>
-          <dd>{{ d.endereco ?? 'Não informado' }}</dd>
-        </div>
-      </dl>
-      <button
-        type="button"
-        class="acao-texto"
-        (click)="servico.iniciarEdicaoDados()"
-      >
-        Editar dados
-      </button>
-    }
+          <div>
+            <dt>Nascimento</dt>
+            <dd>
+              {{
+                d.nascimento ? formatarDataIso(d.nascimento) : 'Não informado'
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>Telefone</dt>
+            <dd>{{ formatarTelefone(d.telefone) ?? 'Não informado' }}</dd>
+          </div>
+          <div class="largo">
+            <dt>Endereço</dt>
+            <dd>{{ d.endereco ?? 'Não informado' }}</dd>
+          </div>
+        </dl>
+        <button
+          type="button"
+          class="acao-texto"
+          (click)="servico.iniciarEdicaoDados()"
+        >
+          Editar dados
+        </button>
+      }
+    </div>
   </section>
 
   <section class="secao" aria-labelledby="titulo-vinculos">
@@ -254,7 +260,9 @@
                   </div>
                 </div>
                 @if (servico.erroVinculo(); as texto) {
-                  <p class="erro" role="alert">{{ texto }}</p>
+                  <p class="erro" role="alert">
+                    <prax-icone nome="alerta" />{{ texto }}
+                  </p>
                 }
                 <div class="acoes">
                   <button

@@ -149,7 +149,8 @@ describe('TelaPessoaDetalheService', () => {
     const servico = TestBed.inject(TelaPessoaDetalheService);
     await servico.carregar('p1');
     expect(listar).toHaveBeenCalled();
-    for (const [, limite] of listar.mock.calls) expect(limite).toBeLessThanOrEqual(50);
+    for (const [, limite] of listar.mock.calls)
+      expect(limite).toBeLessThanOrEqual(50);
     expect(servico.erro()).toBeNull();
   });
 
