@@ -64,3 +64,23 @@ DTO de marcação: `{ vinculoId, dia, entrada: "HH:MM", saidaIntervalo, retornoI
 7. "Lembrar" só registra que foi lembrado; não existe envio (sem e-mail nem push).
 8. Ajuste de banco só insere ou apaga (rastro completo), sem editar.
 9. Sem turno noturno que cruza meia-noite.
+
+## Decisoes do dev
+
+Registro do que o dev (backend) decidiu onde o contrato deixou margem ou pediu comportamento que nao estava escrito. Cada item pode ser revisto pelo dono.
+
+1. **Situacao NAO_UTIL.** O contrato lista quatro situacoes. Um dia que nao e de trabalho (fim de semana ou feriado) sem marcacao, hoje, recebe NAO_UTIL. Sem isso, o painel marcaria AUSENTE num domingo.
+2. **AUSENTE cobre licenca e atestado.** Dia de trabalho sem entrada e sem FERIAS vira AUSENTE mesmo com LICENCA ou ATESTADO cobrindo, como o contrato pede. Dia util para saldo e pendencia continua excluindo qualquer ausencia.
+3. **Quem entra no painel e na equipe.** Hoje, banco e pendencias consideram vinculos ATIVOS com admissao ate hoje. Admitido depois de hoje nao aparece (senao viraria AUSENTE antes de comecar). Pendencias olham vinculos com algum dia dentro da janela de 30 dias.
+4. **Teto de vinculos.** Uma leitura carrega no maximo 500 vinculos. Acima disso a resposta e 422 com "muitos vinculos: filtre por empresa". Nao devolve parcial, porque total silencioso errado e pior.
+5. **Leitura em lote.** Vinculos, jornadas, marcacoes (historico completo ate hoje), ajustes (soma por vinculo), feriados e, so com FERIAS ligado, ausencias: consultas fixas, independentes do numero de vinculos. Teste de contagem em `src/ponto/ponto-leitura.spec.ts`. Custo cresce com o historico de marcacoes; medir quando houver escritorio grande.
+6. **FERIAS desligado.** Nao ha checagem de ausencia (nem 409 na marcacao, nem EM_FERIAS no painel). A leitura so consulta Ausencia com o modulo ligado.
+7. **Ausencia e cobertura.** Bloqueiam marcacao (409) apenas FERIAS, LICENCA e ATESTADO. FALTA e OUTRO nao bloqueiam, mas contam como dia nao util para saldo e pendencia.
+8. **Auditoria.** Cinco recursos novos em RECURSOS: JornadaVinculo, MarcacaoPonto, AjusteBancoHoras, DiaNaoUtil, LembretePonto. Alvo e so o id, ou vinculoId:dia no lembrete. Nunca horario, observacao ou motivo. Acoes reaproveitadas: CRIOU, ALTEROU, EXCLUIU.
+9. **Idempotencia.** Marcacao: PUT e DELETE idempotentes (DELETE sem linha = 204, sem auditoria). Lembrar: idempotente. Ajuste de banco: DELETE de id inexistente = 404 (nao e idempotente, e apagar algo que nao existe). Feriado repetido = 409.
+10. **Ajuste de banco sem validacao de dia.** O contrato nao fixa limite de data para o ajuste. Aceito qualquer dia civil valido, sem checar vinculo nem futuro. Se o dono quiser, e uma regra a acrescentar.
+11. **Jornada sem id proprio.** A chave e (vinculoId, escritorioId), como o contrato pede em "vinculoId (chave)". Nao existe id gerado.
+12. **Mes sem parametro.** GET /ponto/:vinculoId sem mes usa o mes atual de Sao Paulo.
+13. **Migrations em dois arquivos.** `20261207100000_modulo_ponto` (CHECK do modulo) e `20261207110000_ponto` (tabelas, FKs, RLS, grants), no mesmo desenho de FERIAS.
+14. **Mensagens de erro.** Texto fixo em portugues, sem ecoar valor. Erro de DTO sai como o class-validator devolve (array ou string, conforme a regra).
+15. **Relogio do dia em aberto.** Trabalhado de hoje com saida vazia usa o minuto do dia em Sao Paulo, injetado pelo relogio do modulo nos testes.
