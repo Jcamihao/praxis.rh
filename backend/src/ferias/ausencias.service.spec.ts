@@ -78,6 +78,7 @@ function montar(
     tx,
     queryRaw,
     findFirst,
+    findMany,
     create,
     updateMany,
     auditCreate,
@@ -203,5 +204,56 @@ describe('AusenciasService.registrar e cancelar', () => {
       data: { situacao: 'CANCELADA', canceladoEm: AGORA },
     });
     expect(JSON.stringify(auditCreate.mock.calls)).toContain('CANCELOU');
+  });
+});
+
+describe('AusenciasService: escritorio em toda consulta e segredo fora de log, erro e auditoria', () => {
+  it('lock do vinculo, leitura da ausencia, agenda e listagem filtram pelo escritorio', async () => {
+    const { service, queryRaw, findFirst, findMany } = montar();
+    const id = randomUUID();
+    await service.atualizar(ESC, USU, id, {
+      inicio: '2026-04-01',
+      fim: '2026-04-03',
+    });
+    const valores = (queryRaw.mock.calls[0] as unknown as unknown[]).slice(1);
+    expect(valores).toEqual(expect.arrayContaining([VIN, ESC]));
+    expect(findFirst.mock.calls[0][0]).toMatchObject({
+      where: { id, escritorioId: ESC },
+    });
+    expect(findMany.mock.calls[0][0]).toMatchObject({
+      where: { escritorioId: ESC, vinculoId: VIN },
+    });
+    await service.listar(ESC, USU, {});
+    expect(findMany.mock.calls[1][0]).toMatchObject({
+      where: { escritorioId: ESC },
+    });
+  });
+
+  it('observacao fora de console, de erro e da auditoria (criar e alterar)', async () => {
+    const espioes = (['log', 'info', 'warn', 'error', 'debug'] as const).map(
+      (m) => jest.spyOn(console, m).mockImplementation(() => undefined),
+    );
+    try {
+      const a = montar();
+      await a.service.criar(ESC, USU, {
+        ...CRIAR,
+        observacao: 'segredo-saude',
+      });
+      await a.service.atualizar(ESC, USU, randomUUID(), {
+        observacao: 'segredo-saude',
+      });
+      expect(JSON.stringify(a.auditCreate.mock.calls)).not.toContain('segredo');
+      for (const e of espioes) {
+        expect(JSON.stringify(e.mock.calls)).not.toContain('segredo');
+      }
+      const longa = 'segredo-saude' + 'a'.repeat(500);
+      const erro = await a.service
+        .criar(ESC, USU, { ...CRIAR, observacao: longa })
+        .catch((e: Error) => e);
+      expect(erro).toBeInstanceOf(BadRequestException);
+      expect((erro as Error).message).not.toContain('segredo');
+    } finally {
+      espioes.forEach((e) => e.mockRestore());
+    }
   });
 });

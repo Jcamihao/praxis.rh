@@ -217,6 +217,30 @@ describe('autenticacao, CSRF e cabecalhos', () => {
       .expect(403);
   });
 
+  it('escritas trazem Cache-Control no-store (criar, PATCH, registrar e cancelar)', async () => {
+    const s = await sessaoDe(emailAna);
+    const vin = await criarVinculo(A, admA, empresaA, {
+      dataAdmissao: '2024-01-15',
+    });
+    const criada = await enviar('post', s, '/ausencias', {
+      vinculoId: vin,
+      tipo: 'LICENCA',
+      inicio: '2030-01-10',
+      fim: '2030-01-12',
+    }).expect(201);
+    expect(criada.headers['cache-control']).toBe('no-store');
+    const id = (criada.body as Dto).id;
+    const caminhos: [string, string, Record<string, unknown>][] = [
+      ['patch', `/ausencias/${id}`, { observacao: 'x' }],
+      ['post', `/ausencias/${id}/registrar`, {}],
+      ['post', `/ausencias/${id}/cancelar`, {}],
+    ];
+    for (const [metodo, caminho, corpo] of caminhos) {
+      const r = await enviar(metodo as 'post', s, caminho, corpo).expect(200);
+      expect(r.headers['cache-control']).toBe('no-store');
+    }
+  });
+
   it('respostas trazem Cache-Control no-store (lista, calendario e saldo)', async () => {
     const s = await sessaoDe(emailAna);
     for (const caminho of [
@@ -234,6 +258,14 @@ describe('modulo FERIAS', () => {
   it('escritorio sem FERIAS: 403 com a mensagem do modulo', async () => {
     const s = await sessaoDe(emailAdmC);
     const r = await ler(s, '/ausencias').expect(403);
+    expect(corpoDe(r).message).toBe('Modulo nao contratado');
+  });
+
+  it('escritorio sem FERIAS: saldo-ferias tambem responde 403', async () => {
+    const s = await sessaoDe(emailAdmC);
+    const r = await ler(s, `/vinculos/${randomUUID()}/saldo-ferias`).expect(
+      403,
+    );
     expect(corpoDe(r).message).toBe('Modulo nao contratado');
   });
 
