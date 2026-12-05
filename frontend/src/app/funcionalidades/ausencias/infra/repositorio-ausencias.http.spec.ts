@@ -44,6 +44,14 @@ describe('RepositorioAusenciasHttp', () => {
     await pendente;
   });
 
+  it('saldo de férias da pessoa lê os períodos do vínculo', async () => {
+    const pendente = repositorio.saldoFerias('v1');
+    const req = http.expectOne('/vinculos/v1/saldo-ferias');
+    expect(req.request.method).toBe('GET');
+    req.flush({ periodos: [{ saldo: 18, fracoes: 1 }] });
+    expect(await pendente).toEqual([{ saldo: 18, fracoes: 1 }] as never);
+  });
+
   it('saldos vão com o limite', async () => {
     const pendente = repositorio.saldos(4);
     const req = http.expectOne((r) => r.url === '/ausencias/saldos');
