@@ -203,7 +203,7 @@ test('Ponto: lembrar uma pendência e ajustar e desfazer um dia', async ({
   ).toBeVisible();
 });
 
-test('Ponto da pessoa: jornada, dias do mês e ajuste de banco', async ({
+test('Ponto da pessoa: mês, jornada, ajuste de banco com confirmação e feriados', async ({
   page,
   isMobile,
 }) => {
@@ -222,23 +222,47 @@ test('Ponto da pessoa: jornada, dias do mês e ajuste de banco', async ({
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'Otávio Lima',
   );
-  await expect(page.locator('#jornada-entrada')).toHaveValue('09:00');
 
-  const dia = diaSp(-5);
-  await page.locator('#ajuste-dia').fill(dia);
-  await page.locator('#ajuste-minutos').fill('30');
+  // Mês: uma linha por dia, com as colunas do design.
+  await expect(page.locator('prax-dia-ponto').first()).toBeVisible();
+  expect(await page.locator('prax-dia-ponto').count()).toBeGreaterThanOrEqual(
+    28,
+  );
+  await acessibilidade(page, isMobile);
+
+  // Jornada: preenchida com a da API.
+  await page.getByRole('tab', { name: 'Jornada' }).click();
+  await expect(page.locator('#jornada-entrada')).toHaveValue('09:00');
+  await acessibilidade(page, isMobile);
+
+  // Banco de horas: lança, confere o toast, tenta apagar e volta, depois apaga de vez.
+  await page.getByRole('tab', { name: 'Banco de horas' }).click();
+  const [ano, mes, dia] = diaSp(-5).split('-');
+  await page.locator('#ajuste-dia').fill(`${dia}/${mes}/${ano}`);
+  await page.getByLabel('Minutos').fill('30');
   await page.locator('#ajuste-motivo').fill('Teste e2e');
   await page.getByRole('button', { name: 'Lançar ajuste' }).click();
   await expect(page.getByRole('status')).toContainText('Ajuste lançado.');
-  const ajuste = page.locator('.lista li', { hasText: 'Teste e2e' });
-  await expect(ajuste).toHaveCount(1);
+  const apagar = page.getByRole('button', { name: /^Apagar ajuste de/ });
+  await expect(apagar.first()).toBeVisible();
+  await acessibilidade(page, isMobile);
+  await apagar.first().click();
+  const dialogo = page.getByRole('dialog');
+  await expect(dialogo).toContainText('Teste e2e');
+  await dialogo.getByRole('button', { name: 'Voltar' }).click();
+  await expect(dialogo).toHaveCount(0);
+  await apagar.first().click();
+  await dialogo.getByRole('button', { name: 'Apagar ajuste' }).click();
+  await expect(page.getByRole('status')).toContainText('Ajuste apagado.');
+  await expect(page.getByText('Teste e2e')).toHaveCount(0);
 
-  // Limpa o que criou para a próxima rodada.
-  await ajuste.getByRole('button', { name: /Remover ajuste de/ }).click();
-  await expect(page.locator('.lista li', { hasText: 'Teste e2e' })).toHaveCount(
-    0,
-  );
-
+  // Feriados: a aba carrega o ano e o aviso de crédito.
+  await page.getByRole('tab', { name: 'Feriados' }).click();
+  await expect(
+    page.getByText(
+      'Quem trabalhar num feriado ganha crédito no banco de horas.',
+    ),
+  ).toBeVisible();
   await acessibilidade(page, isMobile);
 });
 

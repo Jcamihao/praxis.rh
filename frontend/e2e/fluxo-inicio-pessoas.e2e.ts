@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, ANALISTA, entrar } from './comum';
+import { ADMIN, ANALISTA, entrar, nomeDoUsuario } from './comum';
 import { falhasDeAlvo, falhasDeContraste } from './acessibilidade';
 import { PESSOAS, semearPainel } from './semente-painel';
 
@@ -21,8 +21,9 @@ test('Início: frases, linha do tempo, pedidos e ponto pendente', async ({
   await entrar(page, ADMIN);
   await expect(page).toHaveURL(/\/app\/$/);
 
+  const primeiroNome = (await nomeDoUsuario(ADMIN)).split(' ')[0];
   await expect(page.locator('.saudacao')).toHaveText(
-    /^\s*(Bom dia|Boa tarde|Boa noite), Marina\.\s*$/,
+    new RegExp(`^\\s*(Bom dia|Boa tarde|Boa noite), ${primeiroNome}\\.\\s*$`),
   );
   const frases = page.locator('.frases li');
   await expect(frases).toHaveText([
@@ -254,16 +255,19 @@ test('acessibilidade medida: contraste AA e alvo de toque de 44px', async ({
 test('sem dado pessoal em localStorage, sessionStorage ou na URL', async ({
   page,
 }) => {
+  const primeiroNome = (await nomeDoUsuario(ADMIN)).split(' ')[0];
   await entrar(page, ADMIN);
   await page.locator('.linha .entrada a[title^="Bruno Carvalho"]').click();
   await expect(
     page.locator('prax-linha-pessoa button[aria-expanded="true"]'),
   ).toHaveCount(1);
-  expect(page.url()).not.toMatch(/Bruno|Carvalho|Marina/i);
+  expect(page.url()).not.toMatch(
+    new RegExp(`Bruno|Carvalho|${primeiroNome}`, 'i'),
+  );
   const guardado = await page.evaluate(() =>
     JSON.stringify([{ ...localStorage }, { ...sessionStorage }]),
   );
-  expect(guardado).not.toMatch(/Bruno|Carvalho|Marina|@/);
+  expect(guardado).not.toMatch(new RegExp(`Bruno|Carvalho|${primeiroNome}|@`));
 });
 
 test.describe('estados da tela', () => {

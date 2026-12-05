@@ -136,6 +136,14 @@ export async function apiComo(conta: Conta): Promise<APIRequestContext> {
   return api;
 }
 
+/** Nome do usuário logado (da própria API), para os testes não fixarem o nome semeado. */
+export async function nomeDoUsuario(conta: Conta): Promise<string> {
+  const api = await apiComo(conta);
+  const perfil = (await (await api.get('auth/eu')).json()) as { nome: string };
+  await api.dispose();
+  return perfil.nome;
+}
+
 /** Escrita com a sessão: o cabeçalho x-csrf-token repete o cookie CSRF (CONTRATO-R1). */
 export async function escreverComo(
   api: APIRequestContext,
