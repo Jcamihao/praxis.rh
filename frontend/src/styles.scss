@@ -190,3 +190,69 @@ h3 {
   border-radius: 50%;
   background: var(--prax-apoio-4);
 }
+
+/* Ações de pedido, de ponto e de lembrete (etapa 3): Início, Ausências e Ponto. */
+.acoes-pedido {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.acao-texto {
+  min-height: var(--prax-alvo-toque);
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Aviso curto de resultado de uma ação (aceitou, lembrou, falhou), em Início, Ausências e Ponto. */
+.aviso-acao {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--notice-ok);
+  color: var(--prax-preto);
+
+  &.erro {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--notice-error);
+  }
+}
+
+.estado-decisao,
+.decidido {
+  font-weight: 700;
+}
+
+.ver-entradas {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--prax-alvo-toque);
+  margin-top: 12px;
+  color: var(--prax-preto);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+@media (min-width: 801px) {
+  .ver-entradas {
+    display: none;
+  }
+}
+
+/* Alvo de toque de 44 px em telas pequenas (medido pelo e2e de celular). */
+@media (max-width: 800px) {
+  .primario,
+  .secundario,
+  .acao-texto {
+    min-height: var(--prax-alvo-toque);
+  }
+}

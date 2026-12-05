@@ -1,20 +1,52 @@
 import type { Routes } from '@angular/router';
-import { Moldura } from './compartilhado/moldura';
-import { TelaListaAdmissoes } from './funcionalidades/admissoes/apresentacao/tela-lista-admissoes';
-import { TelaDetalheAdmissao } from './funcionalidades/admissoes/apresentacao/tela-detalhe-admissao';
-import { TelaNovaAdmissao } from './funcionalidades/admissoes/apresentacao/tela-nova-admissao';
-import { TelaListaEmpresas } from './funcionalidades/empresas/apresentacao/tela-lista-empresas';
-import { TelaModeloEmpresa } from './funcionalidades/empresas/apresentacao/tela-modelo-empresa';
+import { Moldura } from './compartilhado/moldura/moldura';
+import { TelaListaAdmissoes } from './funcionalidades/admissoes/apresentacao/tela-lista-admissoes/tela-lista-admissoes';
+import { TelaDetalheAdmissao } from './funcionalidades/admissoes/apresentacao/tela-detalhe-admissao/tela-detalhe-admissao';
+import { TelaNovaAdmissao } from './funcionalidades/admissoes/apresentacao/tela-nova-admissao/tela-nova-admissao';
+import { TelaListaEmpresas } from './funcionalidades/empresas/apresentacao/tela-lista-empresas/tela-lista-empresas';
+import { TelaModeloEmpresa } from './funcionalidades/empresas/apresentacao/tela-modelo-empresa/tela-modelo-empresa';
 import {
   exigeModulo,
   exigeSessao,
+  rotaInicial,
 } from './funcionalidades/auth/apresentacao/guardas';
-import { TelaLogin } from './funcionalidades/auth/apresentacao/tela-login';
+import { TelaSemAcesso } from './funcionalidades/auth/apresentacao/tela-sem-acesso/tela-sem-acesso';
+import { TelaInicio } from './funcionalidades/inicio/apresentacao/tela-inicio/tela-inicio';
+import { TelaPessoas } from './funcionalidades/pessoas/apresentacao/tela-pessoas/tela-pessoas';
+import { TelaLogin } from './funcionalidades/auth/apresentacao/tela-login/tela-login';
 
 import { capturarTokenDoLink } from './funcionalidades/candidato/apresentacao/guarda-token';
 
+// Telas novas da etapa 3 carregam sob demanda: o bundle inicial já está perto do orçamento.
+const carregarTelaPonto = () =>
+  import('./funcionalidades/ponto/apresentacao/tela-ponto/tela-ponto').then(
+    (modulo) => modulo.TelaPonto,
+  );
+const carregarTelaPontoPessoa = () =>
+  import('./funcionalidades/ponto/apresentacao/tela-ponto-pessoa/tela-ponto-pessoa').then(
+    (modulo) => modulo.TelaPontoPessoa,
+  );
+const carregarTelaAusencias = () =>
+  import('./funcionalidades/ausencias/apresentacao/tela-ausencias/tela-ausencias').then(
+    (modulo) => modulo.TelaAusencias,
+  );
+
+// Telas de cadastro e lembretes também carregam sob demanda (orçamento do bundle inicial).
+const carregarTelaPessoaNova = () =>
+  import('./funcionalidades/pessoas/apresentacao/tela-pessoa-nova/tela-pessoa-nova').then(
+    (modulo) => modulo.TelaPessoaNova,
+  );
+const carregarTelaPessoaDetalhe = () =>
+  import('./funcionalidades/pessoas/apresentacao/tela-pessoa-detalhe/tela-pessoa-detalhe').then(
+    (modulo) => modulo.TelaPessoaDetalhe,
+  );
+const carregarTelaLembretes = () =>
+  import('./funcionalidades/lembretes/apresentacao/tela-lembretes/tela-lembretes').then(
+    (modulo) => modulo.TelaLembretes,
+  );
+
 const carregarTelaCandidato = () =>
-  import('./funcionalidades/candidato/apresentacao/tela-candidato').then(
+  import('./funcionalidades/candidato/apresentacao/tela-candidato/tela-candidato').then(
     (modulo) => modulo.TelaCandidato,
   );
 
@@ -32,7 +64,22 @@ export const routes: Routes = [
     component: Moldura,
     canActivate: [exigeSessao],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'admissoes' },
+      {
+        path: '',
+        pathMatch: 'full',
+        canActivate: [rotaInicial],
+        component: TelaInicio,
+      },
+      {
+        path: 'pessoas',
+        canActivate: [exigeModulo('PESSOAS')],
+        children: [
+          { path: '', component: TelaPessoas },
+          // "nova" antes de ":id": senão cairia no detalhe.
+          { path: 'nova', loadComponent: carregarTelaPessoaNova },
+          { path: ':id', loadComponent: carregarTelaPessoaDetalhe },
+        ],
+      },
       {
         path: 'admissoes',
         canActivate: [exigeModulo('ADMISSAO')],
@@ -42,7 +89,22 @@ export const routes: Routes = [
           { path: ':id', component: TelaDetalheAdmissao },
         ],
       },
-      { path: 'sem-acesso', children: [] },
+      {
+        path: 'ponto',
+        canActivate: [exigeModulo('PONTO')],
+        children: [
+          { path: '', loadComponent: carregarTelaPonto },
+          { path: ':vinculoId', loadComponent: carregarTelaPontoPessoa },
+        ],
+      },
+      {
+        path: 'ausencias',
+        canActivate: [exigeModulo('FERIAS')],
+        loadComponent: carregarTelaAusencias,
+      },
+      // Lembretes não depende de módulo: vale para qualquer escritório.
+      { path: 'lembretes', loadComponent: carregarTelaLembretes },
+      { path: 'sem-acesso', component: TelaSemAcesso },
       {
         path: 'empresas',
         canActivate: [exigeModulo('ADMISSAO')],

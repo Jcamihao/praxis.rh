@@ -1,0 +1,351 @@
+import { expect, test, type Page } from '@playwright/test';
+import { ADMIN, ANALISTA, entrar } from './comum';
+import { falhasDeAlvo, falhasDeContraste } from './acessibilidade';
+import { PESSOAS, semearPainel } from './semente-painel';
+
+// Fluxo logado de Início e Pessoas contra o backend real (desktop e celular). A semente liga nada por conta
+// própria: FERIAS e PONTO são ligados por SQL na preparação da pilha (docs/HANDOFF.md). Rodar um projeto por vez.
+test.beforeAll(async () => {
+  test.setTimeout(300_000);
+  const api = await semearPainel();
+  await api.dispose();
+});
+
+const linhas = (pagina: Page) => pagina.locator('prax-linha-pessoa');
+const filtro = (pagina: Page, nome: string) =>
+  pagina.getByRole('button', { name: new RegExp('^' + nome) });
+
+test('Início: frases, linha do tempo, pedidos e ponto pendente', async ({
+  page,
+}) => {
+  await entrar(page, ADMIN);
+  await expect(page).toHaveURL(/\/app\/$/);
+
+  await expect(page.locator('.saudacao')).toHaveText(
+    /^\s*(Bom dia|Boa tarde|Boa noite), Marina\.\s*$/,
+  );
+  const frases = page.locator('.frases li');
+  await expect(frases).toHaveText([
+    /10 de 12 na empresa\./,
+    /3 atrasos\./,
+    /1 ausente\./,
+    /2 pedidos para você\./,
+  ]);
+
+  await expect(
+    page.getByRole('heading', { level: 2, name: /^Chegadas/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: /^Pedidos/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: /^Ponto/ }),
+  ).toBeVisible();
+  await expect(page.locator('.titulo .numero')).toHaveText(['01', '02', '03']);
+
+  const entradas = page.locator('.linha .entrada a');
+  await expect(entradas).toHaveCount(10);
+  await expect(page.locator('.linha .avatar.atrasado')).toHaveCount(3);
+  await expect(entradas.first()).toHaveAttribute('title', 'Otávio Lima, 07:45');
+
+  const pedidos = page.locator('.lista li');
+  await expect(pedidos).toHaveCount(2);
+  await expect(pedidos.filter({ hasText: 'Camila Duarte' })).toContainText(
+    'Férias · 12 dias',
+  );
+  await expect(pedidos.filter({ hasText: 'Isabela Rocha' })).toContainText(
+    'Atestado · 3 dias',
+  );
+  await expect(pedidos.filter({ hasText: 'Isabela Rocha' })).toContainText(
+    'Consulta e repouso',
+  );
+
+  // Pendência já lembrada sai do Início (CONTRATO-PAINEL-INICIO) e o e2e de Ponto lembra algumas na mesma
+  // pilha; por isso aceita de zero a três cartões, todos com "Sem registro em".
+  const cartoes = page.locator('.cartoes li');
+  expect(await cartoes.count()).toBeLessThanOrEqual(3);
+  for (const cartao of await cartoes.all()) {
+    await expect(cartao).toContainText('Sem registro em');
+  }
+  await expect(page.locator('.lembretes')).toContainText(
+    'Lembretes: 0 atrasados',
+  );
+});
+
+test('Início: a frase dos atrasos abre Pessoas já filtrada', async ({
+  page,
+}) => {
+  await entrar(page, ADMIN);
+  await page.getByRole('link', { name: /3 atrasos\./ }).click();
+  await expect(page).toHaveURL(/\/pessoas\?situacao=ATRASADO$/);
+  await expect(filtro(page, 'Atrasados')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(linhas(page)).toHaveCount(3);
+});
+
+test('Início: o avatar da linha do tempo abre a pessoa na lista', async ({
+  page,
+}) => {
+  await entrar(page, ADMIN);
+  await page.locator('.linha .entrada a[title^="Bruno Carvalho"]').click();
+  await expect(page).toHaveURL(/\/pessoas\?pessoa=/);
+  const aberta = page.locator('prax-linha-pessoa button[aria-expanded="true"]');
+  await expect(aberta).toHaveCount(1);
+  await expect(aberta).toContainText('Bruno Carvalho');
+  const detalhe = page.locator('prax-linha-pessoa dl.detalhe');
+  await expect(detalhe).toContainText('Henrique Alves');
+});
+
+test('Pessoas: contadores, áreas numeradas, filtros, busca e linha aberta', async ({
+  page,
+}) => {
+  await entrar(page, ADMIN);
+  await page.getByRole('link', { name: 'Pessoas', exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/pessoas$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: /^Pessoas/ }),
+  ).toBeVisible();
+  await expect(page.locator('.subtitulo')).toContainText(
+    '12 pessoas em 5 áreas.',
+  );
+
+  const contadores: [string, string][] = [
+    ['Todos', '12'],
+    ['Na empresa', '10'],
+    ['Atrasados', '3'],
+    ['Ausentes', '1'],
+    ['Em férias', '1'],
+  ];
+  for (const [nome, total] of contadores) {
+    await expect(filtro(page, nome).locator('.numero')).toHaveText(total);
+  }
+  await expect(page.locator('section.area h2')).toHaveText([
+    'Comercial.',
+    'Engenharia.',
+    'Pessoas.',
+    'Produto.',
+    'Sem área.',
+  ]);
+  await expect(page.locator('.numero-secao')).toHaveText([
+    '01',
+    '02',
+    '03',
+    '04',
+    '05',
+  ]);
+  await expect(page.locator('.resumo-area').nth(1)).toHaveText(
+    '5 pessoas · 3 na empresa',
+  );
+  await expect(linhas(page)).toHaveCount(PESSOAS.length);
+
+  // Filtros: a situação vai à API; as áreas sem ninguém somem.
+  await filtro(page, 'Ausentes').click();
+  await expect(linhas(page)).toHaveCount(1);
+  await expect(linhas(page).first()).toContainText('Marcos Teixeira');
+  await expect(linhas(page).first()).toContainText('Ausente');
+  await filtro(page, 'Em férias').click();
+  await expect(linhas(page)).toHaveCount(1);
+  await expect(linhas(page).first()).toContainText('Diego Martins');
+  await filtro(page, 'Todos').click();
+  await expect(linhas(page)).toHaveCount(PESSOAS.length);
+
+  // Busca no front: sem acento e sem caixa, por nome ou cargo.
+  const busca = page.getByRole('searchbox', {
+    name: 'Buscar por nome ou cargo',
+  });
+  await busca.fill('julia');
+  await expect(linhas(page)).toHaveCount(1);
+  await expect(linhas(page).first()).toContainText('Júlia Prado');
+  await busca.fill('tech lead');
+  await expect(linhas(page).first()).toContainText('Henrique Alves');
+  await busca.fill('zzzz');
+  await expect(page.getByText('Ninguém por aqui.')).toBeVisible();
+  await page.getByRole('button', { name: 'Limpar filtros' }).click();
+  await expect(linhas(page)).toHaveCount(PESSOAS.length);
+  await expect(busca).toHaveValue('');
+
+  // Uma linha aberta por vez, com os quatro detalhes.
+  const cabecalho = (nome: string) =>
+    linhas(page).filter({ hasText: nome }).locator('button.cabecalho');
+  await cabecalho('Bruno Carvalho').click();
+  await expect(cabecalho('Bruno Carvalho')).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  const detalhe = linhas(page)
+    .filter({ hasText: 'Bruno Carvalho' })
+    .locator('dl.detalhe');
+  await expect(detalhe).toContainText('Na empresa desde');
+  await expect(detalhe).toContainText('Gestor');
+  await expect(detalhe).toContainText('Henrique Alves');
+  await expect(detalhe).toContainText('Saldo de férias');
+  await expect(detalhe).toContainText('Banco de horas');
+  await expect(detalhe.locator('dd').nth(2)).not.toHaveText('—');
+  await cabecalho('Rafael Moura').click();
+  await expect(cabecalho('Rafael Moura')).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await expect(cabecalho('Bruno Carvalho')).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+});
+
+test('ANALISTA também entra no Início e vê Pessoas', async ({ page }) => {
+  await entrar(page, ANALISTA);
+  await expect(page).toHaveURL(/\/app\/$/);
+  await expect(page.locator('.frases li').first()).toContainText('na empresa.');
+  await expect(
+    page.getByRole('link', { name: 'Pessoas', exact: true }),
+  ).toBeVisible();
+});
+
+test('navegação: barra inferior no celular, pílula no topo no desktop', async ({
+  page,
+  isMobile,
+}) => {
+  await entrar(page, ADMIN);
+  const nav = page.getByRole('navigation', { name: 'Navegação principal' });
+  await expect(nav.locator('a')).toHaveText([
+    'Início',
+    'Pessoas',
+    'Admissões',
+    'Empresas',
+    'Ponto',
+    'Ausências',
+    'Lembretes',
+  ]);
+  await expect(nav.locator('a.ativa')).toHaveText('Início');
+  await expect(nav.locator('a svg')).toHaveCount(7);
+  const caixa = await nav.boundingBox();
+  const tela = page.viewportSize();
+  if (!caixa || !tela) throw new Error('sem medidas');
+  if (isMobile) {
+    expect(Math.round(caixa.y + caixa.height)).toBe(tela.height);
+    expect(caixa.width).toBe(tela.width);
+    for (const alvo of await nav.locator('a').all()) {
+      const medida = await alvo.boundingBox();
+      expect(medida?.width).toBeGreaterThanOrEqual(44);
+      expect(medida?.height).toBeGreaterThanOrEqual(44);
+    }
+  } else {
+    expect(caixa.y).toBeLessThan(100);
+  }
+});
+
+test('acessibilidade medida: contraste AA e alvo de toque de 44px', async ({
+  page,
+  isMobile,
+}) => {
+  await entrar(page, ADMIN);
+  await expect(page.locator('.linha .entrada a').first()).toBeVisible();
+  expect(await falhasDeContraste(page)).toEqual([]);
+  if (isMobile) expect(await falhasDeAlvo(page)).toEqual([]);
+
+  await page.goto('pessoas');
+  await expect(linhas(page).first()).toBeVisible();
+  expect(await falhasDeContraste(page)).toEqual([]);
+  if (isMobile) expect(await falhasDeAlvo(page)).toEqual([]);
+});
+
+test('sem dado pessoal em localStorage, sessionStorage ou na URL', async ({
+  page,
+}) => {
+  await entrar(page, ADMIN);
+  await page.locator('.linha .entrada a[title^="Bruno Carvalho"]').click();
+  await expect(
+    page.locator('prax-linha-pessoa button[aria-expanded="true"]'),
+  ).toHaveCount(1);
+  expect(page.url()).not.toMatch(/Bruno|Carvalho|Marina/i);
+  const guardado = await page.evaluate(() =>
+    JSON.stringify([{ ...localStorage }, { ...sessionStorage }]),
+  );
+  expect(guardado).not.toMatch(/Bruno|Carvalho|Marina|@/);
+});
+
+test.describe('estados da tela', () => {
+  test('Início: carregando, erro 429 com segundos, 403 e tentar de novo', async ({
+    page,
+  }) => {
+    await entrar(page, ADMIN);
+    await page.route('**/inicio', async (rota) => {
+      await new Promise((r) => setTimeout(r, 800));
+      await rota.fulfill({
+        status: 429,
+        headers: { 'retry-after': '30' },
+        json: { message: 'x' },
+      });
+    });
+    await page.goto('./');
+    await expect(page.getByLabel('Carregando o início')).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText(
+      'Muitas tentativas. Tente de novo em 30 segundos.',
+    );
+
+    await page.unroute('**/inicio');
+    await page.route('**/inicio', (rota) =>
+      rota.fulfill({ status: 403, json: { message: 'x' } }),
+    );
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByRole('alert')).toContainText(
+      'Você não tem acesso a este módulo.',
+    );
+
+    await page.unroute('**/inicio');
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.locator('.frases li').first()).toContainText(
+      'na empresa.',
+    );
+  });
+
+  test('Pessoas: erro 500 com tentar de novo e vazio da API', async ({
+    page,
+  }) => {
+    await entrar(page, ADMIN);
+    await page.route('**/pessoas/painel*', (rota) =>
+      rota.fulfill({ status: 500, json: { message: 'x' } }),
+    );
+    await page.goto('pessoas');
+    await expect(page.getByRole('alert')).toContainText(
+      'Não foi possível carregar as pessoas.',
+    );
+    await page.unroute('**/pessoas/painel*');
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(linhas(page)).toHaveCount(PESSOAS.length);
+
+    await page.route('**/pessoas/painel*', (rota) =>
+      rota.fulfill({
+        json: {
+          data: '2026-12-05',
+          contadores: {
+            todos: 0,
+            naEmpresa: 0,
+            atrasados: 0,
+            ausentes: 0,
+            emFerias: 0,
+          },
+          areas: [],
+        },
+      }),
+    );
+    await filtro(page, 'Ausentes').click();
+    await expect(page.getByText('Ninguém por aqui.')).toBeVisible();
+  });
+
+  test('sessão vencida (401 e renovação recusada) volta ao login', async ({
+    page,
+  }) => {
+    await entrar(page, ADMIN);
+    await page.route('**/inicio', (rota) =>
+      rota.fulfill({ status: 401, json: { message: 'x' } }),
+    );
+    await page.route('**/auth/renovar', (rota) =>
+      rota.fulfill({ status: 401, json: { message: 'x' } }),
+    );
+    await page.goto('./');
+    await expect(page).toHaveURL(/\/login/);
+  });
+});

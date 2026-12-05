@@ -6,6 +6,7 @@ import {
   abrirAdmissao,
   botao,
   cadastrarEmpresa,
+  cnpjUnico,
   criarAdmissao,
   entrar,
   esvaziarModelo,
@@ -15,8 +16,12 @@ import {
 // Dados compartilhados com o banco: roda só no projeto de desktop (o celular duplicaria a empresa).
 test.skip(({ isMobile }) => isMobile, 'fluxo do analista roda só no desktop');
 
-const EMPRESA = 'Acme E2E Ltda';
-const CNPJ = '11222333000181';
+// Nomes e CNPJ únicos por rodada: o banco pode já ter dados de rodadas anteriores.
+const RODADA = Date.now().toString(36);
+const EMPRESA = 'Acme E2E Ltda ' + RODADA;
+const CNPJ = cnpjUnico();
+const PESSOA_A = 'José da Silva ' + RODADA;
+const PESSOA_B = 'Maria Outra ' + RODADA;
 const DOCUMENTOS = ['CPF', 'RG_CNH', 'COMPROVANTE_RESIDENCIA'];
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj\n<< >>\nendobj\n%%EOF\n');
 
@@ -75,7 +80,7 @@ test('nova admissão: salva, mostra o link e copia', async ({
     origin: ORIGEM,
   });
   await entrar(page, ADMIN);
-  estado.token = await criarAdmissao(page, EMPRESA, 'José da Silva');
+  estado.token = await criarAdmissao(page, EMPRESA, PESSOA_A);
   expect(estado.token).not.toBe('');
 
   await botao(page, 'Copiar link').click();
@@ -118,11 +123,7 @@ test('ADMIN confere e aprova todos os documentos, depois exporta com aviso', asy
   page,
 }) => {
   await entrar(page, ADMIN);
-  estado.admissaoId = await abrirAdmissao(
-    page,
-    'José da Silva',
-    DOCUMENTOS.length,
-  );
+  estado.admissaoId = await abrirAdmissao(page, PESSOA_A, DOCUMENTOS.length);
 
   const aprovar = botao(page, 'Aprovar');
   for (
@@ -158,8 +159,8 @@ test('ADMIN confere e aprova todos os documentos, depois exporta com aviso', asy
 
 test('ADMIN cancela outra admissão em duas etapas', async ({ page }) => {
   await entrar(page, ADMIN);
-  await criarAdmissao(page, EMPRESA, 'Maria Outra');
-  await abrirAdmissao(page, 'Maria Outra', DOCUMENTOS.length);
+  await criarAdmissao(page, EMPRESA, PESSOA_B);
+  await abrirAdmissao(page, PESSOA_B, DOCUMENTOS.length);
 
   await botao(page, 'Cancelar admissão').click();
   const dialogo = page.locator('prax-dialogo-cancelamento');
@@ -182,7 +183,7 @@ test('busca com acento encontra a admissão e busca sem resultado mostra o vazio
   });
 
   await busca.fill('José');
-  await expect(page.getByRole('link', { name: 'José da Silva' })).toBeVisible();
+  await expect(page.getByRole('link', { name: PESSOA_A })).toBeVisible();
 
   await busca.fill('zzz-sem-resultado');
   await expect(page.getByTestId('vazio-busca')).toBeVisible();

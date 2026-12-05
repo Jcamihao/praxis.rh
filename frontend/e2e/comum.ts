@@ -168,3 +168,20 @@ export async function salvarModeloPorApi(
   expect(resposta.ok()).toBe(true);
   await api.dispose();
 }
+
+let sementeCnpj = Date.now() % 100_000_000;
+
+/** CNPJ com dígitos verificadores válidos e diferente a cada chamada: o e2e roda em banco já usado. */
+export function cnpjUnico(): string {
+  const base = String(++sementeCnpj).padStart(8, '0').slice(-8) + '0001';
+  const digitos = base.split('').map(Number);
+  const dv = (pesos: number[]) => {
+    const soma = pesos.reduce((s, p, i) => s + p * digitos[i]!, 0);
+    const resto = soma % 11;
+    return resto < 2 ? 0 : 11 - resto;
+  };
+  const d1 = dv([5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
+  digitos.push(d1);
+  const d2 = dv([6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
+  return base + String(d1) + String(d2);
+}

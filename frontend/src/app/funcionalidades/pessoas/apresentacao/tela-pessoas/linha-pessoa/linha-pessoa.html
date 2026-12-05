@@ -1,0 +1,51 @@
+<button
+  type="button"
+  class="cabecalho"
+  [attr.aria-expanded]="expandida()"
+  [attr.aria-controls]="detalheId()"
+  (click)="aoClicar()"
+>
+  <span class="identidade">
+    <span class="nome">{{ pessoa().nome }}</span>
+    <span class="cargo">{{ pessoa().cargo }}</span>
+  </span>
+  <span class="entrada" [class.atrasado]="pessoa().situacaoDia === 'ATRASADO'">
+    {{ pessoa().entrada ?? '—' }}
+  </span>
+  <span class="status">
+    <span
+      class="bolinha"
+      [class]="'bolinha ' + forma(pessoa().situacaoDia)"
+      aria-hidden="true"
+    ></span>
+    {{ rotulo(pessoa().situacaoDia) }}
+  </span>
+  <span class="mais" aria-hidden="true">+</span>
+</button>
+
+@if (expandida()) {
+  <dl class="detalhe" [id]="detalheId()">
+    <div>
+      <dt>Na empresa desde</dt>
+      <dd>{{ formatarDataIso(pessoa().dataAdmissao) }}</dd>
+    </div>
+    <div>
+      <dt>Gestor</dt>
+      <dd>{{ pessoa().gestor?.nome ?? 'Sem gestor' }}</dd>
+    </div>
+    <div>
+      <dt>Saldo de férias</dt>
+      <dd>
+        {{
+          pessoa().saldoFeriasDias === null
+            ? '—'
+            : pessoa().saldoFeriasDias + ' dias'
+        }}
+      </dd>
+    </div>
+    <div>
+      <dt>Banco de horas</dt>
+      <dd>{{ formatarMinutos(pessoa().bancoHorasMin) }}</dd>
+    </div>
+  </dl>
+}

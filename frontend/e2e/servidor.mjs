@@ -15,6 +15,11 @@ const PREFIXOS_API = [
   '/admissoes',
   '/empresas',
   '/pessoas',
+  '/vinculos',
+  '/inicio',
+  '/ponto',
+  '/ausencias',
+  '/lembretes',
   '/publico',
   '/saude',
 ];

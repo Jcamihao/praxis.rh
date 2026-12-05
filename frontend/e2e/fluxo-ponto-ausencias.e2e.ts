@@ -1,0 +1,254 @@
+import { expect, test, type Page } from '@playwright/test';
+import { ADMIN, apiComo, entrar } from './comum';
+import { falhasDeAlvo, falhasDeContraste } from './acessibilidade';
+import { diaSp, semearPainel } from './semente-painel';
+
+// Fluxo logado de Ponto, Ausências e das ações novas do Início, contra o backend real (desktop e celular).
+// A semente cria as pessoas, as batidas (com três buracos de propósito), uma férias em curso e os pedidos.
+// Cada teste deixa o estado como encontrou (aceitar/desfazer, ajustar/desfazer, lançar/remover), para rodar
+// nos dois projetos em sequência. Um projeto por vez.
+test.beforeAll(async () => {
+  test.setTimeout(300_000);
+  const api = await semearPainel();
+  await api.dispose();
+});
+
+// Linha (li) que tem o botão da pessoa: evita pegar a faixa do banco ou a linha do tempo do Início.
+const linha = (pagina: Page, nome: string) =>
+  pagina
+    .locator('li', {
+      has: pagina.getByRole('button', { name: new RegExp(nome + '$') }),
+    })
+    .first();
+
+async function acessibilidade(pagina: Page, celular: boolean): Promise<void> {
+  expect(await falhasDeContraste(pagina)).toEqual([]);
+  if (celular) expect(await falhasDeAlvo(pagina)).toEqual([]);
+}
+
+async function irPara(pagina: Page, nome: string): Promise<void> {
+  await pagina.getByRole('link', { name: nome, exact: true }).click();
+  // Espera a tela nova: sem isso o teste enxerga a tela anterior (o Início também tem linhas das mesmas pessoas).
+  await expect(
+    pagina.getByRole('heading', { level: 1, name: new RegExp('^' + nome) }),
+  ).toBeVisible();
+}
+
+test('Ausências: resumo, pedidos, calendário e saldos', async ({
+  page,
+  isMobile,
+}) => {
+  await entrar(page, ADMIN);
+  await irPara(page, 'Ausências');
+  await expect(page).toHaveURL(/\/ausencias$/);
+
+  await expect(page.locator('.numeros li').first()).toContainText(
+    'pedidos para você',
+  );
+  await expect(
+    page.getByRole('heading', { level: 2, name: /^Pedidos/ }),
+  ).toBeVisible();
+  await expect(linha(page, 'Camila Duarte')).toContainText('Férias · 12 dias');
+  await expect(linha(page, 'Isabela Rocha')).toContainText('Atestado · 3 dias');
+
+  await expect(page.locator('.gantt')).toBeVisible();
+  await expect(
+    page.locator('[role="img"][aria-label^="Férias"]').first(),
+  ).toBeVisible();
+
+  await expect(page.locator('.cartao')).toHaveCount(4);
+  await expect(page.locator('.cartao .numero-grande').first()).toBeVisible();
+
+  await acessibilidade(page, isMobile);
+});
+
+test('Ausências: aceitar um pedido e desfazer a decisão', async ({ page }) => {
+  await entrar(page, ADMIN);
+  await irPara(page, 'Ausências');
+  const isabela = linha(page, 'Isabela Rocha');
+
+  await isabela
+    .getByRole('button', { name: 'Aceitar pedido de Isabela Rocha' })
+    .click();
+  await expect(isabela).toContainText('• Aceito');
+  await isabela
+    .getByRole('button', {
+      name: 'Desfazer decisão do pedido de Isabela Rocha',
+    })
+    .click();
+  await expect(
+    isabela.getByRole('button', { name: 'Aceitar pedido de Isabela Rocha' }),
+  ).toBeVisible();
+});
+
+test('Ausências: Novo pedido valida antes de enviar', async ({ page }) => {
+  await entrar(page, ADMIN);
+  await irPara(page, 'Ausências');
+  await page.getByRole('button', { name: '+ Novo pedido' }).click();
+  const dialogo = page.getByRole('dialog');
+  await expect(dialogo).toBeVisible();
+  await dialogo.getByRole('button', { name: 'Enviar pedido' }).click();
+  await expect(dialogo).toContainText('Escolha uma pessoa.');
+  await dialogo.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(dialogo).toBeHidden();
+});
+
+test('Ponto: resumo, pendências, hoje e banco de horas', async ({
+  page,
+  isMobile,
+}) => {
+  await entrar(page, ADMIN);
+  await irPara(page, 'Ponto');
+  await expect(page).toHaveURL(/\/ponto$/);
+
+  await expect(page.locator('.numeros strong').first()).toHaveText('10');
+  for (const nome of ['Isabela Rocha', 'Henrique Alves', 'Marcos Teixeira']) {
+    await expect(linha(page, nome)).toContainText('Sem registro de ponto em');
+  }
+  await expect(page.locator('.tabela-wrap tbody tr')).toHaveCount(12);
+  await expect(page.locator('.banco li')).toHaveCount(12);
+
+  await acessibilidade(page, isMobile);
+});
+
+test('Ponto: lembrar uma pendência e ajustar e desfazer um dia', async ({
+  page,
+}) => {
+  await entrar(page, ADMIN);
+  await irPara(page, 'Ponto');
+
+  // Lembrar: idempotente. Se já estiver lembrado de uma rodada anterior, só confere o estado.
+  const henrique = linha(page, 'Henrique Alves');
+  // Espera a lista carregar antes de contar os botões; sem isso, o teste pula o clique quando a tela ainda está no esqueleto.
+  await expect(henrique).toBeVisible();
+  if (
+    (await henrique
+      .getByRole('button', { name: 'Lembrar Henrique Alves' })
+      .count()) > 0
+  ) {
+    await henrique
+      .getByRole('button', { name: 'Lembrar Henrique Alves' })
+      .click();
+  }
+  await expect(
+    henrique.getByRole('button', { name: 'Lembrado: Henrique Alves' }),
+  ).toBeDisabled();
+
+  // Ajustar: abre o diálogo, grava as batidas e o desfazer devolve a pendência.
+  const marcos = linha(page, 'Marcos Teixeira');
+  await marcos
+    .getByRole('button', { name: 'Ajustar registro de Marcos Teixeira' })
+    .click();
+  const dialogo = page.getByRole('dialog');
+  await expect(dialogo).toBeVisible();
+  await dialogo.getByLabel('Entrada').fill('09:00');
+  await dialogo.getByLabel('Saída', { exact: true }).fill('18:00');
+  await dialogo.getByRole('button', { name: 'Salvar ajuste' }).click();
+  await expect(marcos).toContainText('• Ajustado');
+  // Desfazer apaga as batidas do dia: pede confirmação. Voltar não muda nada.
+  const desfazer = marcos.getByRole('button', {
+    name: 'Desfazer ajuste de Marcos Teixeira',
+  });
+  await desfazer.click();
+  await expect(page.getByRole('dialog')).toContainText('Marcos Teixeira');
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(marcos).toContainText('• Ajustado');
+  await desfazer.click();
+  await page
+    .getByRole('button', { name: 'Apagar batidas do dia', exact: true })
+    .click();
+  await expect(
+    marcos.getByRole('button', { name: 'Ajustar registro de Marcos Teixeira' }),
+  ).toBeVisible();
+});
+
+test('Ponto da pessoa: jornada, dias do mês e ajuste de banco', async ({
+  page,
+  isMobile,
+}) => {
+  const api = await apiComo(ADMIN);
+  const painel = await (await api.get('pessoas/painel?situacao=TODOS')).json();
+  await api.dispose();
+  const vinculo = (
+    painel.areas as { itens: { nome: string; vinculoId: string }[] }[]
+  )
+    .flatMap((a) => a.itens)
+    .find((p) => p.nome === 'Otávio Lima');
+  expect(vinculo).toBeDefined();
+
+  await entrar(page, ADMIN);
+  await page.goto(`ponto/${vinculo?.vinculoId}`);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'Otávio Lima',
+  );
+  await expect(page.locator('#jornada-entrada')).toHaveValue('09:00');
+
+  const dia = diaSp(-5);
+  await page.locator('#ajuste-dia').fill(dia);
+  await page.locator('#ajuste-minutos').fill('30');
+  await page.locator('#ajuste-motivo').fill('Teste e2e');
+  await page.getByRole('button', { name: 'Lançar ajuste' }).click();
+  await expect(page.getByRole('status')).toContainText('Ajuste lançado.');
+  const ajuste = page.locator('.lista li', { hasText: 'Teste e2e' });
+  await expect(ajuste).toHaveCount(1);
+
+  // Limpa o que criou para a próxima rodada.
+  await ajuste.getByRole('button', { name: /Remover ajuste de/ }).click();
+  await expect(page.locator('.lista li', { hasText: 'Teste e2e' })).toHaveCount(
+    0,
+  );
+
+  await acessibilidade(page, isMobile);
+});
+
+test('Início: aceitar e desfazer pedido, lembrar ponto e links para as telas novas', async ({
+  page,
+  isMobile,
+}) => {
+  await entrar(page, ADMIN);
+  await expect(
+    page.getByRole('link', { name: 'Ponto', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Ausências', exact: true }),
+  ).toBeVisible();
+
+  const pedido = linha(page, 'Isabela Rocha');
+  await pedido
+    .getByRole('button', { name: 'Aceitar pedido de Isabela Rocha' })
+    .click();
+  await expect(pedido).toContainText('• Aceito');
+  await pedido
+    .getByRole('button', {
+      name: 'Desfazer decisão do pedido de Isabela Rocha',
+    })
+    .click();
+  await expect(
+    pedido.getByRole('button', { name: 'Aceitar pedido de Isabela Rocha' }),
+  ).toBeVisible();
+
+  // O Início só lista pendências ainda não lembradas: usa a primeira que tem o botão Lembrar.
+  // Se todas já foram lembradas em rodadas anteriores, o teste confere o estado vazio.
+  const lembrarCartao = page
+    .locator('.cartoes li')
+    .getByRole('button', { name: /^Lembrar / })
+    .first();
+  if ((await lembrarCartao.count()) > 0) {
+    const rotulo = await lembrarCartao.getAttribute('aria-label');
+    const nome = (rotulo ?? '').replace(/^Lembrar /, '');
+    await lembrarCartao.click();
+    await expect(
+      page.getByRole('button', { name: 'Lembrado: ' + nome }),
+    ).toBeDisabled();
+  } else {
+    await expect(page.getByText('Nenhum registro faltando.')).toBeVisible();
+  }
+
+  if (isMobile) {
+    await expect(
+      page.getByRole('link', { name: /Ver as \d+ entradas/ }),
+    ).toBeVisible();
+  }
+  await acessibilidade(page, isMobile);
+});

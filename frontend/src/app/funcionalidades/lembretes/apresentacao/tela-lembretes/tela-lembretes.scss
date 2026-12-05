@@ -1,0 +1,234 @@
+.hero {
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  margin: -28px calc(var(--prax-padding-mobile) * -1) 0;
+  padding: 32px var(--prax-padding-mobile) 28px;
+
+  h1 {
+    color: var(--prax-branco);
+    font-size: clamp(44px, 5.6vw, 76px);
+    line-height: 0.92;
+    letter-spacing: -0.05em;
+    margin: 0;
+  }
+
+  .ponto {
+    color: var(--prax-azul);
+  }
+
+  .topo {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+  }
+
+  .primario {
+    min-height: var(--prax-alvo-toque);
+    padding: 0 20px;
+    border: 0;
+    border-radius: var(--prax-raio-pill);
+    background: var(--prax-azul);
+    color: var(--prax-preto);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+}
+
+.subtitulo {
+  margin: 8px 0 0;
+  color: var(--prax-apoio-4);
+}
+
+.esqueleto {
+  margin: 24px 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    height: 56px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    background: var(--prax-apoio-2);
+  }
+}
+
+/* Vazio e erro: cartão branco, uma frase grande e uma ação (EmptyState do kit). */
+.estado {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  margin: 32px 0;
+  padding: 40px 32px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+
+  .frase {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: clamp(26px, 3vw, 36px);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+  }
+
+  .apoio {
+    margin: 0;
+    color: var(--prax-cinza);
+  }
+
+  .secundario {
+    min-height: var(--prax-alvo-toque);
+    padding: 0 20px;
+    border: 1px solid var(--prax-preto);
+    border-radius: var(--prax-raio-pill);
+    background: transparent;
+    color: var(--prax-preto);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+}
+
+/* Seção editorial: título de 220 px à esquerda, linhas à direita. */
+.secao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  padding: 24px 0 32px;
+  border-bottom: 1px solid var(--prax-apoio-2);
+
+  .titulo {
+    flex: 0 0 220px;
+    display: grid;
+    gap: 6px;
+    align-content: start;
+
+    h2 {
+      margin: 0;
+      font-size: 36px;
+      line-height: 1;
+      letter-spacing: -0.045em;
+    }
+  }
+
+  .numero,
+  .resumo {
+    margin: 0;
+    font-size: 14px;
+    color: var(--prax-cinza);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ponto {
+    color: var(--prax-azul);
+  }
+}
+
+.lista {
+  flex: 1 1 520px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 12px 16px;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--prax-apoio-2);
+  }
+
+  li:first-child {
+    padding-top: 0;
+  }
+
+  li:last-child {
+    border-bottom: 0;
+  }
+
+  li.concluido .nome {
+    color: var(--prax-cinza);
+    text-decoration: line-through;
+  }
+
+  .concluir {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 2px solid var(--prax-preto);
+    border-radius: 12px;
+    background: var(--prax-branco);
+    color: var(--prax-preto);
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      background: var(--prax-preto);
+      color: var(--prax-branco);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
+  .quem {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .nome {
+    font-family: var(--prax-fonte-titulo);
+    font-size: 20px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .detalhe {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--prax-cinza);
+    font-size: 14px;
+
+    &.atrasado {
+      color: var(--prax-preto);
+      font-weight: 700;
+    }
+  }
+
+  /* Atrasado: ponto azul cheio além do texto (cor nunca sozinha). */
+  .disco-azul {
+    background: var(--prax-azul);
+  }
+
+  .acao-texto {
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 800px) {
+  .secao .titulo {
+    flex-basis: 100%;
+  }
+
+  .lista li {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .lista .acao-texto {
+    grid-column: 2;
+    justify-self: start;
+    padding-left: 0;
+  }
+}

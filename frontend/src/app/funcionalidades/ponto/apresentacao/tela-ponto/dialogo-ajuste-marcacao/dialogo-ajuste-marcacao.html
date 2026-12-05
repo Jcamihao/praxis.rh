@@ -1,0 +1,75 @@
+<prax-dialogo-modal titulo="Ajustar registro" (fechar)="fechar.emit()">
+  <form
+    class="formulario"
+    novalidate
+    (submit)="$event.preventDefault(); enviar()"
+  >
+    <p class="contexto">{{ nomePessoa() }} · {{ data() }}</p>
+
+    <div class="batidas">
+      <div class="campo">
+        <label for="ajuste-entrada">Entrada</label>
+        <input
+          id="ajuste-entrada"
+          type="time"
+          [value]="entrada()"
+          (input)="entrada.set($any($event.target).value)"
+        />
+      </div>
+      <div class="campo">
+        <label for="ajuste-saida-intervalo">Saída para o intervalo</label>
+        <input
+          id="ajuste-saida-intervalo"
+          type="time"
+          [value]="saidaIntervalo()"
+          (input)="saidaIntervalo.set($any($event.target).value)"
+        />
+      </div>
+      <div class="campo">
+        <label for="ajuste-retorno-intervalo">Volta do intervalo</label>
+        <input
+          id="ajuste-retorno-intervalo"
+          type="time"
+          [value]="retornoIntervalo()"
+          (input)="retornoIntervalo.set($any($event.target).value)"
+        />
+      </div>
+      <div class="campo">
+        <label for="ajuste-saida">Saída</label>
+        <input
+          id="ajuste-saida"
+          type="time"
+          [value]="saida()"
+          (input)="saida.set($any($event.target).value)"
+        />
+      </div>
+    </div>
+
+    <div class="campo">
+      <label for="ajuste-observacao">Observação (opcional)</label>
+      <textarea
+        id="ajuste-observacao"
+        maxlength="300"
+        rows="2"
+        [value]="observacao()"
+        (input)="observacao.set($any($event.target).value)"
+      ></textarea>
+    </div>
+
+    @if (tentou() && problema(); as texto) {
+      <p class="erro" role="alert">{{ texto }}</p>
+    }
+    @if (erro(); as texto) {
+      <p class="erro" role="alert">{{ texto }}</p>
+    }
+
+    <div class="acoes">
+      <button type="button" class="secundario" (click)="fechar.emit()">
+        Cancelar
+      </button>
+      <button type="submit" class="primario" [disabled]="ocupado()">
+        Salvar ajuste
+      </button>
+    </div>
+  </form>
+</prax-dialogo-modal>

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;900&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E6E6E2;color:#0B0B0C;font-family:'Red Hat Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#0B0B0C;text-decoration:underline;text-underline-offset:3px}
+a:hover{color:#55555A}
+input,button{font-family:inherit}
+:focus-visible{outline:3px solid #38B6FF;outline-offset:2px}
+input::placeholder{color:#8A8A8F}
+</style>
+</helmet>
+<div style="padding:56px;display:flex;flex-direction:column;gap:36px">
+  <div style="display:flex;flex-direction:column;gap:8px;max-width:880px">
+    <h1 style="margin:0;display:flex;align-items:baseline;flex-wrap:wrap;font-family:'Red Hat Display';font-weight:900;font-size:44px;letter-spacing:-0.045em;line-height:1">praxis<span style="display:inline-block;width:0.22em;height:0.22em;border-radius:50%;background:#38B6FF;margin:0 0.05em"></span>rh <span style="font-weight:700;font-size:22px;letter-spacing:-0.02em;color:#55555A;margin-left:14px">Área do candidato</span></h1>
+    <p style="margin:0;font-size:16px;line-height:1.5;color:#55555A">Sete telas em celular (390 × 844). Cada tela tem um seletor de estado logo acima. No candidato não aparece a marca do escritório, nem menu ou login. As telas Dados pessoais e Documentos compartilham o mesmo estado: salvar os dados e enviar todos os obrigatórios leva à Confirmação.</p>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:48px 40px;align-items:flex-start">
+    <sc-for list="{{ phones }}" as="ph" hint-placeholder-count="7">
+      <div style="display:flex;flex-direction:column;gap:12px;width:390px">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span style="display:flex;gap:10px;align-items:baseline"><span style="font-size:13px;font-weight:500;color:#55555A">{{ ph.num }}</span><span style="font-family:'Red Hat Display';font-weight:700;font-size:20px;letter-spacing:-0.02em">{{ ph.title }}</span></span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;min-height:32px">
+            <sc-for list="{{ ph.states }}" as="o" hint-placeholder-count="3">
+              <button onClick="{{ o.onClick }}" style="cursor:pointer;border:0;height:30px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;background:{{ o.bg }};color:{{ o.fg }}">{{ o.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="width:390px;height:844px;box-sizing:border-box;border-radius:56px;background:#0B0B0C;padding:10px;box-shadow:0 30px 60px rgba(11,11,12,0.18)">
+          <div style="width:100%;height:100%;border-radius:46px;overflow:hidden;background:#F4F4F2;display:flex;flex-direction:column;position:relative">
+            <div style="flex:none;height:50px;display:flex;justify-content:space-between;align-items:center;padding:0 30px 0 36px;font-size:15px;font-weight:700;background:{{ ph.barBg }};color:{{ ph.barFg }}">
+              <span>9:41</span>
+              <span style="width:120px;height:32px;border-radius:20px;background:#000;position:absolute;left:50%;top:12px;transform:translateX(-50%)"></span>
+              <span style="display:flex;gap:6px;align-items:center">
+                <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"></rect><rect x="5" y="5" width="3" height="7" rx="1"></rect><rect x="10" y="2" width="3" height="10" rx="1"></rect><rect x="15" y="0" width="3" height="12" rx="1"></rect></svg>
+                <svg width="26" height="12" viewBox="0 0 26 12"><rect x="0.5" y="0.5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity="0.5"></rect><rect x="2" y="2" width="17" height="8" rx="2" fill="currentColor"></rect></svg>
+              </span>
+            </div>
+            <div style="flex:1;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column">
+
+              <!-- 01 LINK INVÁLIDO -->
+              <sc-if value="{{ ph.is.invalido }}" hint-placeholder-val="{{ false }}">
+                <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:32px 28px 80px">
+                  <span style="width:56px;height:56px;border-radius:50%;background:#fff;display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0B0B0C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 0 1 4 8"></path><path d="M8 12h4"></path><path d="m2 2 20 20"></path></svg></span>
+                  <h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:34px;line-height:1.05;letter-spacing:-0.045em;text-wrap:pretty">{{ t.invalido1 }}</h2>
+                  <p style="margin:0;font-size:18px;line-height:1.5;color:#55555A">{{ t.invalido2 }}</p>
+                </div>
+              </sc-if>
+
+              <!-- 02 ABERTURA -->
+              <sc-if value="{{ ph.is.abertura }}" hint-placeholder-val="{{ false }}">
+                <sc-if value="{{ ph.st.carregando }}" hint-placeholder-val="{{ true }}">
+                  <div aria-busy="true" aria-label="Carregando" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:32px 28px 80px">
+                    <div style="display:flex;gap:10px">
+                      <sc-for list="{{ dots }}" as="d" hint-placeholder-count="3"><i style="width:14px;height:14px;border-radius:50%;background:{{ d.c }}"></i></sc-for>
+                    </div>
+                    <span style="font-size:17px;font-weight:500;color:#55555A">Abrindo sua admissão…</span>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ ph.st.erro }}" hint-placeholder-val="{{ false }}">
+                  <div role="alert" style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:24px;padding:32px 28px 80px">
+                    <span style="width:56px;height:56px;border-radius:50%;background:#fff;display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0B0B0C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"></path><path d="M8.5 16.43a5 5 0 0 1 7 0"></path><path d="M5 12.86a10 10 0 0 1 5.17-2.69"></path><path d="M19 12.86a10 10 0 0 0-2-1.5"></path><path d="m2 2 20 20"></path></svg></span>
+                    <h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:32px;line-height:1.05;letter-spacing:-0.045em">{{ t.redeErro }}</h2>
+                    <button onClick="{{ ph.retry }}" style="cursor:pointer;height:56px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:17px;font-weight:700">Tentar de novo</button>
+                  </div>
+                </sc-if>
+              </sc-if>
+
+              <!-- TOPO (03, 04, 05, 07) -->
+              <sc-if value="{{ ph.hasTopo }}" hint-placeholder-val="{{ true }}">
+                <div style="background:#0B0B0C;color:#fff;padding:20px 24px 26px;display:flex;flex-direction:column;gap:14px">
+                  <span style="font-size:14px;font-weight:500;color:#A0A0A5">Sua admissão</span>
+                  <div style="display:flex;flex-direction:column;gap:4px">
+                    <span style="font-family:'Red Hat Display';font-weight:900;font-size:30px;line-height:1.02;letter-spacing:-0.045em">{{ cand.empresa }}</span>
+                    <span style="font-size:17px;color:#C9C9CC">{{ cand.cargo }}</span>
+                  </div>
+                  <span style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:#1A1A1C;font-size:15px;font-weight:700"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38B6FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>{{ ph.inicioTxt }}</span>
+                </div>
+              </sc-if>
+
+              <!-- 03 TOPO: as três variações de prazo -->
+              <sc-if value="{{ ph.is.topo }}" hint-placeholder-val="{{ false }}">
+                <div style="padding:24px;display:flex;flex-direction:column;gap:14px">
+                  <span style="font-size:15px;line-height:1.5;color:#55555A">O topo aparece em todas as telas da admissão. O prazo muda conforme a data de início:</span>
+                  <sc-for list="{{ topoVariants }}" as="v" hint-placeholder-count="3">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:16px;background:#fff">
+                      <span style="font-size:14px;color:#55555A">{{ v.when }}</span>
+                      <span style="font-size:16px;font-weight:700">{{ v.text }}</span>
+                    </div>
+                  </sc-for>
+                  <span style="font-size:15px;line-height:1.5;color:#55555A;padding-top:6px">Logo abaixo do topo ficam as duas etapas:</span>
+                  <sc-for list="{{ steps }}" as="sp" hint-placeholder-count="2">
+                    <button onClick="{{ sp.onClick }}" style="text-align:left;border:0;cursor:pointer;background:#fff;border-radius:20px;padding:18px;display:flex;align-items:center;gap:14px;color:#0B0B0C;min-height:72px">
+                      <span style="width:40px;height:40px;flex:none;border-radius:50%;background:{{ sp.bg }};color:{{ sp.fg }};display:grid;place-items:center;font-family:'Red Hat Display';font-weight:900;font-size:16px">{{ sp.n }}</span>
+                      <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:17px;font-weight:700">{{ sp.label }}</span><span style="font-size:14px;color:#55555A">{{ sp.sub }}</span></span>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#55555A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+                    </button>
+                  </sc-for>
+                </div>
+              </sc-if>
+
+              <!-- 04 DADOS -->
+              <sc-if value="{{ ph.is.dados }}" hint-placeholder-val="{{ false }}">
+                <form onSubmit="{{ dados.onSubmit }}" style="padding:24px 24px 32px;display:flex;flex-direction:column;gap:18px">
+                  <span style="display:flex;gap:10px;align-items:baseline"><span style="font-size:13px;font-weight:500;color:#55555A">1 de 2</span><span style="font-family:'Red Hat Display';font-weight:900;font-size:30px;letter-spacing:-0.045em;line-height:1">Dados pessoais<span style="color:#38B6FF">.</span></span></span>
+                  <sc-if value="{{ dados.fechada }}" hint-placeholder-val="{{ false }}">
+                    <div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:16px;background:#0B0B0C;color:#fff;font-size:15px;line-height:1.45;font-weight:500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38B6FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:1px"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>{{ t.fechadaDados }}</div>
+                  </sc-if>
+                  <div style="display:flex;flex-direction:column;gap:6px">
+                    <span style="font-size:14px;font-weight:700">Nome</span>
+                    <span style="display:flex;align-items:center;justify-content:space-between;height:54px;padding:0 16px;border-radius:12px;background:#EDEDEA;font-size:17px;font-weight:500">{{ cand.nome }}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#55555A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Não editável"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></span>
+                  </div>
+                  <sc-for list="{{ dados.fields }}" as="f" hint-placeholder-count="5">
+                    <div style="display:flex;flex-direction:column;gap:6px">
+                      <label for="{{ f.id }}" style="font-size:14px;font-weight:700">{{ f.label }}</label>
+                      <input id="{{ f.id }}" type="{{ f.type }}" inputmode="{{ f.mode }}" placeholder="{{ f.ph }}" value="{{ f.value }}" onChange="{{ f.onChange }}" disabled="{{ dados.locked }}" aria-invalid="{{ f.invalid }}" autocomplete="{{ f.ac }}" style="height:54px;padding:0 16px;border-radius:12px;border:{{ f.bd }};background:{{ f.bg }};font-size:17px;color:#0B0B0C;box-sizing:border-box;width:100%;font-variant-numeric:tabular-nums">
+                      <sc-if value="{{ f.err }}" hint-placeholder-val="{{ false }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{ f.err }}</span></sc-if>
+                    </div>
+                  </sc-for>
+                  <sc-if value="{{ dados.showBtn }}" hint-placeholder-val="{{ true }}">
+                    <button type="submit" disabled="{{ dados.locked }}" style="cursor:pointer;height:56px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:17px;font-weight:700;opacity:{{ dados.opacity }};margin-top:4px">{{ dados.btn }}</button>
+                  </sc-if>
+                  <sc-if value="{{ dados.salvo }}" hint-placeholder-val="{{ false }}">
+                    <div role="status" style="display:flex;flex-direction:column;gap:12px">
+                      <span style="display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700"><span style="width:24px;height:24px;border-radius:50%;background:#0B0B0C;color:#fff;display:grid;place-items:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>Dados salvos.</span>
+                      <button type="button" onClick="{{ dados.next }}" style="cursor:pointer;height:56px;border-radius:999px;border:0;background:#0B0B0C;color:#fff;font-size:17px;font-weight:700">Ir para documentos</button>
+                    </div>
+                  </sc-if>
+                </form>
+              </sc-if>
+
+              <!-- 05 DOCUMENTOS -->
+              <sc-if value="{{ ph.is.docs }}" hint-placeholder-val="{{ false }}">
+                <div style="padding:24px 24px 32px;display:flex;flex-direction:column;gap:14px">
+                  <span style="display:flex;gap:10px;align-items:baseline"><span style="font-size:13px;font-weight:500;color:#55555A">2 de 2</span><span style="font-family:'Red Hat Display';font-weight:900;font-size:30px;letter-spacing:-0.045em;line-height:1">Documentos<span style="color:#38B6FF">.</span></span></span>
+                  <span style="font-size:15px;line-height:1.5;color:#55555A">{{ t.formatos }}</span>
+                  <sc-if value="{{ docs.fechada }}" hint-placeholder-val="{{ false }}">
+                    <div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:16px;background:#0B0B0C;color:#fff;font-size:15px;line-height:1.45;font-weight:500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38B6FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:1px"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>{{ t.fechadaDados }}</div>
+                  </sc-if>
+                  <sc-if value="{{ docs.limite }}" hint-placeholder-val="{{ false }}">
+                    <div role="alert" style="display:flex;gap:12px;align-items:center;padding:16px;border-radius:16px;background:#0B0B0C;color:#fff;font-size:15px;font-weight:700"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38B6FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>{{ t.muitosEnvios }}</div>
+                  </sc-if>
+                  <sc-if value="{{ docs.vazio }}" hint-placeholder-val="{{ false }}">
+                    <div style="padding:32px 20px;border-radius:20px;background:#fff;font-family:'Red Hat Display';font-weight:700;font-size:22px;line-height:1.2;letter-spacing:-0.02em">{{ t.semDocs }}</div>
+                  </sc-if>
+                  <sc-for list="{{ docs.items }}" as="d" hint-placeholder-count="7">
+                    <div style="background:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:{{ d.ring }}">
+                      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+                        <span style="font-size:17px;font-weight:700;line-height:1.3">{{ d.tipo }}<span style="font-weight:400;color:#55555A">{{ d.opc }}</span></span>
+                        <span style="flex:none;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:#F4F4F2;font-size:13px;font-weight:700;white-space:nowrap"><span style="display:inline-flex;align-items:center;padding:3px 8px;border-radius:{{ d.s.tagR }};background:{{ d.s.tagBg }};border:1px dashed {{ d.s.tagBd }};color:{{ d.s.tagFg }};font-size:14px;font-weight:500;line-height:1.15;white-space:nowrap">{{ d.s.label }}</span></span>
+                      </div>
+                      <sc-if value="{{ d.hasFile }}" hint-placeholder-val="{{ false }}">
+                        <span style="display:flex;align-items:center;gap:8px;font-size:14px;color:#55555A"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><path d="M14 2v6h6"></path></svg>{{ d.file }}</span>
+                      </sc-if>
+                      <sc-if value="{{ d.ilegivel }}" hint-placeholder-val="{{ false }}">
+                        <span style="font-size:15px;line-height:1.45;font-weight:500">{{ t.ilegivel }}</span>
+                      </sc-if>
+                      <sc-if value="{{ d.sending }}" hint-placeholder-val="{{ false }}">
+                        <div role="status" style="display:flex;flex-direction:column;gap:8px">
+                          <span style="font-size:14px;font-weight:500">Enviando {{ d.pending }}…</span>
+                          <div style="height:6px;border-radius:999px;background:#EDEDEA;overflow:hidden"><i style="display:block;height:100%;width:{{ d.pct }};background:#38B6FF;border-radius:999px;transition:width .2s"></i></div>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{ d.err }}" hint-placeholder-val="{{ false }}">
+                        <span role="alert" style="display:flex;align-items:flex-start;gap:8px;font-size:15px;line-height:1.4;font-weight:700"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{ d.err }}</span>
+                      </sc-if>
+                      <sc-if value="{{ d.showPicker }}" hint-placeholder-val="{{ false }}">
+                        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+                          <sc-for list="{{ d.sources }}" as="src" hint-placeholder-count="3">
+                            <button onClick="{{ src.onClick }}" style="cursor:pointer;border:0;border-radius:14px;background:#F4F4F2;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700;color:#0B0B0C"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ src.icon }}"></path></svg>{{ src.label }}</button>
+                          </sc-for>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{ d.showBtn }}" hint-placeholder-val="{{ true }}">
+                        <button onClick="{{ d.onBtn }}" disabled="{{ d.disabled }}" aria-expanded="{{ d.pickerOpen }}" style="cursor:pointer;height:50px;border-radius:999px;border:{{ d.btnBd }};background:{{ d.btnBg }};color:#0B0B0C;font-size:16px;font-weight:700;opacity:{{ d.opacity }};display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m17 8-5-5-5 5M12 3v12"></path></svg>{{ d.btn }}</button>
+                      </sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+
+              <!-- 06 FECHADA -->
+              <sc-if value="{{ ph.is.fechada }}" hint-placeholder-val="{{ false }}">
+                <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:32px 28px 80px">
+                  <span style="width:56px;height:56px;border-radius:50%;background:#0B0B0C;display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+                  <h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:34px;line-height:1.05;letter-spacing:-0.045em">{{ t.fechada1 }}</h2>
+                  <p style="margin:0;font-size:18px;line-height:1.5;color:#55555A">{{ t.fechada2 }}</p>
+                </div>
+              </sc-if>
+
+              <!-- 07 CONFIRMAÇÃO -->
+              <sc-if value="{{ ph.is.confirma }}" hint-placeholder-val="{{ false }}">
+                <div style="padding:28px 24px 32px;display:flex;flex-direction:column;gap:20px">
+                  <span style="width:56px;height:56px;border-radius:50%;background:#38B6FF;display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0B0B0C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+                  <h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1.02;letter-spacing:-0.045em">{{ t.confirma }}</h2>
+                  <div style="display:flex;flex-direction:column;background:#fff;border-radius:20px;padding:6px 16px">
+                    <sc-for list="{{ resumo }}" as="r" hint-placeholder-count="5">
+                      <div style="display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid #EDEDEA;font-size:15px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0B0B0C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M20 6 9 17l-5-5"></path></svg><span style="flex:1">{{ r.tipo }}</span><span style="font-size:13px;color:#55555A">Enviado</span></div>
+                    </sc-for>
+                  </div>
+                  <span style="font-size:15px;line-height:1.5;color:#55555A">{{ t.confirmaSub }}</span>
+                  <button onClick="{{ toDocs }}" style="cursor:pointer;height:52px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;color:#0B0B0C;font-size:16px;font-weight:700">Ver meus documentos</button>
+                </div>
+              </sc-if>
+            </div>
+            <i style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#0B0B0C"></i>
+          </div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+// ===== TEXTOS (REVISAR = sujeito a revisão) =====
+const T = {
+  invalido1: 'Este link não está mais disponível.',
+  invalido2: 'Fale com o RH da empresa para receber um novo.',
+  redeErro: 'Não foi possível abrir agora. Tente de novo.',
+  inicio: n => n > 1 ? `Início em ${n} dias.` : n === 1 ? 'Início amanhã.' : n === 0 ? 'Início hoje.' : n === -1 ? 'Início foi ontem.' : `Início foi há ${-n} dias.`,
+  cpfInvalido: 'CPF inválido. Confira os números.',
+  dataFutura: 'A data de nascimento não pode ser no futuro.', // REVISAR
+  dataIncompleta: 'Informe a data completa: dia, mês e ano.', // REVISAR
+  vazio: 'Preencha este campo.', // REVISAR
+  fechadaDados: 'Esta admissão já foi fechada. Não é mais possível alterar.',
+  formatos: 'Envie foto ou PDF de cada documento. PDF, JPG ou PNG, até 5 MB.', // REVISAR
+  ilegivel: 'Envie uma foto mais nítida ou um arquivo legível.',
+  grande: 'Arquivo maior que 5 MB. Envie um arquivo menor.',
+  vazioArq: 'Arquivo vazio. Escolha outro.',
+  formato: 'Formato não aceito. Envie PDF, JPG ou PNG.',
+  muitosEnvios: 'Muitos envios. Tente mais tarde.',
+  semDocs: 'Nenhum documento para enviar. Fale com o RH.',
+  fechada1: 'Recebemos seus dados.', // REVISAR
+  fechada2: 'Não é mais preciso enviar nada por aqui. Fale com o RH se tiver dúvida.', // REVISAR
+  confirma: 'Tudo certo. Seu RH vai conferir os documentos.',
+  confirmaSub: 'Se o RH pedir, você pode reenviar qualquer documento por este mesmo link.', // REVISAR
+};
+const CAND = { nome: 'Lucas Ferreira', empresa: 'Padaria Trigo Bom Ltda.', cargo: 'Auxiliar de padeiro' };
+const MODELO = [['RG ou CNH', 1], ['CPF', 1], ['Comprovante de residência', 1], ['Foto 3x4', 0], ['Carteira de trabalho', 1], ['Título de eleitor', 0], ['Certidão de nascimento ou casamento', 1]];
+const SIT = {
+  F: { label: 'Falta', r: '50%', bg: 'transparent', bd: '1.5px dashed #55555A', ...TAG('Falta') },
+  E: { label: 'Enviado', r: '50%', bg: '#0B0B0C', bd: '0', ...TAG('Enviado') },
+  I: { label: 'Ilegível', r: '2px', bg: '#fff', bd: '2px solid #0B0B0C', ...TAG('Ilegível') },
+};
+const SOURCES = [
+  ['cam', 'Câmera', 'M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'foto-camera.jpg'],
+  ['gal', 'Galeria', 'M3 3h18v18H3zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21', 'IMG_2041.jpg'],
+  ['arq', 'Arquivos', 'M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2zM14 2v6h6', 'documento.pdf'],
+];
+const cpfMask = v => { const c = v.replace(/\D/g, '').slice(0, 11); return c.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'); };
+const telMask = v => { const c = v.replace(/\D/g, '').slice(0, 11); if (!c.length) return ''; if (c.length <= 2) return `(${c}`; if (c.length <= 7) return `(${c.slice(0, 2)}) ${c.slice(2)}`; return `(${c.slice(0, 2)}) ${c.slice(2, 7)}-${c.slice(7)}`; };
+const dateMask = v => { const c = v.replace(/\D/g, '').slice(0, 8); return c.replace(/(\d{2})(\d)/, '$1/$2').replace(/(\d{2})(\d)/, '$1/$2'); };
+const cpfOk = v => { const c = v.replace(/\D/g, ''); if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false; const dv = n => { let s = 0; for (let i = 0; i < n; i++) s += +c[i] * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; }; return dv(9) === +c[9] && dv(10) === +c[10]; };
+const dateFuture = v => { const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return !!m && Date.UTC(+m[3], +m[2] - 1, +m[1]) > Date.UTC(2026, 11, 3); };
+
+const STATES = {
+  invalido: [['normal', 'Único']],
+  abertura: [['carregando', 'Carregando'], ['erro', 'Erro de rede']],
+  topo: [['14', 'Em 14 dias'], ['0', 'Hoje'], ['-2', 'Já passou']],
+  dados: [['normal', 'Preenchendo'], ['erros', 'Erros'], ['salvando', 'Salvando'], ['salvo', 'Salvo'], ['fechada', 'Fechada']],
+  docs: [['normal', 'Situações'], ['erros', 'Erros de arquivo'], ['enviando', 'Enviando'], ['limite', 'Muitos envios'], ['vazio', 'Lista vazia'], ['fechada', 'Fechada']],
+  fechada: [['normal', 'Único']],
+  confirma: [['normal', 'Único']],
+};
+const TITLES = { invalido: 'Link inválido', abertura: 'Abertura', topo: 'Topo', dados: 'Dados pessoais', docs: 'Documentos', fechada: 'Admissão fechada', confirma: 'Confirmação' };
+const ORDER = ['invalido', 'abertura', 'topo', 'dados', 'docs', 'fechada', 'confirma'];
+const FIELDS = [
+  { k: 'cpf', label: 'CPF', ph: '000.000.000-00', mode: 'numeric', mask: cpfMask, ac: 'off' },
+  { k: 'rg', label: 'RG', ph: 'Número do RG', mode: 'text', ac: 'off' },
+  { k: 'nasc', label: 'Data de nascimento', ph: 'dd/mm/aaaa', mode: 'numeric', mask: dateMask, ac: 'bday' },
+  { k: 'end', label: 'Endereço', ph: 'Rua, número, bairro, cidade, CEP', mode: 'text', ac: 'street-address' },
+  { k: 'tel', label: 'Telefone', ph: '(00) 00000-0000', mode: 'tel', mask: telMask, ac: 'tel' },
+];
+const FILLED = { cpf: '529.982.247-25', rg: '34.218.774-6', nasc: '14/08/1996', end: 'Rua das Acácias, 118, apto 32, Vila Mariana, São Paulo/SP, 04117-020', tel: '(11) 98412-3307' };
+const EMPTY = { cpf: '', rg: '', nasc: '', end: '', tel: '' };
+const DOCS0 = () => MODELO.map(([tipo, o], i) => ({ tipo, obrig: !!o, sit: i < 2 ? 'E' : i === 2 ? 'I' : 'F', file: i === 0 ? 'rg-frente-verso.jpg' : i === 1 ? 'cpf.pdf' : i === 2 ? 'conta-luz.jpg' : '' }));
+
+function TAG(l) {
+  const B = ['Completa','Aprovado','Enviado','Entregue','Ativo','Salvo','Concedido','Presente','Configurado'], Y = ['Aguardando candidato','Em conferência','Para conferir','Pendente','Atrasado','Atrasada','Enviando'], P = ['Ilegível','Falhou','Erro','Indisponível'], DSH = ['Falta','Não enviado','Não configurado','Ausente'], V = ['Exportada','Em férias'];
+  const bg = B.includes(l) ? '#C3D2F0' : Y.includes(l) ? '#F4D56A' : P.includes(l) ? '#F7CDEA' : V.includes(l) ? '#A9BFEA' : DSH.includes(l) ? 'transparent' : '#EDEDEA';
+  const d = DSH.includes(l);
+  return { tagBg: bg, tagBd: d ? '#55555A' : 'transparent', tagR: d ? '999px' : '6px', tagFg: d ? '#55555A' : '#0B0B0C' };
+}
+const AVC = ['#EDD47A','#AEBB7F','#A9BFEA','#F4D56A','#F7CDEA']; function avOf(n) { let s = 0; for (const c of n) s = (s * 31 + c.charCodeAt(0)) >>> 0; return AVC[s % AVC.length]; }
+class Component extends DCLogic {
+  state = { st: { invalido: 'normal', abertura: 'carregando', topo: '14', dados: 'normal', docs: 'normal', fechada: 'normal', confirma: 'normal' },
+    form: { ...EMPTY }, errs: {}, saving: false, saved: false, docs: DOCS0(), picker: null, sending: {}, tick: 0 };
+  componentDidMount() { this._dots = setInterval(() => this.setState(s => ({ tick: (s.tick + 1) % 3 })), 450); this._iv = {}; }
+  componentWillUnmount() { clearInterval(this._dots); Object.values(this._iv || {}).forEach(clearInterval); clearTimeout(this._save); }
+  setSt(k, v) {
+    const patch = { st: { ...this.state.st, [k]: v } };
+    if (k === 'dados') Object.assign(patch, { errs: {}, saved: false, saving: false, form: v === 'normal' ? { ...EMPTY } : this.state.form });
+    if (k === 'docs') { Object.values(this._iv).forEach(clearInterval); Object.assign(patch, { picker: null, sending: {}, docs: DOCS0() }); }
+    this.setState(patch);
+  }
+  send(i, file) {
+    this.setState(s => ({ picker: null, sending: { ...s.sending, [i]: { pct: 6, name: file } } }));
+    clearInterval(this._iv[i]);
+    this._iv[i] = setInterval(() => {
+      const cur = this.state.sending[i]; if (!cur) return clearInterval(this._iv[i]);
+      if (cur.pct >= 100) { clearInterval(this._iv[i]);
+        return this.setState(s => { const sd = { ...s.sending }; delete sd[i]; return { sending: sd, docs: s.docs.map((d, j) => j === i ? { ...d, sit: 'E', file } : d) }; }); }
+      this.setState(s => ({ sending: { ...s.sending, [i]: { ...cur, pct: Math.min(100, cur.pct + 18) } } }));
+    }, 180);
+  }
+  scrollToPhone(n) { const el = [...document.querySelectorAll('div')].filter(d => d.style.width === '390px' && d.style.flexDirection === 'column')[n]; if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 24, left: el.getBoundingClientRect().left + window.scrollX - 24, behavior: 'smooth' }); }
+
+  renderVals() {
+    const s = this.state;
+    const reqDocs = s.docs.filter(d => d.obrig);
+    const sentReq = reqDocs.filter(d => d.sit === 'E').length;
+
+    // dados
+    const ds = s.st.dados;
+    const forcedErr = ds === 'erros';
+    const form = forcedErr ? { cpf: '123.456.789-00', rg: '', nasc: '12/05/2031', end: 'Rua das Acácias, 118', tel: '(11) 98412-3307' } : ds === 'normal' ? s.form : FILLED;
+    const errs = forcedErr ? { cpf: T.cpfInvalido, rg: T.vazio, nasc: T.dataFutura } : s.errs;
+    const saving = ds === 'salvando' || s.saving;
+    const fechadaD = ds === 'fechada';
+    const salvo = ds === 'salvo' || (ds === 'normal' && s.saved);
+    const locked = saving || fechadaD;
+    const dados = {
+      fechada: fechadaD, locked, salvo, showBtn: !salvo && !fechadaD, btn: saving ? 'Salvando…' : 'Salvar', opacity: saving ? 0.5 : 1,
+      next: () => this.scrollToPhone(4),
+      fields: FIELDS.map(f => ({ id: `c-${f.k}`, label: f.label, type: 'text', mode: f.mode, ph: f.ph, ac: f.ac, value: form[f.k],
+        err: errs[f.k] || '', invalid: !!errs[f.k], bd: errs[f.k] ? '2px solid #0B0B0C' : '1.5px solid #D6D6D2', bg: locked ? '#EDEDEA' : '#fff',
+        onChange: e => { if (ds !== 'normal') return; const v = f.mask ? f.mask(e.target.value) : e.target.value; this.setState(st => ({ form: { ...st.form, [f.k]: v }, errs: { ...st.errs, [f.k]: '' }, saved: false })); } })),
+      onSubmit: e => { e.preventDefault(); if (ds !== 'normal' || saving) return;
+        const f = s.form, er = {};
+        FIELDS.forEach(x => { if (!f[x.k].trim()) er[x.k] = T.vazio; });
+        if (!er.cpf && !cpfOk(f.cpf)) er.cpf = T.cpfInvalido;
+        if (!er.nasc && f.nasc.length < 10) er.nasc = T.dataIncompleta; else if (!er.nasc && dateFuture(f.nasc)) er.nasc = T.dataFutura;
+        if (Object.keys(er).length) return this.setState({ errs: er });
+        this.setState({ saving: true }); this._save = setTimeout(() => this.setState({ saving: false, saved: true }), 800); },
+    };
+
+    // documentos
+    const dst = s.st.docs;
+    const fechadaDoc = dst === 'fechada', limite = dst === 'limite';
+    const FERR = { 3: T.grande, 4: T.vazioArq, 5: T.formato };
+    const items = dst === 'vazio' ? [] : s.docs.map((d, i) => {
+      const sendF = dst === 'enviando' && i === 3 ? { pct: 62, name: 'IMG_2041.jpg' } : s.sending[i];
+      const err = dst === 'erros' ? FERR[i] || '' : '';
+      const open = s.picker === i && !sendF;
+      const blocked = fechadaDoc || limite;
+      const primary = d.sit !== 'E';
+      return { tipo: d.tipo, opc: d.obrig ? '' : ' (opcional)', s: SIT[d.sit], ring: open ? 'inset 0 0 0 2px #0B0B0C' : 'none',
+        hasFile: d.sit !== 'F' && !!d.file && !sendF, file: d.file, ilegivel: d.sit === 'I' && !sendF,
+        sending: !!sendF, pending: sendF ? sendF.name : '', pct: sendF ? `${sendF.pct}%` : '0%', err,
+        showPicker: open && !blocked, pickerOpen: open,
+        sources: SOURCES.map(([k, label, icon, file]) => ({ label, icon, onClick: () => this.send(i, file) })),
+        showBtn: !sendF, disabled: blocked, opacity: blocked ? 0.4 : 1,
+        btn: open ? 'Fechar' : d.sit === 'F' ? 'Enviar' : 'Reenviar',
+        btnBg: open ? 'transparent' : primary ? '#38B6FF' : 'transparent', btnBd: open || !primary ? '1px solid #C9C9C5' : '0',
+        onBtn: () => { if (blocked) return; this.setState({ picker: open ? null : i }); } };
+    });
+    const docs = { items, fechada: fechadaDoc, limite, vazio: dst === 'vazio' };
+
+    const phones = ORDER.map((k, idx) => {
+      const st = s.st[k];
+      const hasTopo = ['topo', 'dados', 'docs', 'confirma'].includes(k);
+      const n = k === 'topo' ? +st : 14;
+      const is = {}; ORDER.forEach(x => { is[x] = x === k; });
+      return { num: String(idx + 1).padStart(2, '0'), title: TITLES[k], is, hasTopo, inicioTxt: T.inicio(n),
+        st: { carregando: st === 'carregando', erro: st === 'erro' },
+        retry: () => this.setSt('abertura', 'carregando'),
+        barBg: hasTopo ? '#0B0B0C' : '#F4F4F2', barFg: hasTopo ? '#fff' : '#0B0B0C',
+        states: STATES[k].map(([v, label]) => ({ label, bg: st === v ? '#0B0B0C' : '#fff', fg: st === v ? '#fff' : '#0B0B0C', onClick: () => this.setSt(k, v) })) };
+    });
+
+    const dotC = ['#0B0B0C', '#38B6FF', '#C9C9C5'];
+    const saved = salvo || ds === 'fechada';
+    return {
+      phones, t: T, cand: CAND, dados, docs,
+      dots: [0, 1, 2].map(i => ({ c: dotC[(i + s.tick) % 3] })),
+      topoVariants: [['Faltam 14 dias', T.inicio(14)], ['No dia', T.inicio(0)], ['Já passou', T.inicio(-2)]].map(([when, text]) => ({ when, text })),
+      steps: [
+        { n: '1', label: 'Dados pessoais', sub: saved ? 'Salvos.' : 'CPF, RG, nascimento, endereço e telefone.', bg: saved ? '#0B0B0C' : '#EDEDEA', fg: saved ? '#fff' : '#0B0B0C', onClick: () => this.scrollToPhone(3) },
+        { n: '2', label: 'Documentos', sub: `${sentReq} de ${reqDocs.length} obrigatórios enviados.`, bg: sentReq === reqDocs.length ? '#0B0B0C' : '#EDEDEA', fg: sentReq === reqDocs.length ? '#fff' : '#0B0B0C', onClick: () => this.scrollToPhone(4) },
+      ],
+      resumo: MODELO.filter(([, o]) => o).map(([tipo]) => ({ tipo })),
+      toDocs: () => this.scrollToPhone(4),
+    };
+  }
+}
+</script>
+</body>
+</html>

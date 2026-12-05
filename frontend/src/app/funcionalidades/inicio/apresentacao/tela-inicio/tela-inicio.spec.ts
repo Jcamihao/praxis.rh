@@ -1,0 +1,273 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CarregarInicioUseCase } from '../../aplicacao/carregar-inicio.use-case';
+import type { Inicio } from '../../dominio/inicio';
+import { DecidirPedidoUseCase } from '../../../ausencias/aplicacao/decidir-pedido.use-case';
+import { LembrarPendenciaPontoUseCase } from '../../../ponto/aplicacao/acoes-ponto.use-cases';
+import { hojeSaoPaulo, somarDias } from '../../../ausencias/dominio/ausencias';
+import { TelaInicio } from './tela-inicio';
+
+const hoje = hojeSaoPaulo(new Date());
+const pedido = (inicio: string) => ({
+  id: 'a1',
+  vinculoId: 'v2',
+  nome: 'Camila Duarte',
+  tipo: 'FERIAS',
+  inicio,
+  fim: somarDias(inicio, 5),
+  dias: 6,
+  motivo: null,
+});
+const pendencia = {
+  vinculoId: 'v3',
+  nome: 'Isabela Rocha',
+  dia: '2026-12-04',
+  descricao: 'Sem registro',
+};
+
+const inicioVazio: Inicio = {
+  data: '2026-12-05',
+  naEmpresa: { presentes: 2, total: 4 },
+  atrasos: 1,
+  ausentes: 0,
+  pedidos: 1,
+  chegadas: [
+    {
+      vinculoId: 'v1',
+      nome: 'Ana Souza',
+      iniciais: 'AS',
+      entrada: '08:02',
+      atrasado: true,
+    },
+  ],
+  pedidosPendentes: [],
+  pendenciasPonto: [],
+  lembretes: { atrasados: 0, hoje: 1, proximos7Dias: 2 },
+};
+
+describe('TelaInicio', () => {
+  const executar = vi.fn<() => Promise<Inicio>>();
+  const decidir = vi.fn<(id: string, acao: string) => Promise<unknown>>();
+  const lembrar = vi.fn<(vinculoId: string, dia: string) => Promise<void>>();
+
+  const montarCom = async (dados: Partial<Inicio>) => {
+    executar.mockResolvedValue({ ...inicioVazio, ...dados });
+    const fixture = TestBed.createComponent(TelaInicio);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const elemento = fixture.nativeElement as HTMLElement;
+    const botao = (nome: string) =>
+      [...elemento.querySelectorAll('button')].find(
+        (b) => b.getAttribute('aria-label') === nome,
+      );
+    const clicar = async (nome: string) => {
+      botao(nome)?.click();
+      // Sem whenStable: ele espera o temporizador do aviso (2,4 s) e o aviso some antes da checagem.
+      await new Promise((r) => setTimeout(r, 20));
+      fixture.detectChanges();
+    };
+    return { elemento, botao, clicar };
+  };
+
+  const montar = async () => {
+    const fixture = TestBed.createComponent(TelaInicio);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  };
+
+  beforeEach(() => {
+    executar.mockReset();
+    decidir.mockReset();
+    lembrar.mockReset();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: DecidirPedidoUseCase, useValue: { executar: decidir } },
+        {
+          provide: LembrarPendenciaPontoUseCase,
+          useValue: { executar: lembrar },
+        },
+        { provide: CarregarInicioUseCase, useValue: { executar } },
+      ],
+    });
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('mostra as frases e a chegada atrasada com texto, não só cor', async () => {
+    executar.mockResolvedValue(inicioVazio);
+    const elemento = await montar();
+    expect(elemento.textContent).toContain('2 de 4 na empresa.');
+    expect(elemento.textContent).toContain('1 atraso.');
+    expect(elemento.textContent).toContain('Atrasado');
+    expect(elemento.textContent).toContain('Ana Souza');
+  });
+
+  it('esconde a frase de módulo desligado (nulo) em vez de mostrar zero', async () => {
+    executar.mockResolvedValue({
+      ...inicioVazio,
+      naEmpresa: null,
+      ausentes: null,
+    });
+    const elemento = await montar();
+    expect(elemento.textContent).not.toContain('na empresa.');
+    expect(elemento.textContent).not.toContain('ausente');
+  });
+
+  it('monta a linha do tempo com link para a pessoa e marca o atraso com texto', async () => {
+    executar.mockResolvedValue(inicioVazio);
+    const elemento = await montar();
+    const link = elemento.querySelector<HTMLAnchorElement>('.linha .entrada a');
+    expect(link?.getAttribute('href')).toBe('/pessoas?pessoa=v1');
+    expect(link?.getAttribute('title')).toBe('Ana Souza, 08:02');
+    expect(elemento.querySelectorAll('.linha .marca')).toHaveLength(4);
+    expect(elemento.querySelector('.linha .etiqueta')?.textContent).toContain(
+      'Atrasado',
+    );
+  });
+
+  it('mostra pedidos com período curto e tipo legível, e pendências com avatar', async () => {
+    executar.mockResolvedValue({
+      ...inicioVazio,
+      chegadas: [],
+      pedidosPendentes: [
+        {
+          id: 'a1',
+          vinculoId: 'v2',
+          nome: 'Camila Duarte',
+          tipo: 'FERIAS',
+          inicio: '2027-01-05',
+          fim: '2027-01-16',
+          dias: 12,
+          motivo: 'Viagem em família',
+        },
+      ],
+      pendenciasPonto: [
+        {
+          vinculoId: 'v3',
+          nome: 'Isabela Rocha',
+          dia: '2026-12-04',
+          descricao: 'Sem registro',
+        },
+      ],
+    });
+    const elemento = await montar();
+    expect(elemento.querySelector('.periodo')?.textContent).toBe(
+      '05/01 – 16/01',
+    );
+    expect(elemento.textContent).toContain('Férias · 12 dias');
+    expect(elemento.textContent).toContain('Sem registro em 04/12.');
+    expect(elemento.querySelector('.cartoes prax-avatar')).not.toBeNull();
+    expect(elemento.textContent).toContain('Ninguém registrou entrada hoje.');
+  });
+
+  it('mostra os vazios das seções sem pedidos nem pendências', async () => {
+    executar.mockResolvedValue({ ...inicioVazio, chegadas: [] });
+    const elemento = await montar();
+    expect(elemento.textContent).toContain('Nenhum pedido pendente.');
+    expect(elemento.textContent).toContain('Nenhum registro faltando.');
+  });
+
+  it('mostra o carregando antes da resposta', () => {
+    executar.mockReturnValue(new Promise(() => undefined));
+    const fixture = TestBed.createComponent(TelaInicio);
+    fixture.detectChanges();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.esqueleto'),
+    ).not.toBeNull();
+  });
+
+  it('mostra erro com tentar de novo quando a carga falha', async () => {
+    executar.mockRejectedValue({ status: 429, retryAfterSegundos: 30 });
+    const elemento = await montar();
+    expect(elemento.querySelector('[role="alert"]')?.textContent).toContain(
+      'Tente de novo em 30 segundos.',
+    );
+    expect(elemento.textContent).toContain('Tentar de novo');
+  });
+
+  it('aceitar chama a rota de aprovar e mostra Aceito com Desfazer', async () => {
+    decidir.mockResolvedValue({});
+    const { elemento, botao, clicar } = await montarCom({
+      pedidosPendentes: [pedido(somarDias(hoje, 10))],
+    });
+    await clicar('Aceitar pedido de Camila Duarte');
+    expect(decidir).toHaveBeenCalledWith('a1', 'aprovar');
+    expect(elemento.textContent).toContain('• Aceito');
+    expect(botao('Desfazer decisão do pedido de Camila Duarte')).toBeDefined();
+  });
+
+  it('recusar chama a rota de recusar e desfazer chama desfazer-decisao', async () => {
+    decidir.mockResolvedValue({});
+    const { elemento, clicar } = await montarCom({
+      pedidosPendentes: [pedido(somarDias(hoje, 10))],
+    });
+    await clicar('Recusar pedido de Camila Duarte');
+    expect(decidir).toHaveBeenLastCalledWith('a1', 'recusar');
+    expect(elemento.textContent).toContain('• Recusado');
+    await clicar('Desfazer decisão do pedido de Camila Duarte');
+    expect(decidir).toHaveBeenLastCalledWith('a1', 'desfazer-decisao');
+  });
+
+  it('não oferece Desfazer quando o período do pedido já começou', async () => {
+    decidir.mockResolvedValue({});
+    const { elemento, botao, clicar } = await montarCom({
+      pedidosPendentes: [pedido(hoje)],
+    });
+    await clicar('Aceitar pedido de Camila Duarte');
+    expect(elemento.textContent).toContain('• Aceito');
+    expect(
+      botao('Desfazer decisão do pedido de Camila Duarte'),
+    ).toBeUndefined();
+  });
+
+  it('mostra o texto do 409 e não marca o pedido como decidido', async () => {
+    decidir.mockRejectedValue({
+      status: 409,
+      mensagem: 'Já existe uma decisão oposta. Desfaça antes.',
+    });
+    const { elemento, clicar } = await montarCom({
+      pedidosPendentes: [pedido(somarDias(hoje, 10))],
+    });
+    await clicar('Aceitar pedido de Camila Duarte');
+    expect(elemento.querySelector('[role="status"]')?.textContent).toContain(
+      'Já existe uma decisão oposta. Desfaça antes.',
+    );
+    expect(elemento.textContent).not.toContain('• Aceito');
+  });
+
+  it('mostra a mensagem de 403 de módulo ao decidir', async () => {
+    decidir.mockRejectedValue({ status: 403 });
+    const { elemento, clicar } = await montarCom({
+      pedidosPendentes: [pedido(somarDias(hoje, 10))],
+    });
+    await clicar('Aceitar pedido de Camila Duarte');
+    expect(elemento.textContent).toContain(
+      'Você não tem acesso a este módulo.',
+    );
+  });
+
+  it('Lembrar registra e passa a mostrar Lembrado, desabilitado', async () => {
+    lembrar.mockResolvedValue();
+    const { botao, clicar } = await montarCom({ pendenciasPonto: [pendencia] });
+    await clicar('Lembrar Isabela Rocha');
+    expect(lembrar).toHaveBeenCalledWith('v3', '2026-12-04');
+    const feito = botao('Lembrado: Isabela Rocha');
+    expect(feito?.textContent?.trim()).toBe('Lembrado');
+    expect(feito?.disabled).toBe(true);
+  });
+
+  it('429 ao lembrar mostra os segundos e não marca como lembrado', async () => {
+    lembrar.mockRejectedValue({ status: 429, retryAfterSegundos: 12 });
+    const { elemento, botao, clicar } = await montarCom({
+      pendenciasPonto: [pendencia],
+    });
+    await clicar('Lembrar Isabela Rocha');
+    expect(elemento.textContent).toContain('Tente de novo em 12 segundos.');
+    expect(botao('Lembrar Isabela Rocha')?.disabled).toBe(false);
+  });
+});

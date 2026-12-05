@@ -1,0 +1,38 @@
+.texto {
+  margin: 0 0 20px;
+  line-height: 1.5;
+}
+
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.primario,
+.secundario {
+  min-height: var(--prax-alvo-toque);
+  padding: 0 20px;
+  border-radius: var(--prax-raio-pill);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primario {
+  border: 0;
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.secundario {
+  border: 1px solid var(--prax-preto);
+  background: transparent;
+  color: var(--prax-preto);
+}

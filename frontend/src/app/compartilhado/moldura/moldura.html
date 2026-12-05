@@ -1,0 +1,59 @@
+<header class="topo">
+  <a class="logo" routerLink="/" aria-label="praxis.rh, ir para o início"
+    >praxis<span class="separador" aria-hidden="true"></span>rh</a
+  >
+
+  <nav class="pill" aria-label="Navegação principal">
+    @if (sessao.temModulo('PESSOAS')) {
+      <a
+        routerLink="/"
+        [routerLinkActiveOptions]="{ exact: true }"
+        routerLinkActive="ativa"
+      >
+        <prax-icone nome="inicio" /><span>Início</span>
+      </a>
+      <a routerLink="/pessoas" routerLinkActive="ativa">
+        <prax-icone nome="pessoas" /><span>Pessoas</span>
+      </a>
+    }
+    @if (sessao.temModulo('ADMISSAO')) {
+      <a routerLink="/admissoes" routerLinkActive="ativa">
+        <prax-icone nome="admissoes" /><span>Admissões</span>
+      </a>
+      <a routerLink="/empresas" routerLinkActive="ativa">
+        <prax-icone nome="empresas" /><span>Empresas</span>
+      </a>
+    }
+    @if (sessao.temModulo('PONTO')) {
+      <a routerLink="/ponto" routerLinkActive="ativa">
+        <prax-icone nome="ponto" /><span>Ponto</span>
+      </a>
+    }
+    @if (sessao.temModulo('FERIAS')) {
+      <a routerLink="/ausencias" routerLinkActive="ativa">
+        <prax-icone nome="ausencias" /><span>Ausências</span>
+      </a>
+    }
+    <a routerLink="/lembretes" routerLinkActive="ativa">
+      <prax-icone nome="lembretes" /><span>Lembretes</span>
+    </a>
+  </nav>
+
+  <div class="usuario">
+    <span class="sino" aria-hidden="true">
+      <prax-icone nome="sino" /><span class="aviso"></span>
+    </span>
+    <span class="avatar" aria-hidden="true">{{ iniciais() }}</span>
+    <span class="identidade">
+      <span class="nome">{{ nome() }}</span>
+      <span class="papel">{{ papel() }}</span>
+    </span>
+    <button type="button" class="sair" (click)="sairDoSistema()">Sair</button>
+  </div>
+</header>
+<main class="conteudo">
+  @if (avisoAcesso(); as texto) {
+    <p class="aviso-acesso" role="status">{{ texto }}</p>
+  }
+  <router-outlet />
+</main>

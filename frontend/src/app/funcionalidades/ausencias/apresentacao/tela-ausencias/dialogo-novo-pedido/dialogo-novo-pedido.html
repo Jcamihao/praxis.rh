@@ -1,0 +1,84 @@
+<prax-dialogo-modal titulo="Novo pedido" (fechar)="fechar.emit()">
+  <form
+    class="formulario"
+    novalidate
+    (submit)="$event.preventDefault(); enviar()"
+  >
+    <div class="campo">
+      <label for="pedido-pessoa">Pessoa</label>
+      <select
+        id="pedido-pessoa"
+        [value]="vinculoId()"
+        (change)="vinculoId.set($any($event.target).value)"
+      >
+        <option value="">Escolha uma pessoa</option>
+        @for (pessoa of pessoas(); track pessoa.vinculoId) {
+          <option [value]="pessoa.vinculoId">{{ pessoa.nome }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="campo">
+      <label for="pedido-tipo">Tipo</label>
+      <select
+        id="pedido-tipo"
+        [value]="tipo()"
+        (change)="tipo.set($any($event.target).value)"
+      >
+        @for (opcao of tipos; track opcao.valor) {
+          <option [value]="opcao.valor">{{ opcao.rotulo }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="linha-datas">
+      <div class="campo">
+        <label for="pedido-inicio">Início</label>
+        <input
+          id="pedido-inicio"
+          type="date"
+          [min]="hoje() || null"
+          [value]="inicio()"
+          (input)="inicio.set($any($event.target).value)"
+        />
+      </div>
+      <div class="campo">
+        <label for="pedido-fim">Fim</label>
+        <input
+          id="pedido-fim"
+          type="date"
+          [min]="inicio() || hoje() || null"
+          [value]="fim()"
+          (input)="fim.set($any($event.target).value)"
+        />
+      </div>
+    </div>
+
+    <div class="campo">
+      <label for="pedido-observacao">Observação (opcional)</label>
+      <textarea
+        id="pedido-observacao"
+        maxlength="500"
+        rows="3"
+        [value]="observacao()"
+        (input)="observacao.set($any($event.target).value)"
+      ></textarea>
+    </div>
+
+    @if (tentou() && problema(); as texto) {
+      <p class="erro" role="alert">{{ texto }}</p>
+    }
+    @if (erro(); as texto) {
+      <p class="erro" role="alert">{{ texto }}</p>
+    }
+
+    <div class="acoes">
+      <button type="button" class="secundario" (click)="fechar.emit()">
+        Cancelar
+      </button>
+      <button type="submit" class="primario" [disabled]="ocupado()">
+        Enviar pedido
+      </button>
+    </div>
+  </form>
+</prax-dialogo-modal>

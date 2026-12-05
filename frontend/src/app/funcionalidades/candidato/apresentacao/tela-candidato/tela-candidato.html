@@ -1,0 +1,84 @@
+<main class="candidato">
+  @if (admissao(); as adm) {
+    <header class="topo">
+      <div class="conteudo-topo">
+        <h1 class="rotulo">Sua admissão</h1>
+        <p class="empresa">{{ adm.empresaNome }}</p>
+        <p class="cargo">{{ adm.cargo }}</p>
+        <p class="prazo">
+          <prax-icone nome="ausencias" />
+          {{ prazo() }}
+        </p>
+      </div>
+    </header>
+  }
+
+  <div class="corpo" [class.centrado]="centrado()">
+    @switch (estado()) {
+      @case ('carregando') {
+        <ul
+          class="esqueleto"
+          role="status"
+          aria-busy="true"
+          aria-label="Carregando sua admissão"
+        >
+          <li></li>
+          <li></li>
+          <li></li>
+        </ul>
+      }
+      @case ('erro') {
+        <div class="falha" role="alert">
+          <span class="circulo"><prax-icone nome="alerta" /></span>
+          <p>{{ mensagemAbertura() }}</p>
+          <button type="button" class="acao" (click)="abrir()">
+            Tentar de novo
+          </button>
+        </div>
+      }
+      @case ('invalido') {
+        <prax-tela-estado
+          [titulo]="textoLinkInvalido.titulo"
+          [texto]="textoLinkInvalido.texto"
+          [principal]="true"
+          icone="link-quebrado"
+          tom="claro"
+        />
+      }
+      @case ('fechada') {
+        <prax-tela-estado
+          [titulo]="textoFechada.titulo"
+          [texto]="textoFechada.texto"
+          icone="check"
+          tom="preto"
+        />
+      }
+      @case ('confirmacao') {
+        <prax-tela-estado
+          [titulo]="textoConfirmacao.titulo"
+          [texto]="textoConfirmacao.texto"
+          icone="check"
+          tom="azul"
+        />
+      }
+      @case ('dados') {
+        @if (admissao(); as adm) {
+          <prax-dados-pessoais
+            [admissao]="adm"
+            (atualizada)="aplicarAdmissao($event)"
+            (falhou)="aoFalhar($event)"
+          />
+        }
+      }
+      @case ('documentos') {
+        @if (admissao(); as adm) {
+          <prax-lista-documentos
+            [admissao]="adm"
+            (atualizada)="aplicarAdmissao($event)"
+            (falhou)="aoFalhar($event)"
+          />
+        }
+      }
+    }
+  </div>
+</main>

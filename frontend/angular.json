@@ -19,9 +19,7 @@
           "options": {
             "baseHref": "/app/",
             "browser": "src/main.ts",
-            "polyfills": [
-              "zone.js"
-            ],
+            "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
@@ -33,6 +31,7 @@
             "styles": [
               "src/styles/tokens/tokens.css",
               "src/styles/tokens/fontes.css",
+              "src/styles/etiquetas.css",
               "src/styles.scss"
             ]
           },
