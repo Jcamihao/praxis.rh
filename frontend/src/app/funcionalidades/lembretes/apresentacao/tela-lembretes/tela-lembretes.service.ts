@@ -79,7 +79,10 @@ export class TelaLembretesService {
       this.concluidos.set(concluidos);
     } catch (falha) {
       this.erro.set(
-        mensagemDeErro(falha, 'Não foi possível carregar os lembretes.'),
+        mensagemDeErro(
+          falha,
+          'Não deu para carregar os lembretes. Tente de novo.',
+        ),
       );
     } finally {
       this.carregando.set(false);
@@ -112,7 +115,7 @@ export class TelaLembretesService {
       this.mostrarAviso('Lembrete criado.');
     } catch (falha) {
       this.erroNovo.set(
-        mensagemDeErro(falha, 'Não foi possível criar o lembrete.'),
+        mensagemDeErro(falha, 'Não deu para criar o lembrete. Tente de novo.'),
       );
     } finally {
       this.salvandoNovo.set(false);
@@ -133,7 +136,7 @@ export class TelaLembretesService {
       await this.atualizar();
     } catch (falha) {
       this.mostrarAviso(
-        mensagemDeErro(falha, 'Não foi possível mudar o lembrete.'),
+        mensagemDeErro(falha, 'Não deu para mudar o lembrete. Tente de novo.'),
       );
     } finally {
       this.ocupado.set(null);
@@ -178,5 +181,8 @@ export class TelaLembretesService {
 function textoDeFalhaApagar(falha: unknown): string {
   const erro = falha as Partial<ErroApi> | null;
   if (erro?.status === 403 && erro.mensagem) return erro.mensagem;
-  return mensagemDeErro(falha, 'Não foi possível apagar o lembrete.');
+  return mensagemDeErro(
+    falha,
+    'Não deu para apagar o lembrete. Tente de novo.',
+  );
 }

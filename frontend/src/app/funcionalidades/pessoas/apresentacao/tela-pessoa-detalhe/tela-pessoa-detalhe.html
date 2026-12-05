@@ -24,8 +24,8 @@
 }
 
 @if (servico.erro(); as texto) {
-  <section class="estado" role="alert">
-    <p>{{ texto }}</p>
+  <section class="estado">
+    <prax-aviso-erro [texto]="texto" />
     <button type="button" class="secundario" (click)="recarregarTela()">
       Tentar de novo
     </button>
@@ -118,9 +118,7 @@
             </div>
           }
           @if (servico.erroDados(); as texto) {
-            <p class="erro" role="alert">
-              <prax-icone nome="alerta" />{{ texto }}
-            </p>
+            <prax-aviso-erro [texto]="texto" />
           }
           <div class="acoes">
             <button
@@ -260,9 +258,7 @@
                   </div>
                 </div>
                 @if (servico.erroVinculo(); as texto) {
-                  <p class="erro" role="alert">
-                    <prax-icone nome="alerta" />{{ texto }}
-                  </p>
+                  <prax-aviso-erro [texto]="texto" />
                 }
                 <div class="acoes">
                   <button

@@ -195,7 +195,7 @@ describe('TelaPontoPessoa', () => {
     carregar.mockRejectedValueOnce({ status: 500, mensagem: 'x' });
     const { elemento } = await montar();
     expect(elemento.textContent).toContain(
-      'Não foi possível carregar o ponto desta pessoa.',
+      'Não deu para carregar o ponto desta pessoa. Tente de novo.',
     );
   });
 });

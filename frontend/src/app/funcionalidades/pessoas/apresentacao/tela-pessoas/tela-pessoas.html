@@ -18,7 +18,7 @@
         (input)="aoDigitar($event)"
       />
     </label>
-    <a class="adicionar" routerLink="/pessoas/nova">+ Adicionar pessoa</a>
+    <a class="adicionar" routerLink="/pessoas/nova">Adicionar pessoa</a>
   </div>
 
   <div class="filtros" role="group" aria-label="Filtrar por situação">
@@ -41,8 +41,8 @@
 
 @if (servico.painel(); as painel) {
   @if (servico.erro(); as mensagem) {
-    <div class="erro" role="alert">
-      <p>{{ mensagem }}</p>
+    <div class="erro">
+      <prax-aviso-erro [texto]="mensagem" />
       <button
         type="button"
         class="secundario"
@@ -97,8 +97,8 @@
     </section>
   }
 } @else if (servico.erro(); as mensagem) {
-  <div class="erro" role="alert">
-    <p>{{ mensagem }}</p>
+  <div class="erro">
+    <prax-aviso-erro [texto]="mensagem" />
     <button
       type="button"
       class="secundario"

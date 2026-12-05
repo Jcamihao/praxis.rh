@@ -123,7 +123,10 @@ export class TelaAusenciasService {
     } catch (falha) {
       if (requisicao === this.ultima) {
         this.erro.set(
-          mensagemDeErro(falha, 'Não foi possível carregar as ausências.'),
+          mensagemDeErro(
+            falha,
+            'Não deu para carregar as ausências. Tente de novo.',
+          ),
         );
       }
     } finally {
@@ -151,7 +154,7 @@ export class TelaAusenciasService {
       );
     } catch (falha) {
       this.mostrarAviso(
-        mensagemDeFalha(falha, 'Não foi possível decidir o pedido.'),
+        mensagemDeFalha(falha, 'Não deu para decidir o pedido. Tente de novo.'),
         true,
       );
     } finally {
@@ -171,7 +174,10 @@ export class TelaAusenciasService {
       this.mostrarAviso('Decisão desfeita.');
     } catch (falha) {
       this.mostrarAviso(
-        mensagemDeFalha(falha, 'Não foi possível desfazer a decisão.'),
+        mensagemDeFalha(
+          falha,
+          'Não deu para desfazer a decisão. Tente de novo.',
+        ),
         true,
       );
     } finally {
@@ -199,7 +205,7 @@ export class TelaAusenciasService {
       this.mostrarAviso('Pedido criado.');
     } catch (falha) {
       this.erroNovo.set(
-        mensagemDeFalha(falha, 'Não foi possível criar o pedido.'),
+        mensagemDeFalha(falha, 'Não deu para criar o pedido. Tente de novo.'),
       );
     } finally {
       this.salvandoNovo.set(false);

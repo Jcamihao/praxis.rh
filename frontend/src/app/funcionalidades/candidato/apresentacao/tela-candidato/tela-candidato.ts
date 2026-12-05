@@ -17,6 +17,7 @@ import { Icone } from '../../../../compartilhado/icone/icone';
 import { ListaDocumentos } from './lista-documentos/lista-documentos';
 import { TelaDadosPessoais } from './tela-dados-pessoais/tela-dados-pessoais';
 import { TelaEstado } from './tela-estado/tela-estado';
+import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 
 type EstadoTela =
   | 'carregando'
@@ -55,7 +56,7 @@ const TEXTO_CONFIRMACAO = {
 @Component({
   selector: 'prax-candidato',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TelaDadosPessoais, ListaDocumentos, TelaEstado, Icone],
+  imports: [AvisoErro, TelaDadosPessoais, ListaDocumentos, TelaEstado, Icone],
   templateUrl: './tela-candidato.html',
   styleUrl: './tela-candidato.scss',
 })

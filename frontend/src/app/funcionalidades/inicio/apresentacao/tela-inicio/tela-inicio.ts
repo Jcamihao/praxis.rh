@@ -12,12 +12,13 @@ import { formatarPeriodoIso } from '../../../../compartilhado/data-iso';
 import { rotuloTipoAusencia } from '../../../../compartilhado/rotulo-tipo-ausencia';
 import { montarLinhaDoTempo } from '../../dominio/linha-do-tempo';
 import { TelaInicioService } from './tela-inicio.service';
+import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 
 /** Início (design "Início"): frases do dia, chegadas, pedidos e ponto pendente. */
 @Component({
   selector: 'prax-tela-inicio',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Avatar, RouterLink],
+  imports: [AvisoErro, Avatar, RouterLink],
   providers: [TelaInicioService],
   templateUrl: './tela-inicio.html',
   styleUrl: './tela-inicio.scss',

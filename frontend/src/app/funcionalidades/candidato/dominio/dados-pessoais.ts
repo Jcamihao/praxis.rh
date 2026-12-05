@@ -51,9 +51,7 @@ function erroTexto(valor: string): string | undefined {
 function erroNascimento(valor: string, hoje: string): string | undefined {
   if (!valor) return OBRIGATORIO;
   if (!ehDataReal(valor)) return MENSAGEM_DATA_INVALIDA;
-  return valor > hoje
-    ? 'A data de nascimento não pode ser no futuro.'
-    : undefined;
+  return valor > hoje ? 'Use uma data de nascimento que já passou.' : undefined;
 }
 
 function ehDataReal(valor: string): boolean {

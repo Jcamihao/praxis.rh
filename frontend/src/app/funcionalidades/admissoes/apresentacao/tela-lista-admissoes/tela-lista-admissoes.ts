@@ -22,6 +22,7 @@ import {
   opcoesStatus,
   type StatusAdmissao,
 } from '../../dominio/status-admissao';
+import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 
 /**
  * Lista do painel (TELAS-R1 §1.2): hero preto com filtros por estado,
@@ -32,7 +33,7 @@ import {
 @Component({
   selector: 'prax-lista-admissoes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [AvisoErro, RouterLink],
   templateUrl: './tela-lista-admissoes.html',
   styleUrl: './tela-lista-admissoes.scss',
 })
@@ -130,7 +131,7 @@ export class TelaListaAdmissoes {
       if (requisicao === this.ultimaRequisicao) this.dados.set(pagina);
     } catch {
       if (requisicao === this.ultimaRequisicao) {
-        this.erro.set('Não foi possível carregar a lista.');
+        this.erro.set('Não deu para carregar a lista. Tente de novo.');
       }
     } finally {
       if (requisicao === this.ultimaRequisicao) this.carregando.set(false);

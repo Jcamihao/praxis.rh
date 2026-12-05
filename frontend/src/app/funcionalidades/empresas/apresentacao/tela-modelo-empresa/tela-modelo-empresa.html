@@ -12,8 +12,8 @@
   <p class="aviso">A mudança vale só para admissões novas.</p>
 
   @if (erroCarga(); as mensagem) {
-    <div class="erro" role="alert">
-      <p>{{ mensagem }}</p>
+    <div class="erro">
+      <prax-aviso-erro [texto]="mensagem" />
     </div>
   } @else if (carregando()) {
     <ul class="esqueleto" aria-label="Carregando">
@@ -72,7 +72,7 @@
     }
 
     @if (erro(); as mensagem) {
-      <p class="aviso-erro" role="alert">{{ mensagem }}</p>
+      <prax-aviso-erro [texto]="mensagem" />
     }
 
     <div class="rodape">

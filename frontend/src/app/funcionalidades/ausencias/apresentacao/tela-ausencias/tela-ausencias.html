@@ -24,17 +24,16 @@
 </section>
 
 @if (servico.aviso(); as texto) {
-  <p class="aviso-acao" [class.erro]="servico.avisoErro()" role="status">
-    @if (servico.avisoErro()) {
-      <prax-icone nome="alerta" />
-    }
-    <span>{{ texto }}</span>
-  </p>
+  @if (servico.avisoErro()) {
+    <prax-aviso-erro [texto]="texto" />
+  } @else {
+    <p class="aviso-acao" role="status">{{ texto }}</p>
+  }
 }
 
 @if (servico.erro(); as texto) {
-  <section class="estado" role="alert">
-    <p>{{ texto }}</p>
+  <section class="estado">
+    <prax-aviso-erro [texto]="texto" />
     <button type="button" class="secundario" (click)="servico.atualizar()">
       Tentar de novo
     </button>
@@ -54,7 +53,7 @@
       </h2>
       <p>Aceite ou recuse. A decisão vale até alguém desfazer.</p>
       <button type="button" class="primario" (click)="servico.abrirDialogo()">
-        + Novo pedido
+        Novo pedido
       </button>
     </header>
 

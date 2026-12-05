@@ -26,9 +26,7 @@
       (input)="aoDigitarCpf($event)"
     />
     @if (erros().cpf; as texto) {
-      <p id="erro-cpf" class="erro" role="alert">
-        <prax-icone nome="alerta" />{{ texto }}
-      </p>
+      <prax-aviso-erro id="erro-cpf" [texto]="texto" />
     }
   </div>
 
@@ -43,9 +41,7 @@
       [attr.aria-describedby]="erros().rg ? 'erro-rg' : null"
     />
     @if (erros().rg; as texto) {
-      <p id="erro-rg" class="erro" role="alert">
-        <prax-icone nome="alerta" />{{ texto }}
-      </p>
+      <prax-aviso-erro id="erro-rg" [texto]="texto" />
     }
   </div>
 
@@ -59,9 +55,7 @@
       [attr.aria-describedby]="erros().nascimento ? 'erro-nascimento' : null"
     />
     @if (erros().nascimento; as texto) {
-      <p id="erro-nascimento" class="erro" role="alert">
-        <prax-icone nome="alerta" />{{ texto }}
-      </p>
+      <prax-aviso-erro id="erro-nascimento" [texto]="texto" />
     }
   </div>
 
@@ -76,9 +70,7 @@
       [attr.aria-describedby]="erros().endereco ? 'erro-endereco' : null"
     />
     @if (erros().endereco; as texto) {
-      <p id="erro-endereco" class="erro" role="alert">
-        <prax-icone nome="alerta" />{{ texto }}
-      </p>
+      <prax-aviso-erro id="erro-endereco" [texto]="texto" />
     }
   </div>
 
@@ -94,14 +86,12 @@
       [attr.aria-describedby]="erros().telefone ? 'erro-telefone' : null"
     />
     @if (erros().telefone; as texto) {
-      <p id="erro-telefone" class="erro" role="alert">
-        <prax-icone nome="alerta" />{{ texto }}
-      </p>
+      <prax-aviso-erro id="erro-telefone" [texto]="texto" />
     }
   </div>
 
   @if (mensagem(); as texto) {
-    <p class="erro" role="alert"><prax-icone nome="alerta" />{{ texto }}</p>
+    <prax-aviso-erro [texto]="texto" />
   }
 
   <button type="submit" class="acao" [disabled]="enviando()">

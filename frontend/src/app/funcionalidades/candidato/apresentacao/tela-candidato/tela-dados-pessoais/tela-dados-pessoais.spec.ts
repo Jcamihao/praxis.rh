@@ -115,14 +115,16 @@ describe('TelaDadosPessoais', () => {
 
     expect(salvar).not.toHaveBeenCalled();
     expect(elemento.textContent).toContain(
-      'A data de nascimento não pode ser no futuro.',
+      'Use uma data de nascimento que já passou.',
     );
   });
 
   it('campos vazios pedem preenchimento', async () => {
     await enviar();
     expect(salvar).not.toHaveBeenCalled();
-    expect(elemento.querySelectorAll('.erro').length).toBeGreaterThan(0);
+    expect(elemento.querySelectorAll('prax-aviso-erro').length).toBeGreaterThan(
+      0,
+    );
   });
 
   it('clique duplo manda uma só chamada, com o CPF como foi digitado', async () => {
@@ -187,13 +189,14 @@ describe('TelaDadosPessoais', () => {
   it('rede mostra o texto de tentar de novo na própria tela', async () => {
     salvar.mockRejectedValue({
       status: 0,
-      mensagem: 'Sem conexão com o servidor.',
+      mensagem:
+        'Sem conexão com o servidor. Confira a internet e tente de novo.',
     });
     preencherTudo();
     await enviar();
 
     expect(elemento.textContent).toContain(
-      'Não foi possível salvar agora. Tente de novo.',
+      'Não deu para salvar agora. Tente de novo.',
     );
     expect(fixture.debugElement.query(By.css('form'))).toBeTruthy();
   });

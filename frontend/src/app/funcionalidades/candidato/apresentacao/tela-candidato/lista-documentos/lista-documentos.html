@@ -38,9 +38,7 @@
         }
 
         @if (erros()[documento.tipo]; as texto) {
-          <p class="erro" role="alert">
-            <prax-icone nome="alerta" />{{ texto }}
-          </p>
+          <prax-aviso-erro [texto]="texto" />
         }
 
         <div class="acao-arquivo">

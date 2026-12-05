@@ -47,8 +47,8 @@
 }
 
 @if (servico.erro(); as texto) {
-  <section class="estado" role="alert">
-    <p>{{ texto }}</p>
+  <section class="estado">
+    <prax-aviso-erro [texto]="texto" />
     <button type="button" class="secundario" (click)="servico.atualizar()">
       Tentar de novo
     </button>
@@ -156,7 +156,7 @@
         }
       </fieldset>
       @if (tentouJornada() && problemaJornada(); as texto) {
-        <p class="erro" role="alert">{{ texto }}</p>
+        <prax-aviso-erro [texto]="texto" />
       }
       <button type="submit" class="primario" [disabled]="servico.ocupado()">
         Salvar jornada
@@ -244,7 +244,7 @@
         />
       </div>
       @if (tentouAjuste() && problemaAjuste(); as texto) {
-        <p class="erro" role="alert">{{ texto }}</p>
+        <prax-aviso-erro [texto]="texto" />
       }
       <button type="submit" class="primario" [disabled]="servico.ocupado()">
         Lançar ajuste
@@ -309,7 +309,7 @@
         </div>
       </div>
       @if (tentouFeriado() && problemaFeriado(); as texto) {
-        <p class="erro" role="alert">{{ texto }}</p>
+        <prax-aviso-erro [texto]="texto" />
       }
       <button type="submit" class="primario" [disabled]="servico.ocupado()">
         Adicionar feriado

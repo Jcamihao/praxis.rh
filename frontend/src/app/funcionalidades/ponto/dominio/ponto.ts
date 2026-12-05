@@ -104,7 +104,7 @@ export function validarBatidas(batidas: Batidas): string | null {
   for (let i = 0; i < ordem.length; i++) {
     if (!HORA.test(ordem[i])) return 'Use o formato de hora HH:MM.';
     if (i > 0 && minutosDeHora(ordem[i]) <= minutosDeHora(ordem[i - 1])) {
-      return 'As batidas precisam estar em ordem.';
+      return 'Coloque as batidas em ordem de horário.';
     }
   }
   return null;
@@ -139,11 +139,11 @@ export function validarAjusteBanco(ajuste: {
     ajuste.minutos === 0 ||
     Math.abs(ajuste.minutos) > 720
   ) {
-    return 'Informe minutos entre -720 e 720, diferentes de zero.';
+    return 'Use entre -720 e 720 minutos, e não zero.';
   }
   if (!ajuste.motivo.trim()) return 'Informe o motivo.';
   if (ajuste.motivo.trim().length > 200)
-    return 'O motivo tem até 200 caracteres.';
+    return 'Use até 200 caracteres no motivo.';
   return null;
 }
 
@@ -156,7 +156,7 @@ export function validarJornada(jornada: JornadaPonto): string | null {
     jornada.jornadaDiariaMin < 60 ||
     jornada.jornadaDiariaMin > 720
   ) {
-    return 'A jornada diária vai de 60 a 720 minutos.';
+    return 'Use de 60 a 720 minutos na jornada diária.';
   }
   if (jornada.diasUteis.length === 0) return 'Escolha pelo menos um dia útil.';
   return null;

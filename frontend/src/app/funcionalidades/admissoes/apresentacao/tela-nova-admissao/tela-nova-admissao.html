@@ -52,12 +52,10 @@
             </p>
           }
           @if (erroEmpresas(); as mensagem) {
-            <p class="erro-campo" role="alert">
-              {{ mensagem }}
-              <button type="button" (click)="carregarEmpresas()">
-                Tentar de novo
-              </button>
-            </p>
+            <prax-aviso-erro [texto]="mensagem" />
+            <button type="button" (click)="carregarEmpresas()">
+              Tentar de novo
+            </button>
           }
         </div>
       </section>
@@ -133,14 +131,12 @@
           </label>
         </div>
         @if (dataInvalida()) {
-          <p class="erro-campo" role="alert">
-            Data de início deve ser uma data real em AAAA-MM-DD.
-          </p>
+          <prax-aviso-erro texto="Use uma data real, no formato AAAA-MM-DD." />
         }
       </section>
 
       @for (mensagem of erros(); track mensagem) {
-        <p class="erro-geral" role="alert">{{ mensagem }}</p>
+        <prax-aviso-erro [texto]="mensagem" />
       }
 
       <div class="acoes">

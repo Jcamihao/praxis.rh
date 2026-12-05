@@ -22,12 +22,13 @@ import {
   type ItemModelo,
 } from '../../dominio/modelo-documentos';
 import { mensagemDaFalha } from '../mensagem-falha';
+import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 
 /** Modelo de documentos (TELAS-R1 §1.6): edição só para ADMIN; ANALISTA lê. */
 @Component({
   selector: 'prax-modelo-empresa',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [AvisoErro, RouterLink],
   templateUrl: './tela-modelo-empresa.html',
   styleUrl: './tela-modelo-empresa.scss',
 })
@@ -129,7 +130,7 @@ export class TelaModeloEmpresa {
       this.salvo.set(true);
     } catch (falha) {
       this.erro.set(
-        mensagemDaFalha(falha, 'Não foi possível salvar o modelo.'),
+        mensagemDaFalha(falha, 'Não deu para salvar o modelo. Tente de novo.'),
       );
     } finally {
       this.salvando.set(false);
@@ -149,7 +150,10 @@ export class TelaModeloEmpresa {
       this.salvos.set(modelo);
     } catch (falha) {
       this.erroCarga.set(
-        mensagemDaFalha(falha, 'Não foi possível carregar o modelo.'),
+        mensagemDaFalha(
+          falha,
+          'Não deu para carregar o modelo. Tente de novo.',
+        ),
       );
     } finally {
       this.carregando.set(false);

@@ -119,7 +119,7 @@ describe('TelaAusencias', () => {
     executar.mockRejectedValueOnce({ status: 500, mensagem: 'x' });
     const { botao, fixture } = await montar();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'Não foi possível carregar as ausências.',
+      'Não deu para carregar as ausências. Tente de novo.',
     );
     executar.mockResolvedValue(painel());
     botao('Tentar de novo')?.click();
@@ -154,7 +154,7 @@ describe('TelaAusencias', () => {
   it('o diálogo Novo pedido valida antes de enviar', async () => {
     executar.mockResolvedValue(painel());
     const { botao, fixture, elemento } = await montar();
-    botao('+ Novo pedido')?.click();
+    botao('Novo pedido')?.click();
     fixture.detectChanges();
     const enviar = [...elemento.querySelectorAll('button')].find(
       (b) => b.textContent?.trim() === 'Enviar pedido',
@@ -198,7 +198,7 @@ describe('TelaAusencias', () => {
     });
     const { botao, fixture, elemento } = await montar();
     await clicar(fixture, botao, 'Aceitar pedido de Ana Souza');
-    expect(elemento.querySelector('[role="status"]')?.textContent).toContain(
+    expect(elemento.querySelector('[role="alert"]')?.textContent).toContain(
       'Já existe uma decisão oposta. Desfaça antes.',
     );
     expect(elemento.textContent).not.toContain('• Aceito');
@@ -209,7 +209,7 @@ describe('TelaAusencias', () => {
     executar.mockRejectedValueOnce({ status: 403 });
     const primeira = await montar();
     expect(primeira.elemento.textContent).toContain(
-      'Você não tem acesso a este módulo.',
+      'Você não tem acesso a este módulo. Fale com o administrador.',
     );
     executar.mockResolvedValue(painel());
     decidir.mockRejectedValue({ status: 429, retryAfterSegundos: 9 });
@@ -223,9 +223,10 @@ describe('TelaAusencias', () => {
     decidir.mockRejectedValue({ status: 409, mensagem: 'Desfaça antes.' });
     const { botao, fixture, elemento } = await montar();
     await clicar(fixture, botao, 'Aceitar pedido de Ana Souza');
-    const aviso = elemento.querySelector('[role="status"]');
-    expect(aviso?.classList.contains('erro')).toBe(true);
+    const aviso = elemento.querySelector('prax-aviso-erro');
+    expect(aviso?.getAttribute('role')).toBe('alert');
     expect(aviso?.querySelector('prax-icone')).not.toBeNull();
+    expect(elemento.querySelector('.aviso-acao')).toBeNull();
   });
 
   it('o nome no calendário mostra tipo e situação, como no design', async () => {

@@ -53,7 +53,7 @@ describe('casos de uso de empresas', () => {
       }));
 
       await expect(salvar.executar('e1', itens)).rejects.toThrow(
-        'O modelo aceita no máximo 20 itens.',
+        'Use no máximo 20 itens no modelo.',
       );
       expect(repositorio.salvarModelo).not.toHaveBeenCalled();
     });

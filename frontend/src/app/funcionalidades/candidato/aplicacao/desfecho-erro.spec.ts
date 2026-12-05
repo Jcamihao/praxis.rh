@@ -62,15 +62,15 @@ describe('desfechoDoErro', () => {
   it('5xx e rede mostram o texto de tentar de novo de cada ação', () => {
     expect(desfechoDoErro(erro(500), 'abrir')).toEqual({
       tipo: 'MENSAGEM',
-      mensagem: 'Não foi possível abrir agora. Tente de novo.',
+      mensagem: 'Não deu para abrir agora. Tente de novo.',
     });
     expect(desfechoDoErro(erro(0), 'salvar')).toEqual({
       tipo: 'MENSAGEM',
-      mensagem: 'Não foi possível salvar agora. Tente de novo.',
+      mensagem: 'Não deu para salvar agora. Tente de novo.',
     });
     expect(desfechoDoErro(erro(503), 'enviar')).toEqual({
       tipo: 'MENSAGEM',
-      mensagem: 'Não foi possível enviar agora. Tente de novo.',
+      mensagem: 'Não deu para enviar agora. Tente de novo.',
     });
   });
 

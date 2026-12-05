@@ -26,7 +26,7 @@
       </label>
 
       @if (erro(); as mensagem) {
-        <p class="erro" role="alert">{{ mensagem }}</p>
+        <prax-aviso-erro [texto]="mensagem" />
       }
 
       <button type="submit" class="acao" [disabled]="enviando()">

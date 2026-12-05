@@ -117,7 +117,7 @@ describe('TelaPessoas', () => {
     executar.mockRejectedValue({ status: 403, mensagem: 'x' });
     const { elemento } = await montar();
     expect(elemento.querySelector('[role="alert"]')?.textContent).toContain(
-      'Você não tem acesso a este módulo.',
+      'Você não tem acesso a este módulo. Fale com o administrador.',
     );
     expect(elemento.textContent).toContain('Tentar de novo');
   });

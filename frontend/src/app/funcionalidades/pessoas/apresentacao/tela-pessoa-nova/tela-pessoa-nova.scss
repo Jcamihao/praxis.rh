@@ -114,18 +114,6 @@
 }
 
 /* Aviso de erro do kit: rosa pastel, texto preto, ícone e frase em negrito. */
-.erro {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin: 0;
-  padding: 16px 18px;
-  border-radius: 16px;
-  background: var(--notice-error);
-  color: var(--prax-preto);
-  font-weight: 700;
-}
-
 .acoes {
   display: flex;
   justify-content: flex-end;

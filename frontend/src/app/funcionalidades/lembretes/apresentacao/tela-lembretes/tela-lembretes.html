@@ -14,7 +14,7 @@
       </p>
     </div>
     <button type="button" class="primario" (click)="servico.abrirNovo()">
-      + Novo lembrete
+      Novo lembrete
     </button>
   </div>
 </section>
@@ -24,11 +24,8 @@
 }
 
 @if (servico.erro(); as texto) {
-  <section class="estado" role="alert">
-    <p class="frase">
-      <prax-icone nome="alerta" />
-      {{ texto }}
-    </p>
+  <section class="estado">
+    <prax-aviso-erro [texto]="texto" />
     <button type="button" class="secundario" (click)="servico.atualizar()">
       Tentar de novo
     </button>

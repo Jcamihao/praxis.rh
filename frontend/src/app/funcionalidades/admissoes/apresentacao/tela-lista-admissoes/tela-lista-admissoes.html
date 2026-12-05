@@ -57,8 +57,8 @@
   }
 
   @if (erro(); as mensagem) {
-    <div class="erro" role="alert">
-      <p>{{ mensagem }}</p>
+    <div class="erro">
+      <prax-aviso-erro [texto]="mensagem" />
       <button type="button" (click)="procurar()">Tentar de novo</button>
     </div>
   } @else if (carregando()) {

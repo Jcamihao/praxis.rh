@@ -72,12 +72,12 @@ export function validarNovaPessoa(dados: {
   const nome = dados.nome.trim();
   if (!nome) return 'Informe o nome da pessoa.';
   if (nome.length > TAMANHO_NOME_PESSOA) {
-    return `O nome aceita até ${TAMANHO_NOME_PESSOA} caracteres.`;
+    return `Use até ${TAMANHO_NOME_PESSOA} caracteres no nome.`;
   }
   if (!dados.empresaClienteId) return 'Escolha a empresa.';
   if (!dados.cargo.trim()) return 'Informe o cargo.';
   if (dados.cargo.trim().length > TAMANHO_CARGO_VINCULO) {
-    return `O cargo aceita até ${TAMANHO_CARGO_VINCULO} caracteres.`;
+    return `Use até ${TAMANHO_CARGO_VINCULO} caracteres no cargo.`;
   }
   if (!DATA_RE.test(dados.dataAdmissao)) return 'Informe a data de admissão.';
   return validarArea(dados.area);
@@ -85,7 +85,7 @@ export function validarNovaPessoa(dados: {
 
 export function validarArea(area: string | null): string | null {
   if (area !== null && area.trim().length > TAMANHO_AREA_VINCULO) {
-    return `A área aceita até ${TAMANHO_AREA_VINCULO} caracteres.`;
+    return `Use até ${TAMANHO_AREA_VINCULO} caracteres na área.`;
   }
   return null;
 }

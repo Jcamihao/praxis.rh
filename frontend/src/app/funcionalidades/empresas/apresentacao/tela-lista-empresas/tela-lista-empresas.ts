@@ -13,12 +13,13 @@ import { pluralizar } from '../../../admissoes/dominio/plural';
 import { ListarEmpresasUseCase } from '../../aplicacao/listar-empresas.use-case';
 import { formatarCnpj, type Empresa } from '../../dominio/empresa';
 import { DialogoNovaEmpresa } from './dialogo-nova-empresa/dialogo-nova-empresa';
+import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 
 /** Lista de empresas (TELAS-R1 §1.5): cadastro só para ADMIN; ANALISTA só lê. */
 @Component({
   selector: 'prax-lista-empresas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DialogoNovaEmpresa],
+  imports: [AvisoErro, RouterLink, DialogoNovaEmpresa],
   templateUrl: './tela-lista-empresas.html',
   styleUrl: './tela-lista-empresas.scss',
 })
@@ -51,7 +52,7 @@ export class TelaListaEmpresas {
         await this.listar.executar(this.pagina(), this.tamanhoPagina()),
       );
     } catch {
-      this.erro.set('Não foi possível carregar as empresas.');
+      this.erro.set('Não deu para carregar as empresas. Tente de novo.');
     } finally {
       this.carregando.set(false);
     }

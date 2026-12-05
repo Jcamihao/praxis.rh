@@ -18,24 +18,22 @@ describe('validarModelo', () => {
   });
 
   it('recusa 21 itens com a mensagem do limite', () => {
-    expect(validarModelo(itens(21))).toBe(
-      'O modelo aceita no máximo 20 itens.',
-    );
+    expect(validarModelo(itens(21))).toBe('Use no máximo 20 itens no modelo.');
   });
 
   it('recusa lista vazia', () => {
     expect(validarModelo([])).toBe(
-      'O modelo precisa de pelo menos um documento.',
+      'Adicione pelo menos um documento ao modelo.',
     );
   });
 
-  it('recusa tipo repetido e nomeia o tipo', () => {
+  it('recusa tipo repetido sem repetir o valor digitado', () => {
     expect(
       validarModelo([
         { tipo: 'CPF', obrigatorio: true },
         { tipo: 'CPF', obrigatorio: false },
       ]),
-    ).toBe('O tipo CPF aparece mais de uma vez.');
+    ).toBe('Há um tipo repetido. Deixe só um de cada.');
   });
 });
 
@@ -57,13 +55,13 @@ describe('validarNovoItem', () => {
 
   it('recusa tipo já presente', () => {
     expect(validarNovoItem([{ tipo: 'CPF', obrigatorio: true }], 'CPF')).toBe(
-      'O tipo CPF já está na lista.',
+      'Esse tipo já está na lista. Escolha outro.',
     );
   });
 
   it('recusa o 21º item', () => {
     expect(validarNovoItem(itens(20), 'EXTRA')).toBe(
-      'O modelo aceita no máximo 20 itens.',
+      'Use no máximo 20 itens no modelo.',
     );
   });
 });

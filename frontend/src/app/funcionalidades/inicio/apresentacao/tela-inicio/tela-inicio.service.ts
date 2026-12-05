@@ -87,7 +87,10 @@ export class TelaInicioService {
     } catch (falha) {
       if (requisicao === this.ultima) {
         this.erro.set(
-          mensagemDeErro(falha, 'Não foi possível carregar o início.'),
+          mensagemDeErro(
+            falha,
+            'Não deu para carregar o início. Tente de novo.',
+          ),
         );
       }
     } finally {
@@ -116,7 +119,7 @@ export class TelaInicioService {
       );
     } catch (falha) {
       this.mostrarAviso(
-        mensagemDeFalha(falha, 'Não foi possível decidir o pedido.'),
+        mensagemDeFalha(falha, 'Não deu para decidir o pedido. Tente de novo.'),
       );
     } finally {
       this.ocupado.set(null);
@@ -135,7 +138,10 @@ export class TelaInicioService {
       this.mostrarAviso('Decisão desfeita.');
     } catch (falha) {
       this.mostrarAviso(
-        mensagemDeFalha(falha, 'Não foi possível desfazer a decisão.'),
+        mensagemDeFalha(
+          falha,
+          'Não deu para desfazer a decisão. Tente de novo.',
+        ),
       );
     } finally {
       this.ocupado.set(null);
@@ -160,7 +166,10 @@ export class TelaInicioService {
       this.mostrarAviso('Lembrete registrado.');
     } catch (falha) {
       this.mostrarAviso(
-        mensagemDeFalha(falha, 'Não foi possível registrar o lembrete.'),
+        mensagemDeFalha(
+          falha,
+          'Não deu para registrar o lembrete. Tente de novo.',
+        ),
       );
     } finally {
       this.ocupado.set(null);

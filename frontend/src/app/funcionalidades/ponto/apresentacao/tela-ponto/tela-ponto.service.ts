@@ -149,7 +149,10 @@ export class TelaPontoService {
     } catch (falha) {
       if (requisicao === this.ultima) {
         this.erro.set(
-          mensagemDeErro(falha, 'Não foi possível carregar o ponto.'),
+          mensagemDeErro(
+            falha,
+            'Não deu para carregar o ponto. Tente de novo.',
+          ),
         );
       }
     } finally {
@@ -166,7 +169,10 @@ export class TelaPontoService {
       this.mostrarAviso('Lembrete registrado.');
     } catch (falha) {
       this.mostrarAviso(
-        mensagemDeFalha(falha, 'Não foi possível registrar o lembrete.'),
+        mensagemDeFalha(
+          falha,
+          'Não deu para registrar o lembrete. Tente de novo.',
+        ),
       );
     } finally {
       this.ocupado.set(null);
@@ -204,7 +210,7 @@ export class TelaPontoService {
       this.mostrarAviso('Registro ajustado.');
     } catch (falha) {
       this.erroAjuste.set(
-        mensagemDeFalha(falha, 'Não foi possível salvar o ajuste.'),
+        mensagemDeFalha(falha, 'Não deu para salvar o ajuste. Tente de novo.'),
       );
     } finally {
       this.salvandoAjuste.set(false);
@@ -240,7 +246,10 @@ export class TelaPontoService {
       this.mostrarAviso('Ajuste desfeito.');
     } catch (falha) {
       this.mostrarAviso(
-        mensagemDeFalha(falha, 'Não foi possível desfazer o ajuste.'),
+        mensagemDeFalha(
+          falha,
+          'Não deu para desfazer o ajuste. Tente de novo.',
+        ),
       );
     } finally {
       this.ocupado.set(null);

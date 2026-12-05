@@ -85,7 +85,7 @@ describe('TelaListaEmpresas', () => {
     listar.mockResolvedValue({ itens: [], total: 0 });
     const t = await montar('ADMIN');
 
-    expect(t.texto()).toContain('Nenhuma empresa cadastrada.');
+    expect(t.texto()).toContain('Nenhuma empresa ainda. Cadastre a primeira.');
   });
 
   it('erro mostra mensagem genérica e tentar de novo recarrega', async () => {
@@ -94,7 +94,7 @@ describe('TelaListaEmpresas', () => {
 
     const alerta = t.elemento.querySelector('[role="alert"]');
     expect(alerta?.textContent).toContain(
-      'Não foi possível carregar as empresas.',
+      'Não deu para carregar as empresas. Tente de novo.',
     );
     expect(alerta?.textContent).not.toContain('Erro interno');
 

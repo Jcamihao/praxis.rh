@@ -25,6 +25,7 @@ import {
   validarDadosPessoais,
   type ErrosDadosPessoais,
 } from '../../../dominio/dados-pessoais';
+import { AvisoErro } from '../../../../../compartilhado/aviso-erro/aviso-erro';
 
 const CAMPOS_NA_ORDEM: (keyof ErrosDadosPessoais)[] = [
   'cpf',
@@ -38,7 +39,7 @@ const CAMPOS_NA_ORDEM: (keyof ErrosDadosPessoais)[] = [
 @Component({
   selector: 'prax-dados-pessoais',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Icone],
+  imports: [AvisoErro, ReactiveFormsModule, Icone],
   templateUrl: './tela-dados-pessoais.html',
   styleUrl: './tela-dados-pessoais.scss',
 })

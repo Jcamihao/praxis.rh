@@ -1,7 +1,7 @@
 <prax-dialogo-modal titulo="Apagar lembrete" (fechar)="fechar.emit()">
   <p class="texto">"{{ titulo() }}" some da lista. Não dá para desfazer.</p>
   @if (erro(); as texto) {
-    <p class="erro" role="alert">{{ texto }}</p>
+    <prax-aviso-erro [texto]="texto" />
   }
   <div class="acoes">
     <button

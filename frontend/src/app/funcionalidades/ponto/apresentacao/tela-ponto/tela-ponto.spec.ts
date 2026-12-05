@@ -124,7 +124,7 @@ describe('TelaPonto', () => {
     carregar.mockRejectedValue({ status: 403 });
     const { elemento, botao } = await montar();
     expect(elemento.textContent).toContain(
-      'Você não tem acesso a este módulo.',
+      'Você não tem acesso a este módulo. Fale com o administrador.',
     );
     expect(botao('Tentar de novo')).toBeDefined();
   });
@@ -139,7 +139,7 @@ describe('TelaPonto', () => {
     carregar.mockRejectedValueOnce({ status: 500, mensagem: 'x' });
     const { elemento, botao, fixture } = await montar();
     expect(elemento.textContent).toContain(
-      'Não foi possível carregar o ponto.',
+      'Não deu para carregar o ponto. Tente de novo.',
     );
     carregar.mockResolvedValue(painel());
     botao('Tentar de novo')?.click();

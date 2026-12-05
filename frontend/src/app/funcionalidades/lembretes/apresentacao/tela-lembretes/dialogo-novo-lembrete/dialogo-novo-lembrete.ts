@@ -7,12 +7,13 @@ import {
 } from '@angular/core';
 import { DialogoModal } from '../../../../../compartilhado/dialogo-modal/dialogo-modal';
 import { TAMANHO_TITULO_MAX } from '../../../dominio/lembrete';
+import { AvisoErro } from '../../../../../compartilhado/aviso-erro/aviso-erro';
 
 /** Formulário do lembrete novo: texto e data. A validação fica no service (domínio). */
 @Component({
   selector: 'prax-dialogo-novo-lembrete',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogoModal],
+  imports: [AvisoErro, DialogoModal],
   templateUrl: './dialogo-novo-lembrete.html',
   styleUrl: './dialogo-novo-lembrete.scss',
 })

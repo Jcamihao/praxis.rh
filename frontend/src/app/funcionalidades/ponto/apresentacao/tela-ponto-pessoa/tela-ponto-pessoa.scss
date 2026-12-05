@@ -61,8 +61,7 @@
   }
 }
 
-.aviso,
-.erro {
+.aviso {
   margin: 16px 0 0;
   padding: 10px 14px;
   border-radius: 12px;
@@ -263,11 +262,6 @@ table {
       outline-offset: 2px;
     }
   }
-}
-
-.erro {
-  margin: 0;
-  background: var(--notice-error);
 }
 
 .primario,

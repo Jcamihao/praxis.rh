@@ -9,7 +9,8 @@ export function mensagemDeErro(falha: unknown, padrao: string): string {
       ? `Muitas tentativas. Tente de novo em ${espera} segundos.`
       : 'Muitas tentativas. Tente mais tarde.';
   }
-  if (erro?.status === 403) return 'Você não tem acesso a este módulo.';
+  if (erro?.status === 403)
+    return 'Você não tem acesso a este módulo. Fale com o administrador.';
   return padrao;
 }
 

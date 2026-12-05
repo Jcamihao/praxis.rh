@@ -27,34 +27,6 @@
   margin-top: 20px;
 }
 
-.erro {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  background: var(--prax-apoio-1);
-  border-left: var(--prax-barrativa-ativa) solid var(--prax-preto);
-  padding: 12px 14px;
-  border-radius: 8px;
-
-  p {
-    margin: 0;
-    font-weight: 500;
-  }
-
-  button {
-    min-height: var(--prax-alvo-toque);
-    padding: 8px 18px;
-    border-radius: var(--prax-raio-pill);
-    border: none;
-    background: var(--prax-preto);
-    color: var(--prax-branco);
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-  }
-}
-
 .vazio {
   font-size: 18px;
   font-weight: 500;
@@ -212,15 +184,6 @@
     font-size: 14px;
     color: var(--prax-cinza);
   }
-}
-
-.aviso-erro {
-  margin-top: 16px;
-  padding: 12px 16px;
-  border-radius: 14px;
-  background: var(--prax-preto);
-  color: var(--prax-branco);
-  font-weight: 700;
 }
 
 .rodape {

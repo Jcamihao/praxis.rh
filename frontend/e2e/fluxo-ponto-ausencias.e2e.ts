@@ -84,7 +84,7 @@ test('Ausências: aceitar um pedido e desfazer a decisão', async ({ page }) => 
 test('Ausências: Novo pedido valida antes de enviar', async ({ page }) => {
   await entrar(page, ADMIN);
   await irPara(page, 'Ausências');
-  await page.getByRole('button', { name: '+ Novo pedido' }).click();
+  await page.getByRole('button', { name: 'Novo pedido' }).click();
   const dialogo = page.getByRole('dialog');
   await expect(dialogo).toBeVisible();
   await dialogo.getByRole('button', { name: 'Enviar pedido' }).click();

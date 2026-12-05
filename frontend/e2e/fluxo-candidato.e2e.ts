@@ -178,18 +178,18 @@ test.describe('fluxo do candidato', () => {
       mimeType: 'application/pdf',
       buffer: ACIMA_DO_LIMITE,
     });
-    await expect(linhaDoDocumento(page, 'RG_CNH').locator('p.erro')).toHaveText(
-      MENSAGEM_GRANDE,
-    );
+    await expect(
+      linhaDoDocumento(page, 'RG_CNH').locator('prax-aviso-erro'),
+    ).toHaveText(MENSAGEM_GRANDE);
 
     await enviarArquivo(page, 'RG_CNH', {
       name: 'documento.png',
       mimeType: 'image/png',
       buffer: EXECUTAVEL_RENOMEADO,
     });
-    await expect(linhaDoDocumento(page, 'RG_CNH').locator('p.erro')).toHaveText(
-      MENSAGEM_FORMATO,
-    );
+    await expect(
+      linhaDoDocumento(page, 'RG_CNH').locator('prax-aviso-erro'),
+    ).toHaveText(MENSAGEM_FORMATO);
 
     for (const tipo of TIPOS.slice(0, -1)) {
       await enviarArquivo(page, tipo, arquivoValido(tipo));
@@ -356,7 +356,7 @@ const DADOS_PREENCHIDOS = {
 const DOCUMENTO_FALTANTE = [
   { tipo: 'CPF', obrigatorio: true, situacao: 'FALTA' },
 ];
-const MENSAGEM_ABRIR = 'Não foi possível abrir agora. Tente de novo.';
+const MENSAGEM_ABRIR = 'Não deu para abrir agora. Tente de novo.';
 const MENSAGEM_MUITOS_ENVIOS = 'Muitos envios. Tente mais tarde.';
 const TITULO_FECHADA = 'Recebemos seus dados.';
 
@@ -480,7 +480,7 @@ test.describe('erros do candidato (API simulada)', () => {
     );
     await abrirLink(page, TOKEN_SIMULADO);
 
-    await expect(page.locator('div.falha p')).toHaveText(
+    await expect(page.locator('div.falha prax-aviso-erro')).toHaveText(
       'Muitas tentativas. Tente de novo em 2 minutos.',
     );
   });
@@ -495,9 +495,9 @@ test.describe('erros do candidato (API simulada)', () => {
     await abrirLink(page, TOKEN_SIMULADO);
 
     await enviarArquivo(page, 'CPF', arquivoValido('CPF'));
-    await expect(linhaDoDocumento(page, 'CPF').locator('p.erro')).toHaveText(
-      MENSAGEM_MUITOS_ENVIOS,
-    );
+    await expect(
+      linhaDoDocumento(page, 'CPF').locator('prax-aviso-erro'),
+    ).toHaveText(MENSAGEM_MUITOS_ENVIOS);
   });
 
   test('413 da API no envio mostra o texto de tamanho', async ({ page }) => {
@@ -507,9 +507,9 @@ test.describe('erros do candidato (API simulada)', () => {
     await abrirLink(page, TOKEN_SIMULADO);
 
     await enviarArquivo(page, 'CPF', arquivoValido('CPF'));
-    await expect(linhaDoDocumento(page, 'CPF').locator('p.erro')).toHaveText(
-      MENSAGEM_GRANDE,
-    );
+    await expect(
+      linhaDoDocumento(page, 'CPF').locator('prax-aviso-erro'),
+    ).toHaveText(MENSAGEM_GRANDE);
   });
 
   test('415 da API no envio mostra o texto de formato', async ({ page }) => {
@@ -519,9 +519,9 @@ test.describe('erros do candidato (API simulada)', () => {
     await abrirLink(page, TOKEN_SIMULADO);
 
     await enviarArquivo(page, 'CPF', arquivoValido('CPF'));
-    await expect(linhaDoDocumento(page, 'CPF').locator('p.erro')).toHaveText(
-      MENSAGEM_FORMATO,
-    );
+    await expect(
+      linhaDoDocumento(page, 'CPF').locator('prax-aviso-erro'),
+    ).toHaveText(MENSAGEM_FORMATO);
   });
 
   test('5xx na abertura mostra a mensagem e o botão repete a abertura', async ({
@@ -531,7 +531,9 @@ test.describe('erros do candidato (API simulada)', () => {
     await simularAbertura(page, [{ status: 500 }, OK], admissao);
     await abrirLink(page, TOKEN_SIMULADO);
 
-    await expect(page.locator('div.falha p')).toHaveText(MENSAGEM_ABRIR);
+    await expect(page.locator('div.falha prax-aviso-erro')).toHaveText(
+      MENSAGEM_ABRIR,
+    );
     await botao(page, 'Tentar de novo').click();
     await expect(page.locator('form.dados')).toBeVisible();
   });
@@ -543,7 +545,9 @@ test.describe('erros do candidato (API simulada)', () => {
     await simularAbertura(page, ['rede', OK], admissao);
     await abrirLink(page, TOKEN_SIMULADO);
 
-    await expect(page.locator('div.falha p')).toHaveText(MENSAGEM_ABRIR);
+    await expect(page.locator('div.falha prax-aviso-erro')).toHaveText(
+      MENSAGEM_ABRIR,
+    );
     await botao(page, 'Tentar de novo').click();
     await expect(page.locator('form.dados')).toBeVisible();
   });

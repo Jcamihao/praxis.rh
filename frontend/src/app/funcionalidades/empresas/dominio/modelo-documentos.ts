@@ -10,13 +10,13 @@ const PADRAO_TIPO = /^[A-Z0-9_]{1,40}$/;
 
 /** Regra de tela: o servidor também confere e responde 422 (CONTRATO-R1 §5.5). */
 export function validarModelo(itens: ItemModelo[]): string | null {
-  if (itens.length === 0) return 'O modelo precisa de pelo menos um documento.';
+  if (itens.length === 0) return 'Adicione pelo menos um documento ao modelo.';
   if (itens.length > LIMITE_ITENS_MODELO) {
-    return `O modelo aceita no máximo ${LIMITE_ITENS_MODELO} itens.`;
+    return `Use no máximo ${LIMITE_ITENS_MODELO} itens no modelo.`;
   }
   const vistos = new Set<string>();
   for (const { tipo } of itens) {
-    if (vistos.has(tipo)) return `O tipo ${tipo} aparece mais de uma vez.`;
+    if (vistos.has(tipo)) return `Há um tipo repetido. Deixe só um de cada.`;
     vistos.add(tipo);
   }
   return null;
@@ -31,9 +31,9 @@ export function validarNovoItem(
   if (!PADRAO_TIPO.test(tipo))
     return 'Use só letras maiúsculas, números e _ (até 40).';
   if (itens.some((item) => item.tipo === tipo))
-    return `O tipo ${tipo} já está na lista.`;
+    return `Esse tipo já está na lista. Escolha outro.`;
   if (itens.length >= LIMITE_ITENS_MODELO) {
-    return `O modelo aceita no máximo ${LIMITE_ITENS_MODELO} itens.`;
+    return `Use no máximo ${LIMITE_ITENS_MODELO} itens no modelo.`;
   }
   return null;
 }

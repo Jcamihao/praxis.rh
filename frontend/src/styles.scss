@@ -218,13 +218,6 @@ h3 {
   border-radius: 12px;
   background: var(--notice-ok);
   color: var(--prax-preto);
-
-  &.erro {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--notice-error);
-  }
 }
 
 .estado-decisao,

@@ -20,12 +20,13 @@ import {
   type MarcacaoPonto,
 } from '../../dominio/ponto';
 import { TelaPontoPessoaService } from './tela-ponto-pessoa.service';
+import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 
 /** Ponto de uma pessoa: mês, jornada, ajustes de banco e feriados. Telas simples, no kit (fora do design). */
 @Component({
   selector: 'prax-tela-ponto-pessoa',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [AvisoErro, RouterLink],
   providers: [TelaPontoPessoaService],
   templateUrl: './tela-ponto-pessoa.html',
   styleUrl: './tela-ponto-pessoa.scss',
