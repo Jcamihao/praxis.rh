@@ -118,6 +118,11 @@ describe('PainelPessoasService', () => {
     ]);
     expect(leitura.ativos).not.toHaveBeenCalled();
     expect(painelHoje.hoje).not.toHaveBeenCalled();
+    const erro = await servico
+      .painel(ESC, { empresaClienteId: EMP })
+      .catch((e: Error) => e);
+    expect((erro as Error).message).toBe('nao encontrado');
+    expect((erro as Error).message).not.toContain(EMP);
   });
 
   it('empresaClienteId valida repassa o filtro ao Ponto e aos vinculos', async () => {

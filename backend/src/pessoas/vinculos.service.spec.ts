@@ -225,7 +225,7 @@ describe('VinculosService: escritorioId em toda consulta', () => {
     const consultas = todasConsultas(tx);
     expect(consultas.length).toBe(4);
     for (const c of consultas) expect(c.where?.escritorioId).toBe(ESC);
-    expect(tx.vinculo.findFirst.mock.calls[1][0]).toMatchObject({
+    expect((tx.vinculo.findFirst.mock.calls[1] as unknown[])[0]).toMatchObject({
       where: { id: GESTOR, escritorioId: ESC },
     });
   });

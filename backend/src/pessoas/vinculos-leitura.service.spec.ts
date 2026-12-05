@@ -89,6 +89,21 @@ describe('VinculosLeituraService.nomesDeVinculos', () => {
     expect(mapa.get('v2')).toEqual({ pessoaId: 'p1', nome: 'Ana' });
   });
 
+  it('nome decifrado nunca vai para console', async () => {
+    const espioes = (['log', 'info', 'warn', 'error', 'debug'] as const).map(
+      (m) => jest.spyOn(console, m).mockImplementation(() => undefined),
+    );
+    try {
+      const { servico, tx, pessoas } = montar();
+      tx.vinculo.findMany.mockResolvedValueOnce([{ id: 'v1', pessoaId: 'p1' }]);
+      pessoas.lerNomes.mockResolvedValueOnce(new Map([['p1', 'Ana Segredo']]));
+      await servico.nomesDeVinculos(tx as never, ESC, ['v1']);
+      for (const e of espioes) expect(e).not.toHaveBeenCalled();
+    } finally {
+      espioes.forEach((e) => e.mockRestore());
+    }
+  });
+
   it('sem ids: nenhuma consulta', async () => {
     const { servico, tx, pessoas } = montar();
     expect((await servico.nomesDeVinculos(tx as never, ESC, [])).size).toBe(0);

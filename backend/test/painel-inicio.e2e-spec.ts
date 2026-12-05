@@ -620,3 +620,70 @@ describe('GET /inicio', () => {
     expect(r.body).toHaveProperty('lembretes');
   });
 });
+
+describe('vinculos fora de hoje nao entram', () => {
+  it('desligado ontem e admitido amanha ficam fora do painel e do total do inicio', async () => {
+    const s = await sessaoDe(`adm-a-${sufixo}@escritorio.com`);
+    const antiga = await criarPessoa(s, 'Eva Desligada');
+    const futuro = await criarPessoa(s, 'Fabio Futuro');
+    const vAntiga = await criarVinculo(s, antiga, {
+      empresaClienteId: empresa1A,
+      cargo: 'Auxiliar',
+      dataAdmissao: '2024-03-04',
+    });
+    await enviar('patch', s, `/vinculos/${vAntiga}`, {
+      dataDesligamento: somarDias(hoje, -1),
+    }).expect(200);
+    await criarVinculo(s, futuro, {
+      empresaClienteId: empresa1A,
+      cargo: 'Auxiliar',
+      dataAdmissao: somarDias(hoje, 1),
+    });
+    const painel = await ler(s, '/pessoas/painel').expect(200);
+    const corpo = painel.body as { contadores: { todos: number } };
+    expect(corpo.contadores.todos).toBe(4);
+    expect(JSON.stringify(painel.body)).not.toMatch(/Eva|Fabio/);
+    const inicio = await ler(s, '/inicio').expect(200);
+    expect(
+      (inicio.body as { naEmpresa: { total: number } }).naEmpresa.total,
+    ).toBe(4);
+  });
+});
+
+describe('auditoria de leitura', () => {
+  const leituras = () =>
+    tenant.run(A, (tx) =>
+      tx.auditoria.findMany({
+        where: { acao: 'LEU' },
+        select: { alvo: true, usuarioId: true },
+      }),
+    );
+
+  it('GET /pessoas/painel nao grava LEU (so decifra o nome)', async () => {
+    const s = await sessaoDe(`adm-a-${sufixo}@escritorio.com`);
+    const antes = (await leituras()).length;
+    await ler(s, '/pessoas/painel').expect(200);
+    expect((await leituras()).length).toBe(antes);
+  });
+
+  it('GET /inicio grava um LEU de Ausencia (motivo devolvido), so com ids, sem dado pessoal', async () => {
+    const s = await sessaoDe(`adm-a-${sufixo}@escritorio.com`);
+    const antes = (await leituras()).length;
+    await ler(s, '/inicio').expect(200);
+    const depois = await leituras();
+    expect(depois.length).toBe(antes + 1);
+    expect(depois.every((l) => ['Ausencia', 'Pessoa'].includes(l.alvo))).toBe(
+      true,
+    );
+    const linha = await tenant.run(A, (tx) =>
+      tx.auditoria.findFirst({
+        where: { acao: 'LEU', alvo: 'Ausencia' },
+        orderBy: { em: 'desc' },
+      }),
+    );
+    expect(Object.keys(linha ?? {}).sort()).toEqual(
+      ['acao', 'alvo', 'em', 'escritorioId', 'id', 'usuarioId'].sort(),
+    );
+    expect(JSON.stringify(linha)).not.toMatch(/consulta|Ana|Bruno|Carla/);
+  });
+});

@@ -1,3 +1,4 @@
+import { hojeEmSaoPaulo } from '../src/comum/datas';
 import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -73,10 +74,13 @@ async function acrescentar(quantos: number) {
     const pessoaId = (
       await pessoas.criar(escritorio, admin.id, `Pessoa ${vinculosCriados + i}`)
     ).id;
-    await tenantApp.run(escritorio, (tx) =>
-      tx.vinculo.create({
+    const vinculoId = randomUUID();
+    // Cada vinculo ganha uma marcacao de hoje (vira chegada no inicio) e um pedido de ferias (PEDIDA),
+    // para o inicio ter linhas a nomear: sem isso um N+1 nos nomes nao apareceria na contagem.
+    await tenantApp.run(escritorio, async (tx) => {
+      await tx.vinculo.create({
         data: {
-          id: randomUUID(),
+          id: vinculoId,
           escritorioId: escritorio,
           pessoaId,
           empresaClienteId: empresa,
@@ -84,8 +88,30 @@ async function acrescentar(quantos: number) {
           dataAdmissao: new Date('2024-01-02T00:00:00Z'),
           criadoPorId: admin.id,
         },
-      }),
-    );
+      });
+      await tx.marcacaoPonto.create({
+        data: {
+          escritorioId: escritorio,
+          vinculoId,
+          dia: new Date(`${hojeEmSaoPaulo()}T00:00:00Z`),
+          entrada: 480,
+          origem: 'MANUAL',
+          criadoPorId: admin.id,
+        },
+      });
+      await tx.ausencia.create({
+        data: {
+          escritorioId: escritorio,
+          vinculoId,
+          tipo: 'FERIAS',
+          inicio: new Date('2027-03-01T00:00:00Z'),
+          fim: new Date('2027-03-05T00:00:00Z'),
+          situacao: 'PEDIDA',
+          origem: 'PEDIDO',
+          criadoPorId: admin.id,
+        },
+      });
+    });
   }
   vinculosCriados += quantos;
 }
