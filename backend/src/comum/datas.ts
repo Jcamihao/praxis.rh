@@ -1,5 +1,13 @@
 // Dia de hoje (AAAA-MM-DD) no fuso do escritorio. O instante entra por parametro para teste.
 const FUSO_ESCRITORIO = 'America/Sao_Paulo';
+
+export const MS_POR_DIA = 24 * 60 * 60 * 1000;
+
+// Dia AAAA-MM-DD como numero de dias desde a epoca. Compara dias de calendario, nunca instantes.
+export function numeroDoDia(data: string): number {
+  const [ano, mes, dia] = data.split('-').map(Number);
+  return Date.UTC(ano, mes - 1, dia) / MS_POR_DIA;
+}
 const FORMATO_DIA = new Intl.DateTimeFormat('en-CA', {
   timeZone: FUSO_ESCRITORIO,
   year: 'numeric',
