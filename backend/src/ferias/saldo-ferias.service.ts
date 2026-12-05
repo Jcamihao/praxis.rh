@@ -2,7 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { diaCivil, hojeEmSaoPaulo } from '../comum/datas';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { type Relogio, RELOGIO } from './relogio';
-import { type PeriodoSaldo, saldoFerias } from './regras';
+import { type PeriodoSaldo, saldoFerias, SITUACOES_QUE_OCUPAM } from './regras';
 
 // Saldo de ferias do vinculo, por periodo aquisitivo. Sem observacao: nao audita leitura.
 @Injectable()
@@ -28,7 +28,7 @@ export class SaldoFeriasService {
           escritorioId,
           vinculoId,
           tipo: 'FERIAS',
-          situacao: { not: 'CANCELADA' },
+          situacao: { in: SITUACOES_QUE_OCUPAM },
         },
         select: { inicio: true, fim: true, situacao: true },
       });

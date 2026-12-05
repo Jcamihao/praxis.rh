@@ -1,15 +1,20 @@
 import { Transform } from 'class-transformer';
+import { Type } from 'class-transformer';
 import {
   IsIn,
+  IsInt,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 import {
   SITUACOES_AUSENCIA,
   type SituacaoAusencia,
+  TAMANHO_MOTIVO_RECUSA,
   TAMANHO_OBSERVACAO,
   TIPOS_AUSENCIA,
   type TipoAusencia,
@@ -91,9 +96,63 @@ export class ListarAusenciasDto {
   ate?: string;
 }
 
+// Calendario: `mes` (formato antigo) OU `de` + `ate` (janela). A combinacao e checada em modoDoCalendario.
 export class CalendarioDto {
+  @IsOptional()
   @Matches(MES_FORMATO, { message: 'mes invalido' })
-  mes!: string;
+  mes?: string;
+
+  @IsOptional()
+  @Matches(DATA_FORMATO, { message: 'de invalido' })
+  de?: string;
+
+  @IsOptional()
+  @Matches(DATA_FORMATO, { message: 'ate invalido' })
+  ate?: string;
+
+  @IsOptional()
+  @IsUUID('all', { message: 'empresaClienteId invalido' })
+  empresaClienteId?: string;
+}
+
+// Filtro dos pedidos: PEDIDA (padrao), RECUSADA ou TODAS (todas as situacoes de pedido, inclusive aceitas).
+export const SITUACOES_PEDIDO_FILTRO = ['PEDIDA', 'RECUSADA', 'TODAS'] as const;
+export type SituacaoPedidoFiltro = (typeof SITUACOES_PEDIDO_FILTRO)[number];
+
+export class ListarPedidosDto {
+  @IsOptional()
+  @IsIn(SITUACOES_PEDIDO_FILTRO, { message: 'situacao invalida' })
+  situacao?: SituacaoPedidoFiltro;
+
+  @IsOptional()
+  @IsUUID('all', { message: 'empresaClienteId invalido' })
+  empresaClienteId?: string;
+}
+
+// Recusa: motivo opcional. Vazio ou null = sem motivo. O texto nunca volta em erro.
+export class RecusarPedidoDto {
+  @IsOptional()
+  @Transform(aparado)
+  @IsString({ message: 'motivo invalido' })
+  @MaxLength(TAMANHO_MOTIVO_RECUSA, {
+    message: `motivo deve ter ate ${TAMANHO_MOTIVO_RECUSA} caracteres`,
+  })
+  motivo?: string | null;
+}
+
+export class ResumoAusenciasDto {
+  @IsOptional()
+  @IsUUID('all', { message: 'empresaClienteId invalido' })
+  empresaClienteId?: string;
+}
+
+export class SaldosAusenciasDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'limite invalido' })
+  @Min(1, { message: 'limite invalido' })
+  @Max(50, { message: 'limite invalido' })
+  limite?: number;
 
   @IsOptional()
   @IsUUID('all', { message: 'empresaClienteId invalido' })
