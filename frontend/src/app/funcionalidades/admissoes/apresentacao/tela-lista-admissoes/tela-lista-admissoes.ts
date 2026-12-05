@@ -11,11 +11,12 @@ import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import type { Pagina } from '../../../../compartilhado/pagina';
 import { ListarAdmissoesUseCase } from '../../aplicacao/listar-admissoes.use-case';
+import { CarregarIndicadoresAdmissoesUseCase } from '../../aplicacao/carregar-indicadores-admissoes.use-case';
+import type { IndicadoresAdmissao } from '../../dominio/indicadores-admissao';
 import type { AdmissaoPainel } from '../../dominio/admissao-painel';
 import { formatarData } from '../../dominio/formatar-data';
 import { pluralizar } from '../../dominio/plural';
 import {
-  estaAberta,
   formaStatus,
   rotuloStatus,
   opcoesStatus,
@@ -37,6 +38,9 @@ import {
 })
 export class TelaListaAdmissoes {
   private readonly listar = inject(ListarAdmissoesUseCase);
+  private readonly carregarIndicadores = inject(
+    CarregarIndicadoresAdmissoesUseCase,
+  );
   private readonly destruir = inject(DestroyRef);
 
   protected readonly limite = 20;
@@ -63,20 +67,16 @@ export class TelaListaAdmissoes {
   protected readonly totalPaginas = computed(() =>
     Math.max(1, Math.ceil(this.total() / this.limite)),
   );
+  /** Indicadores globais (GET /admissoes/indicadores). Null = ainda não carregou ou falhou: mostra traço. */
+  protected readonly indicadores = signal<IndicadoresAdmissao | null>(null);
   protected readonly abertas = computed(
-    () => this.itens().filter((admissao) => estaAberta(admissao.status)).length,
+    () => this.indicadores()?.abertas ?? '—',
   );
   protected readonly vencendo = computed(
-    () =>
-      this.itens().filter(
-        (admissao) =>
-          estaAberta(admissao.status) &&
-          admissao.diasAteInicio >= 0 &&
-          admissao.diasAteInicio <= 7,
-      ).length,
+    () => this.indicadores()?.comecamEm7Dias ?? '—',
   );
-  protected readonly paraConferir = computed(() =>
-    this.itens().reduce((soma, admissao) => soma + admissao.paraConferir, 0),
+  protected readonly paraConferir = computed(
+    () => this.indicadores()?.paraConferir ?? '—',
   );
 
   protected readonly rotuloStatus = rotuloStatus;
@@ -102,6 +102,15 @@ export class TelaListaAdmissoes {
       void this.procurar();
     });
     void this.procurar();
+    void this.atualizarIndicadores();
+  }
+
+  private async atualizarIndicadores(): Promise<void> {
+    try {
+      this.indicadores.set(await this.carregarIndicadores.executar());
+    } catch {
+      this.indicadores.set(null);
+    }
   }
 
   /** Só a resposta da requisição mais recente vale: a antiga, chegando depois, é descartada. */

@@ -8,6 +8,7 @@ import type {
   NovaAdmissao,
 } from '../dominio/admissao-painel';
 import type { AdmissaoDetalhe } from '../dominio/admissao-detalhe';
+import type { IndicadoresAdmissao } from '../dominio/indicadores-admissao';
 import type {
   ArquivoExportado,
   BuscaAdmissoes,
@@ -19,6 +20,12 @@ import { RepositorioAdmissoes } from '../aplicacao/repositorio-admissoes';
 @Injectable()
 export class RepositorioAdmissoesHttp extends RepositorioAdmissoes {
   private readonly http = inject(HttpClient);
+
+  indicadores(): Promise<IndicadoresAdmissao> {
+    return firstValueFrom(
+      this.http.get<IndicadoresAdmissao>('/admissoes/indicadores'),
+    );
+  }
 
   listar(filtro: FiltroLista): Promise<Pagina<AdmissaoPainel>> {
     return firstValueFrom(

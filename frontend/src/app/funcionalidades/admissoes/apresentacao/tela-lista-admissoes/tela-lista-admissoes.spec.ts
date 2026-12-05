@@ -4,6 +4,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import type { Pagina } from '../../../../compartilhado/pagina';
 import type { AdmissaoPainel } from '../../dominio/admissao-painel';
 import { ListarAdmissoesUseCase } from '../../aplicacao/listar-admissoes.use-case';
+import { CarregarIndicadoresAdmissoesUseCase } from '../../aplicacao/carregar-indicadores-admissoes.use-case';
 import { TelaListaAdmissoes } from './tela-lista-admissoes';
 
 type Resultado = Pagina<AdmissaoPainel> & { limitado: boolean };
@@ -79,6 +80,17 @@ describe('TelaListaAdmissoes', () => {
       providers: [
         provideRouter([]),
         { provide: ListarAdmissoesUseCase, useValue: { executar } },
+        {
+          provide: CarregarIndicadoresAdmissoesUseCase,
+          useValue: {
+            executar: () =>
+              Promise.resolve({
+                abertas: 4,
+                comecamEm7Dias: 2,
+                paraConferir: 1,
+              }),
+          },
+        },
       ],
     });
   });
@@ -217,8 +229,9 @@ describe('TelaListaAdmissoes', () => {
     const t = montar();
     await t.estabilizar();
 
-    expect(t.texto()).toContain('abertas nesta página');
-    expect(t.texto()).toContain('para conferir nesta página');
+    expect(t.texto()).toContain('abertas');
+    expect(t.texto()).not.toContain('nesta página');
+    expect(t.texto()).toContain('para conferir');
   });
 
   it('busca por termo volta à página 1', async () => {

@@ -6,6 +6,7 @@ import type {
 } from '../dominio/admissao-painel';
 import type { AdmissaoDetalhe } from '../dominio/admissao-detalhe';
 import type { StatusAdmissao } from '../dominio/status-admissao';
+import type { IndicadoresAdmissao } from '../dominio/indicadores-admissao';
 
 export type FiltroLista = {
   status?: StatusAdmissao;
@@ -21,6 +22,7 @@ export type ArquivoExportado = { conteudo: Blob; nomeArquivo: string };
 
 export abstract class RepositorioAdmissoes {
   abstract listar(filtro: FiltroLista): Promise<Pagina<AdmissaoPainel>>;
+  abstract indicadores(): Promise<IndicadoresAdmissao>;
   abstract buscar(
     filtro: BuscaAdmissoes,
   ): Promise<Pagina<AdmissaoPainel> & { limitado: boolean }>;
