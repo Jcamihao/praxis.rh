@@ -12,7 +12,10 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import type { ErroApi } from '../../../../../nucleo/http/erro-api';
-import { desfechoDoErro, type Desfecho } from '../../../aplicacao/desfecho-erro';
+import {
+  desfechoDoErro,
+  type Desfecho,
+} from '../../../aplicacao/desfecho-erro';
 import { SalvarDadosUseCase } from '../../../aplicacao/salvar-dados.use-case';
 import type { AdmissaoPublica } from '../../../dominio/admissao-publica';
 import { mascararCpf } from '../../../dominio/cpf';

@@ -11,7 +11,10 @@ import {
 } from '@angular/core';
 import type { ErroApi } from '../../../../../nucleo/http/erro-api';
 import { rotuloTipo } from '../../../../../compartilhado/rotulos-documento';
-import { desfechoDoErro, type Desfecho } from '../../../aplicacao/desfecho-erro';
+import {
+  desfechoDoErro,
+  type Desfecho,
+} from '../../../aplicacao/desfecho-erro';
 import { EnviarDocumentoUseCase } from '../../../aplicacao/enviar-documento.use-case';
 import type {
   AdmissaoPublica,
