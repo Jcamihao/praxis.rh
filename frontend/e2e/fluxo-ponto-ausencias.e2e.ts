@@ -28,6 +28,10 @@ async function acessibilidade(pagina: Page, celular: boolean): Promise<void> {
 
 async function irPara(pagina: Page, nome: string): Promise<void> {
   await pagina.getByRole('link', { name: nome, exact: true }).click();
+  // Espera a tela nova: sem isso o teste enxerga a tela anterior (o Início também tem linhas das mesmas pessoas).
+  await expect(
+    pagina.getByRole('heading', { level: 1, name: new RegExp('^' + nome) }),
+  ).toBeVisible();
 }
 
 test('Ausências: resumo, pedidos, calendário e saldos', async ({
