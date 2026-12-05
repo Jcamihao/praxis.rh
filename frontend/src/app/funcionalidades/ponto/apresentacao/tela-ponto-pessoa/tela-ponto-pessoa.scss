@@ -41,10 +41,7 @@
     color: var(--prax-branco);
     font-size: 22px;
     min-width: var(--prax-alvo-toque);
-    min-height: var(--prax-alvo-toque);
-    border: 0;
-    background: transparent;
-    cursor: pointer;
+    text-decoration: none;
   }
 }
 
@@ -64,7 +61,8 @@
   }
 }
 
-.aviso {
+.aviso,
+.erro {
   margin: 16px 0 0;
   padding: 10px 14px;
   border-radius: 12px;
@@ -114,11 +112,13 @@
   p {
     grid-column: 2;
     margin: 0;
-    color: #5a5a5f;
   }
 }
 
-.vazio {
+.titulo p,
+.vazio,
+th,
+.lista .detalhe {
   color: #5a5a5f;
 }
 
@@ -150,7 +150,6 @@ table {
 
   th {
     font-size: 13px;
-    color: #5a5a5f;
   }
 
   .direita {
@@ -174,10 +173,6 @@ table {
 
   .nome {
     font-weight: 700;
-  }
-
-  .detalhe {
-    color: #5a5a5f;
   }
 }
 
@@ -239,7 +234,6 @@ table {
     align-items: center;
     gap: 6px;
     height: var(--prax-alvo-toque);
-    min-height: var(--prax-alvo-toque);
     padding: 0 12px;
     border: 1px solid var(--prax-preto);
     border-radius: var(--prax-raio-pill);
@@ -273,10 +267,7 @@ table {
 
 .erro {
   margin: 0;
-  padding: 10px 14px;
-  border-radius: 12px;
   background: var(--notice-error);
-  color: var(--prax-preto);
 }
 
 .primario,
