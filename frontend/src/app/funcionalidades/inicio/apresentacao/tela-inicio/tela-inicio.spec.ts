@@ -68,6 +68,69 @@ describe('TelaInicio', () => {
     expect(elemento.textContent).not.toContain('ausente');
   });
 
+  it('monta a linha do tempo com link para a pessoa e marca o atraso com texto', async () => {
+    executar.mockResolvedValue(inicioVazio);
+    const elemento = await montar();
+    const link = elemento.querySelector<HTMLAnchorElement>('.linha .entrada a');
+    expect(link?.getAttribute('href')).toBe('/pessoas?pessoa=v1');
+    expect(link?.getAttribute('title')).toBe('Ana Souza, 08:02');
+    expect(elemento.querySelectorAll('.linha .marca')).toHaveLength(4);
+    expect(elemento.querySelector('.linha .etiqueta')?.textContent).toContain(
+      'Atrasado',
+    );
+  });
+
+  it('mostra pedidos com período curto e tipo legível, e pendências com avatar', async () => {
+    executar.mockResolvedValue({
+      ...inicioVazio,
+      chegadas: [],
+      pedidosPendentes: [
+        {
+          id: 'a1',
+          vinculoId: 'v2',
+          nome: 'Camila Duarte',
+          tipo: 'FERIAS',
+          inicio: '2027-01-05',
+          fim: '2027-01-16',
+          dias: 12,
+          motivo: 'Viagem em família',
+        },
+      ],
+      pendenciasPonto: [
+        {
+          vinculoId: 'v3',
+          nome: 'Isabela Rocha',
+          dia: '2026-12-04',
+          descricao: 'Sem registro',
+        },
+      ],
+    });
+    const elemento = await montar();
+    expect(elemento.querySelector('.periodo')?.textContent).toBe(
+      '05/01 – 16/01',
+    );
+    expect(elemento.textContent).toContain('Férias · 12 dias');
+    expect(elemento.textContent).toContain('Sem registro em 04/12.');
+    expect(elemento.querySelector('.cartoes prax-avatar')).not.toBeNull();
+    expect(elemento.textContent).toContain('Ninguém registrou entrada hoje.');
+  });
+
+  it('mostra os vazios das seções sem pedidos nem pendências', async () => {
+    executar.mockResolvedValue({ ...inicioVazio, chegadas: [] });
+    const elemento = await montar();
+    expect(elemento.textContent).toContain('Nenhum pedido pendente.');
+    expect(elemento.textContent).toContain('Nenhum registro faltando.');
+  });
+
+  it('mostra o carregando antes da resposta', () => {
+    executar.mockReturnValue(new Promise(() => undefined));
+    const fixture = TestBed.createComponent(TelaInicio);
+    fixture.detectChanges();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.esqueleto'),
+    ).not.toBeNull();
+  });
+
   it('mostra erro com tentar de novo quando a carga falha', async () => {
     executar.mockRejectedValue({ status: 429, retryAfterSegundos: 30 });
     const elemento = await montar();

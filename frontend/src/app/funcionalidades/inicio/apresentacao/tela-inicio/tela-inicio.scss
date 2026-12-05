@@ -1,8 +1,23 @@
+.hero {
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  margin: -28px calc(var(--prax-padding-mobile) * -1) 0;
+  padding: 24px var(--prax-padding-mobile) 40px;
+}
+
 .cabeca {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   flex-wrap: wrap;
   gap: 8px 24px;
+}
+
+.quando {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 16px;
 }
 
 .saudacao {
@@ -13,16 +28,10 @@
   margin: 0;
 }
 
-.data {
+.data,
+.revisar {
   margin: 0;
   color: var(--prax-apoio-4);
-}
-
-.hero {
-  background: var(--prax-preto);
-  color: var(--prax-branco);
-  margin: -28px calc(var(--prax-padding-mobile) * -1) 0;
-  padding: 24px var(--prax-padding-mobile) 32px;
 }
 
 .frases {
@@ -35,14 +44,17 @@
   line-height: 1.1;
   letter-spacing: -0.05em;
 
-  a {
+  a,
+  .sem-link {
+    display: inline-block;
+    min-height: var(--prax-alvo-toque);
     color: #6e6e73;
     text-decoration: none;
+  }
 
-    &:hover,
-    &:focus-visible {
-      color: var(--prax-azul);
-    }
+  a:hover,
+  a:focus-visible {
+    color: var(--prax-azul);
   }
 
   strong {
@@ -50,36 +62,46 @@
   }
 }
 
+/* Seção editorial: título à esquerda (220px), conteúdo à direita. */
 .secao {
-  padding: 24px 0 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  padding: 16px 0 36px;
   border-bottom: 1px solid var(--prax-apoio-2);
+}
+
+.titulo {
+  flex: 0 0 220px;
+  padding-top: 20px;
+
+  .numero,
+  p {
+    color: var(--prax-cinza);
+    font-size: 14px;
+  }
 
   h2 {
     font-size: 36px;
+    line-height: 1;
     font-weight: 900;
     letter-spacing: -0.045em;
-    margin: 0 0 12px;
+    margin: 4px 0 8px;
   }
 
   .ponto {
     color: var(--prax-azul);
   }
+
+  p {
+    margin: 0;
+  }
 }
 
-.chegadas,
-.lista {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-
-  li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 16px;
-    padding: 10px 0;
-    border-top: 1px solid var(--prax-apoio-1);
-  }
+.miolo {
+  flex: 1 1 520px;
+  min-width: 0;
+  padding-top: 20px;
 }
 
 .avatar {
@@ -92,7 +114,7 @@
   color: var(--prax-branco);
   font-family: var(--prax-fonte-titulo);
   font-weight: 900;
-  font-size: 12px;
+  font-size: 11px;
 
   &.atrasado {
     background: var(--prax-azul);
@@ -100,9 +122,115 @@
   }
 }
 
+/* Linha do tempo (07:45 a 10:00): avatares sobre um eixo; o nome só aparece no celular. */
+.linha {
+  position: relative;
+  list-style: none;
+  height: 170px;
+  margin: 0 22px;
+  padding: 0;
+
+  .eixo {
+    position: absolute;
+    inset: 79px 0 auto;
+    height: 2px;
+    background: var(--prax-preto);
+  }
+
+  .entrada {
+    position: absolute;
+    translate: -50% -7px;
+  }
+
+  .entrada a {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .rotulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .marca {
+    position: absolute;
+    top: 140px;
+    translate: -50% 0;
+    font-size: 12px;
+    color: var(--prax-cinza);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.lista,
+.cartoes {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.lista li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 14px 0;
+  border-top: 1px solid var(--prax-apoio-2);
+}
+
+.quando-pedido {
+  display: grid;
+  min-width: 190px;
+}
+
+.periodo {
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 900;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.quem {
+  display: grid;
+  align-content: start;
+}
+
+.cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+
+  li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 12px;
+    align-items: center;
+    padding: 16px;
+    border-radius: var(--prax-raio-cartao);
+    background: var(--prax-branco);
+  }
+
+  prax-avatar {
+    grid-row: span 2;
+  }
+}
+
+.nome,
+.horario {
+  font-weight: 700;
+}
+
 .horario {
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
 }
 
 .etiqueta {
@@ -113,22 +241,16 @@
   font-size: 13px;
 }
 
-.periodo,
-.nome {
-  font-weight: 700;
-}
-
 .detalhe,
-.motivo,
-.vazio {
+.vazio,
+.lembretes {
   color: var(--prax-cinza);
   font-size: 14px;
+  margin: 0;
 }
 
 .lembretes {
-  margin: 24px 0 0;
-  color: var(--prax-cinza);
-  font-size: 14px;
+  margin-top: 24px;
 }
 
 .erro {
@@ -144,4 +266,57 @@
   border-radius: var(--prax-raio-pill);
   font: inherit;
   cursor: pointer;
+}
+
+/* Celular: a linha do tempo vira lista vertical com nome e horário. */
+@media (max-width: 720px) {
+  .titulo {
+    flex-basis: 100%;
+    padding-top: 12px;
+  }
+
+  .miolo {
+    padding-top: 0;
+  }
+
+  .linha {
+    height: auto;
+    margin: 0;
+
+    .eixo,
+    .marca {
+      display: none;
+    }
+
+    .entrada {
+      position: static;
+      translate: none;
+      left: auto;
+      top: auto;
+    }
+
+    .entrada a {
+      display: flex;
+      justify-content: flex-start;
+      gap: 12px;
+      width: auto;
+      height: auto;
+      min-height: 44px;
+      border-radius: 0;
+      border-top: 1px solid var(--prax-apoio-2);
+      padding: 8px 0;
+    }
+
+    .rotulo {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+      overflow: visible;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
+    }
+  }
 }

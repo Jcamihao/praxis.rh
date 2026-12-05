@@ -1,9 +1,15 @@
 <section class="hero" aria-labelledby="saudacao-inicio">
   <div class="cabeca">
-    <p id="saudacao-inicio" class="saudacao">
-      {{ servico.saudacao() }}{{ primeiroNome() ? ', ' + primeiroNome() : '' }}.
-    </p>
-    <p class="data">{{ servico.dataExtenso() }}</p>
+    <div class="quando">
+      <p id="saudacao-inicio" class="saudacao">
+        {{ servico.saudacao()
+        }}{{ primeiroNome() ? ', ' + primeiroNome() : '' }}.
+      </p>
+      <p class="data">{{ servico.dataExtenso() }}</p>
+    </div>
+    @if (servico.dados()?.pedidos; as revisar) {
+      <p class="revisar">{{ revisar }} para revisar</p>
+    }
   </div>
 
   @if (servico.dados(); as dados) {
@@ -33,8 +39,10 @@
       }
       @if (dados.pedidos !== null) {
         <li>
-          <strong>{{ dados.pedidos }}</strong>
-          {{ dados.pedidos === 1 ? 'pedido' : 'pedidos' }} para você.
+          <span class="sem-link">
+            <strong>{{ dados.pedidos }}</strong>
+            {{ dados.pedidos === 1 ? 'pedido' : 'pedidos' }} para você.
+          </span>
         </li>
       }
     </ul>
@@ -43,82 +51,126 @@
 
 @if (servico.dados(); as dados) {
   <section class="secao" aria-labelledby="titulo-chegadas">
-    <h2 id="titulo-chegadas">
-      Chegadas<span class="ponto" aria-hidden="true">.</span>
-    </h2>
-    @if (dados.chegadas.length) {
-      <ol class="chegadas">
-        @for (chegada of dados.chegadas; track chegada.vinculoId) {
-          <li>
-            <span
-              class="avatar"
-              [class.atrasado]="chegada.atrasado"
-              aria-hidden="true"
-              >{{ chegada.iniciais }}</span
+    <header class="titulo">
+      <span class="numero">01</span>
+      <h2 id="titulo-chegadas">
+        Chegadas<span class="ponto" aria-hidden="true">.</span>
+      </h2>
+      <p>Cada ponto é uma entrada. Azul chegou depois do horário.</p>
+    </header>
+    <div class="miolo">
+      @if (linha(); as linha) {
+        <ol class="linha" aria-label="Entradas de hoje, em ordem de horário">
+          <li class="eixo" aria-hidden="true"></li>
+          @for (entrada of linha.entradas; track entrada.chegada.vinculoId) {
+            <li
+              class="entrada"
+              [style.left.%]="entrada.esquerdaPct"
+              [style.top.px]="entrada.topoPx"
             >
-            <span class="nome">{{ chegada.nome }}</span>
-            <span class="horario">{{ chegada.entrada }}</span>
-            @if (chegada.atrasado) {
-              <span class="etiqueta">Atrasado</span>
-            }
-          </li>
-        }
-      </ol>
-    } @else {
-      <p class="vazio">Ninguém registrou entrada hoje.</p>
-    }
+              <a
+                routerLink="/pessoas"
+                [queryParams]="{ pessoa: entrada.chegada.vinculoId }"
+                [title]="entrada.chegada.nome + ', ' + entrada.chegada.entrada"
+              >
+                <span
+                  class="avatar"
+                  [class.atrasado]="entrada.chegada.atrasado"
+                  aria-hidden="true"
+                  >{{ entrada.chegada.iniciais }}</span
+                >
+                <span class="rotulo">
+                  <span class="nome">{{ entrada.chegada.nome }}</span>
+                  <span class="horario">{{ entrada.chegada.entrada }}</span>
+                  @if (entrada.chegada.atrasado) {
+                    <span class="etiqueta">Atrasado</span>
+                  }
+                </span>
+              </a>
+            </li>
+          }
+          @for (marca of linha.marcas; track marca.rotulo) {
+            <li
+              class="marca"
+              aria-hidden="true"
+              [style.left.%]="marca.esquerdaPct"
+            >
+              {{ marca.rotulo }}
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="vazio">Ninguém registrou entrada hoje.</p>
+      }
+    </div>
   </section>
 
   <section class="secao" aria-labelledby="titulo-pedidos">
-    <h2 id="titulo-pedidos">
-      Pedidos<span class="ponto" aria-hidden="true">.</span>
-    </h2>
-    @if (dados.pedidosPendentes.length) {
-      <ul class="lista">
-        @for (pedido of dados.pedidosPendentes; track pedido.id) {
-          <li>
-            <span class="periodo"
-              >{{ formatarDataIso(pedido.inicio) }} a
-              {{ formatarDataIso(pedido.fim) }}</span
-            >
-            <span class="detalhe"
-              >{{ pedido.tipo }} ·
-              {{ contar(pedido.dias, 'dia', 'dias') }}</span
-            >
-            <span class="nome">{{ pedido.nome }}</span>
-            @if (pedido.motivo) {
-              <span class="motivo">{{ pedido.motivo }}</span>
-            }
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="vazio">Nenhum pedido pendente.</p>
-    }
+    <header class="titulo">
+      <span class="numero">02</span>
+      <h2 id="titulo-pedidos">
+        Pedidos<span class="ponto" aria-hidden="true">.</span>
+      </h2>
+      <p>Pedidos de ausência esperando decisão.</p>
+    </header>
+    <div class="miolo">
+      @if (dados.pedidosPendentes.length) {
+        <ul class="lista">
+          @for (pedido of dados.pedidosPendentes; track pedido.id) {
+            <li>
+              <div class="quando-pedido">
+                <span class="periodo">{{
+                  formatarPeriodoIso(pedido.inicio, pedido.fim)
+                }}</span>
+                <span class="detalhe"
+                  >{{ rotuloTipoAusencia(pedido.tipo) }} ·
+                  {{ contar(pedido.dias, 'dia', 'dias') }}</span
+                >
+              </div>
+              <div class="quem">
+                <span class="nome">{{ pedido.nome }}</span>
+                @if (pedido.motivo) {
+                  <span class="detalhe">{{ pedido.motivo }}</span>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="vazio">Nenhum pedido pendente.</p>
+      }
+    </div>
   </section>
 
   <section class="secao" aria-labelledby="titulo-ponto">
-    <h2 id="titulo-ponto">
-      Ponto pendente<span class="ponto" aria-hidden="true">.</span>
-    </h2>
-    @if (dados.pendenciasPonto.length) {
-      <ul class="lista">
-        @for (
-          pendencia of dados.pendenciasPonto;
-          track pendencia.vinculoId + pendencia.dia
-        ) {
-          <li>
-            <span class="nome">{{ pendencia.nome }}</span>
-            <span class="detalhe"
-              >{{ formatarDataIso(pendencia.dia) }} ·
-              {{ pendencia.descricao }}</span
-            >
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="vazio">Nenhum registro faltando.</p>
-    }
+    <header class="titulo">
+      <span class="numero">03</span>
+      <h2 id="titulo-ponto">
+        Ponto<span class="ponto" aria-hidden="true">.</span>
+      </h2>
+      <p>Registros que ficaram faltando.</p>
+    </header>
+    <div class="miolo">
+      @if (dados.pendenciasPonto.length) {
+        <ul class="cartoes">
+          @for (
+            pendencia of dados.pendenciasPonto;
+            track pendencia.vinculoId + pendencia.dia
+          ) {
+            <li>
+              <prax-avatar [nome]="pendencia.nome" />
+              <span class="nome">{{ pendencia.nome }}</span>
+              <span class="detalhe"
+                >{{ pendencia.descricao }} em
+                {{ formatarPeriodoIso(pendencia.dia, pendencia.dia) }}.</span
+              >
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="vazio">Nenhum registro faltando.</p>
+      }
+    </div>
   </section>
 
   <p class="lembretes" aria-label="Resumo dos lembretes">
