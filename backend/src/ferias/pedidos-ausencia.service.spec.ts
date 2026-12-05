@@ -175,6 +175,18 @@ describe('PedidosAusenciaService: aprovar', () => {
     expect(dto.situacao).toBe('PREVISTA');
   });
 
+  it('regra de ferias e revalidada na aprovacao: FERIAS pedida acima de 30 dias = 400 e nada gravado', async () => {
+    const { service, estado, tx } = montar({
+      tipo: 'FERIAS',
+      inicio: dia('2026-08-03'),
+      fim: dia('2026-09-05'),
+    });
+    await expect(service.aprovar(ESC, USU, estado.id)).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(tx.ausencia.updateMany).not.toHaveBeenCalled();
+  });
+
   it('periodo que cruza ausencia aprovada: 409 e nada gravado', async () => {
     const { service, estado, tx } = montar({}, [
       {
@@ -318,6 +330,30 @@ describe('PedidosAusenciaService: desfazer decisao', () => {
       'decisao so pode ser desfeita antes do inicio do periodo',
     );
     expect(tx.ausencia.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('aprovada que comeca hoje (dia civil de Sao Paulo): 409; amanha: volta a PEDIDA', async () => {
+    const hoje = montar({
+      situacao: 'REGISTRADA',
+      decididoEm: AGORA,
+      inicio: dia('2026-06-01'),
+      fim: dia('2026-06-02'),
+    });
+    await expect(
+      hoje.service.desfazerDecisao(ESC, USU, hoje.estado.id),
+    ).rejects.toThrow(ConflictException);
+    const amanha = montar({
+      situacao: 'REGISTRADA',
+      decididoEm: AGORA,
+      inicio: dia('2026-06-02'),
+      fim: dia('2026-06-03'),
+    });
+    const dto = await amanha.service.desfazerDecisao(
+      ESC,
+      USU,
+      amanha.estado.id,
+    );
+    expect(dto.situacao).toBe('PEDIDA');
   });
 
   it('ja pendente: 200 como esta; cancelada: 409', async () => {
