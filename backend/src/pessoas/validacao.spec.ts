@@ -63,3 +63,24 @@ describe('validarCampo: cpf', () => {
     );
   });
 });
+
+describe('validarCampo: mensagens nao ecoam o valor', () => {
+  it.each([
+    ['nome', 'N'.repeat(121)],
+    ['cpf', '123.456.789-00'],
+    ['rg', 'R'.repeat(201)],
+    ['nascimento', '1990-13-45'],
+    ['nascimento', '2999-01-01'],
+    ['endereco', 'E'.repeat(201)],
+    ['telefone', 'ligue-9999-ABC'],
+  ] as const)('%s invalido', (campo, valor) => {
+    let msg = '';
+    try {
+      validarCampo(campo, valor);
+    } catch (e) {
+      msg = (e as Error).message;
+    }
+    expect(msg).not.toBe('');
+    expect(msg).not.toContain(valor.trim().slice(0, 5) || '@@@');
+  });
+});

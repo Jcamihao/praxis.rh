@@ -165,3 +165,60 @@ describe('VinculosService.atualizar', () => {
     ).rejects.toThrow(NotFoundException);
   });
 });
+
+// Defesa em profundidade: alem da RLS, toda consulta do service filtra por escritorioId.
+describe('VinculosService: escritorioId em toda consulta', () => {
+  function todasConsultas(tx: Tx): { where?: Record<string, unknown> }[] {
+    return Object.values(tx).flatMap((modelo) =>
+      Object.entries(modelo)
+        .filter(([metodo]) => metodo !== 'create')
+        .flatMap(([, fn]) =>
+          fn.mock.calls.map(
+            (c) => (c as unknown[])[0] as { where?: Record<string, unknown> },
+          ),
+        ),
+    );
+  }
+
+  it('criar (com admissao) filtra pessoa, empresa, admissao e vinculo pelo escritorio', async () => {
+    const { servico, tx } = montar({
+      admissao: { pessoaId: PES, empresaClienteId: EMP },
+    });
+    await servico.criar(ESC, USR, PES, { ...novo, admissaoId: VIN });
+    const consultas = todasConsultas(tx);
+    expect(consultas.length).toBeGreaterThanOrEqual(5);
+    for (const c of consultas) expect(c.where?.escritorioId).toBe(ESC);
+  });
+
+  it('atualizar filtra leitura, update e releitura pelo escritorio', async () => {
+    const { servico, tx } = montar({
+      vinculo: {
+        id: VIN,
+        pessoaId: PES,
+        empresaClienteId: EMP,
+        cargo: 'A',
+        dataAdmissao: new Date('2026-06-01T00:00:00Z'),
+        dataDesligamento: null,
+        admissaoId: null,
+      },
+    });
+    await servico.atualizar(ESC, USR, VIN, { cargo: 'Novo' });
+    const consultas = todasConsultas(tx);
+    expect(consultas.length).toBe(3);
+    for (const c of consultas) expect(c.where?.escritorioId).toBe(ESC);
+  });
+});
+
+describe('VinculosService.criar: admissao de outra empresa', () => {
+  it('admissao da mesma pessoa mas de outra empresa = 422', async () => {
+    const { servico } = montar({
+      admissao: {
+        pessoaId: PES,
+        empresaClienteId: '99999999-9999-4999-8999-999999999999',
+      },
+    });
+    await expect(
+      servico.criar(ESC, USR, PES, { ...novo, admissaoId: VIN }),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+  });
+});

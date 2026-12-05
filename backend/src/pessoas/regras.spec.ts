@@ -74,3 +74,25 @@ describe('desligamentoAposAdmissao', () => {
     ).not.toThrow();
   });
 });
+
+describe('mensagens de erro nao ecoam o valor digitado', () => {
+  const mensagem = (fn: () => unknown): string => {
+    try {
+      fn();
+    } catch (e) {
+      return (e as Error).message;
+    }
+    return '';
+  };
+
+  it('data invalida e cargo invalido', () => {
+    const m1 = mensagem(() =>
+      diaCivilValido('2026-02-30-SEGREDO', 'dataAdmissao'),
+    );
+    const m2 = mensagem(() => diaCivilValido('2026-02-30', 'dataAdmissao'));
+    const m3 = mensagem(() => cargoValido('x'.repeat(121)));
+    expect(m1).toBe('dataAdmissao invalido');
+    expect(m2).toBe('dataAdmissao invalido');
+    expect(m3).not.toContain('xxxx');
+  });
+});

@@ -103,3 +103,72 @@ describe('PessoasCadastroService.atualizar', () => {
     expect(findMany).not.toHaveBeenCalled();
   });
 });
+
+describe('PessoasCadastroService: escritorioId em toda consulta', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('listar filtra pessoa pelo escritorio', async () => {
+    const { servico, findMany } = montar(gerar(1));
+    await servico.listar(ESC, {});
+    const arg = findMany.mock.calls[0] as unknown as [
+      { where: Record<string, unknown> },
+    ];
+    expect(arg[0].where.escritorioId).toBe(ESC);
+  });
+
+  it('obter filtra vinculos e admissoes pelo escritorio e grava LEU', async () => {
+    const log = jest.spyOn(console, 'log').mockImplementation();
+    const info = jest.spyOn(console, 'info').mockImplementation();
+    const warn = jest.spyOn(console, 'warn').mockImplementation();
+    const error = jest.spyOn(console, 'error').mockImplementation();
+    const debug = jest.spyOn(console, 'debug').mockImplementation();
+    const vinculoFindMany = jest.fn(() => []);
+    const admissaoFindMany = jest.fn(() => []);
+    const tx = {
+      vinculo: { findMany: vinculoFindMany },
+      admissao: { findMany: admissaoFindMany },
+    };
+    const tenant = {
+      run: jest.fn((_e: string, fn: (t: unknown) => unknown) => fn(tx)),
+    };
+    const auditoria = { registrar: jest.fn(() => undefined) };
+    const pessoas = {
+      ler: jest.fn(() => ({ id: 'p1', nome: 'Ana', cpf: '52998224725' })),
+    } as unknown as PessoasService;
+    const servico = new PessoasCadastroService(
+      tenant as unknown as TenantPrismaService,
+      auditoria as unknown as AuditoriaService,
+      pessoas,
+    );
+    await servico.obter(ESC, USR, 'p1');
+    const logs = [log, info, warn, error, debug].flatMap((s) => s.mock.calls);
+    expect(JSON.stringify(logs)).not.toContain('52998224725');
+    const v = vinculoFindMany.mock.calls[0] as unknown as [
+      { where: Record<string, unknown> },
+    ];
+    const ad = admissaoFindMany.mock.calls[0] as unknown as [
+      { where: Record<string, unknown> },
+    ];
+    expect(v[0].where.escritorioId).toBe(ESC);
+    expect(ad[0].where.escritorioId).toBe(ESC);
+    expect(auditoria.registrar).toHaveBeenCalledWith(
+      tx,
+      { escritorioId: ESC, usuarioId: USR },
+      'LEU',
+      'Pessoa',
+      'p1',
+    );
+  });
+});
+
+describe('PessoasCadastroService.listar: teto de leitura', () => {
+  it('le no maximo 500 pessoas, as mais recentes primeiro', async () => {
+    const { servico, findMany } = montar(gerar(1));
+    await servico.listar(ESC, {});
+    const arg = findMany.mock.calls[0] as unknown as [
+      { take: number; orderBy: unknown },
+    ];
+    expect(arg[0].take).toBe(500);
+    expect(arg[0].orderBy).toEqual([{ criadoEm: 'desc' }, { id: 'desc' }]);
+  });
+});
