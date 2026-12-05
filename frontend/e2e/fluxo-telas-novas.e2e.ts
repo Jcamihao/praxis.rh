@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   ADMIN,
+  ANALISTA,
   botao,
   cadastrarEmpresa,
   cnpjUnico,
@@ -21,7 +22,33 @@ test.beforeAll(async () => {
   await api.dispose();
 });
 
-test('Lembretes: criar um lembrete e concluir', async ({ page, isMobile }) => {
+/** Hoje em São Paulo como dd/mm/aaaa (o campo de data dos lembretes usa essa máscara). */
+const hojeBr = () =>
+  new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date());
+
+async function criarLembrete(page: Page, titulo: string): Promise<void> {
+  await page
+    .locator('.hero')
+    .getByRole('button', { name: 'Novo lembrete' })
+    .click();
+  await page.locator('#lembrete-titulo').fill(titulo);
+  await page.locator('#lembrete-data').fill(hojeBr());
+  await botao(page, 'Criar lembrete').click();
+  await expect(page.getByText(titulo, { exact: true })).toBeVisible();
+}
+
+const linhaDe = (page: Page, titulo: string) =>
+  page.locator('prax-linha-lembrete', { hasText: titulo });
+
+test('Lembretes: criar um lembrete, editar na linha e concluir', async ({
+  page,
+  isMobile,
+}) => {
   await entrar(page, ADMIN);
   await page.goto('lembretes');
   await expect(
@@ -29,17 +56,20 @@ test('Lembretes: criar um lembrete e concluir', async ({ page, isMobile }) => {
   ).toBeVisible();
 
   const titulo = 'Ligar para a contabilidade ' + RODADA;
-  await botao(page, 'Novo lembrete').click();
-  await page.getByLabel('O que precisa ser feito').fill(titulo);
-  await botao(page, 'Criar lembrete').click();
+  await criarLembrete(page, titulo);
+  await expect(page.getByText('Lembrete criado.')).toBeVisible();
 
-  const item = page.getByText(titulo, { exact: true });
-  await expect(item).toBeVisible();
-  await page
-    .locator('li', { has: item })
-    .getByRole('button', { name: /Concluir/ })
+  await linhaDe(page, titulo)
+    .getByRole('button', { name: 'Editar lembrete' })
     .click();
-  await expect(page.getByText(/concluído/i).first()).toBeVisible();
+  const novoTitulo = titulo + ' hoje';
+  await page.locator('.edicao input').first().fill(novoTitulo);
+  await botao(page, 'Salvar').click();
+  await expect(page.getByText(novoTitulo, { exact: true })).toBeVisible();
+
+  await linhaDe(page, novoTitulo).getByRole('checkbox').click();
+  await expect(page.getByText('Lembrete concluído.')).toBeVisible();
+  await expect(page.getByText(novoTitulo, { exact: true })).toHaveCount(0);
   expect(await falhasDeContraste(page)).toEqual([]);
   if (isMobile) expect(await falhasDeAlvo(page)).toEqual([]);
 });
@@ -50,17 +80,21 @@ test('Lembretes: apagar pede confirmação, remove da lista e não deixa dado em
   await entrar(page, ADMIN);
   await page.goto('lembretes');
   const titulo = 'Renovar contrato ' + RODADA;
-  await botao(page, 'Novo lembrete').click();
-  await page.getByLabel('O que precisa ser feito').fill(titulo);
-  await botao(page, 'Criar lembrete').click();
+  await criarLembrete(page, titulo);
+
+  const dialogo = page.getByRole('dialog');
+  await linhaDe(page, titulo)
+    .getByRole('button', { name: 'Apagar lembrete' })
+    .click();
+  await dialogo.getByRole('button', { name: 'Voltar', exact: true }).click();
   await expect(page.getByText(titulo, { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Apagar ' + titulo }).click();
-  await botao(page, 'Voltar').click();
-  await expect(page.getByText(titulo, { exact: true })).toBeVisible();
-
-  await page.getByRole('button', { name: 'Apagar ' + titulo }).click();
-  await botao(page, 'Apagar lembrete').click();
+  await linhaDe(page, titulo)
+    .getByRole('button', { name: 'Apagar lembrete' })
+    .click();
+  await dialogo
+    .getByRole('button', { name: 'Apagar lembrete', exact: true })
+    .click();
   await expect(page.getByText('Lembrete apagado.')).toBeVisible();
   await expect(page.getByText(titulo, { exact: true })).toHaveCount(0);
 
@@ -69,6 +103,32 @@ test('Lembretes: apagar pede confirmação, remove da lista e não deixa dado em
   );
   expect(guardado).not.toContain(titulo);
   expect(page.url()).not.toContain(titulo);
+});
+
+test('Lembretes: apagar o lembrete de outra pessoa mostra o aviso do design', async ({
+  page,
+}) => {
+  await entrar(page, ADMIN);
+  await page.goto('lembretes');
+  const titulo = 'Conferir ponto ' + RODADA;
+  await criarLembrete(page, titulo);
+
+  await page.context().clearCookies();
+  await entrar(page, ANALISTA);
+  await page.goto('lembretes');
+  await linhaDe(page, titulo)
+    .getByRole('button', { name: 'Apagar lembrete' })
+    .click();
+  const dialogo = page.getByRole('dialog');
+  await dialogo
+    .getByRole('button', { name: 'Apagar lembrete', exact: true })
+    .click();
+  await expect(dialogo).toContainText('Você não pode apagar este lembrete');
+  await expect(dialogo).toContainText(
+    'Só quem criou o lembrete ou o administrador do escritório pode apagar.',
+  );
+  await dialogo.getByRole('button', { name: 'Marcar como concluído' }).click();
+  await expect(page.getByText('Lembrete concluído.')).toBeVisible();
 });
 
 test('Pessoa nova e detalhe: cadastra com vínculo e abre o detalhe', async ({
