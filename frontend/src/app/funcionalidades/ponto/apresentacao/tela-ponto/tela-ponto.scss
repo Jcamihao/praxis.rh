@@ -52,27 +52,24 @@
 }
 
 .secao {
-  padding-top: 40px;
-  padding-bottom: 32px;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 16px 48px;
+  padding: 40px 0 32px;
   border-bottom: 1px solid var(--prax-apoio-2);
 }
 
 .titulo {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 16px;
-  align-items: baseline;
-  margin-bottom: 20px;
-
   .numero {
+    display: block;
     font-family: var(--prax-fonte-titulo);
     font-weight: 700;
-    color: inherit;
   }
 
   h2 {
-    margin: 0;
+    margin: 4px 0 8px;
     font-size: 36px;
+    line-height: 1;
     letter-spacing: -0.04em;
   }
 
@@ -81,9 +78,9 @@
   }
 
   p {
-    grid-column: 2;
     margin: 0;
     color: #5a5a5f;
+    font-size: 14px;
   }
 }
 
@@ -193,7 +190,7 @@ table {
 
   .atrasado-texto {
     font-weight: 700;
-    color: #0a6fa6;
+    color: var(--prax-preto);
   }
 }
 
@@ -281,6 +278,10 @@ table {
 }
 
 @media (max-width: 800px) {
+  .secao {
+    grid-template-columns: 1fr;
+  }
+
   .lista li {
     grid-template-columns: 1fr;
   }
