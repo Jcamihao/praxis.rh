@@ -1,0 +1,94 @@
+<button
+  type="button"
+  class="caixa"
+  role="checkbox"
+  [attr.aria-checked]="concluido()"
+  aria-label="Marcar como concluído"
+  [disabled]="ocupado()"
+  (click)="alternar.emit()"
+>
+  <span class="marca" [class.marcada]="concluido()">
+    @if (concluido()) {
+      <prax-icone nome="check" />
+    }
+  </span>
+</button>
+@if (!editando()) {
+  <div class="conteudo">
+    <div class="texto">
+      <span class="titulo" [class.feito]="concluido()">{{ titulo() }}</span>
+    </div>
+    <span class="etiqueta" [class]="tom()">{{ rotuloData() }}</span>
+    <div class="acoes">
+      @if (!concluido()) {
+        <button
+          type="button"
+          class="icone-botao"
+          aria-label="Editar lembrete"
+          (click)="editar.emit()"
+        >
+          <prax-icone nome="lapis" />
+        </button>
+      }
+      <button
+        type="button"
+        class="icone-botao"
+        aria-label="Apagar lembrete"
+        (click)="apagar.emit()"
+      >
+        <prax-icone nome="lixeira" />
+      </button>
+    </div>
+  </div>
+} @else {
+  <form class="edicao" (submit)="enviar($event)" novalidate>
+    <label class="campo">
+      <span class="rotulo"
+        >Lembrete
+        <span class="contador"
+          >{{ rascunhoTitulo().length }}/{{ tamanhoMaximo() }}</span
+        ></span
+      >
+      <input
+        type="text"
+        autocomplete="off"
+        [class.com-erro]="erroTitulo()"
+        [maxLength]="tamanhoMaximo()"
+        [value]="rascunhoTitulo()"
+        (input)="rascunhoTitulo.set(valorDe($event))"
+      />
+      @if (erroTitulo(); as texto) {
+        <span class="erro" role="alert"
+          ><prax-icone nome="alerta" />{{ texto }}</span
+        >
+      }
+    </label>
+    <div class="linha-data">
+      <label class="campo data">
+        <span class="rotulo">Data</span>
+        <input
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="dd/mm/aaaa"
+          [class.com-erro]="erroData()"
+          [value]="rascunhoData()"
+          (input)="digitarData($event)"
+        />
+      </label>
+      <div class="botoes">
+        <button type="button" class="secundario" (click)="cancelar.emit()">
+          Cancelar
+        </button>
+        <button type="submit" class="primario" [disabled]="salvando()">
+          Salvar
+        </button>
+      </div>
+    </div>
+    @if (erroData(); as texto) {
+      <span class="erro" role="alert"
+        ><prax-icone nome="alerta" />{{ texto }}</span
+      >
+    }
+  </form>
+}
