@@ -30,8 +30,65 @@
   }
 
   .acao {
-    background: var(--prax-branco);
+    background: var(--prax-azul);
     color: var(--prax-preto);
+  }
+}
+
+/* Etiquetas de situação: pastéis do brandbook v3, sempre com texto preto (nunca só cor). */
+.pill-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-apoio-1);
+  color: var(--prax-preto);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+
+  &.AGUARDANDO_CANDIDATO {
+    background: var(--tag-pending);
+  }
+
+  &.EM_CONFERENCIA {
+    background: var(--tag-ok);
+  }
+
+  &.COMPLETA {
+    background: var(--avatar-2);
+  }
+
+  &.EXPORTADA {
+    background: var(--avatar-3);
+  }
+
+  &.CANCELADA {
+    background: var(--prax-apoio-2);
+    color: var(--prax-cinza);
+  }
+}
+
+.bolinha {
+  width: var(--prax-bolinha);
+  height: var(--prax-bolinha);
+  border-radius: 50%;
+  background: var(--prax-preto);
+
+  &.anel {
+    background: transparent;
+    box-shadow: inset 0 0 0 2px var(--prax-preto);
+  }
+
+  &.quadrado {
+    border-radius: 2px;
+  }
+
+  &.traco {
+    width: 10px;
+    height: 2px;
+    border-radius: 1px;
   }
 }
 
@@ -56,33 +113,43 @@
     font-weight: 900;
     font-size: 48px;
     line-height: 1;
-    color: var(--prax-azul);
+    color: var(--prax-branco);
     margin-right: 6px;
   }
 }
 
 .filtros {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: 28px;
+  overflow-x: auto;
+  margin: 0 0 16px;
+  padding-top: 18px;
+  border-top: 1px solid #2a2a2d;
+  scrollbar-width: none;
 }
 
 .filtro {
+  flex: none;
   min-height: var(--prax-alvo-toque);
-  padding: 8px 16px;
-  border-radius: var(--prax-raio-pill);
-  border: 1px solid var(--prax-apoio-4);
-  background: var(--prax-pill);
-  color: var(--prax-branco);
-  font: inherit;
-  font-size: 14px;
+  padding: 12px 0 14px;
+  border: 0;
+  background: transparent;
+  color: #8a8a8f;
+  font-family: var(--prax-fonte-titulo);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   cursor: pointer;
+  box-shadow: inset 0 3px 0 transparent;
+
+  &:focus-visible {
+    outline: 3px solid var(--prax-azul);
+    outline-offset: 2px;
+  }
 
   &.ativo {
-    background: var(--prax-branco);
-    color: var(--prax-preto);
-    font-weight: 700;
+    color: var(--prax-branco);
+    box-shadow: inset 0 3px 0 var(--prax-azul);
   }
 }
 

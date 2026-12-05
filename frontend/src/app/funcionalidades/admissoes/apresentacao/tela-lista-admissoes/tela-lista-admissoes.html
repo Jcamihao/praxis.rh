@@ -112,7 +112,7 @@
                 <span
                   class="bolinha"
                   aria-hidden="true"
-                  [class]="formaDoStatus(admissao.status)"
+                  [class]="'bolinha ' + formaDoStatus(admissao.status)"
                 ></span>
                 {{ rotuloStatus(admissao.status) }}
               </span>
