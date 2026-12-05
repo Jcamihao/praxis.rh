@@ -64,6 +64,9 @@ Estados em **toda** tela: carregando (skeleton), vazio, erro com tentar de novo,
 
 1. **Início com teto de 500 vínculos.** O `GET /inicio` herda o 422 acima de 500 vínculos ativos (decisão 7 do backend, ainda aberta com o dono). O front mostra a mensagem do 422 no erro da tela. Sem filtro de empresa no início, escritório grande não abre a tela.
 
+2. **Apagar dado pessoal já salvo.** `PATCH /pessoas/:id` rejeita `null` nos campos de texto (400), então a tela de detalhe não deixa o usuário esvaziar um dado salvo e mostra "Um dado já salvo não pode ficar vazio. Troque pelo valor certo.". Se o dono quiser permitir limpar o campo, o backend precisa aceitar `null` (ou string vazia) nesses campos.
+3. **Candidato sem resumo de confirmação nem passos.** O design do candidato tem um resumo antes de enviar e navegação por passos; isso muda o fluxo e não foi feito. Nenhuma rota nova é necessária; é decisão de produto.
+
 Decisão do dono (2026-12-05, registrada na revisão da etapa 2): **não** haverá `POST /pessoas/painel/buscar`. A busca de Pessoas fica no front, sobre a lista já carregada (até 500 itens), e só o filtro de situação vai à API. O termo digitado nunca vai para a URL.
 
 ## Pendências explícitas (fora da etapa 2, não implementar antes da etapa indicada)
