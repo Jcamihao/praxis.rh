@@ -1,5 +1,5 @@
 // Orquestra o praxis.rh a partir da raiz. Sem dependencias: so modulos do Node.
-// Comandos: setup, dev, migrate, db-reset, escritorio, docker-up, env.
+// Comandos: setup, dev, migrate, db-reset, escritorio, semear, docker-up, env.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -124,6 +124,11 @@ function argumentoDe(nome, args) {
   return i >= 0 ? args[i + 1] : undefined;
 }
 
+/** Dados fictícios pela API em execução. A senha é pedida pelo próprio scripts/semear.mjs. */
+async function $semear(args) {
+  rodar('node', [join(RAIZ, 'scripts', 'semear.mjs'), ...args]);
+}
+
 async function criarEscritorio(args) {
   const env = garantirEnv();
   const nome = argumentoDe('--nome', args);
@@ -238,6 +243,9 @@ switch (comando) {
   case 'escritorio':
     await criarEscritorio(args);
     break;
+  case 'semear':
+    await $semear(args);
+    break;
   case 'docker-up': {
     garantirEnv();
     exigirDocker();
@@ -256,5 +264,5 @@ switch (comando) {
     break;
   }
   default:
-    falhar('comandos: setup, dev, migrate, db-reset, escritorio, docker-up, env');
+    falhar('comandos: setup, dev, migrate, db-reset, escritorio, semear, docker-up, env');
 }
