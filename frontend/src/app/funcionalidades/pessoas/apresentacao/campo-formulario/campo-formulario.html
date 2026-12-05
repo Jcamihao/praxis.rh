@@ -1,0 +1,48 @@
+<div class="campo">
+  <label class="cabecalho" [for]="id()">
+    <span
+      >{{ rotulo() }}
+      @if (opcional()) {
+        <span class="opcional">(opcional)</span>
+      }
+    </span>
+    @if (contador()) {
+      <span class="contador" aria-hidden="true">{{ contador() }}</span>
+    }
+  </label>
+  @if (tipo() === 'select') {
+    <select
+      [id]="id()"
+      [class.com-erro]="!!erro()"
+      [attr.aria-invalid]="erro() ? 'true' : null"
+      [attr.aria-describedby]="erro() ? id() + '-erro' : null"
+      (change)="aoEscolher($event)"
+    >
+      <option value="" [selected]="!valor()">{{ placeholder() }}</option>
+      @for (opcao of opcoes(); track opcao.valor) {
+        <option [value]="opcao.valor" [selected]="opcao.valor === valor()">
+          {{ opcao.rotulo }}
+        </option>
+      }
+    </select>
+  } @else {
+    <input
+      [id]="id()"
+      type="text"
+      autocomplete="off"
+      [class.com-erro]="!!erro()"
+      [attr.inputmode]="modo()"
+      [attr.maxlength]="tamanhoMaximo()"
+      [attr.placeholder]="placeholder() || null"
+      [attr.aria-invalid]="erro() ? 'true' : null"
+      [attr.aria-describedby]="erro() ? id() + '-erro' : null"
+      [value]="valor()"
+      (input)="aoDigitar($event)"
+    />
+  }
+  @if (erro(); as texto) {
+    <span class="erro" role="alert" [id]="id() + '-erro'"
+      ><prax-icone nome="alerta" />{{ texto }}</span
+    >
+  }
+</div>

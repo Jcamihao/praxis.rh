@@ -1,138 +1,178 @@
 <section class="hero" aria-labelledby="titulo-nova">
-  <a class="voltar" routerLink="/pessoas">← Pessoas</a>
-  <h1 id="titulo-nova">
-    Nova pessoa<span class="ponto" aria-hidden="true">.</span>
-  </h1>
-  <p class="subtitulo">
-    Quem trabalha na empresa. Dados pessoais você completa depois, no cadastro.
-  </p>
+  <a class="voltar" routerLink="/pessoas"
+    ><prax-icone nome="seta-esquerda" />Pessoas</a
+  >
+  <div class="texto">
+    <h1 id="titulo-nova">
+      Nova pessoa<span class="ponto" aria-hidden="true">.</span>
+    </h1>
+    <p class="subtitulo">
+      Cadastro e primeiro vínculo. Campos sem “(opcional)” são obrigatórios.
+    </p>
+  </div>
 </section>
 
-@if (servico.erroCarga(); as texto) {
-  <section class="estado">
-    <prax-aviso-erro [texto]="texto" />
-    <button
-      type="button"
-      class="secundario"
-      (click)="servico.carregarEmpresas()"
-    >
-      Tentar de novo
-    </button>
-  </section>
-} @else if (servico.carregando()) {
-  <ul class="esqueleto" aria-busy="true" aria-label="Carregando as empresas">
-    <li></li>
-    <li></li>
-  </ul>
-} @else {
-  @if (!servico.empresas().length) {
-    <section class="estado">
-      <p>Nenhuma empresa cadastrada. Cadastre a empresa antes da pessoa.</p>
-      <a class="secundario" routerLink="/empresas">Ir para Empresas</a>
-    </section>
-  }
-  <form class="formulario" (submit)="salvar($event)" novalidate>
-    <div class="campo">
-      <label for="pessoa-nome">Nome completo</label>
-      <input
-        id="pessoa-nome"
-        type="text"
-        autocomplete="off"
-        maxlength="120"
-        [value]="servico.rascunho().nome"
-        (input)="servico.definir('nome', valorDe($event))"
-      />
-    </div>
-
-    <div class="campo">
-      <label for="pessoa-empresa">Empresa</label>
-      <select
-        id="pessoa-empresa"
-        (change)="servico.definir('empresaClienteId', valorDe($event))"
+<div class="miolo">
+  @if (servico.erroCarga(); as texto) {
+    <section class="estado erro" role="alert">
+      <p class="frase"><prax-icone nome="alerta" />{{ texto }}</p>
+      <button
+        type="button"
+        class="contorno"
+        (click)="servico.carregarEmpresas()"
       >
-        <option value="" [selected]="!servico.rascunho().empresaClienteId">
-          Escolha a empresa
-        </option>
-        @for (empresa of servico.empresas(); track empresa.id) {
-          <option
-            [value]="empresa.id"
-            [selected]="empresa.id === servico.rascunho().empresaClienteId"
-          >
-            {{ empresa.nome }}
-          </option>
-        }
-      </select>
-    </div>
-
-    <div class="linha">
-      <div class="campo">
-        <label for="pessoa-cargo">Cargo</label>
-        <input
-          id="pessoa-cargo"
-          type="text"
-          autocomplete="off"
-          maxlength="120"
-          [value]="servico.rascunho().cargo"
-          (input)="servico.definir('cargo', valorDe($event))"
-        />
-      </div>
-      <div class="campo">
-        <label for="pessoa-admissao">Data de admissão</label>
-        <input
-          id="pessoa-admissao"
-          type="date"
-          [value]="servico.rascunho().dataAdmissao"
-          (input)="servico.definir('dataAdmissao', valorDe($event))"
-        />
-      </div>
-    </div>
-
-    <div class="linha">
-      <div class="campo">
-        <label for="pessoa-area"
-          >Área <span class="opcional">(opcional)</span></label
-        >
-        <input
-          id="pessoa-area"
-          type="text"
-          autocomplete="off"
-          maxlength="60"
-          [value]="servico.rascunho().area"
-          (input)="servico.definir('area', valorDe($event))"
-        />
-      </div>
-      <div class="campo">
-        <label for="pessoa-gestor"
-          >Gestor <span class="opcional">(opcional)</span></label
-        >
-        <select
-          id="pessoa-gestor"
-          (change)="servico.definir('gestorVinculoId', valorDe($event))"
-        >
-          <option value="">Sem gestor</option>
-          @for (gestor of servico.gestores(); track gestor.vinculoId) {
-            <option
-              [value]="gestor.vinculoId"
-              [selected]="
-                gestor.vinculoId === servico.rascunho().gestorVinculoId
-              "
-            >
-              {{ gestor.nome }}
-            </option>
-          }
-        </select>
-      </div>
-    </div>
-
-    @if (servico.erro(); as texto) {
+        <prax-icone nome="recarregar" />Tentar de novo
+      </button>
+    </section>
+  } @else if (servico.carregando()) {
+    <prax-esqueleto-lista rotulo="Carregando o cadastro" />
+  } @else if (!servico.empresas().length) {
+    <section class="estado">
+      <p class="frase">
+        Nenhuma empresa cadastrada. Cadastre uma antes de criar a pessoa.
+      </p>
+      <a class="acao-azul" routerLink="/empresas"
+        ><prax-icone nome="mais" />Cadastrar empresa</a
+      >
+    </section>
+  } @else {
+    @if (temErros()) {
+      <prax-aviso-erro texto="Confira os campos marcados." />
+    }
+    @if (servico.erroApi(); as texto) {
       <prax-aviso-erro [texto]="texto" />
     }
 
-    <div class="acoes">
-      <a class="secundario" routerLink="/pessoas">Cancelar</a>
-      <button type="submit" class="primario" [disabled]="servico.salvando()">
-        {{ servico.salvando() ? 'Salvando…' : 'Salvar pessoa' }}
-      </button>
-    </div>
-  </form>
-}
+    <form class="formulario" (submit)="salvar($event)" novalidate>
+      <section class="secao com-linha" aria-labelledby="titulo-cadastro">
+        <header class="titulo">
+          <span class="numero">01</span>
+          <h2 id="titulo-cadastro">
+            Cadastro<span class="ponto" aria-hidden="true">.</span>
+          </h2>
+          <p class="resumo">Quem é a pessoa.</p>
+        </header>
+        <div class="campos">
+          <prax-campo-formulario
+            id="pessoa-nome"
+            rotulo="Nome"
+            placeholder="Nome completo"
+            [tamanhoMaximo]="120"
+            [valor]="r().nome"
+            [erro]="e()['nome'] ?? null"
+            (alterou)="servico.definir('nome', $event)"
+          />
+          <prax-campo-formulario
+            id="pessoa-cpf"
+            rotulo="CPF"
+            placeholder="000.000.000-00"
+            modo="numeric"
+            [mascara]="mascararCpf"
+            [valor]="r().cpf"
+            [erro]="e()['cpf'] ?? null"
+            (alterou)="servico.definir('cpf', $event)"
+          />
+          <prax-campo-formulario
+            id="pessoa-telefone"
+            rotulo="Telefone"
+            placeholder="(00) 00000-0000"
+            modo="tel"
+            [opcional]="true"
+            [mascara]="mascararTelefone"
+            [valor]="r().telefone"
+            [erro]="e()['telefone'] ?? null"
+            (alterou)="servico.definir('telefone', $event)"
+          />
+        </div>
+      </section>
+
+      <section class="secao" aria-labelledby="titulo-vinculo">
+        <header class="titulo">
+          <span class="numero">02</span>
+          <h2 id="titulo-vinculo">
+            Vínculo<span class="ponto" aria-hidden="true">.</span>
+          </h2>
+          <p class="resumo">
+            Onde a pessoa trabalha. Dá para criar outros vínculos depois.
+          </p>
+        </header>
+        <div class="corpo">
+          <div class="campos">
+            <prax-campo-formulario
+              id="pessoa-empresa"
+              tipo="select"
+              rotulo="Empresa-cliente"
+              placeholder="Escolha a empresa"
+              [opcoes]="opcoesEmpresas()"
+              [valor]="r().empresaClienteId"
+              [erro]="e()['empresaClienteId'] ?? null"
+              (alterou)="servico.definir('empresaClienteId', $event)"
+            />
+            <prax-campo-formulario
+              id="pessoa-cargo"
+              rotulo="Cargo"
+              placeholder="Ex.: Auxiliar administrativo"
+              [tamanhoMaximo]="80"
+              [valor]="r().cargo"
+              [erro]="e()['cargo'] ?? null"
+              (alterou)="servico.definir('cargo', $event)"
+            />
+            <prax-campo-formulario
+              id="pessoa-area"
+              rotulo="Área"
+              placeholder="Ex.: Administrativo"
+              [tamanhoMaximo]="60"
+              [contador]="r().area.length + '/60'"
+              [valor]="r().area"
+              [erro]="e()['area'] ?? null"
+              (alterou)="servico.definir('area', $event)"
+            />
+            <prax-campo-formulario
+              id="pessoa-gestor"
+              tipo="select"
+              rotulo="Gestor"
+              placeholder="Sem gestor"
+              [opcional]="true"
+              [opcoes]="opcoesGestores()"
+              [valor]="r().gestorVinculoId"
+              [erro]="e()['gestorVinculoId'] ?? null"
+              (alterou)="servico.definir('gestorVinculoId', $event)"
+            />
+            <prax-campo-formulario
+              id="pessoa-admissao"
+              rotulo="Data de admissão"
+              placeholder="dd/mm/aaaa"
+              modo="numeric"
+              [tamanhoMaximo]="10"
+              [mascara]="mascararData"
+              [valor]="r().admissao"
+              [erro]="e()['admissao'] ?? null"
+              (alterou)="servico.definir('admissao', $event)"
+            />
+            <prax-campo-formulario
+              id="pessoa-desligamento"
+              rotulo="Desligamento"
+              placeholder="dd/mm/aaaa"
+              modo="numeric"
+              [opcional]="true"
+              [tamanhoMaximo]="10"
+              [mascara]="mascararData"
+              [valor]="r().desligamento"
+              [erro]="e()['desligamento'] ?? null"
+              (alterou)="servico.definir('desligamento', $event)"
+            />
+          </div>
+          <div class="acoes">
+            <button
+              type="submit"
+              class="primario"
+              [disabled]="servico.salvando()"
+            >
+              {{ servico.salvando() ? 'Salvando…' : 'Salvar pessoa' }}
+            </button>
+          </div>
+        </div>
+      </section>
+    </form>
+  }
+</div>

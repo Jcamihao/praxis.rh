@@ -1,163 +1,247 @@
+/* Hero escuro da Rodada 3: voltar, título de 72 px (44 no celular) e subtítulo. */
 .hero {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   background: var(--prax-preto);
   color: var(--prax-branco);
   margin: -28px calc(var(--prax-padding-mobile) * -1) 0;
-  padding: 24px var(--prax-padding-mobile) 28px;
+  padding: 20px var(--prax-padding-mobile) 36px;
 
   h1 {
+    margin: 0;
     color: var(--prax-branco);
-    font-size: clamp(40px, 5vw, 64px);
-    line-height: 0.95;
+    font-size: 44px;
+    line-height: 0.92;
     letter-spacing: -0.05em;
-    margin: 8px 0 0;
+    text-wrap: pretty;
   }
 
   .ponto {
     color: var(--prax-azul);
   }
 
-  .voltar {
-    color: var(--prax-apoio-4);
+  .texto {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 721px) {
+  .hero {
+    padding-top: 32px;
+
+    h1 {
+      font-size: 72px;
+    }
+  }
+}
+
+.voltar {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: #a0a0a5;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--prax-branco);
+  }
+
+  prax-icone {
+    font-size: 16px;
   }
 }
 
 .subtitulo {
-  margin: 8px 0 0;
-  color: var(--prax-apoio-4);
+  margin: 0;
+  max-width: 640px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #c9c9cc;
+  text-wrap: pretty;
 }
 
+.miolo {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 32px;
+
+  prax-aviso-erro {
+    margin: 0;
+  }
+}
+
+/* Vazio (EmptyState) e erro (ErrorNotice): cartão com uma frase grande e uma ação. */
 .estado {
-  display: grid;
-  gap: 14px;
-  justify-items: start;
-  margin: 32px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
   padding: 40px 32px;
   border-radius: var(--prax-raio-cartao);
   background: var(--prax-branco);
 
-  p {
+  .frase {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 680px;
     margin: 0;
     font-family: var(--prax-fonte-titulo);
     font-weight: 900;
-    font-size: clamp(22px, 2.6vw, 32px);
-    line-height: 1.1;
-    letter-spacing: -0.04em;
+    font-size: clamp(26px, 3vw, 40px);
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+    text-wrap: pretty;
+
+    prax-icone {
+      flex: none;
+      font-size: 24px;
+    }
   }
 
-  .secundario {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--prax-alvo-toque);
-    padding: 0 20px;
-    border: 1px solid var(--prax-preto);
-    border-radius: var(--prax-raio-pill);
-    background: transparent;
-    color: var(--prax-preto);
-    font: inherit;
-    font-weight: 700;
-    text-decoration: none;
-    cursor: pointer;
+  &.erro {
+    padding: 36px 32px;
+    border: 2px solid var(--prax-preto);
+    background: var(--notice-error);
   }
 }
 
-.esqueleto {
-  margin: 24px 0;
-  padding: 0;
-  list-style: none;
+.acao-azul,
+.contorno {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border-radius: var(--prax-raio-pill);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
 
-  li {
-    height: 56px;
-    margin-bottom: 12px;
-    border-radius: 12px;
-    background: var(--prax-apoio-2);
+  prax-icone {
+    font-size: 13.6px;
   }
+}
+
+.acao-azul {
+  border: 0;
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+}
+
+.contorno {
+  border: 1.5px solid var(--prax-preto);
+  background: transparent;
+  color: var(--prax-preto);
 }
 
 .formulario {
-  display: grid;
-  gap: 20px;
-  max-width: 760px;
-  padding: 32px 0;
+  display: flex;
+  flex-direction: column;
 }
 
-.linha {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
+/* Seção editorial: título de 220 px à esquerda, campos à direita. */
+.secao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  padding: 16px 0 32px;
 
-.campo {
-  display: grid;
-  gap: 8px;
-
-  label {
-    font-weight: 700;
-    font-size: 14px;
+  &.com-linha {
+    border-bottom: 1px solid var(--prax-apoio-2);
   }
 
-  .opcional {
-    font-weight: 400;
+  .titulo {
+    flex: 0 0 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    h2 {
+      margin: 0;
+      font-size: 36px;
+      line-height: 1;
+      letter-spacing: -0.045em;
+    }
+  }
+
+  .numero,
+  .resumo {
+    margin: 0;
+    font-size: 14px;
     color: var(--prax-cinza);
   }
 
-  input,
-  select {
-    min-height: 52px;
-    padding: 0 16px;
-    border: 1.5px solid var(--prax-cinza);
-    border-radius: 12px;
-    background: var(--prax-branco);
-    color: var(--prax-preto);
-    font: inherit;
-    font-variant-numeric: tabular-nums;
+  .numero {
+    font-weight: 500;
+  }
+
+  .ponto {
+    color: var(--prax-azul);
   }
 }
 
-/* Aviso de erro do kit: rosa pastel, texto preto, ícone e frase em negrito. */
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 18px 16px;
+}
+
+.secao > .campos,
+.corpo {
+  flex: 1 1 min(100%, 520px);
+  min-width: 0;
+}
+
+.corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
 .acoes {
   display: flex;
-  justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 10px;
-
-  a,
-  button {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--prax-alvo-toque);
-    padding: 0 20px;
-    border-radius: var(--prax-raio-pill);
-    font: inherit;
-    font-weight: 700;
-    text-decoration: none;
-    cursor: pointer;
-  }
+  align-items: center;
+  gap: 12px;
 
   .primario {
+    height: 52px;
+    padding: 0 24px;
     border: 0;
+    border-radius: var(--prax-raio-pill);
     background: var(--prax-azul);
     color: var(--prax-preto);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
 
     &:disabled {
       opacity: 0.5;
       cursor: default;
     }
   }
-
-  .secundario {
-    border: 1px solid var(--prax-preto);
-    color: var(--prax-preto);
-  }
 }
 
 @media (max-width: 800px) {
-  .hero .voltar {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--prax-alvo-toque);
+  .secao .titulo {
+    flex-basis: 100%;
   }
 
-  .linha {
-    grid-template-columns: 1fr;
+  .estado {
+    padding: 32px 20px;
   }
 }
