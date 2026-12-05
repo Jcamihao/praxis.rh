@@ -37,6 +37,11 @@ export const RECURSOS = [
   'Lembrete',
   'Vinculo',
   'Ausencia',
+  'JornadaVinculo',
+  'MarcacaoPonto',
+  'AjusteBancoHoras',
+  'DiaNaoUtil',
+  'LembretePonto',
 ] as const;
 export type AcaoAuditoria = (typeof ACOES)[number];
 export type RecursoAuditado = (typeof RECURSOS)[number];

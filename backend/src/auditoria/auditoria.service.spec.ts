@@ -46,6 +46,11 @@ describe('listas de auditoria', () => {
       'Lembrete',
       'Vinculo',
       'Ausencia',
+      'JornadaVinculo',
+      'MarcacaoPonto',
+      'AjusteBancoHoras',
+      'DiaNaoUtil',
+      'LembretePonto',
     ]);
   });
 });

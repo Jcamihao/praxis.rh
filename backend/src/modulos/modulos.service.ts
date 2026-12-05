@@ -4,7 +4,7 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 
 // Lista fechada de modulos contratados. Espelha o CHECK de ModuloEscritorio.modulo na migration:
 // modulo novo = entrada aqui + CHECK na migration nova + teste.
-export const MODULOS = ['PESSOAS', 'ADMISSAO', 'FERIAS'] as const;
+export const MODULOS = ['PESSOAS', 'ADMISSAO', 'FERIAS', 'PONTO'] as const;
 export type Modulo = (typeof MODULOS)[number];
 
 // Ligados na criacao do escritorio. FERIAS fica de fora: o escritorio liga pelo ModulosService.
@@ -14,6 +14,7 @@ export const MODULOS_NA_CRIACAO: readonly Modulo[] = ['PESSOAS', 'ADMISSAO'];
 const DEPENDE_DE: Partial<Record<Modulo, Modulo>> = {
   ADMISSAO: 'PESSOAS',
   FERIAS: 'PESSOAS',
+  PONTO: 'PESSOAS',
 };
 
 import { type Ator } from '../comum/ator';

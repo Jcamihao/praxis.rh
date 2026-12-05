@@ -33,6 +33,11 @@ model Escritorio {
   linksCandidato     LinkCandidato[]
   vinculos           Vinculo[]
   ausencias          Ausencia[]
+  jornadasVinculo    JornadaVinculo[]
+  marcacoesPonto     MarcacaoPonto[]
+  ajustesBancoHoras  AjusteBancoHoras[]
+  diasNaoUteis       DiaNaoUtil[]
+  lembretesPonto     LembretePonto[]
 }
 
 model Usuario {
@@ -48,15 +53,18 @@ model Usuario {
   criadoEm     DateTime   @default(now())
 
   // Alvo de FK composta para tabelas filhas (sessao, etc.): garante o mesmo escritorio.
-  auditorias           Auditoria[]
-  sessoes              Sessao[]
-  admissoesCriadas     Admissao[]         @relation("AdmissaoCriadaPor")
-  admissoesExportadas  Admissao[]         @relation("AdmissaoExportadaPor")
-  documentosConferidos DocumentoEnviado[]
-  lembretesCriados     Lembrete[]         @relation("LembreteCriadoPor")
-  lembretesConcluidos  Lembrete[]         @relation("LembreteConcluidoPor")
-  vinculosCriados      Vinculo[]          @relation("VinculoCriadoPor")
-  ausenciasCriadas     Ausencia[]         @relation("AusenciaCriadaPor")
+  auditorias            Auditoria[]
+  sessoes               Sessao[]
+  admissoesCriadas      Admissao[]         @relation("AdmissaoCriadaPor")
+  admissoesExportadas   Admissao[]         @relation("AdmissaoExportadaPor")
+  documentosConferidos  DocumentoEnviado[]
+  lembretesCriados      Lembrete[]         @relation("LembreteCriadoPor")
+  lembretesConcluidos   Lembrete[]         @relation("LembreteConcluidoPor")
+  vinculosCriados       Vinculo[]          @relation("VinculoCriadoPor")
+  ausenciasCriadas      Ausencia[]         @relation("AusenciaCriadaPor")
+  marcacoesCriadas      MarcacaoPonto[]    @relation("MarcacaoCriadaPor")
+  ajustesBancoCriados   AjusteBancoHoras[] @relation("AjusteCriadoPor")
+  lembretesPontoCriados LembretePonto[]    @relation("LembretePontoLembradoPor")
 
   @@unique([id, escritorioId])
 }
@@ -281,22 +289,26 @@ model Lembrete {
 // Vinculo de trabalho (pessoas): a pessoa trabalha na empresa-cliente de dataAdmissao ate dataDesligamento.
 // A situacao (ATIVO/DESLIGADO) e derivada da data em src/pessoas/regras.ts. Cargo e texto puro.
 model Vinculo {
-  id               String         @id @default(uuid())
+  id               String             @id @default(uuid())
   escritorioId     String
-  escritorio       Escritorio     @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  escritorio       Escritorio         @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   pessoaId         String
-  pessoa           Pessoa         @relation(fields: [pessoaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  pessoa           Pessoa             @relation(fields: [pessoaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
   empresaClienteId String
-  empresa          EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  empresa          EmpresaCliente     @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
   cargo            String
-  dataAdmissao     DateTime       @db.Date
-  dataDesligamento DateTime?      @db.Date
+  dataAdmissao     DateTime           @db.Date
+  dataDesligamento DateTime?          @db.Date
   admissaoId       String?
-  admissao         Admissao?      @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  admissao         Admissao?          @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
   ausencias        Ausencia[]
+  jornada          JornadaVinculo?
+  marcacoes        MarcacaoPonto[]
+  ajustesBanco     AjusteBancoHoras[]
+  lembretesPonto   LembretePonto[]
   criadoPorId      String
-  criadoPor        Usuario        @relation("VinculoCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
-  criadoEm         DateTime       @default(now())
+  criadoPor        Usuario            @relation("VinculoCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime           @default(now())
 
   // Uma admissao gera no maximo um vinculo (NULL nao conta: vinculo manual fica sem admissao).
   @@unique([id, escritorioId])
@@ -327,4 +339,82 @@ model Ausencia {
   @@unique([id, escritorioId])
   @@index([vinculoId, escritorioId])
   @@index([escritorioId, inicio, fim])
+}
+
+// Ponto (ponto e banco de horas). Registro interno e manual, nao e REP.
+// Jornada padrao por vinculo: sem linha = 09:00, 480 min, segunda a sexta.
+model JornadaVinculo {
+  vinculoId          String
+  escritorioId       String
+  escritorio         Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculo            Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  entradaPrevistaMin Int        @default(540) @db.SmallInt
+  jornadaDiariaMin   Int        @default(480) @db.SmallInt
+  diasUteis          Int        @default(62) @db.SmallInt
+  atualizadoEm       DateTime   @default(now()) @updatedAt
+
+  @@id([vinculoId, escritorioId])
+}
+
+model MarcacaoPonto {
+  id               String     @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId        String
+  vinculo          Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  dia              DateTime   @db.Date
+  entrada          Int        @db.SmallInt
+  saidaIntervalo   Int?       @db.SmallInt
+  retornoIntervalo Int?       @db.SmallInt
+  saida            Int?       @db.SmallInt
+  observacao       String?
+  origem           String
+  criadoPorId      String
+  criadoPor        Usuario    @relation("MarcacaoCriadaPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime   @default(now())
+  atualizadoEm     DateTime   @default(now()) @updatedAt
+
+  @@unique([id, escritorioId])
+  @@unique([escritorioId, vinculoId, dia])
+  @@index([escritorioId, dia])
+}
+
+model AjusteBancoHoras {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId    String
+  vinculo      Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  dia          DateTime   @db.Date
+  minutos      Int
+  motivo       String
+  criadoPorId  String
+  criadoPor    Usuario    @relation("AjusteCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm     DateTime   @default(now())
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, vinculoId])
+}
+
+model DiaNaoUtil {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  dia          DateTime   @db.Date
+  nome         String
+
+  @@unique([escritorioId, dia])
+}
+
+model LembretePonto {
+  escritorioId  String
+  escritorio    Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId     String
+  vinculo       Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  dia           DateTime   @db.Date
+  lembradoEm    DateTime   @default(now())
+  lembradoPorId String
+  lembradoPor   Usuario    @relation("LembretePontoLembradoPor", fields: [lembradoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([escritorioId, vinculoId, dia])
 }
