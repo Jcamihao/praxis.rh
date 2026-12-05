@@ -60,13 +60,3 @@ export function validarNovoLembrete(
   if (!/^\d{4}-\d{2}-\d{2}$/.test(venceEm)) return 'Informe a data.';
   return null;
 }
-
-/** Dia civil de hoje em São Paulo, como AAAA-MM-DD (valor padrão do formulário). */
-export function hojeIsoSaoPaulo(agora: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(agora);
-}

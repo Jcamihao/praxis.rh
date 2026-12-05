@@ -2,11 +2,8 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { formatarDataIso } from '../../../../compartilhado/data-iso';
 import { DialogoApagarLembrete } from './dialogo-apagar-lembrete/dialogo-apagar-lembrete';
 import { DialogoNovoLembrete } from './dialogo-novo-lembrete/dialogo-novo-lembrete';
-import {
-  hojeIsoSaoPaulo,
-  rotuloPrazo,
-  type Lembrete,
-} from '../../dominio/lembrete';
+import { rotuloPrazo, type Lembrete } from '../../dominio/lembrete';
+import { hojeIsoSaoPaulo } from '../../../../compartilhado/dominio/data-sao-paulo';
 import { TelaLembretesService } from './tela-lembretes.service';
 
 /** Lembretes (Rodada 2): tarefas curtas com data. Não avisam ninguém sozinhas. */

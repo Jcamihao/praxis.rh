@@ -10,7 +10,7 @@ import {
   PessoaCriadaSemVinculo,
 } from '../../aplicacao/cadastro-pessoas.use-cases';
 import { CarregarPainelPessoasUseCase } from '../../aplicacao/carregar-painel-pessoas.use-case';
-import { hojeIsoSaoPaulo } from '../../../lembretes/dominio/lembrete';
+import { hojeIsoSaoPaulo } from '../../../../compartilhado/dominio/data-sao-paulo';
 import { validarNovaPessoa, vazioParaNulo } from '../../dominio/cadastro';
 
 export type RascunhoPessoaNova = {
