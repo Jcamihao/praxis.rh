@@ -10,6 +10,7 @@ import { formatarPeriodoIso } from '../../../../compartilhado/data-iso';
 import { rotuloTipoAusencia } from '../../../../compartilhado/rotulo-tipo-ausencia';
 import {
   marcasDoEixo,
+  podeDesfazerDecisao,
   posicaoHoje,
   type NovoPedido,
 } from '../../dominio/ausencias';
@@ -50,6 +51,10 @@ export class TelaAusencias {
   }): string {
     const situacao = barra.situacao === 'PEDIDA' ? 'pedida' : 'aprovada';
     return `${rotuloTipoAusencia(barra.tipo)}, ${formatarPeriodoIso(barra.inicio, barra.fim)}, ${situacao}`;
+  }
+
+  protected podeDesfazer(inicio: string): boolean {
+    return podeDesfazerDecisao(inicio, this.servico.hoje());
   }
 
   protected rotuloStatus(item: ItemPedido): string {

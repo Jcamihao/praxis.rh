@@ -6,6 +6,7 @@ import {
   maioresSaldos,
   montarGantt,
   periodoValido,
+  podeDesfazerDecisao,
   posicaoHoje,
   somarDias,
   type ItemCalendario,
@@ -150,5 +151,13 @@ describe('saldos', () => {
       'c',
       'a',
     ]);
+  });
+});
+
+describe('desfazer decisão', () => {
+  it('só antes do início do período, no dia civil de São Paulo', () => {
+    expect(podeDesfazerDecisao('2026-12-06', '2026-12-05')).toBe(true);
+    expect(podeDesfazerDecisao('2026-12-05', '2026-12-05')).toBe(false);
+    expect(podeDesfazerDecisao('2026-12-01', '2026-12-05')).toBe(false);
   });
 });

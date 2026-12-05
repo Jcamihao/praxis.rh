@@ -211,6 +211,15 @@ h3 {
   cursor: pointer;
 }
 
+/* Aviso curto de resultado de uma ação (aceitou, lembrou, falhou), em Início, Ausências e Ponto. */
+.aviso {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--notice-ok);
+  color: var(--prax-preto);
+}
+
 .estado-decisao,
 .decidido {
   font-weight: 700;

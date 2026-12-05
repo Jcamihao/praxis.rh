@@ -5,7 +5,26 @@ import { CarregarInicioUseCase } from '../../aplicacao/carregar-inicio.use-case'
 import type { Inicio } from '../../dominio/inicio';
 import { DecidirPedidoUseCase } from '../../../ausencias/aplicacao/decidir-pedido.use-case';
 import { LembrarPendenciaPontoUseCase } from '../../../ponto/aplicacao/acoes-ponto.use-cases';
+import { hojeSaoPaulo, somarDias } from '../../../ausencias/dominio/ausencias';
 import { TelaInicio } from './tela-inicio';
+
+const hoje = hojeSaoPaulo(new Date());
+const pedido = (inicio: string) => ({
+  id: 'a1',
+  vinculoId: 'v2',
+  nome: 'Camila Duarte',
+  tipo: 'FERIAS',
+  inicio,
+  fim: somarDias(inicio, 5),
+  dias: 6,
+  motivo: null,
+});
+const pendencia = {
+  vinculoId: 'v3',
+  nome: 'Isabela Rocha',
+  dia: '2026-12-04',
+  descricao: 'Sem registro',
+};
 
 const inicioVazio: Inicio = {
   data: '2026-12-05',
@@ -29,6 +48,28 @@ const inicioVazio: Inicio = {
 
 describe('TelaInicio', () => {
   const executar = vi.fn<() => Promise<Inicio>>();
+  const decidir = vi.fn<(id: string, acao: string) => Promise<unknown>>();
+  const lembrar = vi.fn<(vinculoId: string, dia: string) => Promise<void>>();
+
+  const montarCom = async (dados: Partial<Inicio>) => {
+    executar.mockResolvedValue({ ...inicioVazio, ...dados });
+    const fixture = TestBed.createComponent(TelaInicio);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const elemento = fixture.nativeElement as HTMLElement;
+    const botao = (nome: string) =>
+      [...elemento.querySelectorAll('button')].find(
+        (b) => b.getAttribute('aria-label') === nome,
+      );
+    const clicar = async (nome: string) => {
+      botao(nome)?.click();
+      // Sem whenStable: ele espera o temporizador do aviso (2,4 s) e o aviso some antes da checagem.
+      await new Promise((r) => setTimeout(r, 20));
+      fixture.detectChanges();
+    };
+    return { elemento, botao, clicar };
+  };
 
   const montar = async () => {
     const fixture = TestBed.createComponent(TelaInicio);
@@ -40,13 +81,15 @@ describe('TelaInicio', () => {
 
   beforeEach(() => {
     executar.mockReset();
+    decidir.mockReset();
+    lembrar.mockReset();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: DecidirPedidoUseCase, useValue: { executar: vi.fn() } },
+        { provide: DecidirPedidoUseCase, useValue: { executar: decidir } },
         {
           provide: LembrarPendenciaPontoUseCase,
-          useValue: { executar: vi.fn() },
+          useValue: { executar: lembrar },
         },
         { provide: CarregarInicioUseCase, useValue: { executar } },
       ],
@@ -145,5 +188,86 @@ describe('TelaInicio', () => {
       'Tente de novo em 30 segundos.',
     );
     expect(elemento.textContent).toContain('Tentar de novo');
+  });
+
+  it('aceitar chama a rota de aprovar e mostra Aceito com Desfazer', async () => {
+    decidir.mockResolvedValue({});
+    const { elemento, botao, clicar } = await montarCom({
+      pedidosPendentes: [pedido(somarDias(hoje, 10))],
+    });
+    await clicar('Aceitar pedido de Camila Duarte');
+    expect(decidir).toHaveBeenCalledWith('a1', 'aprovar');
+    expect(elemento.textContent).toContain('• Aceito');
+    expect(botao('Desfazer decisão do pedido de Camila Duarte')).toBeDefined();
+  });
+
+  it('recusar chama a rota de recusar e desfazer chama desfazer-decisao', async () => {
+    decidir.mockResolvedValue({});
+    const { elemento, clicar } = await montarCom({
+      pedidosPendentes: [pedido(somarDias(hoje, 10))],
+    });
+    await clicar('Recusar pedido de Camila Duarte');
+    expect(decidir).toHaveBeenLastCalledWith('a1', 'recusar');
+    expect(elemento.textContent).toContain('• Recusado');
+    await clicar('Desfazer decisão do pedido de Camila Duarte');
+    expect(decidir).toHaveBeenLastCalledWith('a1', 'desfazer-decisao');
+  });
+
+  it('não oferece Desfazer quando o período do pedido já começou', async () => {
+    decidir.mockResolvedValue({});
+    const { elemento, botao, clicar } = await montarCom({
+      pedidosPendentes: [pedido(hoje)],
+    });
+    await clicar('Aceitar pedido de Camila Duarte');
+    expect(elemento.textContent).toContain('• Aceito');
+    expect(
+      botao('Desfazer decisão do pedido de Camila Duarte'),
+    ).toBeUndefined();
+  });
+
+  it('mostra o texto do 409 e não marca o pedido como decidido', async () => {
+    decidir.mockRejectedValue({
+      status: 409,
+      mensagem: 'Já existe uma decisão oposta. Desfaça antes.',
+    });
+    const { elemento, clicar } = await montarCom({
+      pedidosPendentes: [pedido(somarDias(hoje, 10))],
+    });
+    await clicar('Aceitar pedido de Camila Duarte');
+    expect(elemento.querySelector('[role="status"]')?.textContent).toContain(
+      'Já existe uma decisão oposta. Desfaça antes.',
+    );
+    expect(elemento.textContent).not.toContain('• Aceito');
+  });
+
+  it('mostra a mensagem de 403 de módulo ao decidir', async () => {
+    decidir.mockRejectedValue({ status: 403 });
+    const { elemento, clicar } = await montarCom({
+      pedidosPendentes: [pedido(somarDias(hoje, 10))],
+    });
+    await clicar('Aceitar pedido de Camila Duarte');
+    expect(elemento.textContent).toContain(
+      'Você não tem acesso a este módulo.',
+    );
+  });
+
+  it('Lembrar registra e passa a mostrar Lembrado, desabilitado', async () => {
+    lembrar.mockResolvedValue();
+    const { botao, clicar } = await montarCom({ pendenciasPonto: [pendencia] });
+    await clicar('Lembrar Isabela Rocha');
+    expect(lembrar).toHaveBeenCalledWith('v3', '2026-12-04');
+    const feito = botao('Lembrado: Isabela Rocha');
+    expect(feito?.textContent?.trim()).toBe('Lembrado');
+    expect(feito?.disabled).toBe(true);
+  });
+
+  it('429 ao lembrar mostra os segundos e não marca como lembrado', async () => {
+    lembrar.mockRejectedValue({ status: 429, retryAfterSegundos: 12 });
+    const { elemento, botao, clicar } = await montarCom({
+      pendenciasPonto: [pendencia],
+    });
+    await clicar('Lembrar Isabela Rocha');
+    expect(elemento.textContent).toContain('Tente de novo em 12 segundos.');
+    expect(botao('Lembrar Isabela Rocha')?.disabled).toBe(false);
   });
 });

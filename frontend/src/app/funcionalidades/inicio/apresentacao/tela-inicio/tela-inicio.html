@@ -49,6 +49,10 @@
   }
 </section>
 
+@if (servico.aviso(); as texto) {
+  <p class="aviso" role="status">{{ texto }}</p>
+}
+
 @if (servico.dados(); as dados) {
   <section class="secao" aria-labelledby="titulo-chegadas">
     <header class="titulo">
@@ -167,17 +171,19 @@
                       pedido.status === 'ACEITO' ? 'Aceito' : 'Recusado'
                     }}</span
                   >
-                  <button
-                    type="button"
-                    class="acao-texto"
-                    [disabled]="servico.ocupado() === pedido.id"
-                    [attr.aria-label]="
-                      'Desfazer decisão do pedido de ' + pedido.nome
-                    "
-                    (click)="servico.desfazer(pedido)"
-                  >
-                    Desfazer
-                  </button>
+                  @if (servico.podeDesfazer(pedido)) {
+                    <button
+                      type="button"
+                      class="acao-texto"
+                      [disabled]="servico.ocupado() === pedido.id"
+                      [attr.aria-label]="
+                        'Desfazer decisão do pedido de ' + pedido.nome
+                      "
+                      (click)="servico.desfazer(pedido)"
+                    >
+                      Desfazer
+                    </button>
+                  }
                 </div>
               }
             </li>

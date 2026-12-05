@@ -99,6 +99,11 @@ export function diasEntre(de: string, ate: string): number {
   );
 }
 
+/** Desfazer decisão só vale antes do início do período (CONTRATO-PEDIDOS-AUSENCIA); depois disso a API responde 409. */
+export function podeDesfazerDecisao(inicio: string, hoje: string): boolean {
+  return inicio > hoje;
+}
+
 /** Pedido só vai à API com datas bem formadas e fim não antes do início. */
 export function periodoValido(inicio: string, fim: string): boolean {
   return DATA_ISO.test(inicio) && DATA_ISO.test(fim) && inicio <= fim;

@@ -16,6 +16,10 @@ import {
   mensagemDeErro,
   mensagemDeFalha,
 } from '../../../../compartilhado/mensagem-erro';
+import {
+  hojeSaoPaulo,
+  podeDesfazerDecisao,
+} from '../../../ausencias/dominio/ausencias';
 import { DecidirPedidoUseCase } from '../../../ausencias/aplicacao/decidir-pedido.use-case';
 import { LembrarPendenciaPontoUseCase } from '../../../ponto/aplicacao/acoes-ponto.use-cases';
 
@@ -36,6 +40,7 @@ export class TelaInicioService {
   readonly dados = signal<Inicio | null>(null);
   readonly saudacao = signal('');
   readonly dataExtenso = signal('');
+  readonly hoje = signal('');
   readonly ocupado = signal<string | null>(null);
   readonly aviso = signal<string | null>(null);
   private readonly decisoes = signal<
@@ -72,6 +77,7 @@ export class TelaInicioService {
     const agora = new Date();
     this.saudacao.set(saudacao(agora));
     this.dataExtenso.set(dataPorExtenso(agora));
+    this.hoje.set(hojeSaoPaulo(agora));
     const requisicao = ++this.ultima;
     if (!this.dados()) this.carregando.set(true);
     this.erro.set(null);
@@ -134,6 +140,10 @@ export class TelaInicioService {
     } finally {
       this.ocupado.set(null);
     }
+  }
+
+  podeDesfazer(pedido: PedidoVisivel): boolean {
+    return podeDesfazerDecisao(pedido.inicio, this.hoje());
   }
 
   lembrado(pendencia: PendenciaPonto): boolean {

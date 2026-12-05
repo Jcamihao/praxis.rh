@@ -105,18 +105,20 @@
                 >
                   • {{ rotuloStatus(item) }}
                 </span>
-                <button
-                  type="button"
-                  class="acao-texto"
-                  [disabled]="servico.ocupado() === item.id"
-                  [attr.aria-label]="
-                    'Desfazer decisão do pedido de ' +
-                    servico.nomePessoa(item.vinculoId)
-                  "
-                  (click)="desfazer(item)"
-                >
-                  Desfazer
-                </button>
+                @if (podeDesfazer(item.inicio)) {
+                  <button
+                    type="button"
+                    class="acao-texto"
+                    [disabled]="servico.ocupado() === item.id"
+                    [attr.aria-label]="
+                      'Desfazer decisão do pedido de ' +
+                      servico.nomePessoa(item.vinculoId)
+                    "
+                    (click)="desfazer(item)"
+                  >
+                    Desfazer
+                  </button>
+                }
               </div>
             }
           </li>

@@ -10,7 +10,8 @@ import { DecidirPedidoUseCase } from '../../aplicacao/decidir-pedido.use-case';
 import { hojeSaoPaulo, inicioJanela, somarDias } from '../../dominio/ausencias';
 import { TelaAusencias } from './tela-ausencias';
 
-const de = inicioJanela(hojeSaoPaulo(new Date()));
+const hoje = hojeSaoPaulo(new Date());
+const de = inicioJanela(hoje);
 
 const painel = (): PainelAusencias => ({
   resumo: { pedidos: 1, emFeriasAgora: 2, comAtestadoAgora: 1 },
@@ -19,8 +20,8 @@ const painel = (): PainelAusencias => ({
       id: 'p1',
       vinculoId: 'v1',
       tipo: 'FERIAS',
-      inicio: '2026-12-20',
-      fim: '2026-12-29',
+      inicio: somarDias(hoje, 15),
+      fim: somarDias(hoje, 24),
       dias: 10,
       situacao: 'PEDIDA',
       origem: 'PEDIDO',
@@ -162,5 +163,58 @@ describe('TelaAusencias', () => {
     fixture.detectChanges();
     expect(elemento.textContent).toContain('Escolha uma pessoa.');
     expect(criar).not.toHaveBeenCalled();
+  });
+
+  const clicar = async (
+    fixture: { detectChanges(): void },
+    botao: (n: string) => HTMLButtonElement | undefined,
+    nome: string,
+  ) => {
+    botao(nome)?.click();
+    // Sem whenStable: ele espera o temporizador do aviso e o aviso some antes da checagem.
+    await new Promise((r) => setTimeout(r, 20));
+    fixture.detectChanges();
+  };
+
+  it('não oferece Desfazer quando o período do pedido já começou', async () => {
+    executar.mockResolvedValue({
+      ...painel(),
+      pedidos: [
+        { ...painel().pedidos[0], inicio: hoje, fim: somarDias(hoje, 3) },
+      ],
+    });
+    decidir.mockResolvedValue({});
+    const { botao, fixture, elemento } = await montar();
+    await clicar(fixture, botao, 'Aceitar pedido de Ana Souza');
+    expect(elemento.textContent).toContain('• Aceito');
+    expect(botao('Desfazer decisão do pedido de Ana Souza')).toBeUndefined();
+  });
+
+  it('mostra o texto do 409 e mantém o pedido pendente', async () => {
+    executar.mockResolvedValue(painel());
+    decidir.mockRejectedValue({
+      status: 409,
+      mensagem: 'Já existe uma decisão oposta. Desfaça antes.',
+    });
+    const { botao, fixture, elemento } = await montar();
+    await clicar(fixture, botao, 'Aceitar pedido de Ana Souza');
+    expect(elemento.querySelector('[role="status"]')?.textContent).toContain(
+      'Já existe uma decisão oposta. Desfaça antes.',
+    );
+    expect(elemento.textContent).not.toContain('• Aceito');
+    expect(botao('Aceitar pedido de Ana Souza')).toBeDefined();
+  });
+
+  it('mostra a mensagem de 403 de módulo ao carregar e ao decidir', async () => {
+    executar.mockRejectedValueOnce({ status: 403 });
+    const primeira = await montar();
+    expect(primeira.elemento.textContent).toContain(
+      'Você não tem acesso a este módulo.',
+    );
+    executar.mockResolvedValue(painel());
+    decidir.mockRejectedValue({ status: 429, retryAfterSegundos: 9 });
+    const { botao, fixture, elemento } = await montar();
+    await clicar(fixture, botao, 'Recusar pedido de Ana Souza');
+    expect(elemento.textContent).toContain('Tente de novo em 9 segundos.');
   });
 });
