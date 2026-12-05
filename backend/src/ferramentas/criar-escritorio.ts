@@ -6,7 +6,7 @@ import { CUSTO_BCRYPT } from '../auth/auth.service';
 import { validarSenha } from '../auth/politica-senha';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { EMAIL_FORMATO, normalizarEmail } from '../comum/validacao';
-import { MODULOS } from '../modulos/modulos.service';
+import { MODULOS_NA_CRIACAO } from '../modulos/modulos.service';
 
 export type EntradaEscritorio = {
   nome: string;
@@ -105,7 +105,11 @@ async function gravarNovoEscritorio(
     },
   });
   await tx.moduloEscritorio.createMany({
-    data: MODULOS.map((modulo) => ({ escritorioId, modulo, ativo: true })),
+    data: MODULOS_NA_CRIACAO.map((modulo) => ({
+      escritorioId,
+      modulo,
+      ativo: true,
+    })),
   });
   await auditoria.registrar(
     tx,

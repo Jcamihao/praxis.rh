@@ -4,11 +4,17 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 
 // Lista fechada de modulos contratados. Espelha o CHECK de ModuloEscritorio.modulo na migration:
 // modulo novo = entrada aqui + CHECK na migration nova + teste.
-export const MODULOS = ['PESSOAS', 'ADMISSAO'] as const;
+export const MODULOS = ['PESSOAS', 'ADMISSAO', 'FERIAS'] as const;
 export type Modulo = (typeof MODULOS)[number];
 
-// Dependencia: ADMISSAO so existe com PESSOAS. Para ligar ou desligar, a checagem vale nos dois sentidos.
-const DEPENDE_DE: Partial<Record<Modulo, Modulo>> = { ADMISSAO: 'PESSOAS' };
+// Ligados na criacao do escritorio. FERIAS fica de fora: o escritorio liga pelo ModulosService.
+export const MODULOS_NA_CRIACAO: readonly Modulo[] = ['PESSOAS', 'ADMISSAO'];
+
+// Dependencia: ADMISSAO e FERIAS so existem com PESSOAS. Para ligar ou desligar, a checagem vale nos dois sentidos.
+const DEPENDE_DE: Partial<Record<Modulo, Modulo>> = {
+  ADMISSAO: 'PESSOAS',
+  FERIAS: 'PESSOAS',
+};
 
 import { type Ator } from '../comum/ator';
 type Tx = Prisma.TransactionClient;
@@ -69,17 +75,16 @@ export class ModulosService {
   async desligar(tx: Tx, ator: Ator, modulo: Modulo): Promise<void> {
     validarModulo(modulo);
     await travarEscritorio(tx, ator.escritorioId);
-    // Quem depende deste modulo nao pode estar ligado: checa o sentido inverso da ligacao.
-    const dependente = (Object.keys(DEPENDE_DE) as Modulo[]).find(
+    // Quem depende deste modulo nao pode estar ligado: checa o sentido inverso da ligacao, para todos.
+    const dependentes = (Object.keys(DEPENDE_DE) as Modulo[]).filter(
       (m) => DEPENDE_DE[m] === modulo,
     );
-    if (
-      dependente &&
-      (await this.estaAtivo(tx, ator.escritorioId, dependente))
-    ) {
-      throw new ConflictException(
-        `${modulo} nao pode ser desligado com ${dependente} ligado`,
-      );
+    for (const dependente of dependentes) {
+      if (await this.estaAtivo(tx, ator.escritorioId, dependente)) {
+        throw new ConflictException(
+          `${modulo} nao pode ser desligado com ${dependente} ligado`,
+        );
+      }
     }
     await this.gravar(tx, ator, modulo, false);
   }

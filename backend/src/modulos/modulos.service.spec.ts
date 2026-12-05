@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { ConflictException } from '@nestjs/common';
 import { AuditoriaService } from '../auditoria/auditoria.service';
-import { MODULOS, ModulosService } from './modulos.service';
+import { MODULOS, MODULOS_NA_CRIACAO, ModulosService } from './modulos.service';
 
 const ator = { escritorioId: randomUUID(), usuarioId: randomUUID() };
 
@@ -42,8 +42,12 @@ function montar(ativos: Partial<Record<string, boolean>> = {}) {
 }
 
 describe('lista de modulos', () => {
-  it('MODULOS tem exatamente PESSOAS e ADMISSAO', () => {
-    expect([...MODULOS]).toEqual(['PESSOAS', 'ADMISSAO']);
+  it('MODULOS tem exatamente PESSOAS, ADMISSAO e FERIAS', () => {
+    expect([...MODULOS]).toEqual(['PESSOAS', 'ADMISSAO', 'FERIAS']);
+  });
+
+  it('criacao do escritorio liga so PESSOAS e ADMISSAO (FERIAS e ligado depois)', () => {
+    expect([...MODULOS_NA_CRIACAO]).toEqual(['PESSOAS', 'ADMISSAO']);
   });
 });
 
@@ -217,5 +221,48 @@ describe('ModulosService.desligar', () => {
       'modulo invalido',
     );
     expect(upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('ModulosService: FERIAS depende de PESSOAS', () => {
+  it('ligar FERIAS sem PESSOAS ativo: 409, nada gravado', async () => {
+    const { service, tx, upsert, auditCreate } = montar({ PESSOAS: false });
+    await expect(service.ligar(tx, ator, 'FERIAS')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(upsert).not.toHaveBeenCalled();
+    expect(auditCreate).not.toHaveBeenCalled();
+  });
+
+  it('ligar FERIAS com PESSOAS ativo: liga', async () => {
+    const { service, tx, upsert } = montar({ PESSOAS: true });
+    await service.ligar(tx, ator, 'FERIAS');
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ update: { ativo: true } }),
+    );
+  });
+
+  it('desligar PESSOAS com FERIAS ligado: 409 (checa todos os dependentes)', async () => {
+    const { service, tx, upsert } = montar({
+      PESSOAS: true,
+      ADMISSAO: false,
+      FERIAS: true,
+    });
+    await expect(service.desligar(tx, ator, 'PESSOAS')).rejects.toThrow(
+      'PESSOAS nao pode ser desligado com FERIAS ligado',
+    );
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it('desligar PESSOAS sem dependentes ligados: desliga', async () => {
+    const { service, tx, upsert } = montar({
+      PESSOAS: true,
+      ADMISSAO: false,
+      FERIAS: false,
+    });
+    await service.desligar(tx, ator, 'PESSOAS');
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ update: { ativo: false } }),
+    );
   });
 });
