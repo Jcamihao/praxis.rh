@@ -3,6 +3,7 @@ import { AdmissoesModule } from './admissoes/admissoes.module';
 import { ArmazenamentoModule } from './armazenamento/armazenamento.module';
 import { AuditoriaModule } from './auditoria/auditoria.module';
 import { EmpresasModule } from './empresas/empresas.module';
+import { FeriasModule } from './ferias/ferias.module';
 import { LembretesModule } from './lembretes/lembretes.module';
 import { AuthModule } from './auth/auth.module';
 import { LimiteTentativasModule } from './limite-tentativas/limite-tentativas.module';
@@ -24,6 +25,7 @@ import { SaudeController } from './saude/saude.controller';
     PessoasModule,
     AdmissoesModule,
     LembretesModule,
+    FeriasModule,
     PublicoModule,
   ],
   controllers: [SaudeController],
