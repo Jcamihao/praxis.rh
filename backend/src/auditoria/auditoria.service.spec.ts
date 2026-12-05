@@ -27,6 +27,9 @@ describe('listas de auditoria', () => {
       'LEU_DOCUMENTO',
       'CANCELOU',
       'EXPOROU',
+      'CONCLUIU',
+      'REABRIU',
+      'EXCLUIU',
     ]);
     expect([...RECURSOS]).toEqual([
       'Escritorio',
@@ -38,6 +41,7 @@ describe('listas de auditoria', () => {
       'Pessoa',
       'Admissao',
       'LinkCandidato',
+      'Lembrete',
     ]);
   });
 });

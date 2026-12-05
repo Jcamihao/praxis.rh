@@ -18,6 +18,9 @@ export const ACOES = [
   'LEU_DOCUMENTO',
   'CANCELOU',
   'EXPOROU',
+  'CONCLUIU',
+  'REABRIU',
+  'EXCLUIU',
 ] as const;
 export const RECURSOS = [
   'Escritorio',
@@ -29,6 +32,7 @@ export const RECURSOS = [
   'Pessoa',
   'Admissao',
   'LinkCandidato',
+  'Lembrete',
 ] as const;
 export type AcaoAuditoria = (typeof ACOES)[number];
 export type RecursoAuditado = (typeof RECURSOS)[number];
