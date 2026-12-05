@@ -27,6 +27,8 @@ import { RepositorioAusencias } from './funcionalidades/ausencias/aplicacao/repo
 import { RepositorioAusenciasHttp } from './funcionalidades/ausencias/infra/repositorio-ausencias.http';
 import { RepositorioPonto } from './funcionalidades/ponto/aplicacao/repositorio-ponto';
 import { RepositorioPontoHttp } from './funcionalidades/ponto/infra/repositorio-ponto.http';
+import { RepositorioLembretes } from './funcionalidades/lembretes/aplicacao/repositorio-lembretes';
+import { RepositorioLembretesHttp } from './funcionalidades/lembretes/infra/repositorio-lembretes.http';
 
 // A ordem importa: erro é o mais externo (normaliza por último), sessão vê o
 // 401 cru antes da normalização e o CSRF roda em cada tentativa (inclusive a
@@ -51,5 +53,6 @@ export const appConfig: ApplicationConfig = {
     },
     { provide: RepositorioAusencias, useClass: RepositorioAusenciasHttp },
     { provide: RepositorioPonto, useClass: RepositorioPontoHttp },
+    { provide: RepositorioLembretes, useClass: RepositorioLembretesHttp },
   ],
 };

@@ -14,6 +14,7 @@ import { TelaSemAcesso } from './funcionalidades/auth/apresentacao/tela-sem-aces
 import { TelaInicio } from './funcionalidades/inicio/apresentacao/tela-inicio/tela-inicio';
 import { TelaPessoas } from './funcionalidades/pessoas/apresentacao/tela-pessoas/tela-pessoas';
 import { TelaLogin } from './funcionalidades/auth/apresentacao/tela-login/tela-login';
+import { TelaLembretes } from './funcionalidades/lembretes/apresentacao/tela-lembretes/tela-lembretes';
 
 import { capturarTokenDoLink } from './funcionalidades/candidato/apresentacao/guarda-token';
 
@@ -83,6 +84,8 @@ export const routes: Routes = [
         canActivate: [exigeModulo('FERIAS')],
         loadComponent: carregarTelaAusencias,
       },
+      // Lembretes não depende de módulo: vale para qualquer escritório.
+      { path: 'lembretes', component: TelaLembretes },
       { path: 'sem-acesso', component: TelaSemAcesso },
       {
         path: 'empresas',

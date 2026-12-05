@@ -57,17 +57,26 @@ describe('Moldura', () => {
       a.textContent?.trim(),
     );
 
-    expect(links).toEqual(['Início', 'Pessoas', 'Admissões', 'Empresas']);
+    expect(links).toEqual([
+      'Início',
+      'Pessoas',
+      'Admissões',
+      'Empresas',
+      'Lembretes',
+    ]);
     expect(painel.querySelector('.nome')?.textContent?.trim()).toBe('Ana');
     expect(painel.querySelector('.papel')?.textContent?.trim()).toBe(
       'Analista',
     );
   });
 
-  it('esconde a navegação sem o módulo ADMISSAO', () => {
+  it('sem módulo, esconde as áreas e mantém só Lembretes (não depende de módulo)', () => {
     const painel = montar({ ...base, modulos: [] });
+    const links = [...painel.querySelectorAll('.pill a')].map((a) =>
+      a.textContent?.trim(),
+    );
 
-    expect(painel.querySelectorAll('.pill a')).toHaveLength(0);
+    expect(links).toEqual(['Lembretes']);
   });
 
   it('mostra o papel de administrador', () => {

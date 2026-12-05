@@ -1,0 +1,110 @@
+<section class="hero" aria-labelledby="titulo-lembretes">
+  <div class="topo">
+    <div>
+      <h1 id="titulo-lembretes">
+        Lembretes<span class="ponto" aria-hidden="true">.</span>
+      </h1>
+      <p class="subtitulo">
+        {{
+          servico.totalAbertos() === 1
+            ? '1 aberto.'
+            : servico.totalAbertos() + ' abertos.'
+        }}
+        Tarefas curtas com data. Ninguém é avisado sozinho.
+      </p>
+    </div>
+    <button type="button" class="primario" (click)="servico.abrirNovo()">
+      + Novo lembrete
+    </button>
+  </div>
+</section>
+
+@if (servico.aviso(); as texto) {
+  <p class="aviso-acao" role="status">{{ texto }}</p>
+}
+
+@if (servico.erro(); as texto) {
+  <section class="estado" role="alert">
+    <p>{{ texto }}</p>
+    <button type="button" class="secundario" (click)="servico.atualizar()">
+      Tentar de novo
+    </button>
+  </section>
+} @else if (servico.carregando()) {
+  <ul class="esqueleto" aria-busy="true" aria-label="Carregando os lembretes">
+    <li></li>
+    <li></li>
+    <li></li>
+  </ul>
+} @else {
+  @if (!servico.totalAbertos() && !servico.concluidos().length) {
+    <p class="vazio">Nenhum lembrete por aqui.</p>
+  }
+
+  @for (grupo of servico.secoes(); track grupo.chave) {
+    @if (grupo.itens.length) {
+      <section class="secao" [attr.aria-labelledby]="'titulo-' + grupo.chave">
+        <header class="titulo">
+          <h2 [id]="'titulo-' + grupo.chave">
+            {{ grupo.titulo }}<span class="ponto" aria-hidden="true">.</span>
+          </h2>
+        </header>
+        <ul class="lista">
+          @for (item of grupo.itens; track item.id) {
+            <li [class.concluido]="item.situacao === 'CONCLUIDO'">
+              <button
+                type="button"
+                class="concluir"
+                [attr.aria-pressed]="item.situacao === 'CONCLUIDO'"
+                [attr.aria-label]="
+                  (item.situacao === 'CONCLUIDO' ? 'Reabrir ' : 'Concluir ') +
+                  item.titulo
+                "
+                [disabled]="servico.ocupado() === item.id"
+                (click)="alternar(item)"
+              >
+                <span aria-hidden="true">{{
+                  item.situacao === 'CONCLUIDO' ? '✓' : ''
+                }}</span>
+              </button>
+              <div class="quem">
+                <span class="nome">{{ item.titulo }}</span>
+                <span class="detalhe" [class.atrasado]="item.atrasado">{{
+                  rotuloPrazo(item)
+                }}</span>
+              </div>
+              <button
+                type="button"
+                class="acao-texto"
+                [attr.aria-label]="'Apagar ' + item.titulo"
+                (click)="pedirApagar(item)"
+              >
+                Apagar
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+}
+
+@if (servico.dialogoNovo()) {
+  <prax-dialogo-novo-lembrete
+    [hoje]="hoje"
+    [ocupado]="servico.salvandoNovo()"
+    [erro]="servico.erroNovo()"
+    (salvar)="salvarNovo($event)"
+    (fechar)="servico.fecharNovo()"
+  />
+}
+
+@if (servico.paraApagar(); as item) {
+  <prax-dialogo-apagar-lembrete
+    [titulo]="item.titulo"
+    [ocupado]="servico.apagando()"
+    [erro]="servico.erroApagar()"
+    (confirmar)="confirmarApagar()"
+    (fechar)="servico.cancelarApagar()"
+  />
+}
