@@ -53,3 +53,14 @@ DTO: `{ id, titulo, venceEm, admissaoId: string|null, situacao: "ABERTO"|"CONCLU
 4. Título cifrado, por isso sem busca por texto.
 5. Sem recorrência, sem hora, sem responsável designado (campos novos se o dono quiser).
 6. Teto de 200 itens na lista, sem paginação.
+
+## 7. Registro do desenvolvimento (backend)
+
+Decisões tomadas na implementação, para o revisor e o dono:
+
+1. Auditoria: ações existentes reaproveitadas (`CRIOU`, `ALTEROU`). Faltavam `CONCLUIU`, `REABRIU` e `EXCLUIU`, e o recurso `Lembrete`: entraram em `ACOES` e `RECURSOS` (a coluna `acao` é texto livre, sem CHECK). A linha nunca leva o título.
+2. Concluir ou reabrir que não muda nada (já concluído, já aberto) não grava auditoria: a ação não aconteceu.
+3. Regra de datas de Sao Paulo reaproveitada de `src/admissoes/painel.ts` (`diasAteInicio`, `faixaComecaAte`), importada direto; não houve refatoração do painel.
+4. Relógio injetado por token `RELOGIO` (`src/lembretes/relogio.ts`): os unitários usam instante fixo; os e2e usam o relógio real e datas relativas a hoje em Sao Paulo.
+5. `DELETE` de outro analista: 403 só depois de achar o lembrete no escritório; id de outro escritório ou inexistente = 404.
+6. Migration: `20261204120000_lembrete`. Teste de limpeza `test/acesso-owner.ts` agora apaga `Lembrete` antes de `Admissao` e `Usuario`.
