@@ -31,6 +31,7 @@ model Escritorio {
   lembretes          Lembrete[]
   documentosEnviados DocumentoEnviado[]
   linksCandidato     LinkCandidato[]
+  vinculos           Vinculo[]
 }
 
 model Usuario {
@@ -55,6 +56,7 @@ model Usuario {
   lembretesConcluidos Lembrete[]  @relation("LembreteConcluidoPor")
 
   @@unique([id, escritorioId])
+  vinculosCriados     Vinculo[]  @relation("VinculoCriadoPor")
 }
 
 // Trilha de auditoria somente-acrescentar (ver migration). Sem nome, campo ou IP: so ids e constantes.
@@ -133,6 +135,7 @@ model EmpresaCliente {
 
   @@unique([escritorioId, cnpj])
   @@unique([id, escritorioId])
+  vinculos Vinculo[]
 }
 
 // Modelo de documentos de uma empresa: um por empresa (ver migration 20261201100000).
@@ -179,6 +182,7 @@ model Pessoa {
 
   @@unique([id, escritorioId])
   @@index([escritorioId, criadoEm])
+  vinculos     Vinculo[]
 }
 
 // Admissao de um candidato a uma vaga (R1, Task 4). Status em CHECK (ver migration 20261201120000);
@@ -206,6 +210,7 @@ model Admissao {
 
   @@unique([id, escritorioId])
   @@index([escritorioId, criadoEm])
+  vinculo          Vinculo?
 }
 
 // Documento exigido por uma admissao, copiado do modelo da empresa. Um por tipo por admissao.
@@ -270,3 +275,30 @@ model Lembrete {
   @@unique([id, escritorioId])
   @@index([escritorioId, concluidoEm, venceEm])
 }
+
+// Vinculo de trabalho (pessoas): a pessoa trabalha na empresa-cliente de dataAdmissao ate dataDesligamento.
+// A situacao (ATIVO/DESLIGADO) e derivada da data em src/pessoas/regras.ts. Cargo e texto puro.
+model Vinculo {
+  id               String         @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio     @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  pessoaId         String
+  pessoa           Pessoa         @relation(fields: [pessoaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId String
+  empresa          EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  cargo            String
+  dataAdmissao     DateTime       @db.Date
+  dataDesligamento DateTime?      @db.Date
+  admissaoId       String?
+  admissao         Admissao?      @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoPorId      String
+  criadoPor        Usuario        @relation("VinculoCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime       @default(now())
+
+  // Uma admissao gera no maximo um vinculo (NULL nao conta: vinculo manual fica sem admissao).
+  @@unique([id, escritorioId])
+  @@unique([admissaoId, escritorioId])
+  @@index([escritorioId, pessoaId])
+  @@index([escritorioId, empresaClienteId])
+}
+
