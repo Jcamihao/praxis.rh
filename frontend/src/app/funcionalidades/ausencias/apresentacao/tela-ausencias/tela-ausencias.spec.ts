@@ -217,4 +217,20 @@ describe('TelaAusencias', () => {
     await clicar(fixture, botao, 'Recusar pedido de Ana Souza');
     expect(elemento.textContent).toContain('Tente de novo em 9 segundos.');
   });
+
+  it('falha de ação mostra o aviso com tom de erro, não de sucesso', async () => {
+    executar.mockResolvedValue(painel());
+    decidir.mockRejectedValue({ status: 409, mensagem: 'Desfaça antes.' });
+    const { botao, fixture, elemento } = await montar();
+    await clicar(fixture, botao, 'Aceitar pedido de Ana Souza');
+    const aviso = elemento.querySelector('[role="status"]');
+    expect(aviso?.classList.contains('erro')).toBe(true);
+    expect(aviso?.querySelector('prax-icone')).not.toBeNull();
+  });
+
+  it('o nome no calendário mostra tipo e situação, como no design', async () => {
+    executar.mockResolvedValue(painel());
+    const { elemento } = await montar();
+    expect(elemento.textContent).toContain('Atestado, aprovada');
+  });
 });

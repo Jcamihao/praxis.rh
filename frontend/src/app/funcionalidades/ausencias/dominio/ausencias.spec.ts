@@ -160,4 +160,46 @@ describe('desfazer decisão', () => {
     expect(podeDesfazerDecisao('2026-12-05', '2026-12-05')).toBe(false);
     expect(podeDesfazerDecisao('2026-12-01', '2026-12-05')).toBe(false);
   });
+
+  it('com trilho estreito (celular) leva o rótulo para fora quando a barra não cabe', () => {
+    const de = '2026-12-01';
+    const item = (id: string, inicio: string, fim: string): ItemCalendario => ({
+      id,
+      vinculoId: 'v1',
+      tipo: 'FERIAS',
+      inicio,
+      fim,
+      situacao: 'PEDIDA',
+    });
+    const itens = [
+      item('sete', '2026-12-01', '2026-12-07'),
+      item('treze', '2026-12-01', '2026-12-13'),
+      item('quinze', '2026-12-01', '2026-12-15'),
+    ];
+    // 330 px de trilho (celular 390 px): 7 dias = 47 px, 13 = 87 px, 15 = 101 px.
+    const linhas = montarGantt(itens, de, () => 'Ana', 330);
+    const barras = Object.fromEntries(
+      linhas[0].barras.map((b) => [b.id, b.rotuloDentro]),
+    );
+    expect(barras).toEqual({ sete: false, treze: false, quinze: true });
+  });
+
+  it('sem largura medida, o rótulo cabe a partir de 7 dias (regra do design)', () => {
+    const de = '2026-12-01';
+    const linhas = montarGantt(
+      [
+        {
+          id: 'sete',
+          vinculoId: 'v1',
+          tipo: 'FERIAS',
+          inicio: '2026-12-01',
+          fim: '2026-12-07',
+          situacao: 'REGISTRADA',
+        },
+      ],
+      de,
+      () => 'Ana',
+    );
+    expect(linhas[0].barras[0].rotuloDentro).toBe(true);
+  });
 });

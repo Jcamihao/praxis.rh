@@ -24,7 +24,12 @@
 </section>
 
 @if (servico.aviso(); as texto) {
-  <p class="aviso-acao" role="status">{{ texto }}</p>
+  <p class="aviso-acao" [class.erro]="servico.avisoErro()" role="status">
+    @if (servico.avisoErro()) {
+      <prax-icone nome="alerta" />
+    }
+    <span>{{ texto }}</span>
+  </p>
 }
 
 @if (servico.erro(); as texto) {
@@ -142,13 +147,21 @@
       <div class="gantt">
         <ol class="eixo" aria-hidden="true">
           @for (marca of marcas(); track marca.esquerdaPct) {
-            <li [style.left.%]="marca.esquerdaPct">{{ marca.rotulo }}</li>
+            <li
+              [style.left.%]="marca.esquerdaPct"
+              [class.primeiro]="primeiroEixo(marca.esquerdaPct)"
+            >
+              {{ marca.rotulo }}
+            </li>
           }
         </ol>
         <ul class="linhas" aria-label="Ausências por pessoa">
           @for (linha of servico.linhas(); track linha.vinculoId) {
             <li class="linha">
-              <span class="nome">{{ linha.nome }}</span>
+              <span class="quem-linha">
+                <span class="nome">{{ linha.nome }}</span>
+                <span class="detalhe-linha">{{ subtituloLinha(linha) }}</span>
+              </span>
               <div class="trilho">
                 @if (hojePct(); as pct) {
                   <span

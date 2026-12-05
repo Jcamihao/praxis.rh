@@ -1,17 +1,24 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  effect,
+  ElementRef,
   inject,
+  Injector,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { contar } from '../../../../compartilhado/contar';
 import { formatarPeriodoIso } from '../../../../compartilhado/data-iso';
 import { rotuloTipoAusencia } from '../../../../compartilhado/rotulo-tipo-ausencia';
+import { Icone } from '../../../../compartilhado/icone/icone';
 import {
   marcasDoEixo,
   podeDesfazerDecisao,
   posicaoHoje,
+  type LinhaGantt,
   type NovoPedido,
 } from '../../dominio/ausencias';
 import { DialogoNovoPedido } from './dialogo-novo-pedido/dialogo-novo-pedido';
@@ -24,7 +31,7 @@ import {
 @Component({
   selector: 'prax-tela-ausencias',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogoNovoPedido, RouterLink],
+  imports: [DialogoNovoPedido, Icone, RouterLink],
   providers: [TelaAusenciasService],
   templateUrl: './tela-ausencias.html',
   styleUrl: './tela-ausencias.scss',
@@ -39,8 +46,44 @@ export class TelaAusencias {
     posicaoHoje(this.servico.de(), this.servico.hoje()),
   );
 
+  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injetor = inject(Injector);
+  private readonly destruir = inject(DestroyRef);
+
   constructor() {
     void this.servico.atualizar();
+    // Mede o trilho depois de cada redesenho das linhas e quando a tela muda de largura.
+    effect(() => {
+      this.servico.linhas();
+      afterNextRender(() => this.medirTrilho(), { injector: this.injetor });
+    });
+    afterNextRender(
+      () => {
+        if (typeof ResizeObserver === 'undefined') return;
+        const observador = new ResizeObserver(() => this.medirTrilho());
+        observador.observe(this.elemento.nativeElement);
+        this.destruir.onDestroy(() => observador.disconnect());
+      },
+      { injector: this.injetor },
+    );
+  }
+
+  private medirTrilho(): void {
+    const trilho =
+      this.elemento.nativeElement.querySelector<HTMLElement>('.trilho');
+    const largura = trilho?.clientWidth ?? 0;
+    this.servico.larguraTrilho.set(largura > 0 ? largura : undefined);
+  }
+
+  /** Subtítulo do nome no calendário: tipo e situação da primeira barra (design: "Férias, pendente"). */
+  protected subtituloLinha(linha: LinhaGantt): string {
+    const barra = linha.barras[0];
+    const situacao = barra.situacao === 'PEDIDA' ? 'pendente' : 'aprovada';
+    return `${rotuloTipoAusencia(barra.tipo)}, ${situacao}`;
+  }
+
+  protected primeiroEixo(esquerdaPct: number): boolean {
+    return esquerdaPct === 0;
   }
 
   protected rotuloBarra(barra: {

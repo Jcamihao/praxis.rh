@@ -183,6 +183,11 @@
     transform: translateX(-50%);
     white-space: nowrap;
   }
+
+  /* Primeiro rótulo (dia 1) fica alinhado à esquerda para não cortar na borda. */
+  li.primeiro {
+    transform: none;
+  }
 }
 
 .linhas {
@@ -199,9 +204,20 @@
   min-height: 44px;
   padding: 6px 0;
 
+  .quem-linha {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
   .nome {
     font-weight: 700;
     font-size: 15px;
+  }
+
+  .detalhe-linha {
+    color: #5a5a5f;
+    font-size: 13px;
   }
 }
 

@@ -138,12 +138,15 @@ export function marcasDoEixo(de: string): Marca[] {
   return marcas;
 }
 
+/** Largura mínima, em px, para a data caber dentro da barra ("5 a 11 dez" a 13px, com folga). */
+export const LARGURA_MINIMA_ROTULO_PX = 96;
+
 export type BarraGantt = {
   id: string;
   situacao: 'APROVADA' | 'PEDIDA';
   esquerdaPct: number;
   larguraPct: number;
-  /** Barra larga cabe o rótulo dentro; curta leva o rótulo para fora. */
+  /** Rótulo cabe dentro da barra na largura medida; senão vai para fora, à direita. */
   rotuloDentro: boolean;
   inicio: string;
   fim: string;
@@ -159,11 +162,13 @@ export type LinhaGantt = {
 /**
  * Monta as linhas do calendário: uma por pessoa com algum período dentro da janela.
  * Recusada e cancelada não entram (o backend já não as devolve; filtro de segurança aqui).
+ * `larguraTrilhoPx` é a largura medida na tela; sem ela, o rótulo cabe a partir de 7 dias.
  */
 export function montarGantt(
   itens: ItemCalendario[],
   de: string,
   nomeDe: (vinculoId: string) => string,
+  larguraTrilhoPx?: number,
 ): LinhaGantt[] {
   const ate = somarDias(de, DIAS_JANELA - 1);
   const porPessoa = new Map<string, LinhaGantt>();
@@ -173,12 +178,19 @@ export function montarGantt(
     const inicioIdx = Math.max(0, diasEntre(de, item.inicio));
     const fimIdx = Math.min(DIAS_JANELA - 1, diasEntre(de, item.fim));
     const span = fimIdx - inicioIdx + 1;
+    const larguraBarraPx =
+      larguraTrilhoPx === undefined
+        ? undefined
+        : (span / DIAS_JANELA) * larguraTrilhoPx;
     const barra: BarraGantt = {
       id: item.id,
       situacao: item.situacao === 'PEDIDA' ? 'PEDIDA' : 'APROVADA',
       esquerdaPct: (inicioIdx / DIAS_JANELA) * 100,
       larguraPct: (span / DIAS_JANELA) * 100,
-      rotuloDentro: span >= 7,
+      rotuloDentro:
+        larguraBarraPx === undefined
+          ? span >= 7
+          : larguraBarraPx >= LARGURA_MINIMA_ROTULO_PX,
       inicio: item.inicio,
       fim: item.fim,
       tipo: item.tipo,
