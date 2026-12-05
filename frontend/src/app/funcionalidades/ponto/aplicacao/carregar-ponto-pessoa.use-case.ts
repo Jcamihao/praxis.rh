@@ -1,5 +1,10 @@
 import { inject, Injectable } from '@angular/core';
-import type { AjustePonto, FeriadoPonto, JornadaPonto, MesPonto } from '../dominio/ponto';
+import type {
+  AjustePonto,
+  FeriadoPonto,
+  JornadaPonto,
+  MesPonto,
+} from '../dominio/ponto';
 import { RepositorioPonto } from './repositorio-ponto';
 
 export type PainelPontoPessoa = {

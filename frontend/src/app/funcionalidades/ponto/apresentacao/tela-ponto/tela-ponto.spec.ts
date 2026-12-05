@@ -6,7 +6,10 @@ import {
   GravarMarcacaoPontoUseCase,
   LembrarPendenciaPontoUseCase,
 } from '../../aplicacao/acoes-ponto.use-cases';
-import { CarregarPontoHojeUseCase, type PainelPontoHoje } from '../../aplicacao/carregar-ponto-hoje.use-case';
+import {
+  CarregarPontoHojeUseCase,
+  type PainelPontoHoje,
+} from '../../aplicacao/carregar-ponto-hoje.use-case';
 import { TelaPonto } from './tela-ponto';
 
 const painel = (): PainelPontoHoje => ({
@@ -48,7 +51,8 @@ const painel = (): PainelPontoHoje => ({
 describe('TelaPonto', () => {
   const carregar = vi.fn<() => Promise<PainelPontoHoje>>();
   const lembrar = vi.fn<(v: string, d: string) => Promise<void>>();
-  const gravar = vi.fn<(v: string, d: string, b: unknown) => Promise<unknown>>();
+  const gravar =
+    vi.fn<(v: string, d: string, b: unknown) => Promise<unknown>>();
   const desfazer = vi.fn<(v: string, d: string) => Promise<void>>();
 
   const montar = async () => {
@@ -59,7 +63,9 @@ describe('TelaPonto', () => {
     const elemento = fixture.nativeElement as HTMLElement;
     const botao = (rotulo: string) =>
       [...elemento.querySelectorAll('button')].find(
-        (b) => b.getAttribute('aria-label') === rotulo || (b.textContent ?? '').trim() === rotulo,
+        (b) =>
+          b.getAttribute('aria-label') === rotulo ||
+          (b.textContent ?? '').trim() === rotulo,
       );
     return { fixture, elemento, botao };
   };
@@ -73,9 +79,15 @@ describe('TelaPonto', () => {
       providers: [
         provideRouter([]),
         { provide: CarregarPontoHojeUseCase, useValue: { executar: carregar } },
-        { provide: LembrarPendenciaPontoUseCase, useValue: { executar: lembrar } },
+        {
+          provide: LembrarPendenciaPontoUseCase,
+          useValue: { executar: lembrar },
+        },
         { provide: GravarMarcacaoPontoUseCase, useValue: { executar: gravar } },
-        { provide: DesfazerMarcacaoPontoUseCase, useValue: { executar: desfazer } },
+        {
+          provide: DesfazerMarcacaoPontoUseCase,
+          useValue: { executar: desfazer },
+        },
       ],
     });
   });
@@ -107,7 +119,9 @@ describe('TelaPonto', () => {
   it('mostra erro com tentar de novo', async () => {
     carregar.mockRejectedValueOnce({ status: 500, mensagem: 'x' });
     const { elemento, botao, fixture } = await montar();
-    expect(elemento.textContent).toContain('Não foi possível carregar o ponto.');
+    expect(elemento.textContent).toContain(
+      'Não foi possível carregar o ponto.',
+    );
     carregar.mockResolvedValue(painel());
     botao('Tentar de novo')?.click();
     await fixture.whenStable();
@@ -130,7 +144,9 @@ describe('TelaPonto', () => {
     const { botao, fixture, elemento } = await montar();
     botao('Ajustar registro de Caio Lima')?.click();
     fixture.detectChanges();
-    const salvar = [...elemento.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Salvar ajuste');
+    const salvar = [...elemento.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'Salvar ajuste',
+    );
     salvar?.click();
     fixture.detectChanges();
     expect(gravar).not.toHaveBeenCalled();
@@ -143,7 +159,11 @@ describe('TelaPonto', () => {
     salvar?.click();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(gravar).toHaveBeenCalledWith('v2', '2026-12-02', expect.objectContaining({ entrada: '09:00' }));
+    expect(gravar).toHaveBeenCalledWith(
+      'v2',
+      '2026-12-02',
+      expect.objectContaining({ entrada: '09:00' }),
+    );
   });
 
   it('desfazer um ajuste chama a API com o dia', async () => {
@@ -157,7 +177,9 @@ describe('TelaPonto', () => {
     if (!entrada) throw new Error('sem campo de entrada');
     entrada.value = '09:00';
     entrada.dispatchEvent(new Event('input'));
-    [...elemento.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Salvar ajuste')?.click();
+    [...elemento.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Salvar ajuste')
+      ?.click();
     await fixture.whenStable();
     fixture.detectChanges();
     botao('Desfazer ajuste de Caio Lima')?.click();

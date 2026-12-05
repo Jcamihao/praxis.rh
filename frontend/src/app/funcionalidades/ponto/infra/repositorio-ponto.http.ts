@@ -24,13 +24,18 @@ export class RepositorioPontoHttp extends RepositorioPonto {
   }
 
   async pendencias(): Promise<PendenciaPonto[]> {
-    const r = await firstValueFrom(this.http.get<{ itens: PendenciaPonto[] }>('/ponto/pendencias'));
+    const r = await firstValueFrom(
+      this.http.get<{ itens: PendenciaPonto[] }>('/ponto/pendencias'),
+    );
     return r.itens;
   }
 
   lembrar(vinculoId: string, dia: string): Promise<void> {
     return firstValueFrom(
-      this.http.post<void>(`/ponto/pendencias/${vinculoId}/${dia}/lembrar`, null),
+      this.http.post<void>(
+        `/ponto/pendencias/${vinculoId}/${dia}/lembrar`,
+        null,
+      ),
     );
   }
 
@@ -43,7 +48,9 @@ export class RepositorioPontoHttp extends RepositorioPonto {
     dia: string,
     batidas: Batidas & { observacao?: string; ajustada?: boolean },
   ): Promise<MarcacaoPonto> {
-    return firstValueFrom(this.http.put<MarcacaoPonto>(`/ponto/${vinculoId}/${dia}`, batidas));
+    return firstValueFrom(
+      this.http.put<MarcacaoPonto>(`/ponto/${vinculoId}/${dia}`, batidas),
+    );
   }
 
   desfazerMarcacao(vinculoId: string, dia: string): Promise<void> {
@@ -52,32 +59,51 @@ export class RepositorioPontoHttp extends RepositorioPonto {
 
   mes(vinculoId: string, mes: string): Promise<MesPonto> {
     const params = new HttpParams().set('mes', mes);
-    return firstValueFrom(this.http.get<MesPonto>(`/ponto/${vinculoId}`, { params }));
+    return firstValueFrom(
+      this.http.get<MesPonto>(`/ponto/${vinculoId}`, { params }),
+    );
   }
 
   jornada(vinculoId: string): Promise<JornadaPonto> {
-    return firstValueFrom(this.http.get<JornadaPonto>(`/ponto/${vinculoId}/jornada`));
+    return firstValueFrom(
+      this.http.get<JornadaPonto>(`/ponto/${vinculoId}/jornada`),
+    );
   }
 
-  salvarJornada(vinculoId: string, jornada: JornadaPonto): Promise<JornadaPonto> {
-    return firstValueFrom(this.http.put<JornadaPonto>(`/ponto/${vinculoId}/jornada`, jornada));
+  salvarJornada(
+    vinculoId: string,
+    jornada: JornadaPonto,
+  ): Promise<JornadaPonto> {
+    return firstValueFrom(
+      this.http.put<JornadaPonto>(`/ponto/${vinculoId}/jornada`, jornada),
+    );
   }
 
   async ajustes(vinculoId: string): Promise<AjustePonto[]> {
     const r = await firstValueFrom(
-      this.http.get<{ itens: AjustePonto[] }>(`/ponto/${vinculoId}/banco-horas/ajustes`),
+      this.http.get<{ itens: AjustePonto[] }>(
+        `/ponto/${vinculoId}/banco-horas/ajustes`,
+      ),
     );
     return r.itens;
   }
 
-  criarAjuste(vinculoId: string, ajuste: { dia: string; minutos: number; motivo: string }): Promise<AjustePonto> {
+  criarAjuste(
+    vinculoId: string,
+    ajuste: { dia: string; minutos: number; motivo: string },
+  ): Promise<AjustePonto> {
     return firstValueFrom(
-      this.http.post<AjustePonto>(`/ponto/${vinculoId}/banco-horas/ajustes`, ajuste),
+      this.http.post<AjustePonto>(
+        `/ponto/${vinculoId}/banco-horas/ajustes`,
+        ajuste,
+      ),
     );
   }
 
   apagarAjuste(vinculoId: string, id: string): Promise<void> {
-    return firstValueFrom(this.http.delete<void>(`/ponto/${vinculoId}/banco-horas/ajustes/${id}`));
+    return firstValueFrom(
+      this.http.delete<void>(`/ponto/${vinculoId}/banco-horas/ajustes/${id}`),
+    );
   }
 
   async feriados(ano: number): Promise<FeriadoPonto[]> {
@@ -89,7 +115,9 @@ export class RepositorioPontoHttp extends RepositorioPonto {
   }
 
   criarFeriado(feriado: { dia: string; nome: string }): Promise<FeriadoPonto> {
-    return firstValueFrom(this.http.post<FeriadoPonto>('/ponto/feriados', feriado));
+    return firstValueFrom(
+      this.http.post<FeriadoPonto>('/ponto/feriados', feriado),
+    );
   }
 
   apagarFeriado(id: string): Promise<void> {

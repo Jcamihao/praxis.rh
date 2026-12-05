@@ -2,7 +2,11 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { contar } from '../../../../compartilhado/contar';
 import { Avatar } from '../../../../compartilhado/avatar/avatar';
 import { formatarDataIso } from '../../../../compartilhado/data-iso';
-import { formatarDuracao, formatarSaldo, type Batidas } from '../../dominio/ponto';
+import {
+  formatarDuracao,
+  formatarSaldo,
+  type Batidas,
+} from '../../dominio/ponto';
 import { DialogoAjusteMarcacao } from './dialogo-ajuste-marcacao/dialogo-ajuste-marcacao';
 import { TelaPontoService, type ItemPendencia } from './tela-ponto.service';
 

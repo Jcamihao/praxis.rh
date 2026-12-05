@@ -17,7 +17,10 @@ export class SalvarJornadaPontoUseCase {
 export class CriarAjusteBancoUseCase {
   private readonly repositorio = inject(RepositorioPonto);
 
-  executar(vinculoId: string, ajuste: { dia: string; minutos: number; motivo: string }): Promise<AjustePonto> {
+  executar(
+    vinculoId: string,
+    ajuste: { dia: string; minutos: number; motivo: string },
+  ): Promise<AjustePonto> {
     return this.repositorio.criarAjuste(vinculoId, ajuste);
   }
 }

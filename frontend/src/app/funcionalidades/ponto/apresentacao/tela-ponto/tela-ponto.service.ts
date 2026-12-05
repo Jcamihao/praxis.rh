@@ -1,6 +1,18 @@
-import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { mensagemDeErro, mensagemDeFalha } from '../../../../compartilhado/mensagem-erro';
-import { CarregarPontoHojeUseCase, type PainelPontoHoje } from '../../aplicacao/carregar-ponto-hoje.use-case';
+import {
+  computed,
+  DestroyRef,
+  inject,
+  Injectable,
+  signal,
+} from '@angular/core';
+import {
+  mensagemDeErro,
+  mensagemDeFalha,
+} from '../../../../compartilhado/mensagem-erro';
+import {
+  CarregarPontoHojeUseCase,
+  type PainelPontoHoje,
+} from '../../aplicacao/carregar-ponto-hoje.use-case';
 import {
   DesfazerMarcacaoPontoUseCase,
   GravarMarcacaoPontoUseCase,
@@ -18,8 +30,16 @@ import {
 } from '../../dominio/ponto';
 
 export type StatusPendencia = 'PENDENTE' | 'LEMBRADO' | 'AJUSTADO';
-export type ItemPendencia = PendenciaPonto & { status: StatusPendencia; nome: string };
-export type LinhaBanco = { vinculoId: string; nome: string; texto: string; barra: BarraBanco };
+export type ItemPendencia = PendenciaPonto & {
+  status: StatusPendencia;
+  nome: string;
+};
+export type LinhaBanco = {
+  vinculoId: string;
+  nome: string;
+  texto: string;
+  barra: BarraBanco;
+};
 
 const chave = (vinculoId: string, dia: string) => `${vinculoId}:${dia}`;
 
@@ -67,14 +87,18 @@ export class TelaPontoService {
     return [...abertas, ...feitos];
   });
 
-  readonly pendentesTotal = computed(() => this.pendencias().filter((p) => p.status !== 'AJUSTADO').length);
+  readonly pendentesTotal = computed(
+    () => this.pendencias().filter((p) => p.status !== 'AJUSTADO').length,
+  );
   readonly nomeAjuste = computed(() => {
     const pendencia = this.ajustePendente();
     const painel = this.painel();
     if (!pendencia || !painel) return '';
     return painel.nomes.get(pendencia.vinculoId) ?? 'Pessoa';
   });
-  readonly equipe = computed(() => formatarSaldo(this.painel()?.hoje.bancoEquipeMin ?? null));
+  readonly equipe = computed(() =>
+    formatarSaldo(this.painel()?.hoje.bancoEquipeMin ?? null),
+  );
   readonly itensHoje = computed(() => {
     const painel = this.painel();
     if (!painel) return [];
@@ -112,11 +136,15 @@ export class TelaPontoService {
       if (requisicao === this.ultima) {
         this.painel.set(painel);
         const agora = new Date();
-        this.subtitulo.set(`${dataHojeExtenso(agora)} · atualizado às ${horaSaoPaulo(agora)}`);
+        this.subtitulo.set(
+          `${dataHojeExtenso(agora)} · atualizado às ${horaSaoPaulo(agora)}`,
+        );
       }
     } catch (falha) {
       if (requisicao === this.ultima) {
-        this.erro.set(mensagemDeErro(falha, 'Não foi possível carregar o ponto.'));
+        this.erro.set(
+          mensagemDeErro(falha, 'Não foi possível carregar o ponto.'),
+        );
       }
     } finally {
       if (requisicao === this.ultima) this.carregando.set(false);
@@ -131,7 +159,9 @@ export class TelaPontoService {
       await this.atualizar();
       this.mostrarAviso('Lembrete registrado.');
     } catch (falha) {
-      this.mostrarAviso(mensagemDeFalha(falha, 'Não foi possível registrar o lembrete.'));
+      this.mostrarAviso(
+        mensagemDeFalha(falha, 'Não foi possível registrar o lembrete.'),
+      );
     } finally {
       this.ocupado.set(null);
     }
@@ -139,7 +169,11 @@ export class TelaPontoService {
 
   abrirAjuste(item: ItemPendencia): void {
     this.erroAjuste.set(null);
-    this.ajustePendente.set({ vinculoId: item.vinculoId, dia: item.dia, lembrado: item.lembrado });
+    this.ajustePendente.set({
+      vinculoId: item.vinculoId,
+      dia: item.dia,
+      lembrado: item.lembrado,
+    });
   }
 
   fecharAjuste(): void {
@@ -147,7 +181,9 @@ export class TelaPontoService {
     this.ajustePendente.set(null);
   }
 
-  async salvarAjuste(batidas: Batidas & { observacao?: string }): Promise<void> {
+  async salvarAjuste(
+    batidas: Batidas & { observacao?: string },
+  ): Promise<void> {
     const pendencia = this.ajustePendente();
     if (!pendencia) return;
     this.salvandoAjuste.set(true);
@@ -161,7 +197,9 @@ export class TelaPontoService {
       await this.atualizar();
       this.mostrarAviso('Registro ajustado.');
     } catch (falha) {
-      this.erroAjuste.set(mensagemDeFalha(falha, 'Não foi possível salvar o ajuste.'));
+      this.erroAjuste.set(
+        mensagemDeFalha(falha, 'Não foi possível salvar o ajuste.'),
+      );
     } finally {
       this.salvandoAjuste.set(false);
     }
@@ -178,7 +216,9 @@ export class TelaPontoService {
       await this.atualizar();
       this.mostrarAviso('Ajuste desfeito.');
     } catch (falha) {
-      this.mostrarAviso(mensagemDeFalha(falha, 'Não foi possível desfazer o ajuste.'));
+      this.mostrarAviso(
+        mensagemDeFalha(falha, 'Não foi possível desfazer o ajuste.'),
+      );
     } finally {
       this.ocupado.set(null);
     }

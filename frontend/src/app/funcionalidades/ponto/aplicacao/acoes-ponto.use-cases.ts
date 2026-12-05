@@ -22,7 +22,10 @@ export class GravarMarcacaoPontoUseCase {
     dia: string,
     batidas: Batidas & { observacao?: string },
   ): Promise<MarcacaoPonto> {
-    return this.repositorio.gravarMarcacao(vinculoId, dia, { ...batidas, ajustada: true });
+    return this.repositorio.gravarMarcacao(vinculoId, dia, {
+      ...batidas,
+      ajustada: true,
+    });
   }
 }
 

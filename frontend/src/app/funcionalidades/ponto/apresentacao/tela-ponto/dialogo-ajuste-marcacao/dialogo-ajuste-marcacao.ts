@@ -34,9 +34,7 @@ export class DialogoAjusteMarcacao {
   protected readonly tentou = signal(false);
   protected readonly data = computed(() => formatarDataIso(this.dia()));
 
-  protected readonly problema = computed(() =>
-    validarBatidas(this.batidas()),
-  );
+  protected readonly problema = computed(() => validarBatidas(this.batidas()));
 
   private batidas(): Batidas {
     return {
