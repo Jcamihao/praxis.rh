@@ -1,100 +1,30 @@
+import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
-import {
-  ActivatedRoute,
-  convertToParamMap,
-  provideRouter,
-} from '@angular/router';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  AtualizarDadosPessoaUseCase,
-  AtualizarVinculoUseCase,
-  ObterPessoaUseCase,
-} from '../../aplicacao/cadastro-pessoas.use-cases';
-import { CarregarPainelPessoasUseCase } from '../../aplicacao/carregar-painel-pessoas.use-case';
-import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
-import type { DetalhePessoa, VinculoPessoa } from '../../dominio/cadastro';
+  carregarServico,
+  casos,
+  configurarTela,
+  detalheExemplo,
+  vinculoExemplo,
+} from './apoio-testes';
 import { TelaPessoaDetalhe } from './tela-pessoa-detalhe';
 import { TelaPessoaDetalheService } from './tela-pessoa-detalhe.service';
 
-const vinculo: VinculoPessoa = {
-  id: 'v1',
-  pessoaId: 'p1',
-  empresaClienteId: 'e1',
-  cargo: 'Vendedora',
-  dataAdmissao: '2026-01-05',
-  dataDesligamento: null,
-  situacao: 'ATIVO',
-  admissaoId: null,
-  area: 'Comercial',
-  gestorVinculoId: null,
-};
-
-const detalhe = (extra: Partial<DetalhePessoa> = {}): DetalhePessoa => ({
-  id: 'p1',
-  nome: 'Ana Souza',
-  cpf: '12345678909',
-  rg: null,
-  nascimento: null,
-  endereco: null,
-  telefone: null,
-  vinculos: [vinculo],
-  admissoes: [],
-  ...extra,
-});
-
 describe('TelaPessoaDetalheService', () => {
-  const obter = vi.fn<(id: string) => Promise<DetalhePessoa>>();
-  const atualizarDados =
-    vi.fn<(id: string, c: unknown) => Promise<DetalhePessoa>>();
-  const atualizarVinculo =
-    vi.fn<(id: string, a: unknown) => Promise<VinculoPessoa>>();
-  const listar =
-    vi.fn<
-      (p: number, l: number) => Promise<{ itens: unknown[]; total: number }>
-    >();
-  const painel =
-    vi.fn<(f: unknown) => Promise<{ areas: unknown[]; contadores: unknown }>>();
-
-  beforeEach(() => {
-    [obter, atualizarDados, atualizarVinculo, listar, painel].forEach((m) =>
-      m.mockReset(),
-    );
-    listar.mockResolvedValue({ itens: [], total: 0 });
-    painel.mockResolvedValue({ areas: [], contadores: {} });
-    TestBed.configureTestingModule({
-      providers: [
-        TelaPessoaDetalheService,
-        provideRouter([]),
-        { provide: ObterPessoaUseCase, useValue: { executar: obter } },
-        {
-          provide: AtualizarDadosPessoaUseCase,
-          useValue: { executar: atualizarDados },
-        },
-        {
-          provide: AtualizarVinculoUseCase,
-          useValue: { executar: atualizarVinculo },
-        },
-        { provide: ListarEmpresasUseCase, useValue: { executar: listar } },
-        {
-          provide: CarregarPainelPessoasUseCase,
-          useValue: { executar: painel },
-        },
-      ],
-    });
-  });
-
+  beforeEach(configurarTela);
   afterEach(() => vi.restoreAllMocks());
 
   it('carrega o detalhe pelo id', async () => {
-    obter.mockResolvedValue(detalhe());
-    const servico = TestBed.inject(TelaPessoaDetalheService);
-    await servico.carregar('p1');
-    expect(obter).toHaveBeenCalledWith('p1');
+    const servico = await carregarServico();
+    expect(casos.obter).toHaveBeenCalledWith('p1');
     expect(servico.detalhe()?.nome).toBe('Ana Souza');
+    expect(servico.aba()).toBe('dados');
   });
 
   it('erro 403 de módulo vira mensagem da tela', async () => {
-    obter.mockRejectedValue({ status: 403, mensagem: 'x' });
+    casos.obter.mockRejectedValue({ status: 403, mensagem: 'x' });
     const servico = TestBed.inject(TelaPessoaDetalheService);
     await servico.carregar('p1');
     expect(servico.erro()).toBe(
@@ -102,116 +32,139 @@ describe('TelaPessoaDetalheService', () => {
     );
   });
 
-  it('salvar dados manda só o campo que mudou', async () => {
-    obter.mockResolvedValue(detalhe());
-    atualizarDados.mockResolvedValue(detalhe({ telefone: '11999998888' }));
-    const servico = TestBed.inject(TelaPessoaDetalheService);
-    await servico.carregar('p1');
-    servico.iniciarEdicaoDados();
-    servico.rascunhoDados.set({
-      ...(servico.rascunhoDados() as object),
-      telefone: '11999998888',
-    } as never);
-    await servico.salvarDados();
-    expect(atualizarDados).toHaveBeenCalledWith('p1', {
-      telefone: '11999998888',
-    });
-  });
-
-  it('editar vínculo manda cargo e área vazia como null, sem tocar no resto', async () => {
-    obter.mockResolvedValue(detalhe());
-    atualizarVinculo.mockResolvedValue(vinculo);
-    const servico = TestBed.inject(TelaPessoaDetalheService);
-    await servico.carregar('p1');
-    await servico.iniciarEdicaoVinculo(vinculo);
-    servico.definirVinculo('cargo', 'Gerente');
-    servico.definirVinculo('area', '  ');
-    await servico.salvarVinculo(vinculo);
-    expect(atualizarVinculo).toHaveBeenCalledWith('v1', {
-      cargo: 'Gerente',
-      area: null,
-    });
-  });
-
-  it('data de desligamento vazia num vínculo desligado reativa (manda null)', async () => {
-    const desligado: VinculoPessoa = {
-      ...vinculo,
-      dataDesligamento: '2026-11-30',
-      situacao: 'DESLIGADO',
-    };
-    obter.mockResolvedValue(detalhe({ vinculos: [desligado] }));
-    atualizarVinculo.mockResolvedValue(desligado);
-    const servico = TestBed.inject(TelaPessoaDetalheService);
-    await servico.carregar('p1');
-    await servico.iniciarEdicaoVinculo(desligado);
-    servico.definirVinculo('dataDesligamento', '');
-    await servico.salvarVinculo(desligado);
-    expect(atualizarVinculo).toHaveBeenCalledWith('v1', {
-      dataDesligamento: null,
-    });
-  });
-
   it('pede as empresas em páginas de no máximo 50 (teto da API; 100 dava 400 e a tela não abria)', async () => {
-    obter.mockResolvedValue(detalhe());
-    const servico = TestBed.inject(TelaPessoaDetalheService);
-    await servico.carregar('p1');
-    expect(listar).toHaveBeenCalled();
-    for (const [, limite] of listar.mock.calls)
+    const servico = await carregarServico();
+    expect(casos.listar).toHaveBeenCalled();
+    for (const [, limite] of casos.listar.mock.calls)
       expect(limite).toBeLessThanOrEqual(50);
     expect(servico.erro()).toBeNull();
   });
 
-  it('dado já salvo apagado no campo não vai à API (ela recusa null): mostra a mensagem', async () => {
-    obter.mockResolvedValue(detalhe());
-    const servico = TestBed.inject(TelaPessoaDetalheService);
-    await servico.carregar('p1');
-    servico.iniciarEdicaoDados();
-    servico.rascunhoDados.set({
-      ...(servico.rascunhoDados() as object),
-      cpf: '',
-    } as never);
-    await servico.salvarDados();
-    expect(atualizarDados).not.toHaveBeenCalled();
-    expect(servico.erroDados()).toBe(
-      'Um dado já salvo não pode ficar vazio. Troque pelo valor certo.',
+  it('o hero resume o vínculo ativo; sem ativo, o primeiro', async () => {
+    const encerrado = {
+      ...vinculoExemplo,
+      id: 'v0',
+      cargo: 'Antigo',
+      situacao: 'DESLIGADO' as const,
+      dataDesligamento: '2025-01-01',
+    };
+    const servico = await carregarServico(
+      detalheExemplo({ vinculos: [encerrado, vinculoExemplo] }),
     );
+    expect(servico.vinculoDoHero()?.id).toBe('v1');
+    const so = await carregarServico(detalheExemplo({ vinculos: [encerrado] }));
+    expect(so.vinculoDoHero()?.id).toBe('v0');
   });
 
-  it('403 do vínculo mostra a mensagem de acesso, não texto da API', async () => {
-    obter.mockResolvedValue(detalhe());
-    atualizarVinculo.mockRejectedValue({ status: 403, mensagem: 'x' });
-    const servico = TestBed.inject(TelaPessoaDetalheService);
-    await servico.carregar('p1');
-    await servico.iniciarEdicaoVinculo(vinculo);
-    servico.definirVinculo('cargo', 'Gerente');
-    await servico.salvarVinculo(vinculo);
-    expect(servico.erroVinculo()).toBe(
-      'Você não tem acesso a este módulo. Fale com o administrador.',
-    );
+  it('o aviso some sozinho depois de 3,6 s', async () => {
+    vi.useFakeTimers();
+    try {
+      const servico = await carregarServico();
+      servico.mostrarAviso('Dados salvos.');
+      expect(servico.aviso()).toBe('Dados salvos.');
+      vi.advanceTimersByTime(3600);
+      expect(servico.aviso()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
+});
 
-  it('a tela mostra o rótulo humano da admissão, nunca o código do status', async () => {
-    obter.mockResolvedValue(
-      detalhe({
+describe('TelaPessoaDetalhe', () => {
+  beforeEach(configurarTela);
+  afterEach(() => vi.restoreAllMocks());
+
+  async function abrir(estado: unknown = null) {
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: { snapshot: { paramMap: convertToParamMap({ id: 'p1' }) } },
+    });
+    vi.spyOn(TestBed.inject(Location), 'getState').mockReturnValue(estado);
+    const fixture = TestBed.createComponent(TelaPessoaDetalhe);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    // Sem whenStable: ele esperaria o timer de 3,6 s do toast.
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(el.querySelector('[role=tab], .estado')).not.toBeNull();
+    });
+    return { fixture, el };
+  }
+
+  it('hero: voltar, nome com ponto, "cargo · empresa" e as três abas com contagem real', async () => {
+    casos.obter.mockResolvedValue(
+      detalheExemplo({
         admissoes: [
           {
             id: 'a1',
-            cargo: 'Auxiliar',
+            cargo: 'Vendedora',
             status: 'EM_CONFERENCIA',
             dataInicio: '2026-12-15',
           },
         ],
       }),
     );
+    const { el } = await abrir();
+    expect(el.querySelector('.voltar')?.textContent).toContain('Pessoas');
+    expect(el.querySelector('h1')?.textContent?.replace(/\s+/g, '')).toBe(
+      'AnaSouza.',
+    );
+    expect(el.querySelector('.subtitulo')?.textContent?.trim()).toBe(
+      'Vendedora · Padaria Trigo',
+    );
+    const abas = [...el.querySelectorAll('[role=tab]')].map((a) =>
+      a.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(abas).toEqual(['Dados', 'Vínculos1', 'Admissões ligadas1']);
+    expect(
+      el.querySelector('[role=tab][aria-selected=true]')?.textContent,
+    ).toContain('Dados');
+  });
+
+  it('clicar numa aba troca o conteúdo', async () => {
+    casos.obter.mockResolvedValue(detalheExemplo());
+    const { fixture, el } = await abrir();
+    expect(el.querySelector('prax-secao-dados')).not.toBeNull();
+    const abas = el.querySelectorAll<HTMLButtonElement>('[role=tab]');
+    abas[1].click();
+    fixture.detectChanges();
+    expect(el.querySelector('prax-secao-vinculos')).not.toBeNull();
+    expect(el.querySelector('prax-secao-dados')).toBeNull();
+    abas[2].click();
+    fixture.detectChanges();
+    expect(el.querySelector('prax-secao-admissoes')).not.toBeNull();
+  });
+
+  it('erro de carga mostra o cartão rosa e Tentar de novo recarrega', async () => {
+    casos.obter.mockRejectedValueOnce({ status: 500 });
+    casos.obter.mockResolvedValue(detalheExemplo());
+    const { fixture, el } = await abrir();
+    expect(el.querySelector('.estado.erro')?.textContent).toContain(
+      'Não deu para carregar a pessoa. Tente de novo.',
+    );
+    (el.querySelector('.contorno') as HTMLButtonElement).click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(el.querySelector('prax-secao-dados')).not.toBeNull();
+    });
+  });
+
+  it('mostra o esqueleto enquanto carrega', () => {
+    casos.obter.mockReturnValue(new Promise(() => undefined));
     TestBed.overrideProvider(ActivatedRoute, {
       useValue: { snapshot: { paramMap: convertToParamMap({ id: 'p1' }) } },
     });
     const fixture = TestBed.createComponent(TelaPessoaDetalhe);
     fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(texto).toContain('Em conferência');
-    expect(texto).not.toContain('EM_CONFERENCIA');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('prax-esqueleto-lista')).not.toBeNull();
+    expect(el.querySelector('[role=tablist]')).toBeNull();
+  });
+
+  it('vindo do cadastro, mostra o toast "Pessoa cadastrada."', async () => {
+    casos.obter.mockResolvedValue(detalheExemplo());
+    const { el } = await abrir({ aviso: 'Pessoa cadastrada.' });
+    expect(el.querySelector('prax-toast')?.textContent).toContain(
+      'Pessoa cadastrada.',
+    );
   });
 });

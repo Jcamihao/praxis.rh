@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   RepositorioLembretes,
+  type EdicaoLembrete,
   type NovoLembrete,
   type SituacaoListaLembretes,
 } from '../aplicacao/repositorio-lembretes';
@@ -23,6 +24,10 @@ export class RepositorioLembretesHttp extends RepositorioLembretes {
 
   criar(novo: NovoLembrete): Promise<Lembrete> {
     return firstValueFrom(this.http.post<Lembrete>('/lembretes', novo));
+  }
+
+  editar(id: string, dados: EdicaoLembrete): Promise<Lembrete> {
+    return firstValueFrom(this.http.patch<Lembrete>(`/lembretes/${id}`, dados));
   }
 
   concluir(id: string): Promise<Lembrete> {

@@ -230,17 +230,186 @@ const MESES_EXTENSO = [
   'dezembro',
 ];
 
-/** "dezembro e janeiro" para o subtítulo do hero, a partir da janela do calendário. */
-export function descreverJanela(de: string, ate: string): string {
-  const mesDe = MESES_EXTENSO[Number(de.slice(5, 7)) - 1];
-  const mesAte = MESES_EXTENSO[Number(ate.slice(5, 7)) - 1];
-  return mesDe === mesAte ? mesDe : `${mesDe} e ${mesAte}`;
-}
-
 /** Quatro maiores saldos (o backend já ordena; a tela só corta por segurança). */
 export function maioresSaldos(
   saldos: SaldoFerias[],
   limite = 4,
 ): SaldoFerias[] {
   return [...saldos].sort((a, b) => b.saldoDias - a.saldoDias).slice(0, limite);
+}
+
+/** Período de férias por aquisição (GET /vinculos/:id/saldo-ferias). */
+export type PeriodoSaldo = {
+  aquisitivoInicio: string;
+  aquisitivoFim: string;
+  direito: number;
+  usado: number;
+  previsto: number;
+  saldo: number;
+  fracoes: number;
+};
+
+/** Quem pode receber um pedido, com o que o diálogo precisa saber da pessoa. */
+export type PessoaDoPedido = {
+  vinculoId: string;
+  nome: string;
+  cargo: string;
+  dataAdmissao: string;
+};
+
+/** Tipos do diálogo Novo pedido, na ordem do design. */
+export const OPCOES_TIPO_PEDIDO: { valor: TipoAusencia; rotulo: string }[] = [
+  { valor: 'FERIAS', rotulo: 'Férias' },
+  { valor: 'LICENCA', rotulo: 'Licença' },
+  { valor: 'ATESTADO', rotulo: 'Atestado' },
+  { valor: 'FALTA', rotulo: 'Falta justificada' },
+];
+
+export const LIMITE_FERIAS_DIAS = 30;
+export const LIMITE_PERIODOS_FERIAS = 3;
+export const TAMANHO_MOTIVO_MAX = 200;
+
+const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+
+/** Meses inteiros de vínculo entre a admissão e hoje (AAAA-MM-DD). */
+export function mesesDeVinculo(admissao: string, hoje: string): number {
+  const meses =
+    (Number(hoje.slice(0, 4)) - Number(admissao.slice(0, 4))) * 12 +
+    Number(hoje.slice(5, 7)) -
+    Number(admissao.slice(5, 7));
+  return Number(hoje.slice(8, 10)) < Number(admissao.slice(8, 10))
+    ? meses - 1
+    : meses;
+}
+
+/** "março de 2022" para a linha "Vínculo desde". */
+export function mesAnoPorExtenso(iso: string): string {
+  return `${MESES_EXTENSO[Number(iso.slice(5, 7)) - 1]} de ${iso.slice(0, 4)}`;
+}
+
+/** Dias corridos do período, as duas pontas contando; null se faltar data ou o fim vier antes. */
+export function diasDoPeriodo(
+  inicio: string | null,
+  fim: string | null,
+): number | null {
+  if (!inicio || !fim || fim < inicio) return null;
+  return diasEntre(inicio, fim) + 1;
+}
+
+function diaSemana(iso: string): string {
+  return DIAS_SEMANA[new Date(`${iso}T00:00:00Z`).getUTCDay()];
+}
+
+/** "12 dias corridos · seg, 05/01 a sex, 16/01". */
+export function resumoDoPeriodo(inicio: string, fim: string): string {
+  const dias = diasEntre(inicio, fim) + 1;
+  const curto = (iso: string) =>
+    `${diaSemana(iso)}, ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  return `${dias} ${dias === 1 ? 'dia corrido' : 'dias corridos'} · ${curto(inicio)} a ${curto(fim)}`;
+}
+
+export type RegraFerias = { ok: boolean; titulo: string; detalhe: string };
+
+export type AnaliseFerias = {
+  saldo: number;
+  depois: string;
+  regras: RegraFerias[];
+  erro: string;
+};
+
+function dias(n: number): string {
+  return `${n} ${n === 1 ? 'dia' : 'dias'}`;
+}
+
+/** Período aquisitivo a que as férias pertencem: o último já completo antes do início. */
+export function periodoDeReferencia(
+  periodos: PeriodoSaldo[],
+  data: string,
+): PeriodoSaldo | null {
+  const completos = periodos.filter((p) => p.aquisitivoFim < data);
+  return completos.length ? completos[completos.length - 1] : null;
+}
+
+/**
+ * Regras objetivas de férias do design (12 meses, até 3 períodos, até 30 dias, dentro do saldo).
+ * É só orientação: a API confere de novo e responde 400 com o texto do contrato.
+ */
+export function analisarFerias(entrada: {
+  dataAdmissao: string;
+  hoje: string;
+  inicio: string | null;
+  nDias: number | null;
+  periodos: PeriodoSaldo[];
+}): AnaliseFerias {
+  const { dataAdmissao, hoje, inicio, nDias, periodos } = entrada;
+  const meses = mesesDeVinculo(dataAdmissao, hoje);
+  const ref = periodoDeReferencia(periodos, inicio ?? hoje);
+  const saldo = ref?.saldo ?? 0;
+  const usados = ref?.fracoes ?? 0;
+  const regras: RegraFerias[] = [
+    {
+      ok: meses >= 12,
+      titulo: 'Depois de 12 meses de vínculo',
+      detalhe: `Vínculo desde ${mesAnoPorExtenso(dataAdmissao)}.`,
+    },
+    {
+      ok: usados < LIMITE_PERIODOS_FERIAS,
+      titulo: 'Em até 3 períodos',
+      detalhe: `Períodos usados neste ciclo: ${usados} de 3.`,
+    },
+    {
+      ok: !nDias || nDias <= LIMITE_FERIAS_DIAS,
+      titulo: 'Até 30 dias',
+      detalhe: nDias ? `Este pedido: ${dias(nDias)}.` : 'Escolha as datas.',
+    },
+    {
+      ok: !nDias || nDias <= saldo,
+      titulo: 'Dentro do saldo',
+      detalhe: `Saldo: ${saldo} dias.`,
+    },
+  ];
+  let erro = '';
+  if (meses < 12) {
+    erro =
+      'Férias só depois de 12 meses de vínculo. Escolha outro tipo de ausência.';
+  } else if (usados >= LIMITE_PERIODOS_FERIAS) {
+    erro =
+      'Os 3 períodos de férias deste ciclo já foram usados. Escolha outro tipo de ausência.';
+  } else if (nDias && nDias > LIMITE_FERIAS_DIAS) {
+    erro = 'Férias vão até 30 dias. Encurte o período.';
+  } else if (nDias && nDias > saldo) {
+    erro = 'O período passa do saldo de férias. Encurte o período.';
+  }
+  const depois =
+    nDias && nDias <= saldo
+      ? `Depois deste pedido: ${dias(saldo - nDias)}.`
+      : '';
+  return { saldo, depois, regras, erro };
+}
+
+export type ErrosPedido = { pessoa?: string; inicio?: string; fim?: string };
+
+/** Erros de campo do diálogo (textos do design). Datas em ISO ou null quando não casaram. */
+export function validarPedido(entrada: {
+  vinculoId: string;
+  inicioBr: string;
+  fimBr: string;
+  inicio: string | null;
+  fim: string | null;
+}): ErrosPedido {
+  const erros: ErrosPedido = {};
+  if (!entrada.vinculoId) erros.pessoa = 'Escolha a pessoa.';
+  if (!entrada.inicio) {
+    erros.inicio = entrada.inicioBr
+      ? 'Data de início inválida. Use dd/mm/aaaa.'
+      : 'Informe o início.';
+  }
+  if (!entrada.fim) {
+    erros.fim = entrada.fimBr
+      ? 'Data de fim inválida. Use dd/mm/aaaa.'
+      : 'Informe o fim.';
+  } else if (entrada.inicio && entrada.fim < entrada.inicio) {
+    erros.fim = 'O fim precisa ser no mesmo dia ou depois do início.';
+  }
+  return erros;
 }

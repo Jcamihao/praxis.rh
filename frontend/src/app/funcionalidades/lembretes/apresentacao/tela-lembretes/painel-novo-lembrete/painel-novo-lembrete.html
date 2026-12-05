@@ -1,0 +1,65 @@
+<section class="painel" aria-labelledby="titulo-novo-lembrete">
+  <h2 id="titulo-novo-lembrete">
+    Novo lembrete<span class="ponto" aria-hidden="true">.</span>
+  </h2>
+  <form class="formulario" (submit)="enviar($event)" novalidate>
+    <label class="campo">
+      <span class="rotulo"
+        >Lembrete
+        <span class="contador"
+          >{{ titulo().length }}/{{ tamanhoMaximo }}</span
+        ></span
+      >
+      <input
+        id="lembrete-titulo"
+        type="text"
+        autocomplete="off"
+        placeholder="Ex.: Cobrar o comprovante de residência"
+        [class.com-erro]="erros().titulo"
+        [maxLength]="tamanhoMaximo"
+        [value]="titulo()"
+        (input)="titulo.set(valorDe($event))"
+      />
+      @if (erros().titulo; as texto) {
+        <span class="erro" role="alert"
+          ><prax-icone nome="alerta" />{{ texto }}</span
+        >
+      }
+    </label>
+    <label class="campo data">
+      <span class="rotulo">Data</span>
+      <input
+        id="lembrete-data"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="dd/mm/aaaa"
+        [class.com-erro]="erros().data"
+        [value]="data()"
+        (input)="digitarData($event)"
+      />
+      @if (erros().data; as texto) {
+        <span class="erro" role="alert"
+          ><prax-icone nome="alerta" />{{ texto }}</span
+        >
+      }
+    </label>
+    <span class="apoio"
+      ><prax-icone nome="info" />Ninguém recebe aviso. O lembrete aparece nesta
+      tela, no grupo da data.</span
+    >
+    @if (erroApi(); as texto) {
+      <span class="erro" role="alert"
+        ><prax-icone nome="alerta" />{{ texto }}</span
+      >
+    }
+    <div class="acoes">
+      <button type="button" class="secundario" (click)="cancelar.emit()">
+        Cancelar
+      </button>
+      <button type="submit" class="primario" [disabled]="ocupado()">
+        Criar lembrete
+      </button>
+    </div>
+  </form>
+</section>

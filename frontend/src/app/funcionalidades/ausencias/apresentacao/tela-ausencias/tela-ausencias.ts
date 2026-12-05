@@ -9,6 +9,8 @@ import {
   inject,
   Injector,
 } from '@angular/core';
+import { Icone } from '../../../../compartilhado/icone/icone';
+import { dataPorExtenso } from '../../../lembretes/dominio/lembrete';
 import { RouterLink } from '@angular/router';
 import { contar } from '../../../../compartilhado/contar';
 import { formatarPeriodoIso } from '../../../../compartilhado/data-iso';
@@ -17,9 +19,9 @@ import {
   marcasDoEixo,
   podeDesfazerDecisao,
   posicaoHoje,
-  type LinhaGantt,
   type NovoPedido,
 } from '../../dominio/ausencias';
+import { CalendarioAusencias } from './calendario-ausencias/calendario-ausencias';
 import { DialogoNovoPedido } from './dialogo-novo-pedido/dialogo-novo-pedido';
 import {
   TelaAusenciasService,
@@ -31,7 +33,13 @@ import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 @Component({
   selector: 'prax-tela-ausencias',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoErro, DialogoNovoPedido, RouterLink],
+  imports: [
+    AvisoErro,
+    CalendarioAusencias,
+    DialogoNovoPedido,
+    Icone,
+    RouterLink,
+  ],
   providers: [TelaAusenciasService],
   templateUrl: './tela-ausencias.html',
   styleUrl: './tela-ausencias.scss',
@@ -44,6 +52,10 @@ export class TelaAusencias {
   protected readonly marcas = computed(() => marcasDoEixo(this.servico.de()));
   protected readonly hojePct = computed(() =>
     posicaoHoje(this.servico.de(), this.servico.hoje()),
+  );
+
+  protected readonly subtituloHoje = computed(() =>
+    this.servico.hoje() ? dataPorExtenso(this.servico.hoje()) : '',
   );
 
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -73,27 +85,6 @@ export class TelaAusencias {
       this.elemento.nativeElement.querySelector<HTMLElement>('.trilho');
     const largura = trilho?.clientWidth ?? 0;
     this.servico.larguraTrilho.set(largura > 0 ? largura : undefined);
-  }
-
-  /** Subtítulo do nome no calendário: tipo e situação da primeira barra (design: "Férias, pendente"). */
-  protected subtituloLinha(linha: LinhaGantt): string {
-    const barra = linha.barras[0];
-    const situacao = barra.situacao === 'PEDIDA' ? 'pendente' : 'aprovada';
-    return `${rotuloTipoAusencia(barra.tipo)}, ${situacao}`;
-  }
-
-  protected primeiroEixo(esquerdaPct: number): boolean {
-    return esquerdaPct === 0;
-  }
-
-  protected rotuloBarra(barra: {
-    tipo: string;
-    inicio: string;
-    fim: string;
-    situacao: string;
-  }): string {
-    const situacao = barra.situacao === 'PEDIDA' ? 'pedida' : 'aprovada';
-    return `${rotuloTipoAusencia(barra.tipo)}, ${formatarPeriodoIso(barra.inicio, barra.fim)}, ${situacao}`;
   }
 
   protected podeDesfazer(inicio: string): boolean {

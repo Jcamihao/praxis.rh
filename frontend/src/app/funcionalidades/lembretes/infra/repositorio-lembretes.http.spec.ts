@@ -50,6 +50,18 @@ describe('RepositorioLembretesHttp', () => {
     await pedido;
   });
 
+  it('edita com PATCH em /lembretes/:id', async () => {
+    const pedido = repositorio.editar('l1', {
+      titulo: 'Novo',
+      venceEm: '2026-12-11',
+    });
+    const req = http.expectOne('/lembretes/l1');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ titulo: 'Novo', venceEm: '2026-12-11' });
+    req.flush({ id: 'l1' });
+    await pedido;
+  });
+
   it('concluir e reabrir são POST; apagar é DELETE', async () => {
     const c = repositorio.concluir('l1');
     const rc = http.expectOne('/lembretes/l1/concluir');

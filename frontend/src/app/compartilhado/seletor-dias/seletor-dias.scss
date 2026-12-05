@@ -1,0 +1,46 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button {
+  min-width: 52px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-branco);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &.ligado {
+    border: 0;
+    background: var(--prax-preto);
+    color: var(--prax-branco);
+  }
+}
+
+.erro {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+
+  prax-icone {
+    flex: none;
+    margin-top: 2px;
+    font-size: 12.8px;
+  }
+}

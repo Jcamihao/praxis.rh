@@ -1,83 +1,161 @@
-<prax-dialogo-modal titulo="Novo pedido" (fechar)="fechar.emit()">
+<prax-dialogo-modal
+  titulo="Novo pedido"
+  largura="min(620px, calc(100% - 32px))"
+  (fechar)="fechar.emit()"
+>
   <form
     class="formulario"
     novalidate
     (submit)="$event.preventDefault(); enviar()"
   >
-    <div class="campo">
-      <label for="pedido-pessoa">Pessoa</label>
-      <select
-        id="pedido-pessoa"
-        [value]="vinculoId()"
-        (change)="vinculoId.set($any($event.target).value)"
-      >
-        <option value="">Escolha uma pessoa</option>
-        @for (pessoa of pessoas(); track pessoa.vinculoId) {
-          <option [value]="pessoa.vinculoId">{{ pessoa.nome }}</option>
+    <div class="grupo">
+      <span class="rotulo">Pessoa</span>
+      @if (escolhida(); as pessoa) {
+        <div class="escolhida">
+          <prax-avatar [nome]="pessoa.nome" />
+          <span class="dados">
+            <b>{{ pessoa.nome }}</b>
+            <span>{{ pessoa.cargo }}</span>
+          </span>
+          <button type="button" class="trocar" (click)="trocar()">
+            Trocar
+          </button>
+        </div>
+      } @else {
+        <label class="busca" [class.com-erro]="erros().pessoa">
+          <prax-icone nome="busca" />
+          <input
+            id="pedido-busca"
+            aria-label="Buscar pessoa por nome"
+            autocomplete="off"
+            placeholder="Buscar por nome"
+            [value]="consulta()"
+            (input)="digitarBusca(valorDe($event))"
+            (keydown.enter)="$event.preventDefault()"
+          />
+        </label>
+        @if (resultados().length) {
+          <div class="resultados">
+            @for (pessoa of resultados(); track pessoa.vinculoId) {
+              <button type="button" (click)="escolher(pessoa)">
+                <prax-avatar [nome]="pessoa.nome" />
+                <span class="dados">
+                  <b>{{ pessoa.nome }}</b>
+                  <span>{{ pessoa.cargo }}</span>
+                </span>
+              </button>
+            }
+          </div>
+        } @else if (consulta().trim()) {
+          <span class="sem-resultado"
+            >Nenhuma pessoa com esse nome. Confira a grafia.</span
+          >
         }
-      </select>
+        @if (erros().pessoa; as texto) {
+          <span class="erro centro" role="alert"
+            ><prax-icone nome="alerta" />{{ texto }}</span
+          >
+        }
+      }
     </div>
 
-    <div class="campo">
-      <label for="pedido-tipo">Tipo</label>
-      <select
-        id="pedido-tipo"
-        [value]="tipo()"
-        (change)="tipo.set($any($event.target).value)"
-      >
-        @for (opcao of tipos; track opcao.valor) {
-          <option [value]="opcao.valor">{{ opcao.rotulo }}</option>
-        }
-      </select>
+    <div class="grupo">
+      <span class="rotulo">Tipo</span>
+      <prax-chips-escolha
+        rotulo="Tipo"
+        [opcoes]="tipos"
+        [valor]="tipo()"
+        (mudou)="tipo.set($any($event))"
+      />
     </div>
 
-    <div class="linha-datas">
-      <div class="campo">
-        <label for="pedido-inicio">Início</label>
+    <div class="datas">
+      <label class="campo">
+        <span class="rotulo">Início</span>
         <input
           id="pedido-inicio"
-          type="date"
-          [min]="hoje() || null"
-          [value]="inicio()"
-          (input)="inicio.set($any($event.target).value)"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="dd/mm/aaaa"
+          [class.com-erro]="erros().inicio"
+          [value]="inicioBr()"
+          (input)="digitarData($event, 'inicio')"
         />
-      </div>
-      <div class="campo">
-        <label for="pedido-fim">Fim</label>
+      </label>
+      <label class="campo">
+        <span class="rotulo">Fim</span>
         <input
           id="pedido-fim"
-          type="date"
-          [min]="inicio() || hoje() || null"
-          [value]="fim()"
-          (input)="fim.set($any($event.target).value)"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="dd/mm/aaaa"
+          [class.com-erro]="erros().fim"
+          [value]="fimBr()"
+          (input)="digitarData($event, 'fim')"
         />
-      </div>
+      </label>
     </div>
+    @if (erros().inicio; as texto) {
+      <span class="erro" role="alert"
+        ><prax-icone nome="alerta" />{{ texto }}</span
+      >
+    }
+    @if (erros().fim; as texto) {
+      <span class="erro" role="alert"
+        ><prax-icone nome="alerta" />{{ texto }}</span
+      >
+    }
+    @if (resumo(); as texto) {
+      <span class="resumo"><prax-icone nome="ausencias" />{{ texto }}</span>
+    }
 
-    <div class="campo">
-      <label for="pedido-observacao">Observação (opcional)</label>
+    <prax-painel-ferias
+      [carregando]="carregandoSaldo() && tipo() === 'FERIAS'"
+      [analise]="analise()"
+    />
+
+    <label class="campo">
+      <span class="rotulo com-contador">
+        <span>Motivo <span class="opcional">(opcional)</span></span>
+        <span class="contador">{{ motivo().length }}/{{ tamanhoMotivo }}</span>
+      </span>
       <textarea
-        id="pedido-observacao"
-        maxlength="500"
-        rows="3"
-        [value]="observacao()"
-        (input)="observacao.set($any($event.target).value)"
+        id="pedido-motivo"
+        rows="2"
+        [maxLength]="tamanhoMotivo"
+        [value]="motivo()"
+        (input)="motivo.set(valorDe($event))"
       ></textarea>
-    </div>
+      <prax-dica-sensivel />
+    </label>
 
-    @if (tentou() && problema(); as texto) {
+    @if (analise()?.erro; as texto) {
       <prax-aviso-erro [texto]="texto" />
     }
     @if (erro(); as texto) {
       <prax-aviso-erro [texto]="texto" />
     }
+    @if (falha()) {
+      <div class="falha-geral" role="alert">
+        <span class="frase"
+          ><prax-icone nome="alerta" />Não foi possível criar o pedido. Os dados
+          continuam aqui.</span
+        >
+        <button type="button" class="contorno" (click)="enviar()">
+          Tentar de novo
+        </button>
+      </div>
+    }
 
+    <span class="conflito"
+      >Conflito com outra ausência aparece na hora de aprovar.</span
+    >
     <div class="acoes">
       <button type="button" class="secundario" (click)="fechar.emit()">
         Cancelar
       </button>
       <button type="submit" class="primario" [disabled]="ocupado()">
-        Enviar pedido
+        {{ ocupado() ? 'Criando…' : 'Criar pedido' }}
       </button>
     </div>
   </form>

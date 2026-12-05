@@ -1,15 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
+  analisarFerias,
+  diasDoPeriodo,
   diasEntre,
   hojeSaoPaulo,
   inicioJanela,
   maioresSaldos,
+  mesesDeVinculo,
   montarGantt,
   periodoValido,
   podeDesfazerDecisao,
   posicaoHoje,
+  resumoDoPeriodo,
+  validarPedido,
   somarDias,
   type ItemCalendario,
+  type PeriodoSaldo,
 } from './ausencias';
 
 describe('datas de Ausências', () => {
@@ -201,5 +207,104 @@ describe('desfazer decisão', () => {
       () => 'Ana',
     );
     expect(linhas[0].barras[0].rotuloDentro).toBe(true);
+  });
+});
+
+describe('regras do diálogo Novo pedido', () => {
+  const periodo = (fracoes: number, saldo: number): PeriodoSaldo => ({
+    aquisitivoInicio: '2022-03-01',
+    aquisitivoFim: '2023-02-28',
+    direito: 30,
+    usado: 30 - saldo,
+    previsto: 0,
+    saldo,
+    fracoes,
+  });
+  const base = {
+    dataAdmissao: '2022-03-10',
+    hoje: '2026-12-05',
+    inicio: '2027-01-05',
+    nDias: 12 as number | null,
+    periodos: [periodo(1, 18)],
+  };
+
+  it('conta meses inteiros de vínculo', () => {
+    expect(mesesDeVinculo('2026-02-10', '2026-12-05')).toBe(9);
+    expect(mesesDeVinculo('2026-02-05', '2026-12-05')).toBe(10);
+  });
+
+  it('conta dias com as duas pontas e descreve o período', () => {
+    expect(diasDoPeriodo('2027-01-05', '2027-01-16')).toBe(12);
+    expect(diasDoPeriodo('2027-01-16', '2027-01-05')).toBeNull();
+    expect(diasDoPeriodo(null, '2027-01-05')).toBeNull();
+    expect(resumoDoPeriodo('2027-01-05', '2027-01-16')).toBe(
+      '12 dias corridos · ter, 05/01 a sáb, 16/01',
+    );
+    expect(resumoDoPeriodo('2027-01-05', '2027-01-05')).toContain(
+      '1 dia corrido',
+    );
+  });
+
+  it('férias dentro das regras: tudo ok, mostra o que sobra', () => {
+    const analise = analisarFerias(base);
+    expect(analise.regras.every((r) => r.ok)).toBe(true);
+    expect(analise.erro).toBe('');
+    expect(analise.saldo).toBe(18);
+    expect(analise.depois).toBe('Depois deste pedido: 6 dias.');
+  });
+
+  it('antes de 12 meses, com 3 períodos, acima de 30 dias ou do saldo', () => {
+    expect(
+      analisarFerias({ ...base, dataAdmissao: '2026-02-10' }).erro,
+    ).toContain('Férias só depois de 12 meses');
+    expect(
+      analisarFerias({ ...base, periodos: [periodo(3, 18)] }).erro,
+    ).toContain('Os 3 períodos');
+    expect(
+      analisarFerias({ ...base, nDias: 31, periodos: [periodo(0, 30)] }).erro,
+    ).toBe('Férias vão até 30 dias. Encurte o período.');
+    expect(analisarFerias({ ...base, nDias: 20 }).erro).toBe(
+      'O período passa do saldo de férias. Encurte o período.',
+    );
+  });
+
+  it('sem datas ainda não acusa limite de dias', () => {
+    const analise = analisarFerias({ ...base, nDias: null });
+    expect(analise.erro).toBe('');
+    expect(analise.regras[2].detalhe).toBe('Escolha as datas.');
+  });
+
+  it('valida os campos com os textos do design', () => {
+    expect(
+      validarPedido({
+        vinculoId: '',
+        inicioBr: '',
+        fimBr: '',
+        inicio: null,
+        fim: null,
+      }),
+    ).toEqual({
+      pessoa: 'Escolha a pessoa.',
+      inicio: 'Informe o início.',
+      fim: 'Informe o fim.',
+    });
+    expect(
+      validarPedido({
+        vinculoId: 'v',
+        inicioBr: '31/02/2027',
+        fimBr: '10/01/2027',
+        inicio: null,
+        fim: '2027-01-10',
+      }).inicio,
+    ).toBe('Data de início inválida. Use dd/mm/aaaa.');
+    expect(
+      validarPedido({
+        vinculoId: 'v',
+        inicioBr: '10/01/2027',
+        fimBr: '05/01/2027',
+        inicio: '2027-01-10',
+        fim: '2027-01-05',
+      }).fim,
+    ).toBe('O fim precisa ser no mesmo dia ou depois do início.');
   });
 });

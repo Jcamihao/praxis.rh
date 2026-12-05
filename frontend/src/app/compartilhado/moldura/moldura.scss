@@ -10,7 +10,7 @@
   gap: 12px 24px;
   background: var(--prax-preto);
   color: var(--prax-branco);
-  padding: 18px var(--prax-padding-mobile);
+  padding: 18px var(--prax-margem-pagina);
 }
 
 /* Logo da marca: Display 900, círculo azul de 0,22em como separador, sem ponto depois de "rh". */
@@ -20,7 +20,8 @@
   min-height: 44px;
   font-family: var(--prax-fonte-titulo);
   font-weight: 900;
-  font-size: 28px;
+  font-size: 34px;
+  line-height: 1;
   letter-spacing: -0.045em;
   color: var(--prax-branco);
   text-decoration: none;
@@ -37,6 +38,7 @@
 
 .pill {
   display: flex;
+  margin: 0 auto;
   gap: 4px;
   background: var(--prax-pill);
   border-radius: var(--prax-raio-pill);
@@ -47,9 +49,10 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 9px 16px;
+    /* 12 px, não 16: com Admissões e Empresas a navegação tem 7 itens e a linha do topo não cabe em 1440 px. */
+    padding: 9px 12px;
     border-radius: var(--prax-raio-pill);
-    color: var(--prax-apoio-4);
+    color: var(--prax-texto-3);
     text-decoration: none;
     font-size: 14px;
     font-weight: 500;
@@ -66,7 +69,6 @@
 }
 
 .usuario {
-  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -83,7 +85,7 @@
   }
 
   .papel {
-    color: var(--prax-apoio-4);
+    color: var(--prax-texto-3);
   }
 
   .sino {
@@ -132,13 +134,25 @@
 }
 
 .conteudo {
-  padding: 28px var(--prax-padding-mobile);
+  padding: 28px var(--prax-margem-pagina);
+}
+
+/* Entre o celular e 1360 px a linha do topo não comporta nome e papel ao lado dos 7 itens: ficam só para leitor de tela. */
+@media (min-width: 721px) and (max-width: 1359px) {
+  .usuario .identidade {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* Celular: a navegação vai para a barra inferior (ícone 22px, rótulo 11/700, alvo de 44px). */
 @media (max-width: 720px) {
   .logo {
-    font-size: 28px;
+    font-size: 26px;
   }
 
   .topo {
@@ -146,6 +160,7 @@
   }
 
   .usuario {
+    margin-left: auto;
     gap: 8px;
 
     .identidade {

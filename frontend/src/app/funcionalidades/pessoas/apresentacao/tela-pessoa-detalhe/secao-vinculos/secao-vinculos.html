@@ -1,0 +1,226 @@
+<prax-secao-editorial
+  idTitulo="titulo-vinculos"
+  numero="01"
+  titulo="Vínculos"
+  resumo="Cada empresa em que a pessoa trabalha ou trabalhou."
+>
+  <div class="vinculos">
+    @for (v of servico.detalhe()?.vinculos ?? []; track v.id) {
+      <article class="cartao">
+        @if (
+          servico.vinculoEmEdicao() === v.id && servico.rascunhoVinculo();
+          as r
+        ) {
+          @let e = servico.errosVinculo();
+          <form
+            class="formulario"
+            (submit)="salvarEdicao($event, v)"
+            novalidate
+          >
+            <p class="empresa">
+              {{ servico.nomeEmpresa()(v.empresaClienteId) }}
+            </p>
+            <div class="campos">
+              <prax-campo-formulario
+                [idCampo]="'v-cargo-' + v.id"
+                rotulo="Cargo"
+                [tamanhoMaximo]="120"
+                [valor]="r.cargo"
+                [erro]="e['cargo'] ?? null"
+                (alterou)="servico.definirVinculo('cargo', $event)"
+              />
+              <prax-campo-formulario
+                [idCampo]="'v-area-' + v.id"
+                rotulo="Área"
+                [opcional]="true"
+                [tamanhoMaximo]="60"
+                [contador]="r.area.length + '/60'"
+                [valor]="r.area"
+                [erro]="e['area'] ?? null"
+                (alterou)="servico.definirVinculo('area', $event)"
+              />
+              <prax-campo-formulario
+                [idCampo]="'v-gestor-' + v.id"
+                tipo="select"
+                rotulo="Gestor"
+                placeholder="Sem gestor"
+                [opcional]="true"
+                [opcoes]="opcoesGestoresEdicao()"
+                [valor]="r.gestorVinculoId"
+                (alterou)="servico.definirVinculo('gestorVinculoId', $event)"
+              />
+              <prax-campo-formulario
+                [idCampo]="'v-desligamento-' + v.id"
+                rotulo="Desligamento"
+                placeholder="dd/mm/aaaa"
+                modo="numeric"
+                [opcional]="true"
+                [tamanhoMaximo]="10"
+                [mascara]="mascararData"
+                [valor]="r.desligamento"
+                [erro]="e['desligamento'] ?? null"
+                (alterou)="servico.definirVinculo('desligamento', $event)"
+              />
+            </div>
+            @if (servico.erroVinculo(); as texto) {
+              <prax-aviso-erro [texto]="texto" />
+            }
+            <div class="acoes">
+              <button
+                type="button"
+                class="cancelar"
+                (click)="servico.cancelarEdicaoVinculo()"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                class="salvar"
+                [disabled]="servico.salvandoVinculo()"
+              >
+                {{ servico.salvandoVinculo() ? 'Salvando…' : 'Salvar vínculo' }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <div class="topo">
+            <div class="nomes">
+              <span class="empresa">{{
+                servico.nomeEmpresa()(v.empresaClienteId)
+              }}</span>
+              <span class="funcao">{{ funcaoDe(v) }}</span>
+            </div>
+            <span class="etiqueta" [class.encerrado]="v.situacao !== 'ATIVO'">{{
+              v.situacao === 'ATIVO' ? 'Ativo' : 'Encerrado'
+            }}</span>
+          </div>
+          <div class="grade">
+            <div class="dado">
+              <span class="rotulo">Gestor</span>
+              <span class="valor">{{ gestorDe(v) }}</span>
+            </div>
+            <div class="dado">
+              <span class="rotulo">Admissão</span>
+              <span class="valor numero">{{ isoParaBr(v.dataAdmissao) }}</span>
+            </div>
+            <div class="dado">
+              <span class="rotulo">Desligamento</span>
+              <span class="valor numero">{{
+                v.dataDesligamento ? isoParaBr(v.dataDesligamento) : 'Atual'
+              }}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="editar"
+            [attr.aria-label]="
+              'Editar vínculo em ' + servico.nomeEmpresa()(v.empresaClienteId)
+            "
+            (click)="servico.iniciarEdicaoVinculo(v)"
+          >
+            <prax-icone nome="lapis" />Editar
+          </button>
+        }
+      </article>
+    } @empty {
+      <p class="vazio">Sem vínculo ainda.</p>
+    }
+
+    @if (!servico.novoAberto()) {
+      <button type="button" class="novo" (click)="servico.abrirNovoVinculo()">
+        <prax-icone nome="mais" />Novo vínculo
+      </button>
+    } @else {
+      @let n = servico.rascunhoNovo();
+      @let en = servico.errosNovo();
+      <form class="cartao novo-aberto" (submit)="salvarNovo($event)" novalidate>
+        <h3 id="titulo-novo-vinculo">
+          Novo vínculo<span class="ponto" aria-hidden="true">.</span>
+        </h3>
+        <div class="campos">
+          <prax-campo-formulario
+            idCampo="nv-empresa"
+            tipo="select"
+            rotulo="Empresa-cliente"
+            placeholder="Escolha a empresa"
+            [opcoes]="opcoesEmpresas()"
+            [valor]="n.empresaClienteId"
+            [erro]="en['empresaClienteId'] ?? null"
+            (alterou)="servico.definirNovo('empresaClienteId', $event)"
+          />
+          <prax-campo-formulario
+            idCampo="nv-cargo"
+            rotulo="Cargo"
+            placeholder="Ex.: Auxiliar administrativo"
+            [tamanhoMaximo]="80"
+            [valor]="n.cargo"
+            [erro]="en['cargo'] ?? null"
+            (alterou)="servico.definirNovo('cargo', $event)"
+          />
+          <prax-campo-formulario
+            idCampo="nv-area"
+            rotulo="Área"
+            placeholder="Ex.: Administrativo"
+            [tamanhoMaximo]="60"
+            [contador]="n.area.length + '/60'"
+            [valor]="n.area"
+            [erro]="en['area'] ?? null"
+            (alterou)="servico.definirNovo('area', $event)"
+          />
+          <prax-campo-formulario
+            idCampo="nv-gestor"
+            tipo="select"
+            rotulo="Gestor"
+            placeholder="Sem gestor"
+            [opcional]="true"
+            [opcoes]="opcoesGestoresNovo()"
+            [valor]="n.gestorVinculoId"
+            (alterou)="servico.definirNovo('gestorVinculoId', $event)"
+          />
+          <prax-campo-formulario
+            idCampo="nv-admissao"
+            rotulo="Data de admissão"
+            placeholder="dd/mm/aaaa"
+            modo="numeric"
+            [tamanhoMaximo]="10"
+            [mascara]="mascararData"
+            [valor]="n.admissao"
+            [erro]="en['admissao'] ?? null"
+            (alterou)="servico.definirNovo('admissao', $event)"
+          />
+          <prax-campo-formulario
+            idCampo="nv-desligamento"
+            rotulo="Desligamento"
+            placeholder="dd/mm/aaaa"
+            modo="numeric"
+            [opcional]="true"
+            [tamanhoMaximo]="10"
+            [mascara]="mascararData"
+            [valor]="n.desligamento"
+            [erro]="en['desligamento'] ?? null"
+            (alterou)="servico.definirNovo('desligamento', $event)"
+          />
+        </div>
+        @if (servico.erroNovo(); as texto) {
+          <prax-aviso-erro [texto]="texto" />
+        }
+        <div class="acoes">
+          <button
+            type="button"
+            class="cancelar"
+            (click)="servico.fecharNovoVinculo()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="salvar"
+            [disabled]="servico.salvandoNovo()"
+          >
+            {{ servico.salvandoNovo() ? 'Criando…' : 'Criar vínculo' }}
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+</prax-secao-editorial>

@@ -1,0 +1,46 @@
+.resumo {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.aviso {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--prax-cinza);
+}
+
+.acoes {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.contorno,
+.preto {
+  height: 46px;
+  padding: 0 20px;
+  border-radius: var(--prax-raio-pill);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.contorno {
+  border: 1px solid var(--prax-apoio-3);
+  background: transparent;
+  color: var(--prax-preto);
+  font-weight: 500;
+}
+
+.preto {
+  border: 0;
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  font-weight: 700;
+}

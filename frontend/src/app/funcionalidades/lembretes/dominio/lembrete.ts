@@ -1,4 +1,11 @@
 import { formatarDataIso } from '../../../compartilhado/data-iso';
+import { brParaIso } from '../../../compartilhado/data-br';
+
+export {
+  brParaIso,
+  isoParaBr,
+  mascararData,
+} from '../../../compartilhado/data-br';
 
 export type SituacaoLembrete = 'ABERTO' | 'CONCLUIDO';
 
@@ -37,26 +44,87 @@ export function agruparLembretes(
   };
 }
 
-/** Texto do prazo para a linha. Não calcula data: usa `diasAteVencer` e `atrasado` da API. */
-export function rotuloPrazo(lembrete: Lembrete): string {
-  if (lembrete.situacao === 'CONCLUIDO') return 'Concluído.';
-  if (lembrete.atrasado)
-    return `Venceu em ${formatarDataIso(lembrete.venceEm)}.`;
-  if (lembrete.diasAteVencer === 0) return 'Vence hoje.';
-  if (lembrete.diasAteVencer === 1) return 'Vence amanhã.';
-  return `Vence em ${lembrete.diasAteVencer} dias.`;
+export type TomLembrete = 'atrasado' | 'hoje' | 'proximo' | 'concluido';
+
+export type ErrosLembrete = { titulo?: string; data?: string };
+
+const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const DIAS_LONGOS = [
+  'Domingo',
+  'Segunda',
+  'Terça',
+  'Quarta',
+  'Quinta',
+  'Sexta',
+  'Sábado',
+];
+const MESES = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
+
+function partesIso(iso: string): [number, number, number] {
+  const [a, m, d] = iso.split('-').map(Number);
+  return [a, m, d];
 }
 
-/** Validação do formulário; a API confere de novo. Retorna a mensagem ou null. */
-export function validarNovoLembrete(
-  titulo: string,
-  venceEm: string,
-): string | null {
-  const texto = titulo.trim();
-  if (!texto) return 'Escreva o que precisa ser feito.';
-  if (texto.length > TAMANHO_TITULO_MAX) {
-    return `Use até ${TAMANHO_TITULO_MAX} caracteres.`;
+function diaDaSemana(iso: string): number {
+  const [a, m, d] = partesIso(iso);
+  return new Date(Date.UTC(a, m - 1, d)).getUTCDay();
+}
+
+/** Tom da etiqueta de data: atrasado em amarelo, hoje em azul pastel, o resto sem fundo. */
+export function tomDe(lembrete: Lembrete): TomLembrete {
+  if (lembrete.situacao === 'CONCLUIDO') return 'concluido';
+  if (lembrete.atrasado) return 'atrasado';
+  return lembrete.diasAteVencer === 0 ? 'hoje' : 'proximo';
+}
+
+/** Etiqueta de data da linha, no texto do design. Usa `diasAteVencer` e `atrasado` da API. */
+export function rotuloData(lembrete: Lembrete): string {
+  if (lembrete.situacao !== 'CONCLUIDO') {
+    if (lembrete.atrasado) {
+      const dias = Math.abs(lembrete.diasAteVencer);
+      return dias === 1 ? 'Atrasado há 1 dia' : `Atrasado há ${dias} dias`;
+    }
+    if (lembrete.diasAteVencer === 0) return 'Hoje';
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(venceEm)) return 'Informe a data.';
-  return null;
+  return `${DIAS_CURTOS[diaDaSemana(lembrete.venceEm)]}, ${formatarDataIso(lembrete.venceEm).slice(0, 5)}`;
+}
+
+/** "Quinta, 3 de dezembro." para o subtítulo do grupo Hoje. */
+export function dataPorExtenso(iso: string): string {
+  const [, m, d] = partesIso(iso);
+  return `${DIAS_LONGOS[diaDaSemana(iso)]}, ${d} de ${MESES[m - 1]}.`;
+}
+
+export function resumoAtrasados(total: number): string {
+  return total ? `${total} com a data vencida.` : 'Tudo em dia.';
+}
+
+export function resumoConcluidos(total: number): string {
+  return total === 1 ? '1 concluído.' : `${total} concluídos.`;
+}
+
+/** Validação do formulário (criar e editar); a API confere de novo. Vazio = tudo certo. */
+export function validarLembrete(titulo: string, dataBr: string): ErrosLembrete {
+  const erros: ErrosLembrete = {};
+  const texto = titulo.trim();
+  if (!texto) erros.titulo = 'Escreva o lembrete.';
+  else if (texto.length > TAMANHO_TITULO_MAX) {
+    erros.titulo = `Use até ${TAMANHO_TITULO_MAX} caracteres.`;
+  }
+  if (!dataBr) erros.data = 'Informe a data.';
+  else if (!brParaIso(dataBr)) erros.data = 'Data inválida. Use dd/mm/aaaa.';
+  return erros;
 }

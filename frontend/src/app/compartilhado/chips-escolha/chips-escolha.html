@@ -1,0 +1,13 @@
+<div role="radiogroup" [attr.aria-label]="rotulo()">
+  @for (opcao of opcoes(); track opcao.valor) {
+    <button
+      type="button"
+      role="radio"
+      [class.marcada]="opcao.valor === valor()"
+      [attr.aria-checked]="opcao.valor === valor()"
+      (click)="mudou.emit(opcao.valor)"
+    >
+      {{ opcao.rotulo }}
+    </button>
+  }
+</div>

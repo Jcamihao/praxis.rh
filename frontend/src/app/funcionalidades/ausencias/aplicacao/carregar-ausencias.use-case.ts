@@ -5,6 +5,7 @@ import type {
   ItemCalendario,
   ResumoAusencias,
   SaldoFerias,
+  PessoaDoPedido,
 } from '../dominio/ausencias';
 import { RepositorioAusencias } from './repositorio-ausencias';
 
@@ -15,6 +16,8 @@ export type PainelAusencias = {
   saldos: SaldoFerias[];
   /** Nome por vínculo: a API de ausências devolve só ids. */
   nomes: Map<string, string>;
+  /** Quem pode receber pedido, com cargo e admissão para o diálogo. */
+  pessoas: PessoaDoPedido[];
 };
 
 /** Carrega a tela Ausências em paralelo e junta os nomes vindos de Pessoas. */
@@ -32,9 +35,18 @@ export class CarregarAusenciasUseCase {
       this.pessoas.executar({ situacao: 'TODOS' }),
     ]);
     const nomes = new Map<string, string>();
+    const pessoas: PessoaDoPedido[] = [];
     for (const area of painel.areas) {
-      for (const pessoa of area.itens) nomes.set(pessoa.vinculoId, pessoa.nome);
+      for (const pessoa of area.itens) {
+        nomes.set(pessoa.vinculoId, pessoa.nome);
+        pessoas.push({
+          vinculoId: pessoa.vinculoId,
+          nome: pessoa.nome,
+          cargo: pessoa.cargo,
+          dataAdmissao: pessoa.dataAdmissao,
+        });
+      }
     }
-    return { resumo, pedidos, calendario, saldos, nomes };
+    return { resumo, pedidos, calendario, saldos, nomes, pessoas };
   }
 }

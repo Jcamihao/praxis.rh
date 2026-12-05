@@ -114,7 +114,7 @@ export function validarBatidas(batidas: Batidas): string | null {
 export function formatarSaldo(minutos: number | null): string {
   if (minutos === null) return '—';
   if (minutos === 0) return '0h';
-  const sinal = minutos > 0 ? '+' : '-';
+  const sinal = minutos > 0 ? '+' : '−'; // U+2212, como no design
   return `${sinal}${formatarDuracao(Math.abs(minutos))}`;
 }
 
@@ -124,7 +124,7 @@ export function formatarDuracao(minutos: number | null): string {
   const horas = Math.floor(minutos / 60);
   const resto = minutos % 60;
   if (horas === 0) return `${resto}min`;
-  return resto ? `${horas}h ${resto}min` : `${horas}h`;
+  return resto ? `${horas}h ${String(resto).padStart(2, '0')}min` : `${horas}h`;
 }
 
 /** Valida o ajuste de banco antes do envio (a API confere de novo). Minutos zero ou fora de ±720 são recusados. */

@@ -1,319 +1,117 @@
 <section class="hero" aria-labelledby="titulo-pessoa">
-  <a class="voltar" routerLink="/ponto">← Ponto</a>
-  <h1 id="titulo-pessoa">
-    {{ servico.nome() }}<span class="ponto" aria-hidden="true">.</span>
-  </h1>
-  <div class="mes">
-    <button
-      type="button"
-      class="texto"
-      aria-label="Mês anterior"
-      (click)="servico.mudarMes(-1)"
-    >
-      ‹
-    </button>
-    <p class="subtitulo">{{ rotuloMes(servico.mes()) }}</p>
-    <button
-      type="button"
-      class="texto"
-      aria-label="Próximo mês"
-      (click)="servico.mudarMes(1)"
-    >
-      ›
-    </button>
+  <a class="voltar" routerLink="/ponto"
+    ><prax-icone nome="seta-esquerda" />Ponto</a
+  >
+  <div class="texto">
+    <h1 id="titulo-pessoa">
+      {{ servico.nome() }}<span class="ponto" aria-hidden="true">.</span>
+    </h1>
+    @if (servico.cargo()) {
+      <p class="subtitulo">{{ servico.cargo() }}</p>
+    }
   </div>
   @if (servico.painel(); as painel) {
     <ul class="numeros" aria-label="Totais do mês">
       <li>
         <strong>{{ formatarDuracao(painel.mes.trabalhadoMin) }}</strong>
-        trabalhadas no mês
+        em {{ nomeDoMes() }}
       </li>
       <li>
-        <strong>{{ formatarSaldo(painel.mes.saldoMesMin) }}</strong> saldo do
-        mês
+        <strong>{{ formatarSaldo(painel.mes.saldoBancoMin) }}</strong>
+        no banco
       </li>
       <li>
-        <strong class="azul">{{
-          formatarSaldo(painel.mes.saldoBancoMin)
-        }}</strong>
-        banco de horas
+        <strong class="azul">{{ painel.mes.pendencias.length }}</strong>
+        {{
+          painel.mes.pendencias.length === 1
+            ? 'dia sem registro'
+            : 'dias sem registro'
+        }}
       </li>
     </ul>
   }
+  <div class="abas" role="tablist" aria-label="Seções do ponto">
+    @for (item of abas; track item.valor) {
+      <button
+        type="button"
+        role="tab"
+        class="aba"
+        [class.ativa]="servico.aba() === item.valor"
+        [attr.aria-selected]="servico.aba() === item.valor"
+        (click)="servico.abrirAba(item.valor)"
+      >
+        {{ item.rotulo }}
+      </button>
+    }
+  </div>
 </section>
 
-@if (servico.aviso(); as texto) {
-  <p class="aviso" role="status">{{ texto }}</p>
+<div class="miolo">
+  @if (servico.erro(); as texto) {
+    <section class="estado erro" role="alert">
+      <p class="frase"><prax-icone nome="alerta" />{{ texto }}</p>
+      <button type="button" class="contorno" (click)="servico.atualizar()">
+        <prax-icone nome="recarregar" />Tentar de novo
+      </button>
+    </section>
+  } @else if (servico.carregando() && !servico.painel()) {
+    <prax-esqueleto-lista rotulo="Carregando o ponto" />
+  } @else if (servico.painel(); as painel) {
+    @switch (servico.aba()) {
+      @case ('mes') {
+        <prax-aba-mes
+          [mes]="servico.mes()"
+          [linhas]="servico.linhasMes()"
+          [total]="formatarDuracao(painel.mes.trabalhadoMin)"
+          [saldo]="formatarSaldo(painel.mes.saldoBancoMin)"
+          (mudarMes)="servico.mudarMes($event)"
+          (ajustar)="servico.abrirAjusteDeBatidas($event)"
+        />
+      }
+      @case ('banco') {
+        <prax-aba-banco
+          [saldoMin]="painel.mes.saldoBancoMin"
+          [ajustes]="painel.ajustes"
+        />
+      }
+      @case ('jornada') {
+        <prax-aba-jornada [jornada]="painel.jornada" />
+      }
+      @case ('feriados') {
+        <prax-aba-feriados
+          [ano]="servico.anoFeriados()"
+          [feriados]="servico.feriadosAno()"
+          [erroLeitura]="servico.erroFeriados()"
+        />
+      }
+    }
+  }
+</div>
+
+@if (servico.diaParaAjustar(); as dia) {
+  <prax-dialogo-ajustar-batidas
+    [dia]="dia"
+    [ocupado]="servico.ocupado()"
+    [erro]="servico.erroForm()"
+    (salvar)="servico.gravarBatidas($event)"
+    (fechar)="servico.fecharAjusteDeBatidas()"
+  />
 }
 
-@if (servico.erro(); as texto) {
-  <section class="estado">
-    <prax-aviso-erro [texto]="texto" />
-    <button type="button" class="secundario" (click)="servico.atualizar()">
-      Tentar de novo
-    </button>
-  </section>
-} @else if (servico.carregando() && !servico.painel()) {
-  <section class="estado" aria-busy="true" aria-label="Carregando o ponto">
-    Carregando o mês.
-  </section>
-} @else if (servico.painel(); as painel) {
-  <section class="secao" aria-labelledby="titulo-dias">
-    <header class="titulo">
-      <span class="numero">01</span>
-      <h2 id="titulo-dias">
-        Dias<span class="ponto" aria-hidden="true">.</span>
-      </h2>
-      @if (diasSemRegistro()) {
-        <p>Sem registro em: {{ diasSemRegistro() }}.</p>
-      }
-    </header>
-    @if (painel.mes.dias.length) {
-      <div class="tabela-wrap">
-        <table>
-          <caption class="sem-visual">
-            Marcações do mês
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Dia</th>
-              <th scope="col">Entrada</th>
-              <th scope="col">Intervalo</th>
-              <th scope="col">Retorno</th>
-              <th scope="col">Saída</th>
-              <th scope="col" class="direita">Trabalhado</th>
-              <th scope="col">Origem</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (marcacao of painel.mes.dias; track marcacao.dia) {
-              <tr>
-                <td>{{ formatarDataIso(marcacao.dia) }}</td>
-                <td>{{ marcacao.entrada }}</td>
-                <td>{{ marcacao.saidaIntervalo ?? '—' }}</td>
-                <td>{{ marcacao.retornoIntervalo ?? '—' }}</td>
-                <td>{{ marcacao.saida ?? 'Em aberto' }}</td>
-                <td class="direita">
-                  {{ formatarDuracao(marcacao.trabalhadoMin) }}
-                </td>
-                <td>{{ rotuloOrigem(marcacao) }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    } @else {
-      <p class="vazio">Nenhuma marcação neste mês.</p>
-    }
-  </section>
+@if (servico.ajusteParaApagar(); as ajuste) {
+  <prax-dialogo-apagar-ajuste
+    [resumo]="resumoAjuste(ajuste)"
+    [ocupado]="servico.ocupado()"
+    [erro]="servico.erroForm()"
+    (confirmar)="servico.confirmarApagarAjuste()"
+    (fechar)="servico.cancelarApagarAjuste()"
+  />
+}
 
-  <section class="secao" aria-labelledby="titulo-jornada">
-    <header class="titulo">
-      <span class="numero">02</span>
-      <h2 id="titulo-jornada">
-        Jornada<span class="ponto" aria-hidden="true">.</span>
-      </h2>
-      <p>Entrada prevista, jornada diária e os dias úteis desta pessoa.</p>
-    </header>
-    <form
-      class="formulario"
-      novalidate
-      (submit)="$event.preventDefault(); salvarJornada()"
-    >
-      <div class="linha">
-        <div class="campo">
-          <label for="jornada-entrada">Entrada prevista</label>
-          <input
-            id="jornada-entrada"
-            type="time"
-            [value]="jornadaEntrada()"
-            (input)="jornadaEntrada.set($any($event.target).value)"
-          />
-        </div>
-        <div class="campo">
-          <label for="jornada-minutos">Jornada diária (minutos)</label>
-          <input
-            id="jornada-minutos"
-            type="number"
-            min="60"
-            max="720"
-            [value]="jornadaMinutos()"
-            (input)="jornadaMinutos.set(+$any($event.target).value)"
-          />
-        </div>
-      </div>
-      <fieldset class="dias">
-        <legend>Dias úteis</legend>
-        @for (dia of nomesDias; track dia.valor) {
-          <label class="dia">
-            <input
-              type="checkbox"
-              [checked]="jornadaDias().includes(dia.valor)"
-              (change)="alternarDia(dia.valor, $any($event.target).checked)"
-            />
-            {{ dia.rotulo }}
-          </label>
-        }
-      </fieldset>
-      @if (tentouJornada() && problemaJornada(); as texto) {
-        <prax-aviso-erro [texto]="texto" />
-      }
-      <button type="submit" class="primario" [disabled]="servico.ocupado()">
-        Salvar jornada
-      </button>
-    </form>
-  </section>
-
-  <section class="secao" aria-labelledby="titulo-banco-ajustes">
-    <header class="titulo">
-      <span class="numero">03</span>
-      <h2 id="titulo-banco-ajustes">
-        Ajustes do banco<span class="ponto" aria-hidden="true">.</span>
-      </h2>
-      <p>
-        Lançamentos de crédito (+) ou débito (-). Para corrigir, remova e lance
-        de novo.
-      </p>
-    </header>
-    @if (painel.ajustes.length) {
-      <ul class="lista">
-        @for (ajuste of painel.ajustes; track ajuste.id) {
-          <li>
-            <span class="nome"
-              >{{ formatarDataIso(ajuste.dia) }} ·
-              {{ formatarSaldo(ajuste.minutos) }}</span
-            >
-            <span class="detalhe">{{ ajuste.motivo }}</span>
-            <button
-              type="button"
-              class="texto"
-              [attr.aria-label]="
-                'Remover ajuste de ' + formatarDataIso(ajuste.dia)
-              "
-              (click)="servico.removerAjuste(ajuste.id)"
-            >
-              Remover
-            </button>
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="vazio">Nenhum ajuste lançado.</p>
-    }
-    <form
-      class="formulario"
-      novalidate
-      (submit)="$event.preventDefault(); lancarAjuste()"
-    >
-      <div class="linha">
-        <div class="campo">
-          <label for="ajuste-dia">Dia</label>
-          <input
-            id="ajuste-dia"
-            type="date"
-            [value]="ajusteDia()"
-            (input)="ajusteDia.set($any($event.target).value)"
-          />
-        </div>
-        <div class="campo">
-          <label for="ajuste-minutos">Minutos (use - para débito)</label>
-          <input
-            id="ajuste-minutos"
-            type="number"
-            min="-720"
-            max="720"
-            [value]="ajusteMinutos() ?? ''"
-            (input)="
-              ajusteMinutos.set(
-                $any($event.target).value === ''
-                  ? null
-                  : +$any($event.target).value
-              )
-            "
-          />
-        </div>
-      </div>
-      <div class="campo">
-        <label for="ajuste-motivo">Motivo</label>
-        <input
-          id="ajuste-motivo"
-          type="text"
-          maxlength="200"
-          [value]="ajusteMotivo()"
-          (input)="ajusteMotivo.set($any($event.target).value)"
-        />
-      </div>
-      @if (tentouAjuste() && problemaAjuste(); as texto) {
-        <prax-aviso-erro [texto]="texto" />
-      }
-      <button type="submit" class="primario" [disabled]="servico.ocupado()">
-        Lançar ajuste
-      </button>
-    </form>
-  </section>
-
-  <section class="secao" aria-labelledby="titulo-feriados">
-    <header class="titulo">
-      <span class="numero">04</span>
-      <h2 id="titulo-feriados">
-        Feriados<span class="ponto" aria-hidden="true">.</span>
-      </h2>
-      <p>
-        Valem para o escritório inteiro. Trabalhar num feriado vira crédito.
-      </p>
-    </header>
-    @if (painel.feriados.length) {
-      <ul class="lista">
-        @for (feriado of painel.feriados; track feriado.id) {
-          <li>
-            <span class="nome">{{ formatarDataIso(feriado.dia) }}</span>
-            <span class="detalhe">{{ feriado.nome }}</span>
-            <button
-              type="button"
-              class="texto"
-              [attr.aria-label]="'Remover feriado ' + feriado.nome"
-              (click)="servico.removerFeriado(feriado.id)"
-            >
-              Remover
-            </button>
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="vazio">Nenhum feriado cadastrado neste ano.</p>
-    }
-    <form
-      class="formulario"
-      novalidate
-      (submit)="$event.preventDefault(); adicionarFeriado()"
-    >
-      <div class="linha">
-        <div class="campo">
-          <label for="feriado-dia">Dia</label>
-          <input
-            id="feriado-dia"
-            type="date"
-            [value]="feriadoDia()"
-            (input)="feriadoDia.set($any($event.target).value)"
-          />
-        </div>
-        <div class="campo">
-          <label for="feriado-nome">Nome</label>
-          <input
-            id="feriado-nome"
-            type="text"
-            maxlength="80"
-            [value]="feriadoNome()"
-            (input)="feriadoNome.set($any($event.target).value)"
-          />
-        </div>
-      </div>
-      @if (tentouFeriado() && problemaFeriado(); as texto) {
-        <prax-aviso-erro [texto]="texto" />
-      }
-      <button type="submit" class="primario" [disabled]="servico.ocupado()">
-        Adicionar feriado
-      </button>
-    </form>
-  </section>
+@if (servico.toast(); as aviso) {
+  <prax-toast
+    [texto]="aviso.texto"
+    [comDesfazer]="!!aviso.desfazer"
+    (desfazer)="aviso.desfazer?.()"
+  />
 }

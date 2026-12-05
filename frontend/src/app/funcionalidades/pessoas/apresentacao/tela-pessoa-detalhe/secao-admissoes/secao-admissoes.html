@@ -1,0 +1,34 @@
+@if (linhas().length) {
+  <prax-secao-editorial
+    idTitulo="titulo-admissoes"
+    numero="01"
+    titulo="Admissões"
+    resumo="Admissões ligadas a esta pessoa."
+  >
+    <ul class="cartao">
+      @for (a of linhas(); track a.id) {
+        <li class="linha">
+          <div class="textos">
+            <span class="titulo-linha">{{ a.empresa ?? a.cargo }}</span>
+            <span class="detalhe"
+              >{{ a.empresa ? a.cargo + ' · ' : '' }}início {{ a.inicio }}</span
+            >
+          </div>
+          <span class="etiqueta" [class]="'st-' + a.status">{{
+            a.rotuloStatus
+          }}</span>
+          <a class="abrir" [routerLink]="['/admissoes', a.id]"
+            >Abrir<span class="so-leitor"> admissão de {{ a.cargo }}</span></a
+          >
+        </li>
+      }
+    </ul>
+  </prax-secao-editorial>
+} @else {
+  <section class="estado">
+    <p class="frase">Nenhuma admissão ligada a esta pessoa.</p>
+    <a class="acao-azul" routerLink="/admissoes/nova"
+      ><prax-icone nome="mais" />Nova admissão</a
+    >
+  </section>
+}

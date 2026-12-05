@@ -6,14 +6,16 @@
   [attr.aria-labelledby]="idTitulo"
 >
   <header>
-    <h2 [id]="idTitulo">{{ titulo() }}<span class="ponto">.</span></h2>
+    <h2 [id]="idTitulo">
+      {{ titulo() }}<span class="ponto" aria-hidden="true">.</span>
+    </h2>
     <button
       type="button"
       class="fechar"
       aria-label="Fechar"
       (click)="fechar.emit()"
     >
-      ×
+      <prax-icone nome="fechar" />
     </button>
   </header>
   <ng-content />

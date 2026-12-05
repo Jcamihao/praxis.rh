@@ -1,0 +1,10 @@
+<div class="toast" role="status">
+  <i class="ponto-toast"></i>{{ texto() }}
+  @if (comDesfazer()) {
+    <button type="button" class="desfazer" (click)="desfazer.emit()">
+      Desfazer
+    </button>
+  } @else {
+    <span class="folga"></span>
+  }
+</div>

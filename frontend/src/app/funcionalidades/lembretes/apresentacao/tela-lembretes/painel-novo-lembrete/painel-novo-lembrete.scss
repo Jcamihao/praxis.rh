@@ -1,0 +1,135 @@
+:host {
+  display: block;
+}
+
+.painel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+h2 {
+  margin: 0;
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 900;
+  font-size: 30px;
+  letter-spacing: -0.045em;
+}
+
+.ponto {
+  color: var(--prax-azul);
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  &.data {
+    max-width: 200px;
+  }
+
+  input {
+    width: 100%;
+    height: 52px;
+    padding: 0 16px;
+    border: 1.5px solid var(--prax-cinza);
+    border-radius: 12px;
+    background: var(--prax-branco);
+    color: var(--prax-preto);
+    font: inherit;
+    font-size: 16px;
+
+    &.com-erro {
+      border: 2px solid var(--prax-preto);
+    }
+  }
+
+  &.data input {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.rotulo {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.contador {
+  font-weight: 500;
+  color: var(--prax-cinza);
+  font-variant-numeric: tabular-nums;
+}
+
+.erro {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.apoio {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--prax-cinza);
+
+  prax-icone {
+    font-size: 12.8px;
+    margin-top: 2px;
+  }
+}
+
+.acoes {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.primario,
+.secundario {
+  height: 46px;
+  padding: 0 20px;
+  border-radius: var(--prax-raio-pill);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.primario {
+  border: 0;
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font-weight: 700;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.secundario {
+  border: 1px solid var(--prax-apoio-3);
+  background: transparent;
+  color: var(--prax-preto);
+  font-weight: 500;
+
+  &:hover {
+    border-color: var(--prax-preto);
+  }
+}

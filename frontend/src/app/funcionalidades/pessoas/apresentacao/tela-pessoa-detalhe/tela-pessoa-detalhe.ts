@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -5,28 +6,30 @@ import {
   OnInit,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { formatarDataIso } from '../../../../compartilhado/data-iso';
-import {
-  formatarCpf,
-  formatarTelefone,
-} from '../../../admissoes/dominio/mascaras';
-import {
-  rotuloStatus,
-  type StatusAdmissao,
-} from '../../../admissoes/dominio/status-admissao';
-import { rotuloVinculo, type VinculoPessoa } from '../../dominio/cadastro';
+import { EsqueletoLista } from '../../../../compartilhado/esqueleto-lista/esqueleto-lista';
+import { Icone } from '../../../../compartilhado/icone/icone';
+import { Toast } from '../../../../compartilhado/toast/toast';
+import { SecaoAdmissoes } from './secao-admissoes/secao-admissoes';
+import { SecaoDados } from './secao-dados/secao-dados';
+import { SecaoVinculos } from './secao-vinculos/secao-vinculos';
 import {
   TelaPessoaDetalheService,
-  type RascunhoDados,
-  type RascunhoVinculo,
+  type Aba,
 } from './tela-pessoa-detalhe.service';
-import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 
-/** Pessoa (detalhe): dados pessoais e vínculos. Edita só o que a API aceita (CONTRATO-PESSOAS). */
+/** Pessoa (detalhe, design Rodada 3): hero com abas Dados, Vínculos e Admissões ligadas. */
 @Component({
   selector: 'prax-tela-pessoa-detalhe',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoErro, RouterLink],
+  imports: [
+    EsqueletoLista,
+    Icone,
+    RouterLink,
+    SecaoAdmissoes,
+    SecaoDados,
+    SecaoVinculos,
+    Toast,
+  ],
   providers: [TelaPessoaDetalheService],
   templateUrl: './tela-pessoa-detalhe.html',
   styleUrl: './tela-pessoa-detalhe.scss',
@@ -34,12 +37,12 @@ import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 export class TelaPessoaDetalhe implements OnInit {
   protected readonly servico = inject(TelaPessoaDetalheService);
   private readonly rota = inject(ActivatedRoute);
-  protected readonly formatarDataIso = formatarDataIso;
-  protected readonly formatarCpf = formatarCpf;
-  protected readonly formatarTelefone = formatarTelefone;
-  protected readonly rotuloVinculo = rotuloVinculo;
+  private readonly local = inject(Location);
 
   ngOnInit(): void {
+    // A Nova pessoa manda o aviso no estado da navegação (o toast nasce aqui, na tela de destino).
+    const estado = this.local.getState() as { aviso?: string } | null;
+    if (estado?.aviso) this.servico.mostrarAviso(estado.aviso);
     this.recarregarTela();
   }
 
@@ -47,41 +50,7 @@ export class TelaPessoaDetalhe implements OnInit {
     void this.servico.carregar(this.rota.snapshot.paramMap.get('id') ?? '');
   }
 
-  /** O contrato manda o status em caixa alta; a tela mostra o rótulo humano. */
-  protected rotuloAdmissao(status: string): string {
-    return rotuloStatus(status as StatusAdmissao);
-  }
-
-  protected valorDe(evento: Event): string {
-    return (evento.target as HTMLInputElement | HTMLSelectElement).value;
-  }
-
-  protected campoDados(campo: keyof RascunhoDados, evento: Event): void {
-    const atual = this.servico.rascunhoDados();
-    if (atual)
-      this.servico.rascunhoDados.set({
-        ...atual,
-        [campo]: this.valorDe(evento),
-      });
-  }
-
-  protected campoVinculo(campo: keyof RascunhoVinculo, evento: Event): void {
-    this.servico.definirVinculo(campo, this.valorDe(evento));
-  }
-
-  protected gestorDe(vinculo: VinculoPessoa): string {
-    if (!vinculo.gestorVinculoId) return 'Sem gestor';
-    return (
-      this.servico.nomesVinculos().get(vinculo.gestorVinculoId) ??
-      'Gestor definido'
-    );
-  }
-
-  protected editarVinculo(vinculo: VinculoPessoa): void {
-    void this.servico.iniciarEdicaoVinculo(vinculo);
-  }
-
-  protected salvarVinculo(vinculo: VinculoPessoa): void {
-    void this.servico.salvarVinculo(vinculo);
+  protected abrir(aba: Aba): void {
+    this.servico.selecionarAba(aba);
   }
 }

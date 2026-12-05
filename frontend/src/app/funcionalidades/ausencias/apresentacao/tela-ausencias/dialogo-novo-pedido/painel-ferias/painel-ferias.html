@@ -1,0 +1,30 @@
+@if (carregando()) {
+  <div
+    class="esqueleto"
+    aria-busy="true"
+    aria-label="Carregando saldo de férias"
+  ></div>
+} @else if (analise(); as analise) {
+  <div class="ferias">
+    <div class="saldo">
+      <span class="rotulo">Saldo de férias</span>
+      <span class="valor">{{ analise.saldo }} dias</span>
+    </div>
+    @if (analise.depois) {
+      <span class="depois">{{ analise.depois }}</span>
+    }
+    <div class="regras">
+      @for (regra of analise.regras; track regra.titulo) {
+        <div class="regra">
+          <span class="marca" [class.falha]="!regra.ok"
+            ><prax-icone [nome]="regra.ok ? 'check' : 'fechar'"
+          /></span>
+          <span class="texto">
+            <span [class.forte]="!regra.ok">{{ regra.titulo }}</span>
+            <span class="detalhe">{{ regra.detalhe }}</span>
+          </span>
+        </div>
+      }
+    </div>
+  </div>
+}

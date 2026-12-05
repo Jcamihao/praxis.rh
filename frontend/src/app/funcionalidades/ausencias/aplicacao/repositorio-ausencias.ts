@@ -3,6 +3,7 @@ import type {
   AusenciaDto,
   ItemCalendario,
   NovoPedido,
+  PeriodoSaldo,
   PedidoDto,
   ResumoAusencias,
   SaldoFerias,
@@ -14,6 +15,7 @@ export abstract class RepositorioAusencias {
   abstract pedidos(situacao: 'PEDIDA' | 'TODAS'): Promise<PedidoDto[]>;
   abstract calendario(de: string, ate: string): Promise<ItemCalendario[]>;
   abstract saldos(limite: number): Promise<SaldoFerias[]>;
+  abstract saldoFerias(vinculoId: string): Promise<PeriodoSaldo[]>;
   abstract criarPedido(pedido: NovoPedido): Promise<AusenciaDto>;
   abstract decidir(id: string, acao: AcaoDecisao): Promise<AusenciaDto>;
 }

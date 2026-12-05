@@ -31,6 +31,10 @@
   --prax-bolinha: 9px; /* ponto de status (nunca só cor: sempre com texto) */
   --prax-alvo-toque: 44px;
   --prax-padding-mobile: 20px;
+  /* Margem lateral da página dentro da moldura: 20 px no celular; no desktop, 32 px e conteúdo centrado em
+   * 1360 px (como no protótipo). Usa 100vw, então com barra de rolagem clássica difere até 8 px acima de 1360 px. */
+  --prax-margem-pagina: var(--prax-padding-mobile);
+  --prax-texto-3: #a0a0a5; /* texto secundário sobre preto (nav e papel no topo) */
 
   /* Pastéis (brandbook v3): só etiquetas, avisos e avatares, sempre com texto preto. */
   --pastel-pink: #f7cdea;
@@ -49,4 +53,10 @@
   --avatar-3: var(--pastel-periwinkle);
   --avatar-4: var(--pastel-yellow);
   --avatar-5: var(--pastel-pink);
+}
+
+@media (min-width: 721px) {
+  :root {
+    --prax-margem-pagina: max(32px, calc((100vw - 1360px) / 2 + 32px));
+  }
 }

@@ -12,11 +12,11 @@
 const NS = window.DS || {};
 
 const { TopBar, FilterTabs, BottomTabs } = NS;
-function Demo(){ const [a,setA]=React.useState('adm'); const [f,setF]=React.useState('todas'); const [t,setT]=React.useState('home');
+function Demo(){ const [a,setA]=React.useState('adm'); const [f,setF]=React.useState('todas'); const [t,setT]=React.useState('house');
 return <div style={{display:'flex',flexDirection:'column',gap:12}}>
-  <div style={{borderRadius:16,overflow:'hidden'}}><TopBar active={a} onNavigate={setA} notifications user={{name:'Marina Santos',role:'Administradora',initials:'MS'}} items={[{key:'inicio',label:'Início',icon:'home'},{key:'adm',label:'Admissões',icon:'user-plus'}]}>
+  <div style={{borderRadius:16,overflow:'hidden'}}><TopBar active={a} onNavigate={setA} notifications user={{name:'Marina Santos',role:'Administradora',initials:'MS'}} items={[{key:'inicio',label:'Início',icon:'house'},{key:'adm',label:'Admissões',icon:'user-plus'}]}>
     <div style={{padding:'0 32px'}}><FilterTabs active={f} onChange={setF} items={[{key:'todas',label:'Todas',count:12},{key:'aguardando',label:'Aguardando candidato',count:3},{key:'conferencia',label:'Em conferência',count:5}]}/></div></TopBar></div>
-  <div style={{maxWidth:390,borderRadius:16,overflow:'hidden'}}><BottomTabs active={t} onChange={setT} items={[{key:'home',label:'Início',icon:'home'},{key:'people',label:'Pessoas',icon:'users'},{key:'ponto',label:'Ponto',icon:'clock'},{key:'aus',label:'Ausências',icon:'calendar'}]}/></div>
+  <div style={{maxWidth:390,borderRadius:16,overflow:'hidden'}}><BottomTabs active={t} onChange={setT} items={[{key:'house',label:'Início',icon:'house'},{key:'people',label:'Pessoas',icon:'users'},{key:'ponto',label:'Ponto',icon:'clock'},{key:'aus',label:'Ausências',icon:'calendar'}]}/></div>
 </div>; }
 ReactDOM.createRoot(root).render(<Demo/>);
 </script></body></html>

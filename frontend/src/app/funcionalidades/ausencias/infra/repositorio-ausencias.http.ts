@@ -7,6 +7,7 @@ import type {
   AusenciaDto,
   ItemCalendario,
   NovoPedido,
+  PeriodoSaldo,
   PedidoDto,
   ResumoAusencias,
   SaldoFerias,
@@ -45,6 +46,15 @@ export class RepositorioAusenciasHttp extends RepositorioAusencias {
       this.http.get<{ itens: SaldoFerias[] }>('/ausencias/saldos', { params }),
     );
     return resposta.itens;
+  }
+
+  async saldoFerias(vinculoId: string): Promise<PeriodoSaldo[]> {
+    const resposta = await firstValueFrom(
+      this.http.get<{ periodos: PeriodoSaldo[] }>(
+        `/vinculos/${vinculoId}/saldo-ferias`,
+      ),
+    );
+    return resposta.periodos;
   }
 
   criarPedido(pedido: NovoPedido): Promise<AusenciaDto> {

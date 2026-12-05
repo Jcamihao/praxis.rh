@@ -106,7 +106,7 @@ describe('TelaPonto', () => {
     expect(elemento.textContent).toContain('Caio Lima');
     expect(elemento.textContent).toContain('Ana Souza');
     expect(elemento.textContent).toContain('+2h');
-    expect(elemento.textContent).toContain('-1h');
+    expect(elemento.textContent).toContain('−1h');
     expect(elemento.textContent).toContain('+52h');
   });
 
@@ -117,7 +117,7 @@ describe('TelaPonto', () => {
     expect(elemento.querySelectorAll('.barra.negativa')).toHaveLength(1);
     const negativos = elemento.querySelectorAll('.valor.negativo');
     expect(negativos).toHaveLength(1);
-    expect(negativos[0].textContent).toContain('-1h');
+    expect(negativos[0].textContent).toContain('−1h');
   });
 
   it('403 de módulo mostra a mensagem e o botão de tentar de novo', async () => {

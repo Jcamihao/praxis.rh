@@ -1,0 +1,148 @@
+<prax-secao-editorial
+  idTitulo="titulo-saldo"
+  numero="01"
+  titulo="Saldo"
+  resumo="Positivo: horas a mais. Negativo: horas a compensar."
+  [comLinha]="true"
+>
+  <div class="cartao saldo">
+    <div class="valor-linha">
+      <span class="valor">{{ saldoTexto() }}</span>
+      <span class="legenda">{{ saldoLegenda() }}</span>
+    </div>
+    <div class="barra-bloco">
+      <div
+        class="barra"
+        role="img"
+        [attr.aria-label]="
+          'Saldo ' + saldoTexto() + ', de -12 horas a +12 horas'
+        "
+      >
+        <i class="trilho"></i><i class="zero"></i
+        ><i
+          class="preenchida"
+          [class.negativo]="saldoMin() < 0"
+          [style.left.%]="barraEsquerda()"
+          [style.width.%]="barraLargura()"
+        ></i>
+      </div>
+      <div class="escala" aria-hidden="true">
+        <span>−12h</span><span>0</span><span>+12h</span>
+      </div>
+    </div>
+  </div>
+</prax-secao-editorial>
+
+<prax-secao-editorial
+  idTitulo="titulo-ajustes"
+  numero="02"
+  titulo="Ajustes"
+  resumo="Ajuste não se edita. Para corrigir, apague e lance de novo."
+  [comLinha]="true"
+>
+  <div class="ajustes">
+    @if (!ordenados().length) {
+      <span class="nada">Nenhum ajuste lançado.</span>
+    }
+    @for (ajuste of ordenados(); track ajuste.id) {
+      <div class="ajuste">
+        <span class="dia">{{ rotuloDia(ajuste) }}</span>
+        <span class="valor-ajuste">{{ valor(ajuste) }}</span>
+        <div class="motivo">
+          <span>{{ ajuste.motivo }}</span>
+        </div>
+        <span class="etiqueta" [class.credito]="ajuste.minutos > 0">{{
+          ajuste.minutos > 0 ? 'Crédito' : 'Compensação'
+        }}</span>
+        <button
+          type="button"
+          class="apagar"
+          [attr.aria-label]="'Apagar ajuste de ' + rotuloDia(ajuste)"
+          (click)="servico.pedirParaApagarAjuste(ajuste)"
+        >
+          <prax-icone nome="lixeira" />
+        </button>
+      </div>
+    }
+  </div>
+</prax-secao-editorial>
+
+<prax-secao-editorial
+  idTitulo="titulo-novo-ajuste"
+  numero="03"
+  titulo="Novo ajuste"
+  resumo="Até 12 horas, para mais ou para menos."
+>
+  <form
+    class="cartao formulario"
+    novalidate
+    (submit)="$event.preventDefault(); lancar()"
+  >
+    <div class="linha">
+      <prax-campo-formulario
+        class="campo-dia"
+        idCampo="ajuste-dia"
+        rotulo="Dia"
+        placeholder="dd/mm/aaaa"
+        modo="numeric"
+        [tamanhoMaximo]="10"
+        [mascara]="mascararData"
+        [valor]="formulario().dia"
+        [erro]="erros().dia ?? null"
+        (alterou)="atualizar({ dia: $event })"
+      />
+      <div class="tipo">
+        <span class="rotulo">Tipo</span>
+        <prax-chips-escolha
+          tom="junto"
+          rotulo="Tipo de ajuste"
+          [opcoes]="tipos"
+          [valor]="formulario().sinal"
+          (mudou)="atualizar({ sinal: $event === '-' ? '-' : '+' })"
+        />
+      </div>
+    </div>
+    <div class="quantidade">
+      <span class="rotulo">Quantidade</span>
+      <prax-campo-duracao
+        [comTipo]="false"
+        [sinal]="formulario().sinal"
+        [horas]="formulario().horas"
+        [minutos]="formulario().minutos"
+        [erro]="erroQuantidade()"
+        (mudou)="mudouDuracao($event)"
+      >
+        <span class="previa">{{ previa() }}</span>
+      </prax-campo-duracao>
+    </div>
+    <div class="motivo-campo">
+      <label for="ajuste-motivo" class="cabecalho"
+        ><span>Motivo</span
+        ><span class="contador" aria-hidden="true"
+          >{{ formulario().motivo.length }}/200</span
+        ></label
+      >
+      <textarea
+        id="ajuste-motivo"
+        maxlength="200"
+        rows="3"
+        placeholder="Ex.: Plantão no fechamento do mês"
+        [class.com-erro]="!!erros().motivo"
+        [attr.aria-invalid]="erros().motivo ? 'true' : null"
+        [value]="formulario().motivo"
+        (input)="atualizar({ motivo: $any($event.target).value })"
+      ></textarea>
+      @if (erros().motivo; as texto) {
+        <span class="erro" role="alert"
+          ><prax-icone nome="alerta" />{{ texto }}</span
+        >
+      }
+    </div>
+    @if (servico.erroForm(); as texto) {
+      <prax-aviso-erro [texto]="texto" />
+    }
+    <button type="submit" class="azul" [disabled]="servico.ocupado()">
+      Lançar ajuste
+    </button>
+  </form>
+</prax-secao-editorial>
