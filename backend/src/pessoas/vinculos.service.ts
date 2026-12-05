@@ -11,7 +11,9 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { diaCivil } from '../comum/datas';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { AtualizarVinculoDto, CriarVinculoDto } from './dto';
+import { exigirGestorValido } from './gestor-regras';
 import {
+  areaValida,
   cargoValido,
   desligamentoAposAdmissao,
   diaCivilValido,
@@ -97,6 +99,15 @@ export class VinculosService {
             select: { id: true },
           });
           if (ativo) throw new ConflictException(MSG_ATIVO_REPETIDO);
+          const gestorVinculoId = dto.gestorVinculoId ?? null;
+          if (gestorVinculoId !== null) {
+            await this.exigirGestor(
+              tx,
+              escritorioId,
+              { id, empresaClienteId: dto.empresaClienteId },
+              gestorVinculoId,
+            );
+          }
           const criado = await tx.vinculo.create({
             data: {
               id,
@@ -106,6 +117,8 @@ export class VinculosService {
               cargo,
               dataAdmissao: diaComoData(dataAdmissao),
               admissaoId: dto.admissaoId ?? null,
+              area: dto.area === undefined ? null : areaValida(dto.area),
+              gestorVinculoId,
               criadoPorId: usuarioId,
             },
             select: SELECAO_VINCULO,
@@ -127,17 +140,23 @@ export class VinculosService {
     }
   }
 
-  // cargo e/ou dataDesligamento. Corpo sem nenhum dos dois = 400.
+  // cargo, dataDesligamento, area e/ou gestorVinculoId. Corpo sem nenhum deles = 400.
   async atualizar(
     escritorioId: string,
     usuarioId: string,
     vinculoId: string,
     dto: AtualizarVinculoDto,
   ): Promise<VinculoDto> {
-    if (dto.cargo === undefined && dto.dataDesligamento === undefined) {
+    if (
+      dto.cargo === undefined &&
+      dto.dataDesligamento === undefined &&
+      dto.area === undefined &&
+      dto.gestorVinculoId === undefined
+    ) {
       throw new BadRequestException('nada para alterar');
     }
     const cargo = dto.cargo === undefined ? undefined : cargoValido(dto.cargo);
+    const area = dto.area === undefined ? undefined : areaValida(dto.area);
     const desligamento =
       dto.dataDesligamento === undefined || dto.dataDesligamento === null
         ? dto.dataDesligamento
@@ -161,8 +180,20 @@ export class VinculosService {
           if (desligamento === null && atual.dataDesligamento !== null) {
             await this.exigirSemOutroAtivo(tx, escritorioId, atual, vinculoId);
           }
-          const dados: Prisma.VinculoUpdateManyMutationInput = {};
+          if (typeof dto.gestorVinculoId === 'string') {
+            await this.exigirGestor(
+              tx,
+              escritorioId,
+              { id: vinculoId, empresaClienteId: atual.empresaClienteId },
+              dto.gestorVinculoId,
+            );
+          }
+          const dados: Prisma.VinculoUncheckedUpdateManyInput = {};
           if (cargo !== undefined) dados.cargo = cargo;
+          if (area !== undefined) dados.area = area;
+          if (dto.gestorVinculoId !== undefined) {
+            dados.gestorVinculoId = dto.gestorVinculoId;
+          }
           if (desligamento !== undefined) {
             dados.dataDesligamento =
               desligamento === null ? null : diaComoData(desligamento);
@@ -191,6 +222,20 @@ export class VinculosService {
       if (codigoUnico(erro)) throw new ConflictException(MSG_ATIVO_REPETIDO);
       throw erro;
     }
+  }
+
+  // Gestor: mesmo escritorio (404 se nao existe), mesma empresa e sem ciclo (422).
+  private async exigirGestor(
+    tx: Tx,
+    escritorioId: string,
+    vinculo: { id: string; empresaClienteId: string },
+    gestorId: string,
+  ): Promise<void> {
+    const gestor = await tx.vinculo.findFirst({
+      where: { id: gestorId, escritorioId },
+      select: { empresaClienteId: true, gestorVinculoId: true },
+    });
+    exigirGestorValido(vinculo, gestorId, gestor);
   }
 
   // Admissao de outro escritorio = 404 generico. Admissao de outra pessoa ou empresa = 422.

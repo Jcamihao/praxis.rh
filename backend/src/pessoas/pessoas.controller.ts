@@ -18,7 +18,9 @@ import {
   CriarPessoaDto,
   CriarVinculoDto,
   ListarPessoasDto,
+  PainelPessoasDto,
 } from './dto';
+import { PainelPessoasService } from './painel-pessoas.service';
 import { PessoasCadastroService } from './pessoas-cadastro.service';
 import { PessoasService } from './pessoas.service';
 import { VinculosService } from './vinculos.service';
@@ -34,6 +36,7 @@ export class PessoasController {
     private readonly pessoas: PessoasService,
     private readonly cadastro: PessoasCadastroService,
     private readonly vinculos: VinculosService,
+    private readonly painel: PainelPessoasService,
   ) {}
 
   @Post()
@@ -64,6 +67,16 @@ export class PessoasController {
     @Query() consulta: ListarPessoasDto,
   ) {
     return this.cadastro.listar(usuario.escritorioId, consulta);
+  }
+
+  // Fixa: antes de ':id' (senao "painel" cairia no ParseUUIDPipe).
+  @Get('painel')
+  @SEM_CACHE()
+  painelDePessoas(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Query() consulta: PainelPessoasDto,
+  ) {
+    return this.painel.painel(usuario.escritorioId, consulta);
   }
 
   @Get(':id')

@@ -225,6 +225,113 @@ describe('constraints do banco', () => {
   });
 });
 
+describe('gestor e area do vinculo', () => {
+  const CNPJ_2 = '11444777000161';
+  let empresaA2: string;
+  let pessoaA2: string;
+  const base = randomUUID();
+  const outraEmpresa = randomUUID();
+  const mesmaEmpresa = randomUUID();
+
+  beforeAll(async () => {
+    empresaA2 = randomUUID();
+    pessoaA2 = randomUUID();
+    await tenant.run(A, async (tx) => {
+      await tx.empresaCliente.create({
+        data: { id: empresaA2, escritorioId: A, nome: 'EA2', cnpj: CNPJ_2 },
+      });
+      await tx.pessoa.create({
+        data: { id: pessoaA2, escritorioId: A, nome: 'z' },
+      });
+      await tx.vinculo.createMany({
+        data: [
+          novoVinculo({ id: base, pessoaId: pessoaA2 }),
+          novoVinculo({
+            id: outraEmpresa,
+            pessoaId: pessoaA2,
+            empresaClienteId: empresaA2,
+          }),
+          novoVinculo({
+            id: mesmaEmpresa,
+            pessoaId: pessoaA2,
+            dataDesligamento: new Date('2026-07-01T00:00:00Z'),
+          }),
+        ],
+      });
+    });
+  });
+
+  it('gestor igual ao proprio vinculo e barrado pelo CHECK', async () => {
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.vinculo.updateMany({
+          where: { id: base, escritorioId: A },
+          data: { gestorVinculoId: base },
+        }),
+      ),
+    ).rejects.toThrow(/check/i);
+  });
+
+  it('gestor de outro escritorio e barrado (gatilho antes da FK composta)', async () => {
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.vinculo.updateMany({
+          where: { id: base, escritorioId: A },
+          data: { gestorVinculoId: vinculoB },
+        }),
+      ),
+    ).rejects.toThrow(/foreign key|gestor de outra empresa/i);
+  });
+
+  it('gestor de outra empresa-cliente e barrado pelo gatilho, no UPDATE e no INSERT', async () => {
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.vinculo.updateMany({
+          where: { id: base, escritorioId: A },
+          data: { gestorVinculoId: outraEmpresa },
+        }),
+      ),
+    ).rejects.toThrow(/gestor de outra empresa/);
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.vinculo.createMany({
+          data: [
+            novoVinculo({
+              pessoaId: pessoaA2,
+              empresaClienteId: empresaA2,
+              dataDesligamento: new Date('2026-07-01T00:00:00Z'),
+              gestorVinculoId: base,
+            }),
+          ],
+        }),
+      ),
+    ).rejects.toThrow(/gestor de outra empresa/);
+  });
+
+  it('gestor da mesma empresa passa', async () => {
+    const { count } = await tenant.run(A, (tx) =>
+      tx.vinculo.updateMany({
+        where: { id: base, escritorioId: A },
+        data: { gestorVinculoId: mesmaEmpresa },
+      }),
+    );
+    expect(count).toBe(1);
+  });
+
+  it('area vazia ou com mais de 60 caracteres e barrada pelo CHECK', async () => {
+    for (const area of ['', 'a'.repeat(61)]) {
+      await expect(
+        tenant.run(A, (tx) =>
+          tx.vinculo.updateMany({
+            where: { id: base, escritorioId: A },
+            data: { area },
+          }),
+        ),
+      ).rejects.toThrow(/check/i);
+    }
+  });
+});
+
 describe('privilegios de praxis_rh_app', () => {
   it('UPDATE de dataAdmissao e negado (so cargo e dataDesligamento)', async () => {
     await expect(

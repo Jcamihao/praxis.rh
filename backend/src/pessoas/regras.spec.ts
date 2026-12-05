@@ -3,6 +3,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import {
+  areaValida,
   cargoValido,
   desligamentoAposAdmissao,
   diaCivilValido,
@@ -94,5 +95,19 @@ describe('mensagens de erro nao ecoam o valor digitado', () => {
     expect(m1).toBe('dataAdmissao invalido');
     expect(m2).toBe('dataAdmissao invalido');
     expect(m3).not.toContain('xxxx');
+  });
+});
+
+describe('areaValida', () => {
+  it('null limpa; texto e aparado; vazio ou com mais de 60 = 400 sem ecoar o valor', () => {
+    expect(areaValida(null)).toBeNull();
+    expect(areaValida('  Contábil ')).toBe('Contábil');
+    expect(areaValida('a'.repeat(60))).toHaveLength(60);
+    for (const ruim of ['', '   ', 'x'.repeat(61), 42]) {
+      expect(() => areaValida(ruim)).toThrow(BadRequestException);
+    }
+    expect(() => areaValida('Segredo' + 'x'.repeat(61))).toThrow(
+      'area deve ter de 1 a 60 caracteres',
+    );
   });
 });

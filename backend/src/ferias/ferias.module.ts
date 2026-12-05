@@ -27,5 +27,6 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     SaldoFeriasService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
+  exports: [PedidosAusenciaService, ResumoAusenciasService, SaldoFeriasService],
 })
 export class FeriasModule {}

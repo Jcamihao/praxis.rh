@@ -108,11 +108,13 @@ export class PedidosAusenciaService {
     );
   }
 
-  // Pedidos do escritorio. Padrao PEDIDA; TODAS = todas as situacoes de pedido (inclusive aceitas). Teto de 200.
+  // Pedidos do escritorio. Padrao PEDIDA; TODAS = todas as situacoes de pedido (inclusive aceitas). Teto de 200;
+  // `limite` (1 a 200) corta no banco, antes de decifrar: quem so precisa dos primeiros nao decifra o resto.
   async listar(
     escritorioId: string,
     usuarioId: string,
     consulta: ListarPedidosDto,
+    limite: number = LIMITE_LISTA,
   ): Promise<{ itens: PedidoDto[] }> {
     const situacao = consulta.situacao ?? 'PEDIDA';
     const where: Prisma.AusenciaWhereInput = {
@@ -129,7 +131,7 @@ export class PedidosAusenciaService {
         const linhas = await tx.ausencia.findMany({
           where,
           orderBy: [{ inicio: 'asc' }, { id: 'asc' }],
-          take: LIMITE_LISTA,
+          take: Math.min(limite, LIMITE_LISTA),
           select: SELECAO_AUSENCIA,
         });
         const itens = linhas.map((l) => this.paraDto(escritorioId, l));

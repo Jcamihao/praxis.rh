@@ -207,6 +207,28 @@ describe('VinculosService: escritorioId em toda consulta', () => {
     expect(consultas.length).toBe(3);
     for (const c of consultas) expect(c.where?.escritorioId).toBe(ESC);
   });
+
+  it('atualizar com gestor: a consulta do gestor tambem filtra pelo escritorio', async () => {
+    const GESTOR = '44444444-5555-4666-8777-888888888888';
+    const { servico, tx } = montar({
+      vinculo: {
+        id: VIN,
+        pessoaId: PES,
+        empresaClienteId: EMP,
+        cargo: 'A',
+        dataAdmissao: new Date('2026-06-01T00:00:00Z'),
+        dataDesligamento: null,
+        admissaoId: null,
+      },
+    });
+    await servico.atualizar(ESC, USR, VIN, { gestorVinculoId: GESTOR });
+    const consultas = todasConsultas(tx);
+    expect(consultas.length).toBe(4);
+    for (const c of consultas) expect(c.where?.escritorioId).toBe(ESC);
+    expect((tx.vinculo.findFirst.mock.calls[1] as unknown[])[0]).toMatchObject({
+      where: { id: GESTOR, escritorioId: ESC },
+    });
+  });
 });
 
 describe('VinculosService.criar: admissao de outra empresa', () => {

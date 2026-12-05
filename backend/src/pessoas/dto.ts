@@ -1,4 +1,5 @@
 import { Transform } from 'class-transformer';
+import { SITUACOES_PAINEL, type SituacaoPainel } from './painel-regras';
 import {
   IsIn,
   IsInt,
@@ -39,6 +40,23 @@ export class BuscarPessoaDto {
 
 export const SITUACOES_PESSOA = ['ATIVO', 'DESLIGADO', 'TODOS'] as const;
 export type SituacaoPessoa = (typeof SITUACOES_PESSOA)[number];
+
+// Painel de pessoas: filtros opcionais. Busca vai na query (texto curto, sem dado sensivel na URL de log: sem corpo).
+export class PainelPessoasDto {
+  @IsOptional()
+  @IsIn(SITUACOES_PAINEL, { message: 'situacao invalida' })
+  situacao?: SituacaoPainel;
+
+  @IsOptional()
+  @Transform(aparado)
+  @IsString({ message: 'busca invalida' })
+  @MaxLength(120, { message: 'busca invalida' })
+  busca?: string;
+
+  @IsOptional()
+  @IsUUID('all', { message: 'empresaClienteId invalido' })
+  empresaClienteId?: string;
+}
 
 // Pagina vem como texto na query: converte para numero antes de validar (so digitos).
 const numeroDaQuery = ({ value }: { value: unknown }) =>
@@ -114,6 +132,16 @@ export class CriarVinculoDto {
   @IsOptional()
   @IsUUID('all', { message: 'admissaoId invalido' })
   admissaoId?: string;
+
+  // area: texto (1 a 60, validado no service). gestorVinculoId: outro vinculo da mesma empresa.
+  @IsOptional()
+  @Transform(aparado)
+  @IsString({ message: 'area invalida' })
+  area?: string | null;
+
+  @IsOptional()
+  @IsUUID('all', { message: 'gestorVinculoId invalido' })
+  gestorVinculoId?: string | null;
 }
 
 // cargo e dataDesligamento. dataDesligamento null = reativar (desfaz o desligamento). Ausente = nao mexe.
@@ -130,4 +158,14 @@ export class AtualizarVinculoDto {
   @IsString({ message: 'dataDesligamento invalido' })
   @Matches(DATA_FORMATO, { message: 'dataDesligamento invalido' })
   dataDesligamento?: string | null;
+
+  // area null limpa; gestorVinculoId null tira o gestor. Ausente = nao mexe.
+  @IsOptional()
+  @Transform(aparado)
+  @IsString({ message: 'area invalida' })
+  area?: string | null;
+
+  @IsOptional()
+  @IsUUID('all', { message: 'gestorVinculoId invalido' })
+  gestorVinculoId?: string | null;
 }

@@ -302,6 +302,10 @@ model Vinculo {
   dataDesligamento DateTime?          @db.Date
   admissaoId       String?
   admissao         Admissao?          @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  area             String?
+  gestorVinculoId  String?
+  gestor           Vinculo?           @relation("VinculoGestor", fields: [gestorVinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  subordinados     Vinculo[]          @relation("VinculoGestor")
   ausencias        Ausencia[]
   jornada          JornadaVinculo?
   marcacoes        MarcacaoPonto[]

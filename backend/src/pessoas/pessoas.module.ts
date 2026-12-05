@@ -1,16 +1,28 @@
 import { Module } from '@nestjs/common';
 import { AuditoriaModule } from '../auditoria/auditoria.module';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
+import { FeriasModule } from '../ferias/ferias.module';
+import { PontoModule } from '../ponto/ponto.module';
+import { PainelPessoasService } from './painel-pessoas.service';
 import { PessoasController } from './pessoas.controller';
 import { PessoasCadastroService } from './pessoas-cadastro.service';
 import { PessoasService } from './pessoas.service';
+import { relogioDoSistema, RELOGIO } from './relogio';
 import { VinculosController } from './vinculos.controller';
+import { VinculosLeituraService } from './vinculos-leitura.service';
 import { VinculosService } from './vinculos.service';
 
 @Module({
-  imports: [AuditoriaModule, CriptografiaModule],
+  imports: [AuditoriaModule, CriptografiaModule, PontoModule, FeriasModule],
   controllers: [PessoasController, VinculosController],
-  providers: [PessoasService, PessoasCadastroService, VinculosService],
-  exports: [PessoasService],
+  providers: [
+    PessoasService,
+    PessoasCadastroService,
+    VinculosService,
+    VinculosLeituraService,
+    PainelPessoasService,
+    { provide: RELOGIO, useValue: relogioDoSistema },
+  ],
+  exports: [PessoasService, VinculosLeituraService],
 })
 export class PessoasModule {}

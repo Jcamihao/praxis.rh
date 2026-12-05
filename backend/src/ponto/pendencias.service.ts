@@ -23,6 +23,8 @@ export type PendenciaDto = {
   lembrado: boolean;
 };
 
+export type PendenciaInterna = PendenciaDto & { semRegistro: boolean };
+
 @Injectable()
 export class PendenciasService {
   constructor(
@@ -32,10 +34,25 @@ export class PendenciasService {
     @Inject(RELOGIO) private readonly relogio: Relogio,
   ) {}
 
-  listar(
+  async listar(
     escritorioId: string,
     empresaClienteId?: string,
   ): Promise<{ itens: PendenciaDto[] }> {
+    const achadas = await this.pendencias(escritorioId, empresaClienteId);
+    return {
+      itens: achadas.map(({ vinculoId, dia, lembrado }) => ({
+        vinculoId,
+        dia,
+        lembrado,
+      })),
+    };
+  }
+
+  // Mesmo teto e mesma janela de listar; traz tambem se e sem registro (true) ou entrada sem saida (false).
+  pendencias(
+    escritorioId: string,
+    empresaClienteId?: string,
+  ): Promise<PendenciaInterna[]> {
     const hoje = hojeEmSaoPaulo(this.relogio());
     const de = somarDias(hoje, -JANELA_PENDENCIAS_DIAS);
     const ate = somarDias(hoje, -1);
@@ -62,13 +79,12 @@ export class PendenciasService {
       const marcados = new Set(
         lembrados.map((l) => `${l.vinculoId}|${diaCivil(l.dia)}`),
       );
-      return {
-        itens: topo.map((p) => ({
-          vinculoId: p.vinculoId,
-          dia: p.dia,
-          lembrado: marcados.has(`${p.vinculoId}|${p.dia}`),
-        })),
-      };
+      return topo.map((p) => ({
+        vinculoId: p.vinculoId,
+        dia: p.dia,
+        lembrado: marcados.has(`${p.vinculoId}|${p.dia}`),
+        semRegistro: l.marcacoes.get(p.vinculoId)?.has(p.dia) !== true,
+      }));
     });
   }
 
