@@ -70,6 +70,20 @@ describe('diasAteVencer (dias civis de Sao Paulo)', () => {
   });
 });
 
+describe('tituloValido (mensagem)', () => {
+  it('titulo grande demais e recusado sem ecoar o conteudo', () => {
+    const longo = 'segredo-'.repeat(20);
+    let mensagem = '';
+    try {
+      tituloValido(longo);
+    } catch (e) {
+      mensagem = (e as BadRequestException).message;
+    }
+    expect(mensagem).not.toBe('');
+    expect(mensagem).not.toContain('segredo');
+  });
+});
+
 describe('estaAtrasado', () => {
   it('aberto com vencimento antes de hoje e atrasado', () => {
     expect(estaAtrasado('2026-12-03', 'ABERTO', MEIO_DIA_SP)).toBe(true);
@@ -82,5 +96,14 @@ describe('estaAtrasado', () => {
 
   it('concluido nunca e atrasado, mesmo com vencimento passado', () => {
     expect(estaAtrasado('2026-11-01', 'CONCLUIDO', MEIO_DIA_SP)).toBe(false);
+  });
+
+  it('usa o dia de Sao Paulo, nao o de UTC: 02:30 UTC do dia 04 ainda e dia 03 em SP', () => {
+    expect(
+      estaAtrasado('2026-12-03', 'ABERTO', MADRUGADA_UTC_EM_SP_E_ONTEM),
+    ).toBe(false);
+    expect(
+      estaAtrasado('2026-12-02', 'ABERTO', MADRUGADA_UTC_EM_SP_E_ONTEM),
+    ).toBe(true);
   });
 });

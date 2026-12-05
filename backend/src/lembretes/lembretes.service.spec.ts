@@ -184,6 +184,18 @@ describe('criar', () => {
     expect(montado.lembretes[0].titulo).not.toContain('cobrar RG');
   });
 
+  it('titulo cifrado com o AAD canonico Lembrete|titulo|<id>|<escritorioId>', async () => {
+    const dto = await criarUm('cobrar RG da Ana');
+    const cripto = new CriptografiaService();
+    const guardado = montado.lembretes[0].titulo;
+    expect(
+      cripto.decifrar(ESC, guardado, `Lembrete|titulo|${dto.id}|${ESC}`),
+    ).toBe('cobrar RG da Ana');
+    expect(() =>
+      cripto.decifrar(ESC, guardado, `Lembrete|titulo|${dto.id}|${OUTRO}`),
+    ).toThrow();
+  });
+
   it('grava auditoria CRIOU com alvo Lembrete:<id>, sem o titulo', async () => {
     const dto = await criarUm('segredo-do-titulo');
     expect(montado.auditorias).toEqual([
@@ -265,6 +277,49 @@ describe('resumo', () => {
       atrasados: 1,
       hoje: 1,
       proximos7Dias: 2,
+    });
+  });
+});
+
+describe('titulo fora de log', () => {
+  it('criar, editar e falhar nao escrevem o titulo em console nem em stdout/stderr', async () => {
+    const espioes = [
+      jest.spyOn(console, 'log'),
+      jest.spyOn(console, 'error'),
+      jest.spyOn(console, 'warn'),
+      jest.spyOn(process.stdout, 'write'),
+      jest.spyOn(process.stderr, 'write'),
+    ];
+    espioes.forEach((e) => e.mockImplementation(() => true));
+    try {
+      const a = await criarUm('titulo-sigiloso-xyz');
+      await service.atualizar(ESC, ADMIN.usuarioId, a.id, {
+        titulo: 'outro-sigiloso-xyz',
+      });
+      await service
+        .criar(ESC, ADMIN.usuarioId, {
+          titulo: 'falha-sigilosa-xyz',
+          venceEm: '2026-02-30',
+        })
+        .catch(() => undefined);
+      const visto = JSON.stringify(espioes.map((e) => e.mock.calls));
+      expect(visto).not.toContain('sigiloso-xyz');
+      expect(visto).not.toContain('sigilosa-xyz');
+    } finally {
+      espioes.forEach((e) => e.mockRestore());
+    }
+  });
+});
+
+describe('resumo no fuso de Sao Paulo', () => {
+  it('02:30 UTC do dia 04 e dia 03 em SP: lembrete do dia 03 conta como hoje, nao atrasado', async () => {
+    agora = new Date('2026-12-04T02:30:00Z');
+    await criarUm('hoje em SP', '2026-12-03');
+    await criarUm('ontem em SP', '2026-12-02');
+    expect(await service.resumo(ESC)).toEqual({
+      atrasados: 1,
+      hoje: 1,
+      proximos7Dias: 0,
     });
   });
 });
