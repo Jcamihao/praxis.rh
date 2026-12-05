@@ -257,3 +257,19 @@ describe('AusenciasService: escritorio em toda consulta e segredo fora de log, e
     }
   });
 });
+
+describe('AusenciasService: calendario filtra pelo escritorio e so por pedida, prevista e registrada', () => {
+  it('janela (de/ate) e mes', async () => {
+    const { service, findMany } = montar();
+    await service.janela(ESC, USU, '2026-04-01', '2026-04-30');
+    await service.calendario(ESC, USU, { mes: '2026-04' });
+    for (const i of [0, 1]) {
+      expect(findMany.mock.calls[i][0]).toMatchObject({
+        where: {
+          escritorioId: ESC,
+          situacao: { in: ['PEDIDA', 'PREVISTA', 'REGISTRADA'] },
+        },
+      });
+    }
+  });
+});

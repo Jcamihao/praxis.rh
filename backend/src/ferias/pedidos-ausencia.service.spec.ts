@@ -353,3 +353,45 @@ describe('PedidosAusenciaService: listar', () => {
     expect(estado.origem).toBe('PEDIDO');
   });
 });
+
+describe('PedidosAusenciaService: escritorio em toda consulta e segredo fora de log, erro e auditoria', () => {
+  it('listar filtra pelo escritorio e so por pedidos', async () => {
+    const { service, tx } = montar({});
+    await service.listar(ESC, USU, {});
+    expect(tx.ausencia.findMany.mock.calls[0][0]).toMatchObject({
+      where: { escritorioId: ESC, origem: 'PEDIDO', situacao: 'PEDIDA' },
+    });
+  });
+
+  it('motivo da recusa usa o AAD canonico Ausencia|motivoRecusa|id|escritorioId ao cifrar e ao decifrar', async () => {
+    const { service, estado, cripto } = montar({});
+    await service.recusar(ESC, USU, estado.id, 'sem cobertura');
+    const aad = `Ausencia|motivoRecusa|${estado.id}|${ESC}`;
+    expect(cripto.cifrar).toHaveBeenCalledWith(ESC, 'sem cobertura', aad);
+    expect(cripto.decifrar).toHaveBeenCalledWith(ESC, 'v1.cifrado', aad);
+  });
+
+  it('motivo fora de console, de erro e da auditoria (recusar e 400 de motivo longo)', async () => {
+    const espioes = (['log', 'info', 'warn', 'error', 'debug'] as const).map(
+      (m) => jest.spyOn(console, m).mockImplementation(() => undefined),
+    );
+    try {
+      const { service, estado, tx } = montar({});
+      await service.recusar(ESC, USU, estado.id, 'motivo-segredo-saude');
+      expect(JSON.stringify(tx.auditoria.create.mock.calls)).not.toContain(
+        'segredo',
+      );
+      for (const e of espioes) {
+        expect(JSON.stringify(e.mock.calls)).not.toContain('segredo');
+      }
+      const longo = 'motivo-segredo-saude' + 'a'.repeat(200);
+      const erro = await service
+        .recusar(ESC, USU, estado.id, longo)
+        .catch((e: Error) => e);
+      expect(erro).toBeInstanceOf(BadRequestException);
+      expect((erro as Error).message).not.toContain('segredo');
+    } finally {
+      espioes.forEach((e) => e.mockRestore());
+    }
+  });
+});
