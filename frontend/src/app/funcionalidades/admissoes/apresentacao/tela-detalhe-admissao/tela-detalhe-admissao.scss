@@ -101,13 +101,46 @@
     color: var(--prax-azul);
   }
 
+  /* Etiqueta de situação com pastel do brandbook v3; texto sempre preto. */
   .pill-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     margin-top: 6px;
     padding: 6px 14px;
     border-radius: var(--prax-raio-pill);
-    background: var(--prax-branco);
+    background: var(--prax-apoio-1);
     color: var(--prax-preto);
     font-size: 14px;
+    font-weight: 700;
+
+    .bolinha {
+      width: var(--prax-bolinha);
+      height: var(--prax-bolinha);
+      border-radius: 50%;
+      background: var(--prax-preto);
+    }
+
+    &.AGUARDANDO_CANDIDATO {
+      background: var(--tag-pending);
+    }
+
+    &.EM_CONFERENCIA {
+      background: var(--tag-ok);
+    }
+
+    &.COMPLETA {
+      background: var(--avatar-2);
+    }
+
+    &.EXPORTADA {
+      background: var(--avatar-3);
+    }
+
+    &.CANCELADA {
+      background: var(--prax-apoio-2);
+      color: var(--prax-cinza);
+    }
   }
 }
 
