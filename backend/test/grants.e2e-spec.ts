@@ -300,10 +300,12 @@ describe('grants do papel praxis_rh_app (pessoas: Vinculo)', () => {
     expect(await temPrivilegioDeTabela('Vinculo', 'DELETE')).toBe(false);
   });
 
-  it('UPDATE so em cargo e dataDesligamento (conferido em todas as colunas)', async () => {
+  it('UPDATE so em area, cargo, dataDesligamento e gestorVinculoId (conferido em todas as colunas)', async () => {
     expect(await colunasComUpdate('Vinculo')).toEqual([
+      'area',
       'cargo',
       'dataDesligamento',
+      'gestorVinculoId',
     ]);
   });
 

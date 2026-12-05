@@ -5,6 +5,7 @@ import {
 import { diaCivil, hojeEmSaoPaulo } from '../comum/datas';
 
 export const TAMANHO_CARGO = 120;
+export const TAMANHO_AREA = 60;
 export type SituacaoVinculo = 'ATIVO' | 'DESLIGADO';
 
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -32,6 +33,18 @@ export function cargoValido(valor: unknown): string {
   if (limpo === '' || limpo.length > TAMANHO_CARGO) {
     throw new BadRequestException(
       `cargo deve ter de 1 a ${TAMANHO_CARGO} caracteres`,
+    );
+  }
+  return limpo;
+}
+
+// Area: texto livre de 1 a 60 caracteres, opcional. null = sem area (limpa). Vazio ou longa = 400.
+export function areaValida(valor: unknown): string | null {
+  if (valor === null) return null;
+  const limpo = typeof valor === 'string' ? valor.trim() : '';
+  if (limpo === '' || limpo.length > TAMANHO_AREA) {
+    throw new BadRequestException(
+      `area deve ter de 1 a ${TAMANHO_AREA} caracteres`,
     );
   }
   return limpo;

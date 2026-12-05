@@ -10,6 +10,8 @@ export type VinculoDto = {
   dataDesligamento: string | null;
   situacao: SituacaoVinculo;
   admissaoId: string | null;
+  area: string | null;
+  gestorVinculoId: string | null;
 };
 
 export const SELECAO_VINCULO = {
@@ -20,6 +22,8 @@ export const SELECAO_VINCULO = {
   dataAdmissao: true,
   dataDesligamento: true,
   admissaoId: true,
+  area: true,
+  gestorVinculoId: true,
 } as const;
 
 type LinhaVinculo = {
@@ -30,6 +34,8 @@ type LinhaVinculo = {
   dataAdmissao: Date;
   dataDesligamento: Date | null;
   admissaoId: string | null;
+  area: string | null;
+  gestorVinculoId: string | null;
 };
 
 // Datas de dia civil (AAAA-MM-DD). Situacao derivada na hora da leitura.
@@ -46,5 +52,7 @@ export function vinculoParaDto(linha: LinhaVinculo, agora: Date): VinculoDto {
     dataDesligamento,
     situacao: situacaoDoVinculo(dataDesligamento, agora),
     admissaoId: linha.admissaoId,
+    area: linha.area,
+    gestorVinculoId: linha.gestorVinculoId,
   };
 }
