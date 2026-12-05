@@ -28,6 +28,7 @@ model Escritorio {
   itensModelo        ItemModelo[]
   pessoas            Pessoa[]
   admissoes          Admissao[]
+  lembretes          Lembrete[]
   documentosEnviados DocumentoEnviado[]
   linksCandidato     LinkCandidato[]
 }
@@ -50,6 +51,8 @@ model Usuario {
   admissoesCriadas     Admissao[]   @relation("AdmissaoCriadaPor")
   admissoesExportadas  Admissao[]   @relation("AdmissaoExportadaPor")
   documentosConferidos DocumentoEnviado[]
+  lembretesCriados     Lembrete[]  @relation("LembreteCriadoPor")
+  lembretesConcluidos Lembrete[]  @relation("LembreteConcluidoPor")
 
   @@unique([id, escritorioId])
 }
@@ -199,6 +202,7 @@ model Admissao {
   exportadoPor     Usuario?           @relation("AdmissaoExportadaPor", fields: [exportadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
   documentos       DocumentoEnviado[]
   links            LinkCandidato[]
+  lembretes        Lembrete[]
 
   @@unique([id, escritorioId])
   @@index([escritorioId, criadoEm])
@@ -244,4 +248,25 @@ model LinkCandidato {
 
   @@unique([id, escritorioId])
   @@index([admissaoId])
+}
+
+// Lembrete do escritorio (lembretes, backend). Titulo cifrado (AAD aadDe('Lembrete', 'titulo', id, escritorioId)).
+// Sem disparo automatico. Ver migration 20261204120000_lembrete e docs/CONTRATO-LEMBRETES.md.
+model Lembrete {
+  id             String     @id @default(uuid())
+  escritorioId   String
+  escritorio     Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  titulo         String
+  venceEm        DateTime   @db.Date
+  admissaoId     String?
+  admissao       Admissao?  @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoPorId    String
+  criadoPor      Usuario    @relation("LembreteCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm       DateTime   @default(now())
+  concluidoEm    DateTime?
+  concluidoPorId String?
+  concluidoPor   Usuario?   @relation("LembreteConcluidoPor", fields: [concluidoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, concluidoEm, venceEm])
 }
