@@ -249,3 +249,24 @@ describe('grants do papel praxis_rh_app (R3: armazenamento de arquivo)', () => {
     });
   });
 });
+
+describe('grants do papel praxis_rh_app (lembretes: Lembrete)', () => {
+  it('SELECT, INSERT e DELETE na tabela', async () => {
+    expect(await temPrivilegioDeTabela('Lembrete', 'SELECT')).toBe(true);
+    expect(await temPrivilegioDeTabela('Lembrete', 'INSERT')).toBe(true);
+    expect(await temPrivilegioDeTabela('Lembrete', 'DELETE')).toBe(true);
+  });
+
+  it('UPDATE so em titulo, venceEm, concluidoEm e concluidoPorId (conferido em todas as colunas)', async () => {
+    expect(await colunasComUpdate('Lembrete')).toEqual([
+      'concluidoEm',
+      'concluidoPorId',
+      'titulo',
+      'venceEm',
+    ]);
+  });
+
+  it('UPDATE negado na tabela inteira', async () => {
+    expect(await temPrivilegioDeTabela('Lembrete', 'UPDATE')).toBe(false);
+  });
+});
