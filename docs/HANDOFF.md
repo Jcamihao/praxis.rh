@@ -2,7 +2,17 @@
 
 Este documento é para quem continuar o projeto sem ter visto a conversa. Leia inteiro antes de mexer.
 
-## Ponto de retomada imediato
+## Ponto de retomada imediato (2026-12-05, Claude)
+
+**Backend dos módulos do roteiro fechado e mergeado na `develop` (push feito):** Indicadores (mutantes 12/12, `docs/MUTANTES-INDICADORES.md`), Lembretes, Pessoas (cadastro e `Vinculo`), Férias/Ausências (módulo `FERIAS`) e Ponto com banco de horas (módulo `PONTO`). Contratos: `docs/CONTRATO-LEMBRETES.md`, `CONTRATO-PESSOAS.md`, `CONTRATO-FERIAS.md`, `CONTRATO-PONTO.md` (cada um com as decisões do dev e as minhas para o dono revisar). Mutantes: `docs/MUTANTES-*.md`. Fluxo usado: dev haiku, revisor sonnet com mutantes, conferência do agente principal com banco real, merge `--no-ff`.
+
+**Verificado na `develop` em 2026-12-05 (banco real, um arquivo por vez):** build, lint, format e scan de segredos ok; unitários 74 suítes / 838 testes verdes; e2e 40 arquivos, 592 testes verdes; o único arquivo sem teste é `armazenamento-minio` (exige MinIO). Boot real do app: `/saude` 200 e as rotas novas respondem 401 sem sessão. **Não verificado:** fluxo logado de ponta a ponta por `curl` nos módulos novos, desempenho com volume, front contra o back novo, `ponytail-review`.
+
+**Decisões abertas do dono:** desligamento agendado conta como ATIVO? (Pessoas); fração isolada de férias de 5 a 13 dias; 12 meses de vínculo para férias; Ponto é registro manual interno, não ponto homologado; dia útil sem marcação vira pendência (não débito); "Lembrar" só registra, não envia; ajuste de banco sem validar o dia.
+
+**Falta:** (1) front alinhado ao design novo (`frontend/design/ref-dashboard/`, ainda sem commit): Início com indicadores e lembretes, Pessoas, Lembretes, Férias, Ponto, navegação; (2) backend para o que o design pede e não existe: pedidos de ausência com aceitar/recusar, área e gestor em Pessoas, status do dia e saldo de férias na lista, endpoint agregado do Início; (3) `ponytail-review` e integração logada.
+
+
 
 00. **Indicadores de admissão (backend) feitos na `feat/indicadores` (2026-12-04) e mergeados na `develop` com `--no-ff`; branch apagada; push feito a pedido do dono.** Rota `GET /admissoes/indicadores` (`abertas`, `comecamEm7Dias`, `paraConferir`) sobre todas as linhas do escritório, definitions e decisões em `docs/CONTRATO-INDICADORES.md`. Rodado: build, eslint das pastas tocadas, unitários do trecho (10+17+7+10+25 verdes), e2e novo 8/8 em duas rodadas, `admissoes.e2e` 18/18. **Mutantes do trecho: o dono pediu para pular e viu o rascunho M01–M09 na conversa — quem continuar deve rodar depois.** Pendente para o dono revisar: as 4 decisões do contrato (fila só nas abertas, janela 0–7 sem atrasadas, sem teto, sem limite) e o front trocar o cálculo "nesta página" pela rota nova. **Próxima task do roteiro: Lembretes (backend).**
 0. **Modo autônomo (2026-12-04, pedido direto do dono no chat).** O agente da vez (Qwen 3.8 Flash Next, sem Anthropic/Claude em subagentes nem em coautoria de commit) executa em sequência, sem perguntar nada ao dono: **Indicadores → Lembretes → Pessoas → Férias/Ausências → Ponto** (backend de cada um, contrato próprio, testes só do que mudou, mutantes do trecho). Regras do pedido: uma branch por task; ao terminar, merge `--no-ff` na `develop`, commit e **push** (autorizado pelo pedido, ~a cada 100k tokens); apagar a branch da task ao fundir; Clean Architecture, Clean Code e SOLID sempre. **Precisando do dono: escrever aqui nesta seção, nunca travar o trabalho.** Decisões de produto que o agente tomou sozinho ficam listadas nos contratos de cada fatia para revisão do dono.
