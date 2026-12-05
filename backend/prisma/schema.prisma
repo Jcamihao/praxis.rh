@@ -49,14 +49,14 @@ model Usuario {
   // Alvo de FK composta para tabelas filhas (sessao, etc.): garante o mesmo escritorio.
   auditorias           Auditoria[]
   sessoes              Sessao[]
-  admissoesCriadas     Admissao[]   @relation("AdmissaoCriadaPor")
-  admissoesExportadas  Admissao[]   @relation("AdmissaoExportadaPor")
+  admissoesCriadas     Admissao[]         @relation("AdmissaoCriadaPor")
+  admissoesExportadas  Admissao[]         @relation("AdmissaoExportadaPor")
   documentosConferidos DocumentoEnviado[]
-  lembretesCriados     Lembrete[]  @relation("LembreteCriadoPor")
-  lembretesConcluidos Lembrete[]  @relation("LembreteConcluidoPor")
+  lembretesCriados     Lembrete[]         @relation("LembreteCriadoPor")
+  lembretesConcluidos  Lembrete[]         @relation("LembreteConcluidoPor")
+  vinculosCriados      Vinculo[]          @relation("VinculoCriadoPor")
 
   @@unique([id, escritorioId])
-  vinculosCriados     Vinculo[]  @relation("VinculoCriadoPor")
 }
 
 // Trilha de auditoria somente-acrescentar (ver migration). Sem nome, campo ou IP: so ids e constantes.
@@ -132,10 +132,10 @@ model EmpresaCliente {
   modelos      ModeloDocumentos[]
 
   admissoes Admissao[]
+  vinculos  Vinculo[]
 
   @@unique([escritorioId, cnpj])
   @@unique([id, escritorioId])
-  vinculos Vinculo[]
 }
 
 // Modelo de documentos de uma empresa: um por empresa (ver migration 20261201100000).
@@ -179,10 +179,10 @@ model Pessoa {
   telefone     String?
   criadoEm     DateTime   @default(now())
   admissoes    Admissao[]
+  vinculos     Vinculo[]
 
   @@unique([id, escritorioId])
   @@index([escritorioId, criadoEm])
-  vinculos     Vinculo[]
 }
 
 // Admissao de um candidato a uma vaga (R1, Task 4). Status em CHECK (ver migration 20261201120000);
@@ -207,10 +207,10 @@ model Admissao {
   documentos       DocumentoEnviado[]
   links            LinkCandidato[]
   lembretes        Lembrete[]
+  vinculo          Vinculo?
 
   @@unique([id, escritorioId])
   @@index([escritorioId, criadoEm])
-  vinculo          Vinculo?
 }
 
 // Documento exigido por uma admissao, copiado do modelo da empresa. Um por tipo por admissao.
@@ -301,4 +301,3 @@ model Vinculo {
   @@index([escritorioId, pessoaId])
   @@index([escritorioId, empresaClienteId])
 }
-
