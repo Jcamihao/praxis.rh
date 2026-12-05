@@ -1,0 +1,45 @@
+:host {
+  display: block;
+  align-self: flex-start;
+}
+
+div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button {
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-branco);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &.marcada {
+    border: 0;
+    background: var(--prax-preto);
+    color: var(--prax-branco);
+  }
+}
+
+:host(.junto) div {
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-fundo);
+
+  button {
+    border: 0;
+    background: transparent;
+
+    &.marcada {
+      background: var(--prax-preto);
+    }
+  }
+}
