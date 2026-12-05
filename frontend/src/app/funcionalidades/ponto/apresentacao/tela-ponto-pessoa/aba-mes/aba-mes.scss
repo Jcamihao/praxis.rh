@@ -1,0 +1,91 @@
+:host {
+  display: block;
+  line-height: normal;
+}
+
+.lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.navegacao {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.seta {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--prax-preto);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--prax-apoio-1);
+  }
+
+  prax-icone {
+    font-size: 18px;
+  }
+}
+
+.mes-rotulo {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.totais {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--prax-apoio-2);
+
+  .rotulo {
+    font-size: 12px;
+    color: var(--prax-cinza);
+
+    &.depois {
+      margin-top: 6px;
+    }
+  }
+
+  .valor {
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: 28px;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.cartao {
+  padding: 8px 20px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+.cabecalho {
+  display: grid;
+  grid-template-columns: 72px repeat(4, minmax(0, 1fr)) 80px 150px;
+  gap: 12px;
+  padding: 12px 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--prax-cinza);
+}
+
+@media (max-width: 720px) {
+  .cabecalho {
+    display: none;
+  }
+}

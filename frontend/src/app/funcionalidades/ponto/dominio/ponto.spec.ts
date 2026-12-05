@@ -73,6 +73,7 @@ describe('saldos e durações', () => {
     expect(formatarSaldo(null)).toBe('—');
     expect(formatarDuracao(452)).toBe('7h 32min');
     expect(formatarDuracao(480)).toBe('8h');
+    expect(formatarDuracao(485)).toBe('8h 05min');
   });
 
   it('barra divergente: positivo à direita, negativo à esquerda, proporcional ao maior', () => {

@@ -1,0 +1,68 @@
+<prax-secao-editorial
+  idTitulo="titulo-jornada"
+  numero="01"
+  titulo="Jornada"
+  resumo="Vale para a conta do banco de horas: o que passar da jornada vira crédito; o que faltar, débito."
+>
+  <form class="cartao" novalidate (submit)="$event.preventDefault(); salvar()">
+    <div class="linha">
+      <prax-campo-formulario
+        class="campo-entrada"
+        idCampo="jornada-entrada"
+        rotulo="Entrada prevista"
+        placeholder="HH:MM"
+        modo="numeric"
+        [tamanhoMaximo]="5"
+        [mascara]="mascararHora"
+        [valor]="entrada()"
+        [erro]="erros().entrada ?? null"
+        (alterou)="entrada.set($event)"
+      />
+      <div class="diaria">
+        <span class="rotulo">Jornada diária</span>
+        <div class="passo">
+          <button
+            type="button"
+            class="redondo"
+            aria-label="Diminuir uma hora"
+            [disabled]="noMinimo()"
+            (click)="passo(-60)"
+          >
+            <prax-icone nome="menos" />
+          </button>
+          <span class="horas" aria-live="polite">{{ horasTexto() }}</span>
+          <button
+            type="button"
+            class="redondo"
+            aria-label="Aumentar uma hora"
+            [disabled]="noMaximo()"
+            (click)="passo(60)"
+          >
+            <prax-icone nome="mais" />
+          </button>
+        </div>
+        <span class="dica">De 1 a 12 horas.</span>
+      </div>
+    </div>
+    <div class="dias">
+      <span class="rotulo">Dias úteis</span>
+      <prax-seletor-dias
+        [valor]="dias()"
+        [erro]="erros().dias ?? null"
+        (mudou)="dias.set($event)"
+      />
+      <span class="resumo-dias">{{ resumo() }}</span>
+    </div>
+    @if (servico.erroForm(); as texto) {
+      <prax-aviso-erro [texto]="texto" />
+    }
+    <div class="acoes">
+      <button type="submit" class="azul" [disabled]="servico.ocupado()">
+        Salvar jornada
+      </button>
+      <button type="button" class="link" (click)="voltarAoPadrao()">
+        Voltar ao padrão
+      </button>
+    </div>
+  </form>
+</prax-secao-editorial>

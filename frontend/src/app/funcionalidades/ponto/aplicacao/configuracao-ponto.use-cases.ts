@@ -52,3 +52,13 @@ export class ApagarFeriadoPontoUseCase {
     return this.repositorio.apagarFeriado(id);
   }
 }
+
+/** Feriados de um ano (a tela de feriados navega entre anos). */
+@Injectable({ providedIn: 'root' })
+export class ListarFeriadosPontoUseCase {
+  private readonly repositorio = inject(RepositorioPonto);
+
+  executar(ano: number): Promise<FeriadoPonto[]> {
+    return this.repositorio.feriados(ano);
+  }
+}
