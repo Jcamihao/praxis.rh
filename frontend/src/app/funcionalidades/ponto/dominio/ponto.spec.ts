@@ -11,6 +11,7 @@ import {
   rotuloMes,
   somarMes,
   validarBatidas,
+  mesAtualSaoPaulo,
 } from './ponto';
 
 describe('validarBatidas', () => {
@@ -135,6 +136,11 @@ describe('datas de Ponto', () => {
     expect(dataHojeExtenso(new Date('2026-12-04T01:00:00Z'))).toBe(
       'Quinta, 3 de dezembro',
     );
+  });
+
+  it('mês atual é o de São Paulo na virada de mês', () => {
+    // 01/12 02:00 UTC = 30/11 23:00 em São Paulo.
+    expect(mesAtualSaoPaulo(new Date('2026-12-01T02:00:00Z'))).toBe('2026-11');
   });
 
   it('soma meses cruzando o ano e dá nome ao mês', () => {

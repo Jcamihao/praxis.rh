@@ -110,6 +110,25 @@ describe('TelaPonto', () => {
     expect(elemento.textContent).toContain('+52h');
   });
 
+  it('banco de horas: positivo à direita (preto), negativo à esquerda (azul) e valor negativo marcado', async () => {
+    carregar.mockResolvedValue(painel());
+    const { elemento } = await montar();
+    expect(elemento.querySelectorAll('.barra.positiva')).toHaveLength(1);
+    expect(elemento.querySelectorAll('.barra.negativa')).toHaveLength(1);
+    const negativos = elemento.querySelectorAll('.valor.negativo');
+    expect(negativos).toHaveLength(1);
+    expect(negativos[0].textContent).toContain('-1h');
+  });
+
+  it('403 de módulo mostra a mensagem e o botão de tentar de novo', async () => {
+    carregar.mockRejectedValue({ status: 403 });
+    const { elemento, botao } = await montar();
+    expect(elemento.textContent).toContain(
+      'Você não tem acesso a este módulo.',
+    );
+    expect(botao('Tentar de novo')).toBeDefined();
+  });
+
   it('mostra o vazio de pendências', async () => {
     carregar.mockResolvedValue({ ...painel(), pendencias: [] });
     const { elemento } = await montar();
