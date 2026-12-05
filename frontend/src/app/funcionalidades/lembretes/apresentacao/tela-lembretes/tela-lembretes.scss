@@ -1,18 +1,21 @@
+/* Hero escuro da Rodada 3: título de 72 px (44 no celular), subtítulo, ação e números. */
 .hero {
   background: var(--prax-preto);
   color: var(--prax-branco);
   margin: -28px calc(var(--prax-padding-mobile) * -1) 0;
-  padding: 32px var(--prax-padding-mobile) 28px;
+  padding: 32px var(--prax-padding-mobile) 4px;
 
   h1 {
+    margin: 0;
     color: var(--prax-branco);
-    font-size: clamp(44px, 5.6vw, 76px);
+    font-size: 44px;
     line-height: 0.92;
     letter-spacing: -0.05em;
-    margin: 0;
+    text-wrap: pretty;
   }
 
-  .ponto {
+  .ponto,
+  .azul {
     color: var(--prax-azul);
   }
 
@@ -21,77 +24,151 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-end;
-    gap: 16px;
+    gap: 20px;
   }
 
-  .primario {
-    min-height: var(--prax-alvo-toque);
-    padding: 0 20px;
-    border: 0;
-    border-radius: var(--prax-raio-pill);
-    background: var(--prax-azul);
-    color: var(--prax-preto);
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
+  .texto {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 721px) {
+  .hero {
+    padding-top: 32px;
+
+    h1 {
+      font-size: 72px;
+    }
   }
 }
 
 .subtitulo {
-  margin: 8px 0 0;
-  color: var(--prax-apoio-4);
+  margin: 0;
+  max-width: 640px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #c9c9cc;
+  text-wrap: pretty;
 }
 
-.esqueleto {
-  margin: 24px 0;
-  padding: 0;
-  list-style: none;
+.acao-hero,
+.acao-azul {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
 
-  li {
-    height: 56px;
-    margin-bottom: 12px;
-    border-radius: 12px;
-    background: var(--prax-apoio-2);
+  prax-icone {
+    font-size: 13.6px;
   }
 }
 
-/* Vazio e erro: cartão branco, uma frase grande e uma ação (EmptyState do kit). */
+.numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin: 20px 0 0;
+  padding: 18px 0 4px;
+  border-top: 1px solid #2a2a2d;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 500;
+    color: #c9c9cc;
+  }
+
+  strong {
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: 40px;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums;
+    color: var(--prax-branco);
+
+    &.azul {
+      color: var(--prax-azul);
+    }
+  }
+}
+
+.miolo {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 32px;
+}
+
+/* Vazio (EmptyState) e erro (ErrorNotice): cartão com uma frase grande e uma ação. */
 .estado {
-  display: grid;
-  gap: 14px;
-  justify-items: start;
-  margin: 32px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
   padding: 40px 32px;
   border-radius: var(--prax-raio-cartao);
   background: var(--prax-branco);
 
   .frase {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 12px;
+    max-width: 680px;
     margin: 0;
     font-family: var(--prax-fonte-titulo);
     font-weight: 900;
-    font-size: clamp(26px, 3vw, 36px);
+    font-size: clamp(26px, 3vw, 40px);
     line-height: 1.05;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.045em;
+    text-wrap: pretty;
+
+    prax-icone {
+      flex: none;
+      font-size: 24px;
+    }
   }
 
-  .apoio {
-    margin: 0;
-    color: var(--prax-cinza);
+  &.erro {
+    padding: 36px 32px;
+    border: 2px solid var(--prax-preto);
+    background: var(--notice-error);
   }
+}
 
-  .secundario {
-    min-height: var(--prax-alvo-toque);
-    padding: 0 20px;
-    border: 1px solid var(--prax-preto);
-    border-radius: var(--prax-raio-pill);
-    background: transparent;
-    color: var(--prax-preto);
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
+.contorno {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border: 1.5px solid var(--prax-preto);
+  border-radius: var(--prax-raio-pill);
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+
+  prax-icone {
+    font-size: 13.6px;
   }
 }
 
@@ -100,14 +177,18 @@
   display: flex;
   flex-wrap: wrap;
   gap: 16px 48px;
-  padding: 24px 0 32px;
+  padding: 16px 0 32px;
   border-bottom: 1px solid var(--prax-apoio-2);
+
+  &.ultima {
+    border-bottom-color: transparent;
+  }
 
   .titulo {
     flex: 0 0 220px;
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 6px;
-    align-content: start;
 
     h2 {
       margin: 0;
@@ -122,7 +203,14 @@
     margin: 0;
     font-size: 14px;
     color: var(--prax-cinza);
-    font-variant-numeric: tabular-nums;
+  }
+
+  .numero {
+    font-weight: 500;
+  }
+
+  .resumo {
+    line-height: 1.45;
   }
 
   .ponto {
@@ -130,90 +218,52 @@
   }
 }
 
-.lista {
-  flex: 1 1 520px;
+.corpo {
+  flex: 1 1 min(100%, 520px);
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nada {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  padding: 14px 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--prax-cinza);
+}
 
-  li {
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) auto;
-    gap: 12px 16px;
-    align-items: center;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--prax-apoio-2);
+/* Atrasados: as linhas ficam num cartão branco, com divisória mais clara. */
+.linhas.cartao {
+  --linha: var(--prax-apoio-1);
+  padding: 4px 20px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+.alternar {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--prax-preto);
   }
 
-  li:first-child {
-    padding-top: 0;
-  }
-
-  li:last-child {
-    border-bottom: 0;
-  }
-
-  li.concluido .nome {
-    color: var(--prax-cinza);
-    text-decoration: line-through;
-  }
-
-  .concluir {
-    display: inline-grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 2px solid var(--prax-preto);
-    border-radius: 12px;
-    background: var(--prax-branco);
-    color: var(--prax-preto);
-    cursor: pointer;
-
-    &[aria-pressed='true'] {
-      background: var(--prax-preto);
-      color: var(--prax-branco);
-    }
-
-    &:disabled {
-      opacity: 0.5;
-      cursor: default;
-    }
-  }
-
-  .quem {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-  }
-
-  .nome {
-    font-family: var(--prax-fonte-titulo);
-    font-size: 20px;
-    font-weight: 700;
-    overflow-wrap: anywhere;
-  }
-
-  .detalhe {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--prax-cinza);
-    font-size: 14px;
-
-    &.atrasado {
-      color: var(--prax-preto);
-      font-weight: 700;
-    }
-  }
-
-  /* Atrasado: ponto azul cheio além do texto (cor nunca sozinha). */
-  .disco-azul {
-    background: var(--prax-azul);
-  }
-
-  .acao-texto {
-    padding: 0 12px;
+  prax-icone {
+    font-size: 12.8px;
   }
 }
 
@@ -222,13 +272,7 @@
     flex-basis: 100%;
   }
 
-  .lista li {
-    grid-template-columns: 44px minmax(0, 1fr);
-  }
-
-  .lista .acao-texto {
-    grid-column: 2;
-    justify-self: start;
-    padding-left: 0;
+  .estado {
+    padding: 32px 20px;
   }
 }

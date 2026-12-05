@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import type { Lembrete } from '../dominio/lembrete';
 import {
+  type EdicaoLembrete,
   type NovoLembrete,
   RepositorioLembretes,
 } from './repositorio-lembretes';
@@ -27,6 +28,18 @@ export class CriarLembreteUseCase {
     return this.repositorio.criar({
       titulo: novo.titulo.trim(),
       venceEm: novo.venceEm,
+    });
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class EditarLembreteUseCase {
+  private readonly repositorio = inject(RepositorioLembretes);
+
+  executar(id: string, dados: EdicaoLembrete): Promise<Lembrete> {
+    return this.repositorio.editar(id, {
+      ...(dados.titulo !== undefined && { titulo: dados.titulo.trim() }),
+      ...(dados.venceEm !== undefined && { venceEm: dados.venceEm }),
     });
   }
 }

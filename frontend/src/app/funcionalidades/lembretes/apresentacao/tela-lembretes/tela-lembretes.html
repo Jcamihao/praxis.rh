@@ -1,125 +1,165 @@
 <section class="hero" aria-labelledby="titulo-lembretes">
   <div class="topo">
-    <div>
+    <div class="texto">
       <h1 id="titulo-lembretes">
         Lembretes<span class="ponto" aria-hidden="true">.</span>
       </h1>
       <p class="subtitulo">
-        {{
-          servico.totalAbertos() === 1
-            ? '1 aberto.'
-            : servico.totalAbertos() + ' abertos.'
-        }}
-        Tarefas curtas com data. Ninguém é avisado sozinho.
+        Tarefas da equipe, com data. Ninguém recebe aviso: os lembretes ficam só
+        nesta tela.
       </p>
     </div>
-    <button type="button" class="primario" (click)="servico.abrirNovo()">
-      Novo lembrete
+    <button type="button" class="acao-hero" (click)="servico.abrirNovo()">
+      <prax-icone nome="mais" />Novo lembrete
     </button>
   </div>
+  <ul class="numeros" aria-label="Resumo dos lembretes">
+    <li>
+      <strong class="azul">{{
+        servico.carregando() || servico.erro()
+          ? '—'
+          : servico.grupos().atrasados.length
+      }}</strong>
+      atrasados
+    </li>
+    <li>
+      <strong>{{
+        servico.carregando() || servico.erro()
+          ? '—'
+          : servico.grupos().hoje.length
+      }}</strong>
+      para hoje
+    </li>
+    <li>
+      <strong>{{
+        servico.carregando() || servico.erro()
+          ? '—'
+          : servico.grupos().proximos.length
+      }}</strong>
+      próximos
+    </li>
+  </ul>
 </section>
 
-@if (servico.aviso(); as texto) {
-  <p class="aviso-acao" role="status">{{ texto }}</p>
-}
-
-@if (servico.erro(); as texto) {
-  <section class="estado">
+<div class="miolo">
+  @if (servico.erroAcao(); as texto) {
     <prax-aviso-erro [texto]="texto" />
-    <button type="button" class="secundario" (click)="servico.atualizar()">
-      Tentar de novo
-    </button>
-  </section>
-} @else if (servico.carregando()) {
-  <ul class="esqueleto" aria-busy="true" aria-label="Carregando os lembretes">
-    <li></li>
-    <li></li>
-    <li></li>
-  </ul>
-} @else {
-  @if (!servico.totalAbertos() && !servico.concluidos().length) {
-    <section class="estado">
-      <p class="frase">Nenhum lembrete por aqui.</p>
-      <p class="apoio">Crie um para não esquecer uma tarefa com data.</p>
-      <button type="button" class="secundario" (click)="servico.abrirNovo()">
-        Criar o primeiro
+  }
+
+  @if (servico.criando()) {
+    <prax-painel-novo-lembrete
+      [ocupado]="servico.salvandoNovo()"
+      [erros]="servico.errosNovo()"
+      [erroApi]="servico.erroNovoApi()"
+      (salvar)="servico.salvarNovo($event.titulo, $event.data)"
+      (cancelar)="servico.cancelarNovo()"
+    />
+  }
+
+  @if (servico.erro(); as texto) {
+    <section class="estado erro" role="alert">
+      <p class="frase"><prax-icone nome="alerta" />{{ texto }}</p>
+      <button type="button" class="contorno" (click)="servico.atualizar()">
+        <prax-icone nome="recarregar" />Tentar de novo
       </button>
     </section>
-  }
-
-  @for (grupo of servico.secoesVisiveis(); track grupo.chave; let i = $index) {
-    <section class="secao" [attr.aria-labelledby]="'titulo-' + grupo.chave">
-      <header class="titulo">
-        <span class="numero">0{{ i + 1 }}</span>
-        <h2 [id]="'titulo-' + grupo.chave">
-          {{ grupo.titulo }}<span class="ponto" aria-hidden="true">.</span>
-        </h2>
-        <p class="resumo">
-          {{
-            grupo.itens.length === 1
-              ? '1 lembrete'
-              : grupo.itens.length + ' lembretes'
-          }}
-        </p>
-      </header>
-      <ul class="lista">
-        @for (item of grupo.itens; track item.id) {
-          <li [class.concluido]="item.situacao === 'CONCLUIDO'">
-            <button
-              type="button"
-              class="concluir"
-              [attr.aria-pressed]="item.situacao === 'CONCLUIDO'"
-              [attr.aria-label]="
-                (item.situacao === 'CONCLUIDO' ? 'Reabrir ' : 'Concluir ') +
-                item.titulo
-              "
-              [disabled]="servico.ocupado() === item.id"
-              (click)="alternar(item)"
-            >
-              @if (item.situacao === 'CONCLUIDO') {
-                <prax-icone nome="check" />
-              }
-            </button>
-            <div class="quem">
-              <span class="nome">{{ item.titulo }}</span>
-              <span class="detalhe" [class.atrasado]="item.atrasado">
-                @if (item.atrasado) {
-                  <span class="bolinha disco-azul" aria-hidden="true"></span>
-                }
-                {{ rotuloPrazo(item) }}
-              </span>
-            </div>
-            <button
-              type="button"
-              class="acao-texto"
-              [attr.aria-label]="'Apagar ' + item.titulo"
-              (click)="pedirApagar(item)"
-            >
-              Apagar
-            </button>
-          </li>
-        }
-      </ul>
+  } @else if (servico.carregando()) {
+    <prax-esqueleto-lembretes />
+  } @else if (servico.vazio() && !servico.criando()) {
+    <section class="estado">
+      <p class="frase">Nenhum lembrete. Crie o primeiro.</p>
+      <button type="button" class="acao-azul" (click)="servico.abrirNovo()">
+        <prax-icone nome="mais" />Novo lembrete
+      </button>
     </section>
+  } @else {
+    @for (grupo of servico.secoes(); track grupo.chave) {
+      <section
+        class="secao"
+        [class.ultima]="$last"
+        [attr.aria-labelledby]="'titulo-' + grupo.chave"
+      >
+        <header class="titulo">
+          <span class="numero">{{ grupo.numero }}</span>
+          <h2 [id]="'titulo-' + grupo.chave">
+            {{ grupo.titulo }}<span class="ponto" aria-hidden="true">.</span>
+          </h2>
+          <p class="resumo">{{ grupo.resumo }}</p>
+        </header>
+        <div class="corpo">
+          @if (!grupo.itens.length) {
+            <p class="nada">{{ grupo.vazio }}</p>
+          }
+          @if (grupo.visiveis.length) {
+            <div
+              class="linhas"
+              role="list"
+              [class.cartao]="grupo.chave === 'atrasados'"
+            >
+              @for (item of grupo.visiveis; track item.id) {
+                <prax-linha-lembrete
+                  [titulo]="item.titulo"
+                  [rotuloData]="rotuloData(item)"
+                  [tom]="tomDe(item)"
+                  [concluido]="item.situacao === 'CONCLUIDO'"
+                  [ocupado]="servico.ocupado() === item.id"
+                  [editando]="servico.editandoId() === item.id"
+                  [salvando]="servico.salvandoEdicao()"
+                  [dataInicial]="servico.dataParaEdicao(item)"
+                  [erroTitulo]="servico.errosEdicao().titulo ?? null"
+                  [erroData]="servico.errosEdicao().data ?? null"
+                  [tamanhoMaximo]="tamanhoMaximo"
+                  [mascara]="mascararData"
+                  (alternar)="servico.alternarConclusao(item)"
+                  (editar)="servico.iniciarEdicao(item)"
+                  (apagar)="servico.pedirApagar(item)"
+                  (cancelar)="servico.cancelarEdicao()"
+                  (salvar)="salvarEdicao(item, $event)"
+                />
+              }
+            </div>
+          }
+          @if (grupo.chave === 'concluidos' && grupo.itens.length) {
+            <button
+              type="button"
+              class="alternar"
+              [attr.aria-expanded]="servico.mostrarConcluidos()"
+              (click)="servico.alternarConcluidos()"
+            >
+              <prax-icone
+                [nome]="
+                  servico.mostrarConcluidos() ? 'seta-cima' : 'seta-baixo'
+                "
+              />{{
+                servico.mostrarConcluidos()
+                  ? 'Esconder concluídos'
+                  : 'Mostrar ' + grupo.itens.length + ' concluídos'
+              }}
+            </button>
+          }
+        </div>
+      </section>
+    }
   }
-}
-
-@if (servico.dialogoNovo()) {
-  <prax-dialogo-novo-lembrete
-    [hoje]="hoje"
-    [ocupado]="servico.salvandoNovo()"
-    [erro]="servico.erroNovo()"
-    (salvar)="salvarNovo($event)"
-    (fechar)="servico.fecharNovo()"
-  />
-}
+</div>
 
 @if (servico.paraApagar(); as item) {
   <prax-dialogo-apagar-lembrete
     [titulo]="item.titulo"
     [ocupado]="servico.apagando()"
     [erro]="servico.erroApagar()"
-    (confirmar)="confirmarApagar()"
+    [negado]="servico.negadoApagar()"
+    [podeConcluir]="podeConcluirApagando()"
+    (confirmar)="servico.confirmarApagar()"
+    (concluir)="servico.concluirDoAviso()"
     (fechar)="servico.cancelarApagar()"
+  />
+}
+
+@if (servico.toast(); as aviso) {
+  <prax-toast-lembretes
+    [texto]="aviso.texto"
+    [comDesfazer]="!!aviso.desfazer"
+    (desfazer)="aviso.desfazer?.()"
   />
 }

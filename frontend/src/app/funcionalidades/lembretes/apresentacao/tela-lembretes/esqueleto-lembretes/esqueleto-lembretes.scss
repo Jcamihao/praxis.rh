@@ -1,0 +1,69 @@
+:host {
+  display: block;
+}
+
+.carregando {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  i {
+    display: block;
+    border-radius: 6px;
+    background: var(--prax-apoio-2);
+  }
+
+  .barra-titulo {
+    width: 180px;
+    height: 30px;
+  }
+
+  .cartao-esqueleto {
+    padding: 8px 20px;
+    border-radius: var(--prax-raio-cartao);
+    background: var(--prax-branco);
+  }
+
+  .linha-esqueleto {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+    border-top: 1px solid var(--prax-apoio-1);
+
+    &:first-child {
+      border-top: 0;
+    }
+
+    i {
+      background: var(--prax-apoio-1);
+    }
+  }
+
+  .caixinha {
+    flex: none;
+    width: 22px;
+    height: 22px;
+  }
+
+  .textos {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    i {
+      height: 14px;
+    }
+
+    .curta {
+      width: 30%;
+      height: 10px;
+    }
+  }
+
+  .etiqueta-esqueleto {
+    width: 80px;
+    height: 24px;
+  }
+}

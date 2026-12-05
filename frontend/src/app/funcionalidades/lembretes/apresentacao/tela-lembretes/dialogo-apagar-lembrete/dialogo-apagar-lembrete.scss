@@ -1,6 +1,33 @@
-.texto {
-  margin: 0 0 20px;
+.texto,
+.apoio {
+  margin: 0;
   line-height: 1.5;
+}
+
+.texto {
+  font-size: 16px;
+}
+
+.apoio {
+  font-size: 15px;
+  color: var(--prax-cinza);
+}
+
+.negado {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+
+  prax-icone {
+    flex: none;
+  }
 }
 
 .acoes {
@@ -11,19 +38,14 @@
 }
 
 .primario,
-.secundario {
-  min-height: var(--prax-alvo-toque);
+.secundario,
+.azul {
+  height: 46px;
   padding: 0 20px;
   border-radius: var(--prax-raio-pill);
   font: inherit;
-  font-weight: 700;
+  font-size: 15px;
   cursor: pointer;
-}
-
-.primario {
-  border: 0;
-  background: var(--prax-preto);
-  color: var(--prax-branco);
 
   &:disabled {
     opacity: 0.5;
@@ -31,8 +53,27 @@
   }
 }
 
+.primario {
+  border: 0;
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  font-weight: 700;
+}
+
+.azul {
+  border: 0;
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font-weight: 700;
+}
+
 .secundario {
-  border: 1px solid var(--prax-preto);
+  border: 1px solid var(--prax-apoio-3);
   background: transparent;
   color: var(--prax-preto);
+  font-weight: 500;
+
+  &:hover {
+    border-color: var(--prax-preto);
+  }
 }
