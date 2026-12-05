@@ -23,5 +23,30 @@
     "target": "http://127.0.0.1:3000",
     "changeOrigin": false,
     "secure": false
+  },
+  "/vinculos": {
+    "target": "http://127.0.0.1:3000",
+    "changeOrigin": false,
+    "secure": false
+  },
+  "/inicio": {
+    "target": "http://127.0.0.1:3000",
+    "changeOrigin": false,
+    "secure": false
+  },
+  "/ponto": {
+    "target": "http://127.0.0.1:3000",
+    "changeOrigin": false,
+    "secure": false
+  },
+  "/ausencias": {
+    "target": "http://127.0.0.1:3000",
+    "changeOrigin": false,
+    "secure": false
+  },
+  "/lembretes": {
+    "target": "http://127.0.0.1:3000",
+    "changeOrigin": false,
+    "secure": false
   }
 }
