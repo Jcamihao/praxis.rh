@@ -37,3 +37,24 @@ DTO ganha `origem`, `decididoEm` (ou nulo) e `motivoRecusa` (decifrado, ou nulo;
 3. Desfazer só antes do início do período.
 4. Saldo exibido é a soma dos períodos aquisitivos abertos, em dias.
 5. Sem notificação ao colaborador (não há e-mail nem push).
+
+## Decisoes do dev
+
+Registro do que foi decidido na implementacao (2026-12-05). Onde o contrato era silencioso, a escolha esta aqui; para o dono revisar.
+
+1. **Auditoria sem acao nova**: pedir = `CRIOU`, aprovar = `APROVOU`, recusar = `CANCELOU`, desfazer = `ALTEROU`, leitura com observacao ou motivo = `LEU`. Nenhuma entrada nova em `ACOES`.
+2. **Sem aplicar a sobreposicao no pedido**: pedido e aprovacao validam fracionamento, 30 dias e 12 meses, mas so PREVISTA e REGISTRADA entram nessas contas (pedido pendente nao ocupa). A sobreposicao so roda na aprovacao.
+3. **PATCH em pedido**: `PATCH /ausencias/:id` em PEDIDA ou RECUSADA devolve 409 (o contrato nao dizia). Datas de pedido mudam por recusar e pedir de novo.
+4. **TODAS** em `GET /ausencias/pedidos` = todas as situacoes de origem PEDIDO, inclusive as aceitas (leitura literal do contrato).
+5. **Idempotencia**: recusar pedido ja recusado devolve 200 e mantem o motivo antigo (o novo e ignorado). Desfazer pedido ja PEDIDA devolve 200. Aprovar ja aceito devolve 200.
+6. **Ausencia direta** (origem DIRETA) em aprovar, recusar ou desfazer: 409 `ausencia nao e pedido`.
+7. **Calendario por janela** (`de`/`ate`): mesmo teto de 200 itens da lista; sem `dias`, sem observacao. `mes` e `de`/`ate` nao combinam (400). Resposta de `mes` continua com `dias` e `itens`.
+8. **Calendario `mes`** passou a excluir RECUSADA (antes nao existia RECUSADA, entao o formato e o mesmo).
+9. **Saldo** (`GET /ausencias/saldos`): soma `saldo` de todos os periodos que `saldoFerias` devolve para o vinculo, o mesmo calculo de `GET /vinculos/:id/saldo-ferias`. Ponto de atencao: se ha ferias marcadas em periodo ainda nao completo, o periodo entra no saldo. Dono decide se o saldo deve contar so periodos completos.
+10. **Saldo individual** (`saldo-ferias.service`) passou a contar so PREVISTA e REGISTRADA (antes contava tudo fora de CANCELADA, o que pegaria pedido pendente).
+11. **Grant de UPDATE em `origem`**: incluido porque o contrato pediu. O service nunca altera `origem`; sugiro tirar a coluna do grant numa proxima migration.
+12. **`motivoRecusa` so nas rotas de pedido e de decisao** (DTO de pedido). Nas rotas antigas o campo nao aparece. `origem` e `decididoEm` aparecem em todas as respostas de ausencia (campo novo, aditivo).
+13. **`ferias.e2e-spec.ts`**: a lista de chaves do DTO ganhou `origem` e `decididoEm` (mudanca aditiva exigida pelo contrato).
+14. **Rotas novas em controllers separados** (`PedidosAusenciaController`, `ResumoAusenciasController`, ambos com prefixo `ausencias`); rotas fixas declaradas antes das dinamicas dentro de cada um.
+15. **Trava**: aprovar, recusar e desfazer travam o vinculo (`FOR UPDATE`) e releem a linha depois do lock.
+16. **Banco de teste**: container local na porta 127.0.0.1:5439 (5437 estava ocupada por outro container do projeto).
