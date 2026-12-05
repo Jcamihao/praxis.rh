@@ -2,12 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { filter, map } from 'rxjs';
 import {
   ActivatedRoute,
+  NavigationEnd,
   Router,
   RouterLink,
   RouterLinkActive,
@@ -49,6 +51,27 @@ export class Moldura {
   );
   private readonly sair = inject(SairUseCase);
   private readonly router = inject(Router);
+  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  constructor() {
+    // No celular a barra rola: depois de cada navegação, o item ativo fica à vista.
+    this.router.events
+      .pipe(
+        filter((evento) => evento instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => setTimeout(() => this.mostrarItemAtivo(), 0));
+    setTimeout(() => this.mostrarItemAtivo(), 0);
+  }
+
+  private mostrarItemAtivo(): void {
+    const barra = this.elemento.nativeElement.querySelector('nav.pill');
+    const ativo = barra?.querySelector<HTMLElement>('a.ativa');
+    if (!barra || !ativo || typeof barra.scrollTo !== 'function') return;
+    barra.scrollTo({
+      left: ativo.offsetLeft - (barra.clientWidth - ativo.offsetWidth) / 2,
+    });
+  }
 
   protected readonly nome = computed(() => this.sessao.perfil()?.nome ?? '');
   protected readonly iniciais = computed(() => iniciais(this.nome()));
