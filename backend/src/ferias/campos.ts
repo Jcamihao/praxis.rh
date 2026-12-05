@@ -1,0 +1,9 @@
+import { aadDe } from '../criptografia/criptografia.service';
+
+export const TABELA_AUSENCIA = 'Ausencia';
+
+// Unica coluna cifrada da ausencia: a observacao pode ter dado de saude. AAD canonico: tabela|coluna|id|escritorioId.
+// Valor copiado para outra ausencia ou outro escritorio nao decifra.
+export function aadDaObservacao(id: string, escritorioId: string): string {
+  return aadDe(TABELA_AUSENCIA, 'observacao', id, escritorioId);
+}

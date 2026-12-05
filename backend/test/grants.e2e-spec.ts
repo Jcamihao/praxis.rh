@@ -272,6 +272,24 @@ describe('grants do papel praxis_rh_app (lembretes: Lembrete)', () => {
   });
 });
 
+describe('grants do papel praxis_rh_app (ferias: Ausencia)', () => {
+  it('SELECT e INSERT na tabela, sem DELETE', async () => {
+    expect(await temPrivilegioDeTabela('Ausencia', 'SELECT')).toBe(true);
+    expect(await temPrivilegioDeTabela('Ausencia', 'INSERT')).toBe(true);
+    expect(await temPrivilegioDeTabela('Ausencia', 'DELETE')).toBe(false);
+  });
+
+  it('UPDATE so em inicio, fim, situacao, observacao e canceladoEm (conferido em todas as colunas)', async () => {
+    expect(await colunasComUpdate('Ausencia')).toEqual([
+      'canceladoEm',
+      'fim',
+      'inicio',
+      'observacao',
+      'situacao',
+    ]);
+  });
+});
+
 describe('grants do papel praxis_rh_app (pessoas: Vinculo)', () => {
   it('SELECT e INSERT na tabela, sem DELETE', async () => {
     expect(await temPrivilegioDeTabela('Vinculo', 'SELECT')).toBe(true);

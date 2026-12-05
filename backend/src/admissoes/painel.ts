@@ -1,15 +1,11 @@
-import { diaCivil } from '../comum/datas';
-import { hojeEmSaoPaulo } from '../comum/datas';
+import {
+  diaCivil,
+  hojeEmSaoPaulo,
+  MS_POR_DIA,
+  numeroDoDia,
+} from '../comum/datas';
 import type { AdmissaoPainelDto } from './dto';
 import type { DocumentoResumo, StatusAdmissao } from './estado-admissao';
-
-const MS_POR_DIA = 24 * 60 * 60 * 1000;
-
-// Dia AAAA-MM-DD como numero de dias desde a epoca. Compara dias de calendario, nunca instantes.
-function numeroDoDia(data: string): number {
-  const [ano, mes, dia] = data.split('-').map(Number);
-  return Date.UTC(ano, mes - 1, dia) / MS_POR_DIA;
-}
 
 // Dias de calendario entre hoje (fuso de Sao Paulo) e o inicio: hoje = 0, passado = negativo.
 export function diasAteInicio(dataInicio: string, agora: Date): number {

@@ -30,6 +30,8 @@ describe('listas de auditoria', () => {
       'CONCLUIU',
       'REABRIU',
       'EXCLUIU',
+      'LEU',
+      'REGISTROU',
     ]);
     expect([...RECURSOS]).toEqual([
       'Escritorio',
@@ -42,6 +44,8 @@ describe('listas de auditoria', () => {
       'Admissao',
       'LinkCandidato',
       'Lembrete',
+      'Vinculo',
+      'Ausencia',
     ]);
   });
 });
