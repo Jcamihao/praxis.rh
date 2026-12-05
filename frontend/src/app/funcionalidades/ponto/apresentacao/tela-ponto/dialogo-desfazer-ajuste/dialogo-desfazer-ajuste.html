@@ -1,0 +1,24 @@
+<prax-dialogo-modal titulo="Desfazer o ajuste" (fechar)="fechar.emit()">
+  <p class="texto">
+    Isso apaga todas as batidas de {{ nomePessoa() }} no dia
+    {{ formatarData() }}, não só o ajuste. A pendência volta para a lista.
+  </p>
+  <div class="acoes">
+    <button
+      type="button"
+      class="secundario"
+      [disabled]="ocupado()"
+      (click)="fechar.emit()"
+    >
+      Voltar
+    </button>
+    <button
+      type="button"
+      class="primario"
+      [disabled]="ocupado()"
+      (click)="confirmar.emit()"
+    >
+      Apagar batidas do dia
+    </button>
+  </div>
+</prax-dialogo-modal>

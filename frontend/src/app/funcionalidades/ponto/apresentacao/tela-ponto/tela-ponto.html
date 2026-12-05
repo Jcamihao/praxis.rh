@@ -71,7 +71,7 @@
                     servico.ocupado() === item.vinculoId + ':' + item.dia
                   "
                   [attr.aria-label]="'Desfazer ajuste de ' + item.nome"
-                  (click)="desfazer(item)"
+                  (click)="pedirDesfazer(item)"
                 >
                   Desfazer
                 </button>
@@ -214,5 +214,15 @@
     [erro]="servico.erroAjuste()"
     (salvar)="salvarAjuste($event)"
     (fechar)="servico.fecharAjuste()"
+  />
+}
+
+@if (servico.desfazerPendente(); as pendencia) {
+  <prax-dialogo-desfazer-ajuste
+    [nomePessoa]="servico.nomeDo(pendencia)"
+    [dia]="pendencia.dia"
+    [ocupado]="servico.ocupado() !== null"
+    (confirmar)="confirmarDesfazer()"
+    (fechar)="servico.cancelarDesfazer()"
   />
 }

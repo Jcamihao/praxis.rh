@@ -8,6 +8,7 @@ import {
   type Batidas,
 } from '../../dominio/ponto';
 import { DialogoAjusteMarcacao } from './dialogo-ajuste-marcacao/dialogo-ajuste-marcacao';
+import { DialogoDesfazerAjuste } from './dialogo-desfazer-ajuste/dialogo-desfazer-ajuste';
 import { TelaPontoService, type ItemPendencia } from './tela-ponto.service';
 
 const ROTULO_SITUACAO: Record<string, string> = {
@@ -22,7 +23,7 @@ const ROTULO_SITUACAO: Record<string, string> = {
 @Component({
   selector: 'prax-tela-ponto',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Avatar, DialogoAjusteMarcacao],
+  imports: [Avatar, DialogoAjusteMarcacao, DialogoDesfazerAjuste],
   providers: [TelaPontoService],
   templateUrl: './tela-ponto.html',
   styleUrl: './tela-ponto.scss',
@@ -64,8 +65,12 @@ export class TelaPonto {
     this.servico.abrirAjuste(item);
   }
 
-  protected desfazer(item: ItemPendencia): void {
-    void this.servico.desfazerAjuste(item);
+  protected pedirDesfazer(item: ItemPendencia): void {
+    this.servico.pedirDesfazer(item);
+  }
+
+  protected confirmarDesfazer(): void {
+    void this.servico.confirmarDesfazer();
   }
 
   protected salvarAjuste(batidas: Batidas & { observacao?: string }): void {

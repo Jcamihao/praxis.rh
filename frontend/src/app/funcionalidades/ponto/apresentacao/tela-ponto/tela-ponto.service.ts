@@ -65,6 +65,8 @@ export class TelaPontoService {
   readonly ajustePendente = signal<PendenciaPonto | null>(null);
   readonly salvandoAjuste = signal(false);
   readonly erroAjuste = signal<string | null>(null);
+  /** Dia aguardando confirmação do Desfazer (o DELETE apaga o dia inteiro). */
+  readonly desfazerPendente = signal<ItemPendencia | null>(null);
   private readonly ajustados = signal<Map<string, PendenciaPonto>>(new Map());
 
   readonly pendencias = computed<ItemPendencia[]>(() => {
@@ -90,6 +92,10 @@ export class TelaPontoService {
   readonly pendentesTotal = computed(
     () => this.pendencias().filter((p) => p.status !== 'AJUSTADO').length,
   );
+  nomeDo(item: PendenciaPonto): string {
+    return this.painel()?.nomes.get(item.vinculoId) ?? 'Pessoa';
+  }
+
   readonly nomeAjuste = computed(() => {
     const pendencia = this.ajustePendente();
     const painel = this.painel();
@@ -203,6 +209,23 @@ export class TelaPontoService {
     } finally {
       this.salvandoAjuste.set(false);
     }
+  }
+
+  pedirDesfazer(item: ItemPendencia): void {
+    if (this.ocupado()) return;
+    this.desfazerPendente.set(item);
+  }
+
+  cancelarDesfazer(): void {
+    if (this.ocupado()) return;
+    this.desfazerPendente.set(null);
+  }
+
+  async confirmarDesfazer(): Promise<void> {
+    const item = this.desfazerPendente();
+    if (!item) return;
+    this.desfazerPendente.set(null);
+    await this.desfazerAjuste(item);
   }
 
   async desfazerAjuste(item: ItemPendencia): Promise<void> {

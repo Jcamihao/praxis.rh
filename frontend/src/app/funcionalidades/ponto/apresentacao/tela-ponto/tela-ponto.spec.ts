@@ -202,7 +202,38 @@ describe('TelaPonto', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     botao('Desfazer ajuste de Caio Lima')?.click();
+    fixture.detectChanges();
+    expect(desfazer).not.toHaveBeenCalled();
+    expect(elemento.textContent).toContain('apaga todas as batidas');
+    [...elemento.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Apagar batidas do dia')
+      ?.click();
     await fixture.whenStable();
     expect(desfazer).toHaveBeenCalledWith('v2', '2026-12-02');
+  });
+
+  it('desfazer pede confirmação e Voltar não chama a API', async () => {
+    carregar.mockResolvedValue(painel());
+    gravar.mockResolvedValue({});
+    const { botao, fixture, elemento } = await montar();
+    botao('Ajustar registro de Caio Lima')?.click();
+    fixture.detectChanges();
+    const entrada = elemento.querySelector<HTMLInputElement>('#ajuste-entrada');
+    if (!entrada) throw new Error('sem campo de entrada');
+    entrada.value = '09:00';
+    entrada.dispatchEvent(new Event('input'));
+    [...elemento.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Salvar ajuste')
+      ?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    botao('Desfazer ajuste de Caio Lima')?.click();
+    fixture.detectChanges();
+    [...elemento.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Voltar')
+      ?.click();
+    fixture.detectChanges();
+    expect(desfazer).not.toHaveBeenCalled();
+    expect(elemento.querySelector('prax-dialogo-desfazer-ajuste')).toBeNull();
   });
 });
