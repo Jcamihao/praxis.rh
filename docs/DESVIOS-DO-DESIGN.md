@@ -29,3 +29,30 @@ Ligado à API existente (nenhuma rota nova): lista, criar, editar (PATCH, que o 
 | Ícones: o app usa o conjunto Lucide embutido (`Icone`), não o carregamento remoto do protótipo. | Brandbook (ícones de marca) e funcionamento offline. Foram adicionados lápis, lixeira, info, escudo-alerta, setas e recarregar. |
 
 Não verificado: comparação pixel a pixel com o protótipo renderizado (feita só por captura lado a lado em 1440 e 390 px); o ponto azul de atrasado no topo do celular.
+
+### Ausências, Novo pedido (T2)
+
+Referência: `frontend/design/ref-dashboard/praxis.rh Rodada 3.dc.html` (tela "2 · Novo pedido de ausência"), `components/forms/ChoiceChips.jsx`, `components/feedback/SensitiveHint.jsx`.
+
+Ligado à API existente (nenhuma rota nova): criar pedido (`POST /ausencias/pedidos`) e, ao escolher a pessoa, `GET /vinculos/:id/saldo-ferias` para o saldo e as regras de férias. A pessoa vem do painel de Pessoas (nome, cargo, admissão). Componentes novos do kit, em `compartilhado/`: `dica-sensivel` (SensitiveHint) e `chips-escolha` (ChoiceChips). O diálogo usa `DialogoModal` (folha embaixo no celular, conferido em 390 px) com largura de 620 px (`largura` é entrada nova do `DialogoModal`). Hero e texto da seção Pedidos ("Você decide. A decisão aparece para a equipe na hora.") como no protótipo; o botão Novo pedido saiu da seção e foi para o hero.
+
+| Diferença | Motivo |
+|---|---|
+| A lista de Pedidos mantém Aceitar, Recusar, Desfazer e a linha com o tipo em texto, não a lista só de leitura com etiqueta colorida do protótipo. | Falta no protótipo: o fundo da tela de diálogo é um esboço. Sem os botões o DP não decide o pedido. |
+| O hero tem dois números (pedidos para você, em férias agora). O app tinha um terceiro ("com atestado"); foi removido para seguir o design. | Sem desvio. Registrado porque tira uma informação que existia. |
+| Tipos do diálogo: Férias, Licença, Atestado, Falta justificada. O tipo OUTRO da API não aparece. | O design não tem esse tipo. A API continua aceitando; só a tela não oferece. |
+| O motivo tem limite de 200 caracteres (a API aceita 500). | Como no protótipo; 200 é mais restrito e seguro. |
+| Regras de férias (12 meses, até 3 períodos, até 30 dias, dentro do saldo) são calculadas no front a partir do saldo por período aquisitivo. "Períodos usados" é a quantidade de frações do período a que as férias pertencem (último período completo antes do início). O saldo mostrado é o desse período, não a soma de todos. | Falta de API: não existe rota que devolva as regras prontas. A API confere de novo e o texto dela aparece no aviso. |
+| Se a leitura do saldo falhar (ou o módulo Férias estiver desligado), o cartão de saldo e regras some e o pedido segue; a API decide. | Falta de API: sem saldo não há como calcular. |
+| Não há esqueleto do diálogo inteiro. O esqueleto de 120 px aparece só no lugar do cartão de saldo enquanto a leitura chega. | O diálogo só abre depois da tela carregada, então não há estado de carregamento do formulário. |
+| O erro "Não foi possível criar o pedido. Os dados continuam aqui." com Tentar de novo aparece só para falha sem texto do contrato (rede, 5xx). Erro 400 ou 409 da API aparece no aviso rosa com o texto dela. | Falta no protótipo: o design só tem o caso genérico; o texto do contrato diz mais ao usuário. |
+| Borda dos campos em `--prax-cinza` (#55555A, 1,5 px), não #D6D6D2. | Acessibilidade: contraste de 3:1 em controles (WCAG 1.4.11), como em Lembretes. |
+| O ponto azul do título do diálogo ficou com `aria-hidden`. | Acessibilidade: o ponto é decorativo e o contraste do azul sobre branco é 2,26:1; o e2e acusava. Visual igual. |
+| Subtítulo do hero usa a data de hoje em São Paulo ("Sábado, 5 de dezembro."), não "Quinta, 3 de dezembro." | O protótipo usa dado fictício. |
+| Calendário (gantt) e Saldos não foram refeitos: só ganharam o subcomponente `calendario-ausencias` para caber no orçamento de CSS de 4 kB. | Fora do escopo da tarefa (o protótipo não traz essas seções). |
+| Datas em texto dd/mm/aaaa com máscara (como no protótipo), no lugar do seletor de data nativo. | Sem desvio. Muda o comportamento antigo do app. |
+
+Verificado em 2026-12-05: captura lado a lado do diálogo em 1440 e 390 px contra o protótipo renderizado (pessoa escolhida, Férias, 05/01 a 16/01/2027). Espaçamentos e tipografia batem; o rótulo de 14 px usa `line-height: normal` como o protótipo. Não verificado: comparação pixel a pixel, a tela com a pessoa de menos de 12 meses ou com 3 períodos (só por teste unitário), leitor de tela.
+
+Nota de teste: no spec do diálogo, `tipos = OPCOES_TIPO_PEDIDO` chegava `undefined` na rodada completa do `ng test` (e certo com o arquivo sozinho). Não achei a causa; `[...OPCOES_TIPO_PEDIDO]` resolve. Vale revisar se aparecer em outra tela.
+
