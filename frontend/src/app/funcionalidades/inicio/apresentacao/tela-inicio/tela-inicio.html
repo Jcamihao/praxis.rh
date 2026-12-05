@@ -1,0 +1,142 @@
+<section class="hero" aria-labelledby="saudacao-inicio">
+  <div class="cabeca">
+    <p id="saudacao-inicio" class="saudacao">
+      {{ servico.saudacao() }}{{ primeiroNome() ? ', ' + primeiroNome() : '' }}.
+    </p>
+    <p class="data">{{ servico.dataExtenso() }}</p>
+  </div>
+
+  @if (servico.dados(); as dados) {
+    <ul class="frases">
+      @if (dados.naEmpresa; as na) {
+        <li>
+          <a routerLink="/pessoas" [queryParams]="{ situacao: 'NA_EMPRESA' }">
+            <strong>{{ na.presentes }}</strong> de {{ na.total }} na empresa.
+          </a>
+        </li>
+      }
+      @if (dados.atrasos !== null) {
+        <li>
+          <a routerLink="/pessoas" [queryParams]="{ situacao: 'ATRASADO' }">
+            <strong>{{ dados.atrasos }}</strong>
+            {{ dados.atrasos === 1 ? 'atraso' : 'atrasos' }}.
+          </a>
+        </li>
+      }
+      @if (dados.ausentes !== null) {
+        <li>
+          <a routerLink="/pessoas" [queryParams]="{ situacao: 'AUSENTE' }">
+            <strong>{{ dados.ausentes }}</strong>
+            {{ dados.ausentes === 1 ? 'ausente' : 'ausentes' }}.
+          </a>
+        </li>
+      }
+      @if (dados.pedidos !== null) {
+        <li>
+          <strong>{{ dados.pedidos }}</strong>
+          {{ dados.pedidos === 1 ? 'pedido' : 'pedidos' }} para você.
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (servico.dados(); as dados) {
+  <section class="secao" aria-labelledby="titulo-chegadas">
+    <h2 id="titulo-chegadas">
+      Chegadas<span class="ponto" aria-hidden="true">.</span>
+    </h2>
+    @if (dados.chegadas.length) {
+      <ol class="chegadas">
+        @for (chegada of dados.chegadas; track chegada.vinculoId) {
+          <li>
+            <span
+              class="avatar"
+              [class.atrasado]="chegada.atrasado"
+              aria-hidden="true"
+              >{{ chegada.iniciais }}</span
+            >
+            <span class="nome">{{ chegada.nome }}</span>
+            <span class="horario">{{ chegada.entrada }}</span>
+            @if (chegada.atrasado) {
+              <span class="etiqueta">Atrasado</span>
+            }
+          </li>
+        }
+      </ol>
+    } @else {
+      <p class="vazio">Ninguém registrou entrada hoje.</p>
+    }
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-pedidos">
+    <h2 id="titulo-pedidos">
+      Pedidos<span class="ponto" aria-hidden="true">.</span>
+    </h2>
+    @if (dados.pedidosPendentes.length) {
+      <ul class="lista">
+        @for (pedido of dados.pedidosPendentes; track pedido.id) {
+          <li>
+            <span class="periodo"
+              >{{ formatarDataIso(pedido.inicio) }} a
+              {{ formatarDataIso(pedido.fim) }}</span
+            >
+            <span class="detalhe"
+              >{{ pedido.tipo }} ·
+              {{ contar(pedido.dias, 'dia', 'dias') }}</span
+            >
+            <span class="nome">{{ pedido.nome }}</span>
+            @if (pedido.motivo) {
+              <span class="motivo">{{ pedido.motivo }}</span>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="vazio">Nenhum pedido pendente.</p>
+    }
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-ponto">
+    <h2 id="titulo-ponto">
+      Ponto pendente<span class="ponto" aria-hidden="true">.</span>
+    </h2>
+    @if (dados.pendenciasPonto.length) {
+      <ul class="lista">
+        @for (
+          pendencia of dados.pendenciasPonto;
+          track pendencia.vinculoId + pendencia.dia
+        ) {
+          <li>
+            <span class="nome">{{ pendencia.nome }}</span>
+            <span class="detalhe"
+              >{{ formatarDataIso(pendencia.dia) }} ·
+              {{ pendencia.descricao }}</span
+            >
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="vazio">Nenhum registro faltando.</p>
+    }
+  </section>
+
+  <p class="lembretes" aria-label="Resumo dos lembretes">
+    Lembretes: {{ dados.lembretes.atrasados }} atrasados,
+    {{ dados.lembretes.hoje }} para hoje e
+    {{ dados.lembretes.proximos7Dias }} nos próximos 7 dias.
+  </p>
+} @else if (servico.erro(); as mensagem) {
+  <div class="erro" role="alert">
+    <p>{{ mensagem }}</p>
+    <button type="button" class="secundario" (click)="servico.atualizar()">
+      Tentar de novo
+    </button>
+  </div>
+} @else {
+  <ul class="esqueleto" aria-label="Carregando o início">
+    <li></li>
+    <li></li>
+    <li></li>
+  </ul>
+}
