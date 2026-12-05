@@ -23,7 +23,8 @@ export type NomeIcone =
   | 'escudo-alerta'
   | 'seta-cima'
   | 'seta-baixo'
-  | 'recarregar';
+  | 'recarregar'
+  | 'seta-esquerda';
 
 /** Ícones do conjunto Lucide (traço 2, pontas arredondadas). Decorativo: o texto vem do vizinho. */
 @Component({

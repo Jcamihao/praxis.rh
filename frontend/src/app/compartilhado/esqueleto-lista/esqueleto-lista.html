@@ -1,4 +1,4 @@
-<div class="carregando" aria-busy="true" aria-label="Carregando os lembretes">
+<div class="carregando" aria-busy="true" [attr.aria-label]="rotulo()">
   <i class="barra-titulo"></i>
   <div class="cartao-esqueleto">
     @for (largura of larguras; track largura) {

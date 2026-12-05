@@ -7,12 +7,12 @@ import {
 
 /** Toast do kit: pílula preta com ponto azul e, se couber, Desfazer. */
 @Component({
-  selector: 'prax-toast-lembretes',
+  selector: 'prax-toast',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './toast-lembretes.html',
-  styleUrl: './toast-lembretes.scss',
+  templateUrl: './toast.html',
+  styleUrl: './toast.scss',
 })
-export class ToastLembretes {
+export class Toast {
   readonly texto = input.required<string>();
   readonly comDesfazer = input(false);
   readonly desfazer = output<void>();

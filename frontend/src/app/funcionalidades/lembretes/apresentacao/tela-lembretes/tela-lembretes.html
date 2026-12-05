@@ -64,7 +64,7 @@
       </button>
     </section>
   } @else if (servico.carregando()) {
-    <prax-esqueleto-lembretes />
+    <prax-esqueleto-lista rotulo="Carregando os lembretes" />
   } @else if (servico.vazio() && !servico.criando()) {
     <section class="estado">
       <p class="frase">Nenhum lembrete. Crie o primeiro.</p>
@@ -157,7 +157,7 @@
 }
 
 @if (servico.toast(); as aviso) {
-  <prax-toast-lembretes
+  <prax-toast
     [texto]="aviso.texto"
     [comDesfazer]="!!aviso.desfazer"
     (desfazer)="aviso.desfazer?.()"

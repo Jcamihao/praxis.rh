@@ -11,8 +11,8 @@ import {
 } from '../../dominio/lembrete';
 import { DialogoApagarLembrete } from './dialogo-apagar-lembrete/dialogo-apagar-lembrete';
 import { PainelNovoLembrete } from './painel-novo-lembrete/painel-novo-lembrete';
-import { EsqueletoLembretes } from './esqueleto-lembretes/esqueleto-lembretes';
-import { ToastLembretes } from './toast-lembretes/toast-lembretes';
+import { EsqueletoLista } from '../../../../compartilhado/esqueleto-lista/esqueleto-lista';
+import { Toast } from '../../../../compartilhado/toast/toast';
 import { TelaLembretesService } from './tela-lembretes.service';
 
 /** Lembretes: tarefas curtas da equipe, com data. Não avisam ninguém sozinhas. */
@@ -22,11 +22,11 @@ import { TelaLembretesService } from './tela-lembretes.service';
   imports: [
     AvisoErro,
     DialogoApagarLembrete,
-    EsqueletoLembretes,
+    EsqueletoLista,
     Icone,
     LinhaLembrete,
     PainelNovoLembrete,
-    ToastLembretes,
+    Toast,
   ],
   providers: [TelaLembretesService],
   templateUrl: './tela-lembretes.html',
