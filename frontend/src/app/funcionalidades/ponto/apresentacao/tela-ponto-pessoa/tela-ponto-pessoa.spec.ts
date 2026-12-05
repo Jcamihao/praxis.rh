@@ -347,4 +347,29 @@ describe('TelaPontoPessoa', () => {
       'Desfazer',
     );
   });
+
+  it('Feriados: Desfazer cadastra o mesmo feriado de volta', async () => {
+    carregar.mockResolvedValue(painel());
+    apagarFeriado.mockResolvedValue();
+    criarFeriado.mockResolvedValue({});
+    const { fixture, elemento, aba } = await montar();
+    await aba('Feriados');
+    elemento
+      .querySelector<HTMLButtonElement>(
+        'button[aria-label="Remover feriado Natal"]',
+      )
+      ?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const desfazer = [
+      ...(elemento.querySelector('prax-toast')?.querySelectorAll('button') ??
+        []),
+    ].find((b) => b.textContent?.includes('Desfazer'));
+    desfazer?.click();
+    await fixture.whenStable();
+    expect(criarFeriado).toHaveBeenCalledWith({
+      dia: '2026-12-25',
+      nome: 'Natal',
+    });
+  });
 });
