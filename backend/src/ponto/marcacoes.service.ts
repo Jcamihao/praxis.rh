@@ -163,7 +163,7 @@ export class MarcacoesService {
         };
         const linha = existente
           ? await tx.marcacaoPonto.update({
-              where: { id },
+              where: { id_escritorioId: { id, escritorioId } },
               data: { ...dados, atualizadoEm: new Date() },
               select: SELECAO_MARCACAO,
             })
