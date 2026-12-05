@@ -115,6 +115,8 @@ test('Ponto: lembrar uma pendência e ajustar e desfazer um dia', async ({
 
   // Lembrar: idempotente. Se já estiver lembrado de uma rodada anterior, só confere o estado.
   const henrique = linha(page, 'Henrique Alves');
+  // Espera a lista carregar antes de contar os botões; sem isso, o teste pula o clique quando a tela ainda está no esqueleto.
+  await expect(henrique).toBeVisible();
   if (
     (await henrique
       .getByRole('button', { name: 'Lembrar Henrique Alves' })
