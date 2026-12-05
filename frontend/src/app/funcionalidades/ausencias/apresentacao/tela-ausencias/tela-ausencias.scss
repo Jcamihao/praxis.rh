@@ -1,42 +1,110 @@
+/* Hero escuro da Rodada 3: título de 72 px (44 no celular), subtítulo, ação e números. */
 .hero {
   background: var(--prax-preto);
   color: var(--prax-branco);
   margin: -28px calc(var(--prax-padding-mobile) * -1) 0;
-  padding: 32px var(--prax-padding-mobile) 28px;
+  padding: 32px var(--prax-padding-mobile) 4px;
 
   h1 {
+    margin: 0;
     color: var(--prax-branco);
-    font-size: clamp(44px, 5.6vw, 76px);
+    font-size: 44px;
     line-height: 0.92;
     letter-spacing: -0.05em;
-    margin: 0;
+    text-wrap: pretty;
   }
 
   .ponto,
   .azul {
     color: var(--prax-azul);
   }
+
+  .topo {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 20px;
+  }
+
+  .texto {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 721px) {
+  .hero {
+    padding-top: 32px;
+
+    h1 {
+      font-size: 72px;
+    }
+  }
 }
 
 .subtitulo {
-  margin: 8px 0 0;
-  color: var(--prax-apoio-4);
+  margin: 0;
+  max-width: 640px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #c9c9cc;
+  text-wrap: pretty;
+}
+
+.acao-hero {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+
+  prax-icone {
+    font-size: 13.6px;
+  }
 }
 
 .numeros {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 32px;
-  margin: 24px 0 0;
-  padding: 0;
+  gap: 16px 40px;
+  margin: 20px 0 0;
+  padding: 18px 0 4px;
+  border-top: 1px solid #2a2a2d;
   list-style: none;
-  font-size: 16px;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 500;
+    color: #c9c9cc;
+  }
 
   strong {
     font-family: var(--prax-fonte-titulo);
-    font-size: 36px;
     font-weight: 900;
-    margin-right: 6px;
+    font-size: 40px;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums;
+    color: var(--prax-branco);
+
+    &.azul {
+      color: var(--prax-azul);
+    }
   }
 }
 
@@ -62,14 +130,17 @@
 .titulo {
   .numero {
     display: block;
-    font-weight: 700;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--prax-cinza);
   }
 
   h2 {
-    margin: 4px 0 8px;
+    margin: 6px 0;
+    font-weight: 900;
     font-size: 36px;
     line-height: 1;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.045em;
   }
 
   .ponto {
@@ -80,16 +151,6 @@
     margin: 0;
     color: #5a5a5f;
     font-size: 14px;
-  }
-
-  .primario {
-    margin-top: 14px;
-    min-height: var(--prax-alvo-toque);
-    padding: 0 20px;
-    border-radius: var(--prax-raio-pill);
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
   }
 }
 
@@ -163,99 +224,6 @@
 }
 
 /* Gantt: nome à esquerda (180px), trilho à direita. Celular: nome acima da barra. */
-.gantt {
-  overflow-x: auto;
-}
-
-.eixo {
-  position: relative;
-  height: 22px;
-  margin: 0 0 8px 180px;
-  padding: 0;
-  list-style: none;
-  font-size: 12px;
-
-  li {
-    position: absolute;
-    transform: translateX(-50%);
-    white-space: nowrap;
-  }
-
-  li.primeiro {
-    transform: none;
-  }
-}
-
-.linhas {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.linha {
-  display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-  min-height: 44px;
-  padding: 6px 0;
-
-  .nome {
-    font-weight: 700;
-    font-size: 15px;
-  }
-
-  .detalhe-linha {
-    display: block;
-    color: #5a5a5f;
-    font-size: 13px;
-  }
-}
-
-.trilho {
-  position: relative;
-  height: 32px;
-  background: #f4f4f5;
-}
-
-.barra {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  padding: 0 8px;
-  border-radius: 6px;
-  background: var(--prax-preto);
-  color: var(--prax-branco);
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-
-  &.pedida {
-    background: var(--prax-branco);
-    color: var(--prax-preto);
-    border: 2px solid var(--prax-azul);
-  }
-}
-
-.rotulo-fora {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  padding-left: 8px;
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-.hoje {
-  position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 1.5px;
-  background: var(--prax-azul);
-}
-
 .saldos {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -305,15 +273,6 @@
 
   .lista li {
     grid-template-columns: 1fr;
-  }
-
-  .eixo {
-    margin-left: 0;
-  }
-
-  .linha {
-    grid-template-columns: 1fr;
-    gap: 4px;
   }
 
   .saldos {

@@ -1,10 +1,15 @@
 <section class="hero" aria-labelledby="titulo-ausencias">
-  <h1 id="titulo-ausencias">
-    Ausências<span class="ponto" aria-hidden="true">.</span>
-  </h1>
-  <p class="subtitulo">
-    Pedidos, férias e atestados de {{ servico.subtitulo() }}.
-  </p>
+  <div class="topo">
+    <div class="texto">
+      <h1 id="titulo-ausencias">
+        Ausências<span class="ponto" aria-hidden="true">.</span>
+      </h1>
+      <p class="subtitulo">{{ subtituloHoje() }}</p>
+    </div>
+    <button type="button" class="acao-hero" (click)="servico.abrirDialogo()">
+      <prax-icone nome="mais" />Novo pedido
+    </button>
+  </div>
   <ul class="numeros" aria-label="Resumo de ausências">
     <li>
       <strong class="azul">{{
@@ -15,10 +20,6 @@
     <li>
       <strong>{{ servico.painel()?.resumo?.emFeriasAgora ?? '—' }}</strong>
       em férias agora
-    </li>
-    <li>
-      <strong>{{ servico.painel()?.resumo?.comAtestadoAgora ?? '—' }}</strong>
-      com atestado
     </li>
   </ul>
 </section>
@@ -51,10 +52,7 @@
       <h2 id="titulo-pedidos">
         Pedidos<span class="ponto" aria-hidden="true">.</span>
       </h2>
-      <p>Aceite ou recuse. A decisão vale até alguém desfazer.</p>
-      <button type="button" class="primario" (click)="servico.abrirDialogo()">
-        Novo pedido
-      </button>
+      <p>Você decide. A decisão aparece para a equipe na hora.</p>
     </header>
 
     @if (servico.pedidos().length) {
@@ -143,61 +141,11 @@
     </header>
 
     @if (servico.linhas().length) {
-      <div class="gantt">
-        <ol class="eixo" aria-hidden="true">
-          @for (marca of marcas(); track marca.esquerdaPct) {
-            <li
-              [style.left.%]="marca.esquerdaPct"
-              [class.primeiro]="primeiroEixo(marca.esquerdaPct)"
-            >
-              {{ marca.rotulo }}
-            </li>
-          }
-        </ol>
-        <ul class="linhas" aria-label="Ausências por pessoa">
-          @for (linha of servico.linhas(); track linha.vinculoId) {
-            <li class="linha">
-              <span class="nome">
-                {{ linha.nome }}
-                <span class="detalhe-linha">{{ subtituloLinha(linha) }}</span>
-              </span>
-              <div class="trilho">
-                @if (hojePct(); as pct) {
-                  <span
-                    class="hoje"
-                    aria-hidden="true"
-                    [style.left.%]="pct"
-                  ></span>
-                }
-                @for (barra of linha.barras; track barra.id) {
-                  <span
-                    class="barra"
-                    [class.pedida]="barra.situacao === 'PEDIDA'"
-                    [class.fora]="!barra.rotuloDentro"
-                    [style.left.%]="barra.esquerdaPct"
-                    [style.width.%]="barra.larguraPct"
-                    [attr.aria-label]="rotuloBarra(barra)"
-                    role="img"
-                  >
-                    @if (barra.rotuloDentro) {
-                      {{ formatarPeriodoIso(barra.inicio, barra.fim) }}
-                    }
-                  </span>
-                  @if (!barra.rotuloDentro) {
-                    <span
-                      class="rotulo-fora"
-                      [style.left.%]="barra.esquerdaPct + barra.larguraPct"
-                      aria-hidden="true"
-                    >
-                      {{ formatarPeriodoIso(barra.inicio, barra.fim) }}
-                    </span>
-                  }
-                }
-              </div>
-            </li>
-          }
-        </ul>
-      </div>
+      <prax-calendario-ausencias
+        [linhas]="servico.linhas()"
+        [marcas]="marcas()"
+        [hojePct]="hojePct()"
+      />
     } @else {
       <p class="vazio">Nenhuma ausência neste período.</p>
     }
@@ -242,6 +190,10 @@
     [hoje]="servico.hoje()"
     [ocupado]="servico.salvandoNovo()"
     [erro]="servico.erroNovo()"
+    [falha]="servico.falhaNovo()"
+    [periodos]="servico.periodosSaldo()"
+    [carregandoSaldo]="servico.carregandoSaldo()"
+    (escolheu)="servico.escolherPessoa($event)"
     (salvar)="salvarNovo($event)"
     (fechar)="servico.fecharDialogo()"
   />

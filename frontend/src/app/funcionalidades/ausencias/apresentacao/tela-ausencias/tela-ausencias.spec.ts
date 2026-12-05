@@ -5,6 +5,7 @@ import {
   CarregarAusenciasUseCase,
   type PainelAusencias,
 } from '../../aplicacao/carregar-ausencias.use-case';
+import { CarregarSaldoFeriasUseCase } from '../../aplicacao/carregar-saldo-ferias.use-case';
 import { CriarPedidoAusenciaUseCase } from '../../aplicacao/criar-pedido-ausencia.use-case';
 import { DecidirPedidoUseCase } from '../../aplicacao/decidir-pedido.use-case';
 import { hojeSaoPaulo, inicioJanela, somarDias } from '../../dominio/ausencias';
@@ -46,6 +47,20 @@ const painel = (): PainelAusencias => ({
     ['v1', 'Ana Souza'],
     ['v2', 'Caio Lima'],
   ]),
+  pessoas: [
+    {
+      vinculoId: 'v1',
+      nome: 'Ana Souza',
+      cargo: 'Analista',
+      dataAdmissao: '2022-03-10',
+    },
+    {
+      vinculoId: 'v2',
+      nome: 'Caio Lima',
+      cargo: 'Auxiliar',
+      dataAdmissao: '2024-01-02',
+    },
+  ],
 });
 
 describe('TelaAusencias', () => {
@@ -53,6 +68,7 @@ describe('TelaAusencias', () => {
     vi.fn<(de: string, ate: string) => Promise<PainelAusencias>>();
   const decidir = vi.fn<(id: string, acao: string) => Promise<unknown>>();
   const criar = vi.fn<(pedido: unknown) => Promise<unknown>>();
+  const saldo = vi.fn<(vinculoId: string) => Promise<unknown>>();
 
   const montar = async () => {
     const fixture = TestBed.createComponent(TelaAusencias);
@@ -79,6 +95,10 @@ describe('TelaAusencias', () => {
         { provide: CarregarAusenciasUseCase, useValue: { executar } },
         { provide: DecidirPedidoUseCase, useValue: { executar: decidir } },
         { provide: CriarPedidoAusenciaUseCase, useValue: { executar: criar } },
+        {
+          provide: CarregarSaldoFeriasUseCase,
+          useValue: { executar: saldo },
+        },
       ],
     });
   });
@@ -157,12 +177,41 @@ describe('TelaAusencias', () => {
     botao('Novo pedido')?.click();
     fixture.detectChanges();
     const enviar = [...elemento.querySelectorAll('button')].find(
-      (b) => b.textContent?.trim() === 'Enviar pedido',
+      (b) => b.textContent?.trim() === 'Criar pedido',
     );
     enviar?.click();
     fixture.detectChanges();
-    expect(elemento.textContent).toContain('Escolha uma pessoa.');
+    expect(elemento.textContent).toContain('Escolha a pessoa.');
     expect(criar).not.toHaveBeenCalled();
+  });
+
+  it('mostra o hero com Novo pedido e o texto da seção Pedidos', async () => {
+    executar.mockResolvedValue(painel());
+    const { elemento } = await montar();
+    expect(elemento.querySelector('.hero')?.textContent).toContain(
+      'Novo pedido',
+    );
+    expect(elemento.textContent).toContain(
+      'Você decide. A decisão aparece para a equipe na hora.',
+    );
+  });
+
+  it('ao escolher a pessoa no diálogo, lê os períodos de férias dela', async () => {
+    executar.mockResolvedValue(painel());
+    saldo.mockResolvedValue([]);
+    const { botao, fixture, elemento } = await montar();
+    botao('Novo pedido')?.click();
+    fixture.detectChanges();
+    const busca = elemento.querySelector<HTMLInputElement>('#pedido-busca');
+    if (!busca) throw new Error('sem busca');
+    busca.value = 'ana';
+    busca.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    [...elemento.querySelectorAll('button')]
+      .find((b) => (b.textContent ?? '').includes('Ana Souza'))
+      ?.click();
+    await fixture.whenStable();
+    expect(saldo).toHaveBeenCalledWith('v1');
   });
 
   const clicar = async (

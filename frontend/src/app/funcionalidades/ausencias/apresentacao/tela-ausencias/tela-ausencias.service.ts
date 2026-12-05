@@ -13,11 +13,11 @@ import {
   CarregarAusenciasUseCase,
   type PainelAusencias,
 } from '../../aplicacao/carregar-ausencias.use-case';
+import { CarregarSaldoFeriasUseCase } from '../../aplicacao/carregar-saldo-ferias.use-case';
 import { CriarPedidoAusenciaUseCase } from '../../aplicacao/criar-pedido-ausencia.use-case';
 import { DecidirPedidoUseCase } from '../../aplicacao/decidir-pedido.use-case';
 import {
   DIAS_JANELA,
-  descreverJanela,
   hojeSaoPaulo,
   inicioJanela,
   maioresSaldos,
@@ -25,6 +25,7 @@ import {
   somarDias,
   type NovoPedido,
   type PedidoDto,
+  type PeriodoSaldo,
 } from '../../dominio/ausencias';
 
 export type SituacaoPedido = 'PENDENTE' | 'ACEITO' | 'RECUSADO';
@@ -41,6 +42,8 @@ export class TelaAusenciasService {
   private readonly carregar = inject(CarregarAusenciasUseCase);
   private readonly decidirPedido = inject(DecidirPedidoUseCase);
   private readonly criar = inject(CriarPedidoAusenciaUseCase);
+  private readonly carregarSaldo = inject(CarregarSaldoFeriasUseCase);
+  private ultimoSaldo = 0;
   private readonly destruir = inject(DestroyRef);
   private ultima = 0;
   private temporizadorAviso: ReturnType<typeof setTimeout> | null = null;
@@ -59,6 +62,11 @@ export class TelaAusenciasService {
   readonly dialogoAberto = signal(false);
   readonly salvandoNovo = signal(false);
   readonly erroNovo = signal<string | null>(null);
+  /** Falha sem texto do contrato (rede, 5xx): o diálogo mostra o aviso com Tentar de novo. */
+  readonly falhaNovo = signal(false);
+  /** Períodos de férias da pessoa escolhida no diálogo; null até chegar ou se a leitura falhar. */
+  readonly periodosSaldo = signal<PeriodoSaldo[] | null>(null);
+  readonly carregandoSaldo = signal(false);
   private readonly decisoes = signal<Map<string, Decisao>>(new Map());
 
   readonly pedidos = computed<ItemPedido[]>(() => {
@@ -89,14 +97,10 @@ export class TelaAusenciasService {
   });
   readonly saldos = computed(() => maioresSaldos(this.painel()?.saldos ?? []));
   readonly pessoas = computed(() =>
-    [...(this.painel()?.nomes ?? new Map<string, string>()).entries()]
-      .map(([vinculoId, nome]) => ({ vinculoId, nome }))
-      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
+    [...(this.painel()?.pessoas ?? [])].sort((a, b) =>
+      a.nome.localeCompare(b.nome, 'pt-BR'),
+    ),
   );
-  readonly subtitulo = computed(() => {
-    const de = this.de();
-    return de ? descreverJanela(de, somarDias(de, DIAS_JANELA - 1)) : '';
-  });
   readonly nomePessoa = (vinculoId: string): string =>
     this.painel()?.nomes.get(vinculoId) ?? 'Pessoa';
 
@@ -187,6 +191,8 @@ export class TelaAusenciasService {
 
   abrirDialogo(): void {
     this.erroNovo.set(null);
+    this.falhaNovo.set(false);
+    this.periodosSaldo.set(null);
     this.dialogoAberto.set(true);
   }
 
@@ -195,18 +201,38 @@ export class TelaAusenciasService {
     this.dialogoAberto.set(false);
   }
 
+  /** Lê os períodos de férias da pessoa escolhida; se falhar, o diálogo segue sem as regras e a API decide. */
+  async escolherPessoa(vinculoId: string | null): Promise<void> {
+    const leitura = ++this.ultimoSaldo;
+    this.periodosSaldo.set(null);
+    if (!vinculoId) {
+      this.carregandoSaldo.set(false);
+      return;
+    }
+    this.carregandoSaldo.set(true);
+    try {
+      const periodos = await this.carregarSaldo.executar(vinculoId);
+      if (leitura === this.ultimoSaldo) this.periodosSaldo.set(periodos);
+    } catch {
+      if (leitura === this.ultimoSaldo) this.periodosSaldo.set(null);
+    } finally {
+      if (leitura === this.ultimoSaldo) this.carregandoSaldo.set(false);
+    }
+  }
+
   async criarPedido(novo: NovoPedido): Promise<void> {
     this.salvandoNovo.set(true);
     this.erroNovo.set(null);
+    this.falhaNovo.set(false);
     try {
       await this.criar.executar(novo);
       this.dialogoAberto.set(false);
       await this.atualizar();
       this.mostrarAviso('Pedido criado.');
     } catch (falha) {
-      this.erroNovo.set(
-        mensagemDeFalha(falha, 'Não deu para criar o pedido. Tente de novo.'),
-      );
+      const texto = mensagemDeFalha(falha, '');
+      if (texto) this.erroNovo.set(texto);
+      else this.falhaNovo.set(true);
     } finally {
       this.salvandoNovo.set(false);
     }
