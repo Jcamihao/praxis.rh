@@ -247,7 +247,7 @@ describe('TelaInicio', () => {
     });
     await clicar('Aceitar pedido de Camila Duarte');
     expect(elemento.textContent).toContain(
-      'Você não tem acesso a este módulo.',
+      'Você não tem acesso a este módulo. Fale com o administrador.',
     );
   });
 

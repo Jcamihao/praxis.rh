@@ -196,13 +196,14 @@ describe('TelaCandidato', () => {
     abrir
       .mockRejectedValueOnce({
         status: 0,
-        mensagem: 'Sem conexão com o servidor.',
+        mensagem:
+          'Sem conexão com o servidor. Confira a internet e tente de novo.',
       })
       .mockResolvedValueOnce(admissao());
     await montar();
 
     expect(elemento.textContent).toContain(
-      'Não foi possível abrir agora. Tente de novo.',
+      'Não deu para abrir agora. Tente de novo.',
     );
     await clicarBotao('Tentar de novo');
 

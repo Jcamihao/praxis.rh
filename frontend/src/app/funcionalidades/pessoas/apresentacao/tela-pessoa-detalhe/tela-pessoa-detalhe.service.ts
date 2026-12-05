@@ -131,7 +131,7 @@ export class TelaPessoaDetalheService {
       void this.carregarNomesGestores(detalhe.vinculos);
     } catch (falha) {
       this.erro.set(
-        mensagemDeErro(falha, 'Não foi possível carregar a pessoa.'),
+        mensagemDeErro(falha, 'Não deu para carregar a pessoa. Tente de novo.'),
       );
     } finally {
       this.carregando.set(false);
@@ -204,7 +204,7 @@ export class TelaPessoaDetalheService {
       this.mostrarAviso('Dados salvos.');
     } catch (falha) {
       this.erroDados.set(
-        mensagemDeFalha(falha, 'Não foi possível salvar os dados.'),
+        mensagemDeFalha(falha, 'Não deu para salvar os dados. Tente de novo.'),
       );
     } finally {
       this.salvandoDados.set(false);
@@ -292,7 +292,7 @@ export class TelaPessoaDetalheService {
       this.mostrarAviso('Vínculo salvo.');
     } catch (falha) {
       this.erroVinculo.set(
-        mensagemDeFalha(falha, 'Não foi possível salvar o vínculo.'),
+        mensagemDeFalha(falha, 'Não deu para salvar o vínculo. Tente de novo.'),
       );
     } finally {
       this.salvandoVinculo.set(false);

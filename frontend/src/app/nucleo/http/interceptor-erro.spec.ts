@@ -54,7 +54,8 @@ describe('interceptorErro', () => {
 
     await expect(chamada).rejects.toEqual({
       status: 0,
-      mensagem: 'Sem conexão com o servidor.',
+      mensagem:
+        'Sem conexão com o servidor. Confira a internet e tente de novo.',
     });
   });
 });

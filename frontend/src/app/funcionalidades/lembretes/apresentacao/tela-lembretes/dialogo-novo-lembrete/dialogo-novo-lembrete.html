@@ -21,7 +21,7 @@
       />
     </div>
     @if (erro(); as texto) {
-      <p class="erro" role="alert">{{ texto }}</p>
+      <prax-aviso-erro [texto]="texto" />
     }
     <div class="acoes">
       <button type="button" class="secundario" (click)="fechar.emit()">

@@ -14,6 +14,7 @@ import {
 import { Icone } from '../../../../compartilhado/icone/icone';
 import { LinhaPessoa } from './linha-pessoa/linha-pessoa';
 import { TelaPessoasService } from './tela-pessoas.service';
+import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 
 type OpcaoFiltro = {
   valor: SituacaoFiltro;
@@ -25,7 +26,7 @@ type OpcaoFiltro = {
 @Component({
   selector: 'prax-tela-pessoas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone, LinhaPessoa, RouterLink],
+  imports: [AvisoErro, Icone, LinhaPessoa, RouterLink],
   providers: [TelaPessoasService],
   templateUrl: './tela-pessoas.html',
   styleUrl: './tela-pessoas.scss',

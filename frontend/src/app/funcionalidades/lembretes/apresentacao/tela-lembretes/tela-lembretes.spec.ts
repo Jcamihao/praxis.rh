@@ -120,7 +120,7 @@ describe('TelaLembretes', () => {
     carregar.mockRejectedValueOnce({ status: 500, mensagem: 'x' });
     const { elemento, botao, fixture } = await montar();
     expect(elemento.textContent).toContain(
-      'Não foi possível carregar os lembretes.',
+      'Não deu para carregar os lembretes. Tente de novo.',
     );
     carregar.mockResolvedValue({ abertos: [], concluidos: [] });
     botao('Tentar de novo')?.click();
@@ -131,7 +131,7 @@ describe('TelaLembretes', () => {
   it('criar sem texto não chama a API e mostra o erro', async () => {
     carregar.mockResolvedValue({ abertos: [], concluidos: [] });
     const { botao, fixture, elemento } = await montar();
-    botao('+ Novo lembrete')?.click();
+    botao('Novo lembrete')?.click();
     fixture.detectChanges();
     botao('Criar lembrete')?.click();
     fixture.detectChanges();
@@ -143,7 +143,7 @@ describe('TelaLembretes', () => {
     carregar.mockResolvedValue({ abertos: [], concluidos: [] });
     criar.mockResolvedValue(lembrete({ id: 'novo' }));
     const { botao, fixture, elemento } = await montar();
-    botao('+ Novo lembrete')?.click();
+    botao('Novo lembrete')?.click();
     fixture.detectChanges();
     const campo = elemento.querySelector<HTMLInputElement>('#lembrete-titulo');
     if (!campo) throw new Error('sem campo de título');

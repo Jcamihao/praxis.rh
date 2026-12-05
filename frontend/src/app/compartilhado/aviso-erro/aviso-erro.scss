@@ -1,0 +1,16 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border: 2px solid var(--prax-preto);
+  border-radius: 12px;
+  background: var(--notice-error);
+  color: var(--prax-preto);
+  font-weight: 700;
+}
+
+prax-icone {
+  flex: none;
+}

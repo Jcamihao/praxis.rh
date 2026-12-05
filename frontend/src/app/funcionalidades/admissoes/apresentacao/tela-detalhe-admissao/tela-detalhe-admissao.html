@@ -5,8 +5,8 @@
     }
   </ul>
 } @else if (erroCarga(); as mensagem) {
-  <section class="erro" role="alert">
-    <p>{{ mensagem }}</p>
+  <section class="erro">
+    <prax-aviso-erro [texto]="mensagem" />
     <button type="button" (click)="carregar()">Tentar de novo</button>
   </section>
 } @else if (admissao(); as a) {
@@ -82,12 +82,13 @@
     <p class="aviso" role="status">{{ texto }}</p>
   }
   @if (falhaAcao(); as texto) {
-    <p class="falha" role="alert">
-      {{ texto }}
-      @if (esperaDaFalha() > 0) {
-        Tente de novo em {{ esperaDaFalha() }} s.
-      }
-    </p>
+    <prax-aviso-erro
+      [texto]="
+        esperaDaFalha() > 0
+          ? texto + ' Tente de novo em ' + esperaDaFalha() + ' s.'
+          : texto
+      "
+    />
   }
 
   @switch (a.status) {

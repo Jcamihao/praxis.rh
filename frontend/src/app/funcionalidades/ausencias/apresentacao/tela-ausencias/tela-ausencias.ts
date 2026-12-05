@@ -13,7 +13,6 @@ import { RouterLink } from '@angular/router';
 import { contar } from '../../../../compartilhado/contar';
 import { formatarPeriodoIso } from '../../../../compartilhado/data-iso';
 import { rotuloTipoAusencia } from '../../../../compartilhado/rotulo-tipo-ausencia';
-import { Icone } from '../../../../compartilhado/icone/icone';
 import {
   marcasDoEixo,
   podeDesfazerDecisao,
@@ -26,12 +25,13 @@ import {
   TelaAusenciasService,
   type ItemPedido,
 } from './tela-ausencias.service';
+import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 
 /** Ausências (design "Ausências"): pedidos, calendário de 49 dias e saldos de férias. */
 @Component({
   selector: 'prax-tela-ausencias',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogoNovoPedido, Icone, RouterLink],
+  imports: [AvisoErro, DialogoNovoPedido, RouterLink],
   providers: [TelaAusenciasService],
   templateUrl: './tela-ausencias.html',
   styleUrl: './tela-ausencias.scss',

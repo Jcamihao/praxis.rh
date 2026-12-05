@@ -97,7 +97,9 @@ describe('TelaPessoaDetalheService', () => {
     obter.mockRejectedValue({ status: 403, mensagem: 'x' });
     const servico = TestBed.inject(TelaPessoaDetalheService);
     await servico.carregar('p1');
-    expect(servico.erro()).toBe('Você não tem acesso a este módulo.');
+    expect(servico.erro()).toBe(
+      'Você não tem acesso a este módulo. Fale com o administrador.',
+    );
   });
 
   it('salvar dados manda só o campo que mudou', async () => {
@@ -183,7 +185,9 @@ describe('TelaPessoaDetalheService', () => {
     await servico.iniciarEdicaoVinculo(vinculo);
     servico.definirVinculo('cargo', 'Gerente');
     await servico.salvarVinculo(vinculo);
-    expect(servico.erroVinculo()).toBe('Você não tem acesso a este módulo.');
+    expect(servico.erroVinculo()).toBe(
+      'Você não tem acesso a este módulo. Fale com o administrador.',
+    );
   });
 
   it('a tela mostra o rótulo humano da admissão, nunca o código do status', async () => {

@@ -35,7 +35,8 @@ describe('SairUseCase', () => {
   it('servidor falhando ainda limpa o store', async () => {
     sair.mockRejectedValue({
       status: 0,
-      mensagem: 'Sem conexão com o servidor.',
+      mensagem:
+        'Sem conexão com o servidor. Confira a internet e tente de novo.',
     });
 
     await expect(TestBed.inject(SairUseCase).executar()).rejects.toBeTruthy();

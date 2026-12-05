@@ -291,7 +291,7 @@ test.describe('estados da tela', () => {
     );
     await page.getByRole('button', { name: 'Tentar de novo' }).click();
     await expect(page.getByRole('alert')).toContainText(
-      'Você não tem acesso a este módulo.',
+      'Você não tem acesso a este módulo. Fale com o administrador.',
     );
 
     await page.unroute('**/inicio');
@@ -310,7 +310,7 @@ test.describe('estados da tela', () => {
     );
     await page.goto('pessoas');
     await expect(page.getByRole('alert')).toContainText(
-      'Não foi possível carregar as pessoas.',
+      'Não deu para carregar as pessoas. Tente de novo.',
     );
     await page.unroute('**/pessoas/painel*');
     await page.getByRole('button', { name: 'Tentar de novo' }).click();

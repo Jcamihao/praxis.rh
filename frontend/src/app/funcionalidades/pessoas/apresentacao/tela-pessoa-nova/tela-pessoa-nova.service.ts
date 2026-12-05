@@ -56,7 +56,10 @@ export class TelaPessoaNovaService {
       this.empresas.set(await this.empresasUseCase.executar());
     } catch (falha) {
       this.erroCarga.set(
-        mensagemDeErro(falha, 'Não foi possível carregar as empresas.'),
+        mensagemDeErro(
+          falha,
+          'Não deu para carregar as empresas. Tente de novo.',
+        ),
       );
     } finally {
       this.carregando.set(false);
@@ -138,7 +141,7 @@ export class TelaPessoaNovaService {
         return null;
       }
       this.erro.set(
-        mensagemDeFalha(falha, 'Não foi possível salvar a pessoa.'),
+        mensagemDeFalha(falha, 'Não deu para salvar a pessoa. Tente de novo.'),
       );
       return null;
     } finally {

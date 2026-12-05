@@ -36,6 +36,7 @@ import { formatarCpf, formatarTelefone } from '../../dominio/mascaras';
 import { pluralizar } from '../../dominio/plural';
 import { DialogoCancelamento } from './dialogo-cancelamento/dialogo-cancelamento';
 import { DialogoExportacao } from './dialogo-exportacao/dialogo-exportacao';
+import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 
 const CHAVE_EXPORTAR = 'exportar';
 
@@ -47,7 +48,7 @@ const CHAVE_EXPORTAR = 'exportar';
 @Component({
   selector: 'prax-detalhe-admissao',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DialogoExportacao, DialogoCancelamento],
+  imports: [AvisoErro, RouterLink, DialogoExportacao, DialogoCancelamento],
   templateUrl: './tela-detalhe-admissao.html',
   styleUrl: './tela-detalhe-admissao.scss',
 })
@@ -112,8 +113,8 @@ export class TelaDetalheAdmissao {
     } catch (falha) {
       this.erroCarga.set(
         (falha as ErroApi)?.status === 404
-          ? 'Admissão não encontrada.'
-          : 'Não foi possível carregar a admissão.',
+          ? 'Não achamos esta admissão. Volte para a lista.'
+          : 'Não deu para carregar a admissão. Tente de novo.',
       );
     } finally {
       this.carregando.set(false);
@@ -270,7 +271,9 @@ export class TelaDetalheAdmissao {
       );
       return;
     }
-    this.falhaAcao.set(erro?.mensagem ?? 'Não foi possível concluir.');
+    this.falhaAcao.set(
+      erro?.mensagem ?? 'Não deu para concluir. Tente de novo.',
+    );
   }
 
   private iniciarEspera(chave: string, segundos: number): void {

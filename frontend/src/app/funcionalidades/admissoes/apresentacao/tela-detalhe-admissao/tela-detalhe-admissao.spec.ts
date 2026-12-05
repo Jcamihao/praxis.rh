@@ -141,7 +141,9 @@ describe('TelaDetalheAdmissao', () => {
     obter.mockRejectedValue(erroApi(404));
     const t = await montar();
 
-    expect(t.texto()).toContain('Admissão não encontrada.');
+    expect(t.texto()).toContain(
+      'Não achamos esta admissão. Volte para a lista.',
+    );
   });
 
   it('aprovar com clique duplo faz uma só chamada', async () => {
@@ -298,7 +300,7 @@ describe('TelaDetalheAdmissao', () => {
     expect(t.elemento.querySelector('textarea')?.value).toContain(
       '/app/admissao/TOKEN',
     );
-    expect(t.texto()).not.toContain('Não foi possível concluir.');
+    expect(t.texto()).not.toContain('Não deu para concluir. Tente de novo.');
   });
 
   it('exportadoEm nulo não mostra data inválida', async () => {

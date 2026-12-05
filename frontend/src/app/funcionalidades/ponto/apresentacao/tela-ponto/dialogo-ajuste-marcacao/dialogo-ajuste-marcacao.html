@@ -57,10 +57,10 @@
     </div>
 
     @if (tentou() && problema(); as texto) {
-      <p class="erro" role="alert">{{ texto }}</p>
+      <prax-aviso-erro [texto]="texto" />
     }
     @if (erro(); as texto) {
-      <p class="erro" role="alert">{{ texto }}</p>
+      <prax-aviso-erro [texto]="texto" />
     }
 
     <div class="acoes">

@@ -6,12 +6,13 @@ import { DialogoNovoLembrete } from './dialogo-novo-lembrete/dialogo-novo-lembre
 import { rotuloPrazo, type Lembrete } from '../../dominio/lembrete';
 import { hojeIsoSaoPaulo } from '../../../../compartilhado/dominio/data-sao-paulo';
 import { TelaLembretesService } from './tela-lembretes.service';
+import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 
 /** Lembretes (Rodada 2): tarefas curtas com data. Não avisam ninguém sozinhas. */
 @Component({
   selector: 'prax-tela-lembretes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogoNovoLembrete, DialogoApagarLembrete, Icone],
+  imports: [AvisoErro, DialogoNovoLembrete, DialogoApagarLembrete, Icone],
   providers: [TelaLembretesService],
   templateUrl: './tela-lembretes.html',
   styleUrl: './tela-lembretes.scss',

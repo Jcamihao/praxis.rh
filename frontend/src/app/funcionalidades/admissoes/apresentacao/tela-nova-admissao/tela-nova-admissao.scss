@@ -165,27 +165,6 @@ select {
   font-weight: 700;
 }
 
-.erro-campo,
-.erro-geral {
-  margin: 0;
-  font-size: 14px;
-  color: var(--prax-preto);
-  background: var(--prax-apoio-1);
-  border-left: var(--prax-barrativa-ativa) solid var(--prax-preto);
-  padding: 8px 12px;
-  border-radius: 6px;
-
-  button {
-    margin-left: 8px;
-    border: none;
-    background: none;
-    font: inherit;
-    font-weight: 700;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-}
-
 .acoes {
   padding-top: 32px;
 }

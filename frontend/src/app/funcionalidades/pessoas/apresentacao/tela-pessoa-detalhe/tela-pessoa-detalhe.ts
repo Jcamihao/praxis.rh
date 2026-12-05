@@ -5,7 +5,6 @@ import {
   OnInit,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Icone } from '../../../../compartilhado/icone/icone';
 import { formatarDataIso } from '../../../../compartilhado/data-iso';
 import {
   formatarCpf,
@@ -21,12 +20,13 @@ import {
   type RascunhoDados,
   type RascunhoVinculo,
 } from './tela-pessoa-detalhe.service';
+import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 
 /** Pessoa (detalhe): dados pessoais e vínculos. Edita só o que a API aceita (CONTRATO-PESSOAS). */
 @Component({
   selector: 'prax-tela-pessoa-detalhe',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icone],
+  imports: [AvisoErro, RouterLink],
   providers: [TelaPessoaDetalheService],
   templateUrl: './tela-pessoa-detalhe.html',
   styleUrl: './tela-pessoa-detalhe.scss',

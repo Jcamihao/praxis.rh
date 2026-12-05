@@ -14,6 +14,7 @@ import {
   type NovoPedido,
   type TipoAusencia,
 } from '../../../dominio/ausencias';
+import { AvisoErro } from '../../../../../compartilhado/aviso-erro/aviso-erro';
 
 export type OpcaoPessoa = { vinculoId: string; nome: string };
 
@@ -21,7 +22,7 @@ export type OpcaoPessoa = { vinculoId: string; nome: string };
 @Component({
   selector: 'prax-dialogo-novo-pedido',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogoModal],
+  imports: [AvisoErro, DialogoModal],
   templateUrl: './dialogo-novo-pedido.html',
   styleUrl: './dialogo-novo-pedido.scss',
 })

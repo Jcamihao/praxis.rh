@@ -22,7 +22,7 @@
     </label>
 
     @if (erro(); as mensagem) {
-      <p class="aviso" role="alert">{{ mensagem }}</p>
+      <prax-aviso-erro [texto]="mensagem" />
     }
 
     <div class="acoes">

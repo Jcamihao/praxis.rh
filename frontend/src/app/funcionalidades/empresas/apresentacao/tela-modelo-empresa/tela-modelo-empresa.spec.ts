@@ -121,7 +121,7 @@ describe('TelaModeloEmpresa', () => {
     await t.clicar('Adicionar');
 
     expect(t.elemento.querySelector('[role="alert"]')?.textContent).toContain(
-      'O tipo CPF já está na lista.',
+      'Esse tipo já está na lista. Escolha outro.',
     );
     expect(t.texto()).toContain('2 de 20');
   });
@@ -139,7 +139,7 @@ describe('TelaModeloEmpresa', () => {
     await t.clicar('Adicionar');
 
     expect(t.elemento.querySelector('[role="alert"]')?.textContent).toContain(
-      'O modelo aceita no máximo 20 itens.',
+      'Use no máximo 20 itens no modelo.',
     );
     expect(t.texto()).not.toContain('EXTRA');
   });
@@ -195,7 +195,7 @@ describe('TelaModeloEmpresa', () => {
     await t.clicar('Salvar modelo');
 
     expect(t.elemento.querySelector('[role="alert"]')?.textContent).toContain(
-      'O modelo precisa de pelo menos um documento.',
+      'Adicione pelo menos um documento ao modelo.',
     );
     expect(salvar).not.toHaveBeenCalled();
   });

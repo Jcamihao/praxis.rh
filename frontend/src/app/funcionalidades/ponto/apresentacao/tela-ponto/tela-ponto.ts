@@ -10,6 +10,7 @@ import {
 import { DialogoAjusteMarcacao } from './dialogo-ajuste-marcacao/dialogo-ajuste-marcacao';
 import { DialogoDesfazerAjuste } from './dialogo-desfazer-ajuste/dialogo-desfazer-ajuste';
 import { TelaPontoService, type ItemPendencia } from './tela-ponto.service';
+import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 
 const ROTULO_SITUACAO: Record<string, string> = {
   PRESENTE: 'Presente',
@@ -23,7 +24,7 @@ const ROTULO_SITUACAO: Record<string, string> = {
 @Component({
   selector: 'prax-tela-ponto',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Avatar, DialogoAjusteMarcacao, DialogoDesfazerAjuste],
+  imports: [AvisoErro, Avatar, DialogoAjusteMarcacao, DialogoDesfazerAjuste],
   providers: [TelaPontoService],
   templateUrl: './tela-ponto.html',
   styleUrl: './tela-ponto.scss',

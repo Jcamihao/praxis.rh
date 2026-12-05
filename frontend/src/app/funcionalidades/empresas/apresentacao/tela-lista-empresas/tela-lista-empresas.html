@@ -14,8 +14,8 @@
 
 <section class="painel">
   @if (erro(); as mensagem) {
-    <div class="erro" role="alert">
-      <p>{{ mensagem }}</p>
+    <div class="erro">
+      <prax-aviso-erro [texto]="mensagem" />
       <button type="button" (click)="procurar()">Tentar de novo</button>
     </div>
   } @else if (carregando()) {
@@ -25,7 +25,7 @@
       }
     </ul>
   } @else if (itens().length === 0) {
-    <p class="vazio">Nenhuma empresa cadastrada.</p>
+    <p class="vazio">Nenhuma empresa ainda. Cadastre a primeira.</p>
   } @else {
     <table>
       <thead>

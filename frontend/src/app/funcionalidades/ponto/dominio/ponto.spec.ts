@@ -53,7 +53,7 @@ describe('validarBatidas', () => {
         retornoIntervalo: null,
         saida: '08:00',
       }),
-    ).toBe('As batidas precisam estar em ordem.');
+    ).toBe('Coloque as batidas em ordem de horário.');
     expect(
       validarBatidas({
         entrada: '25:00',

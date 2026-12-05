@@ -35,11 +35,9 @@ describe('validarNovaPessoa', () => {
 
   it('limita o tamanho do nome e da área', () => {
     expect(validarNovaPessoa({ ...base, nome: 'x'.repeat(121) })).toBe(
-      'O nome aceita até 120 caracteres.',
+      'Use até 120 caracteres no nome.',
     );
-    expect(validarArea('x'.repeat(61))).toBe(
-      'A área aceita até 60 caracteres.',
-    );
+    expect(validarArea('x'.repeat(61))).toBe('Use até 60 caracteres na área.');
     expect(validarArea('x'.repeat(60))).toBeNull();
   });
 });

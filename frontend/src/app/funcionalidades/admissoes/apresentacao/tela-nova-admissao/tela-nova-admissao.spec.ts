@@ -128,7 +128,7 @@ describe('TelaNovaAdmissao', () => {
 
     expect(criarAdmissao).not.toHaveBeenCalled();
     expect(t.elemento.textContent).toContain(
-      'Data de início deve ser uma data real em AAAA-MM-DD.',
+      'Use uma data real, no formato AAAA-MM-DD.',
     );
   });
 

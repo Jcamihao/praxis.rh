@@ -32,8 +32,8 @@ export function validarNovaEmpresa(dados: NovaEmpresa): string | null {
   const nome = dados.nome.trim();
   if (!nome) return 'Informe o nome da empresa.';
   if (nome.length > LIMITE_NOME)
-    return `O nome aceita até ${LIMITE_NOME} caracteres.`;
+    return `Use até ${LIMITE_NOME} caracteres no nome.`;
   if (apenasDigitos(dados.cnpj).length !== TAMANHO_CNPJ)
-    return 'CNPJ inválido.';
+    return 'CNPJ inválido. Confira os números.';
   return null;
 }

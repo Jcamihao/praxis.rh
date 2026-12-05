@@ -14,6 +14,7 @@ import {
   type PessoaOpcao,
 } from '../../aplicacao/repositorio-pessoas';
 import { dataInicioValida } from '../../dominio/data-inicio';
+import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 
 const LIMITE_EMPRESAS = 50;
 
@@ -24,7 +25,7 @@ const LIMITE_EMPRESAS = 50;
 @Component({
   selector: 'prax-nova-admissao',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule],
+  imports: [AvisoErro, ReactiveFormsModule],
   templateUrl: './tela-nova-admissao.html',
   styleUrl: './tela-nova-admissao.scss',
 })
@@ -83,7 +84,9 @@ export class TelaNovaAdmissao {
         pagina.itens.map(({ id, nome }) => ({ id, nome })),
       );
     } catch {
-      this.erroEmpresas.set('Não foi possível carregar as empresas.');
+      this.erroEmpresas.set(
+        'Não deu para carregar as empresas. Tente de novo.',
+      );
     } finally {
       this.carregandoEmpresas.set(false);
     }
@@ -96,7 +99,8 @@ export class TelaNovaAdmissao {
       );
     } catch (falha) {
       this.erros.set([
-        (falha as ErroApi)?.mensagem ?? 'Não foi possível buscar pessoas.',
+        (falha as ErroApi)?.mensagem ??
+          'Não deu para buscar pessoas. Tente de novo.',
       ]);
     }
   }
@@ -120,7 +124,8 @@ export class TelaNovaAdmissao {
       this.escolherPessoa(criada);
     } catch (falha) {
       this.erros.set([
-        (falha as ErroApi)?.mensagem ?? 'Não foi possível criar a pessoa.',
+        (falha as ErroApi)?.mensagem ??
+          'Não deu para criar a pessoa. Tente de novo.',
       ]);
     }
   }
@@ -158,7 +163,8 @@ export class TelaNovaAdmissao {
       this.erros.set([
         erro?.status === 404
           ? 'Empresa ou pessoa não encontrada. Atualize a tela.'
-          : (erro?.mensagem ?? 'Não foi possível salvar a admissão.'),
+          : (erro?.mensagem ??
+            'Não deu para salvar a admissão. Tente de novo.'),
       ]);
     } finally {
       this.salvando.set(false);

@@ -23,7 +23,7 @@ describe('empresa', () => {
   it('validarNovaEmpresa recusa nome com mais de 120 caracteres', () => {
     expect(
       validarNovaEmpresa({ nome: 'a'.repeat(121), cnpj: '11222333000181' }),
-    ).toBe('O nome aceita até 120 caracteres.');
+    ).toBe('Use até 120 caracteres no nome.');
   });
 
   it('validarNovaEmpresa aceita CNPJ com máscara de 14 dígitos', () => {
@@ -34,7 +34,7 @@ describe('empresa', () => {
 
   it('validarNovaEmpresa recusa CNPJ com menos de 14 dígitos', () => {
     expect(validarNovaEmpresa({ nome: 'Acme', cnpj: '1122233300018' })).toBe(
-      'CNPJ inválido.',
+      'CNPJ inválido. Confira os números.',
     );
   });
 });

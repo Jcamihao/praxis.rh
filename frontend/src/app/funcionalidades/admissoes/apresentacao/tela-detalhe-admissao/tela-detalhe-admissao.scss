@@ -107,7 +107,6 @@
 }
 
 .aviso,
-.falha,
 .estado,
 .link,
 .erro {
@@ -120,7 +119,6 @@
   border-left: var(--prax-barrativa-ativa) solid var(--prax-azul);
 }
 
-.falha,
 .erro {
   border-left: var(--prax-barrativa-ativa) solid var(--prax-preto);
   font-weight: 500;

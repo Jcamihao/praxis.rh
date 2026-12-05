@@ -29,7 +29,7 @@ test('Lembretes: criar um lembrete e concluir', async ({ page, isMobile }) => {
   ).toBeVisible();
 
   const titulo = 'Ligar para a contabilidade ' + RODADA;
-  await botao(page, '+ Novo lembrete').click();
+  await botao(page, 'Novo lembrete').click();
   await page.getByLabel('O que precisa ser feito').fill(titulo);
   await botao(page, 'Criar lembrete').click();
 
@@ -50,7 +50,7 @@ test('Lembretes: apagar pede confirmação, remove da lista e não deixa dado em
   await entrar(page, ADMIN);
   await page.goto('lembretes');
   const titulo = 'Renovar contrato ' + RODADA;
-  await botao(page, '+ Novo lembrete').click();
+  await botao(page, 'Novo lembrete').click();
   await page.getByLabel('O que precisa ser feito').fill(titulo);
   await botao(page, 'Criar lembrete').click();
   await expect(page.getByText(titulo, { exact: true })).toBeVisible();

@@ -72,7 +72,7 @@ export class TelaPontoPessoaService {
         this.erro.set(
           mensagemDeErro(
             falha,
-            'Não foi possível carregar o ponto desta pessoa.',
+            'Não deu para carregar o ponto desta pessoa. Tente de novo.',
           ),
         );
       }
@@ -107,7 +107,7 @@ export class TelaPontoPessoaService {
     return this.executar(
       () => this.salvarJornadaUc.executar(this.vinculoId(), jornada),
       'Jornada salva.',
-      'Não foi possível salvar a jornada.',
+      'Não deu para salvar a jornada. Tente de novo.',
     );
   }
 
@@ -119,7 +119,7 @@ export class TelaPontoPessoaService {
     return this.executar(
       () => this.criarAjuste.executar(this.vinculoId(), ajuste),
       'Ajuste lançado.',
-      'Não foi possível lançar o ajuste.',
+      'Não deu para lançar o ajuste. Tente de novo.',
     );
   }
 
@@ -127,7 +127,7 @@ export class TelaPontoPessoaService {
     return this.executar(
       () => this.apagarAjuste.executar(this.vinculoId(), id),
       'Ajuste removido.',
-      'Não foi possível remover o ajuste.',
+      'Não deu para remover o ajuste. Tente de novo.',
     );
   }
 
@@ -135,7 +135,7 @@ export class TelaPontoPessoaService {
     return this.executar(
       () => this.criarFeriado.executar(feriado),
       'Feriado adicionado.',
-      'Não foi possível adicionar o feriado.',
+      'Não deu para adicionar o feriado. Tente de novo.',
     );
   }
 
@@ -143,7 +143,7 @@ export class TelaPontoPessoaService {
     return this.executar(
       () => this.apagarFeriado.executar(id),
       'Feriado removido.',
-      'Não foi possível remover o feriado.',
+      'Não deu para remover o feriado. Tente de novo.',
     );
   }
 

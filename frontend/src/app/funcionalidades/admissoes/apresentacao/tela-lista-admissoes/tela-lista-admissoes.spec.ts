@@ -166,7 +166,9 @@ describe('TelaListaAdmissoes', () => {
     await t.estabilizar();
 
     const alerta = t.elemento.querySelector('[role="alert"]');
-    expect(alerta?.textContent).toContain('Não foi possível carregar a lista.');
+    expect(alerta?.textContent).toContain(
+      'Não deu para carregar a lista. Tente de novo.',
+    );
     expect(alerta?.textContent).not.toContain('Erro interno');
 
     t.buscarBotao('Tentar de novo')!.click();

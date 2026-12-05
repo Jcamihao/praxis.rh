@@ -61,7 +61,7 @@ describe('DialogoNovaEmpresa', () => {
 
     await t.salvar();
 
-    expect(t.texto()).toContain('CNPJ inválido.');
+    expect(t.texto()).toContain('CNPJ inválido. Confira os números.');
     expect(criar).not.toHaveBeenCalled();
   });
 
@@ -73,7 +73,7 @@ describe('DialogoNovaEmpresa', () => {
 
     await t.salvar();
 
-    expect(t.texto()).toContain('CNPJ inválido.');
+    expect(t.texto()).toContain('CNPJ inválido. Confira os números.');
     expect(
       t.elemento.querySelector<HTMLInputElement>('input[aria-label="CNPJ"]')!
         .value,
@@ -128,6 +128,6 @@ describe('DialogoNovaEmpresa', () => {
     await t.salvar();
 
     expect(t.texto()).toContain('Nome já usado nesta conta');
-    expect(t.texto()).not.toContain('CNPJ inválido.');
+    expect(t.texto()).not.toContain('CNPJ inválido. Confira os números.');
   });
 });

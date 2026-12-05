@@ -190,7 +190,7 @@
           }
         </ul>
       } @else {
-        <p class="vazio">Nenhum pedido pendente.</p>
+        <p class="vazio">Nenhum pedido pendente. Pode respirar.</p>
       }
     </div>
   </section>
@@ -248,8 +248,8 @@
     {{ dados.lembretes.proximos7Dias }} nos próximos 7 dias.
   </p>
 } @else if (servico.erro(); as mensagem) {
-  <div class="erro" role="alert">
-    <p>{{ mensagem }}</p>
+  <div class="erro">
+    <prax-aviso-erro [texto]="mensagem" />
     <button type="button" class="secundario" (click)="servico.atualizar()">
       Tentar de novo
     </button>

@@ -9,12 +9,13 @@ import {
 import { DialogoModal } from '../../../../../compartilhado/dialogo-modal/dialogo-modal';
 import { formatarDataIso } from '../../../../../compartilhado/data-iso';
 import { validarBatidas, type Batidas } from '../../../dominio/ponto';
+import { AvisoErro } from '../../../../../compartilhado/aviso-erro/aviso-erro';
 
 /** Ajuste de um dia: quatro batidas (entrada obrigatória). Valida a ordem; a API confere de novo. */
 @Component({
   selector: 'prax-dialogo-ajuste-marcacao',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogoModal],
+  imports: [AvisoErro, DialogoModal],
   templateUrl: './dialogo-ajuste-marcacao.html',
   styleUrl: './dialogo-ajuste-marcacao.scss',
 })

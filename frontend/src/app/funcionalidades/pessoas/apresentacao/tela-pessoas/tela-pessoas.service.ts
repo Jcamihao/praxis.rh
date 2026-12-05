@@ -88,7 +88,10 @@ export class TelaPessoasService {
     } catch (falha) {
       if (requisicao === this.ultima) {
         this.erro.set(
-          mensagemDeErro(falha, 'Não foi possível carregar as pessoas.'),
+          mensagemDeErro(
+            falha,
+            'Não deu para carregar as pessoas. Tente de novo.',
+          ),
         );
       }
     } finally {

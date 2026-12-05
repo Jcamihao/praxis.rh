@@ -31,12 +31,13 @@ import {
   mensagemErroArquivo,
   validarArquivo,
 } from '../../../dominio/regras-arquivo';
+import { AvisoErro } from '../../../../../compartilhado/aviso-erro/aviso-erro';
 
 /** Passo 2 do candidato: envio e reenvio, um arquivo por vez. */
 @Component({
   selector: 'prax-lista-documentos',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icone],
+  imports: [AvisoErro, Icone],
   templateUrl: './lista-documentos.html',
   styleUrl: './lista-documentos.scss',
 })

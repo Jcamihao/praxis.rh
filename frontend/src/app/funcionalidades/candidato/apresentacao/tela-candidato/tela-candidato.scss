@@ -95,25 +95,6 @@
   display: grid;
   gap: 24px;
   justify-items: stretch;
-
-  p {
-    margin: 0;
-    font-family: var(--prax-fonte-titulo);
-    font-weight: 900;
-    font-size: 32px;
-    line-height: 1.05;
-    letter-spacing: -0.045em;
-  }
-}
-
-.circulo {
-  display: inline-grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--prax-branco);
-  font-size: 26px;
 }
 
 .acao {

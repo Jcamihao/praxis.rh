@@ -127,7 +127,7 @@ describe('Moldura', () => {
     const painel = montarComAviso('acesso');
 
     expect(painel.querySelector('.aviso-acesso')?.textContent).toContain(
-      'Este módulo não está disponível para você.',
+      'Este módulo não está liberado para você. Fale com o administrador.',
     );
   });
 

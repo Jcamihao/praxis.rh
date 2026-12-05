@@ -28,9 +28,8 @@
         </ul>
       }
       @case ('erro') {
-        <div class="falha" role="alert">
-          <span class="circulo"><prax-icone nome="alerta" /></span>
-          <p>{{ mensagemAbertura() }}</p>
+        <div class="falha">
+          <prax-aviso-erro [texto]="mensagemAbertura() ?? ''" />
           <button type="button" class="acao" (click)="abrir()">
             Tentar de novo
           </button>

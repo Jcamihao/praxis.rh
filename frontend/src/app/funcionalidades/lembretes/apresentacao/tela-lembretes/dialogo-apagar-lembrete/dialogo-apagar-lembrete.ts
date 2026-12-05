@@ -5,12 +5,13 @@ import {
   output,
 } from '@angular/core';
 import { DialogoModal } from '../../../../../compartilhado/dialogo-modal/dialogo-modal';
+import { AvisoErro } from '../../../../../compartilhado/aviso-erro/aviso-erro';
 
 /** Apagar é definitivo: uma confirmação antes do DELETE. */
 @Component({
   selector: 'prax-dialogo-apagar-lembrete',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogoModal],
+  imports: [AvisoErro, DialogoModal],
   templateUrl: './dialogo-apagar-lembrete.html',
   styleUrl: './dialogo-apagar-lembrete.scss',
 })

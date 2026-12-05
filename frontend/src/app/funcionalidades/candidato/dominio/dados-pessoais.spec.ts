@@ -38,7 +38,7 @@ describe('validarDadosPessoais', () => {
     expect(
       validarDadosPessoais({ ...valido, nascimento: '2026-12-05' }, HOJE)
         .nascimento,
-    ).toBe('A data de nascimento não pode ser no futuro.');
+    ).toBe('Use uma data de nascimento que já passou.');
     expect(
       validarDadosPessoais({ ...valido, nascimento: HOJE }, HOJE).nascimento,
     ).toBeUndefined();

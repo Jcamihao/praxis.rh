@@ -11,12 +11,13 @@ import type { ErroApi } from '../../../../../nucleo/http/erro-api';
 import { CriarEmpresaUseCase } from '../../../aplicacao/criar-empresa.use-case';
 import { validarNovaEmpresa, type Empresa } from '../../../dominio/empresa';
 import { mensagemDaFalha } from '../../mensagem-falha';
+import { AvisoErro } from '../../../../../compartilhado/aviso-erro/aviso-erro';
 
 /** Cadastro de empresa (TELAS-R1 §1.5). Confere o formato antes e mostra a resposta do servidor. */
 @Component({
   selector: 'prax-dialogo-nova-empresa',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DialogoModal],
+  imports: [AvisoErro, ReactiveFormsModule, DialogoModal],
   templateUrl: './dialogo-nova-empresa.html',
   styleUrl: './dialogo-nova-empresa.scss',
 })
@@ -56,8 +57,11 @@ export class DialogoNovaEmpresa {
   private mensagemDoServidor(falha: unknown): string {
     const erro = falha as ErroApi | undefined;
     if (erro?.status === 422 && /cnpj/i.test(erro.mensagem ?? '')) {
-      return 'CNPJ inválido.';
+      return 'CNPJ inválido. Confira os números.';
     }
-    return mensagemDaFalha(falha, 'Não foi possível salvar a empresa.');
+    return mensagemDaFalha(
+      falha,
+      'Não deu para salvar a empresa. Tente de novo.',
+    );
   }
 }

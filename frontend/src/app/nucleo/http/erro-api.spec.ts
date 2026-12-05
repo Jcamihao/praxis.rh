@@ -46,13 +46,16 @@ describe('paraErroApi', () => {
       error: null,
     });
 
-    expect(paraErroApi(erro).mensagem).toBe('Você não tem acesso a isso.');
+    expect(paraErroApi(erro).mensagem).toBe(
+      'Você não tem acesso a isso. Fale com o administrador.',
+    );
   });
 
   it('falha de rede vira status 0 com mensagem própria', () => {
     expect(paraErroApi(new ErrorEvent('network'))).toEqual({
       status: 0,
-      mensagem: 'Sem conexão com o servidor.',
+      mensagem:
+        'Sem conexão com o servidor. Confira a internet e tente de novo.',
     });
   });
 });
