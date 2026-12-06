@@ -64,7 +64,7 @@
   display: flex;
   align-items: center;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--prax-raio-xs);
   background: var(--prax-preto);
   color: var(--prax-branco);
   font-size: 13px;

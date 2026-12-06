@@ -43,7 +43,7 @@ h2 {
     height: 52px;
     padding: 0 16px;
     border: 1.5px solid var(--prax-cinza);
-    border-radius: 12px;
+    border-radius: var(--prax-raio-campo);
     background: var(--prax-branco);
     color: var(--prax-preto);
     font: inherit;

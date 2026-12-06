@@ -257,7 +257,7 @@
     width: 100%;
     box-sizing: border-box;
     padding: 12px;
-    border-radius: 14px;
+    border-radius: var(--prax-raio-aviso);
     border: 1px solid var(--prax-apoio-3);
     font: inherit;
   }

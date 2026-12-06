@@ -84,7 +84,7 @@
   align-items: center;
   gap: 16px;
   background: var(--prax-branco);
-  border-radius: 14px;
+  border-radius: var(--prax-raio-aviso);
   padding: 12px 16px;
 
   .numero {

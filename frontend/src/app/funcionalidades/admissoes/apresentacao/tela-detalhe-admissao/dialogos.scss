@@ -6,7 +6,7 @@ p {
 
 .aviso {
   padding: 16px 18px;
-  border-radius: 16px;
+  border-radius: var(--prax-raio-aviso);
   background: var(--prax-preto);
   color: var(--prax-branco);
   font-weight: 700;
@@ -14,7 +14,7 @@ p {
 
 .arquivo {
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: var(--prax-raio-aviso);
   background: var(--prax-fundo);
   font-weight: 500;
   word-break: break-all;

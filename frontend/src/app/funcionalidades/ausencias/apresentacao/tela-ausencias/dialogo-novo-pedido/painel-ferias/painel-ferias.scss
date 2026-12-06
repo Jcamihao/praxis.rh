@@ -13,7 +13,7 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px 18px;
-  border-radius: 16px;
+  border-radius: var(--prax-raio-aviso);
   background: var(--prax-fundo);
 }
 
@@ -92,6 +92,6 @@
 
 .esqueleto {
   height: 120px;
-  border-radius: 16px;
+  border-radius: var(--prax-raio-aviso);
   background: var(--prax-apoio-1);
 }

@@ -47,7 +47,7 @@
   justify-items: start;
   margin: 32px 0;
   padding: 20px;
-  border-radius: 16px;
+  border-radius: var(--prax-raio-aviso);
   background: var(--prax-branco);
   color: var(--prax-preto);
 }
@@ -257,7 +257,7 @@ table {
     position: absolute;
     top: 3px;
     bottom: 3px;
-    border-radius: 4px;
+    border-radius: var(--prax-raio-xs);
 
     &.positiva {
       left: 50%;

@@ -49,9 +49,10 @@ h3 {
   border: 2px solid currentColor;
 }
 
+/* Um terço do raio xs: em 9 px o raio de 6 px viraria círculo e a forma deixaria de distinguir o status. */
 .bolinha.quadrado,
 .bolinha.quadrado-duplo {
-  border-radius: 2px;
+  border-radius: calc(var(--prax-raio-xs) / 3);
 }
 
 .bolinha.quadrado-duplo {
@@ -123,7 +124,7 @@ h3 {
 
   li {
     height: 48px;
-    border-radius: 12px;
+    border-radius: var(--prax-raio-campo);
     background: linear-gradient(
       90deg,
       var(--prax-apoio-1) 25%,
@@ -215,7 +216,7 @@ h3 {
 .aviso-acao {
   margin: 16px 0 0;
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: var(--prax-raio-campo);
   background: var(--notice-ok);
   color: var(--prax-preto);
 }

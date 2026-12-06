@@ -35,7 +35,7 @@ prax-aviso-erro {
   textarea {
     width: 100%;
     border: 1.5px solid var(--prax-cinza);
-    border-radius: 12px;
+    border-radius: var(--prax-raio-campo);
     background: var(--prax-branco);
     color: var(--prax-preto);
     font: inherit;
@@ -75,7 +75,7 @@ prax-aviso-erro {
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--prax-raio-campo);
   background: var(--prax-fundo);
 }
 
@@ -115,7 +115,7 @@ prax-aviso-erro {
   height: 52px;
   padding: 0 16px;
   border: 1.5px solid var(--prax-cinza);
-  border-radius: 12px;
+  border-radius: var(--prax-raio-campo);
   background: var(--prax-branco);
   color: var(--prax-cinza);
 
@@ -143,7 +143,7 @@ prax-aviso-erro {
   display: flex;
   flex-direction: column;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: var(--prax-raio-campo);
   background: var(--prax-fundo);
 
   button {
@@ -153,7 +153,7 @@ prax-aviso-erro {
     min-height: 48px;
     padding: 6px 10px;
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--prax-raio-campo);
     background: transparent;
     font: inherit;
     text-align: left;
@@ -230,7 +230,7 @@ prax-aviso-erro {
   gap: 14px;
   padding: 16px 18px;
   border: 2px solid var(--prax-preto);
-  border-radius: 16px;
+  border-radius: var(--prax-raio-aviso);
   background: var(--pastel-pink);
 
   .frase {

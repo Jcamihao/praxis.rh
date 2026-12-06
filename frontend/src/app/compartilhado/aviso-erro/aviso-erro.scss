@@ -5,7 +5,7 @@
   margin: 12px 0 0;
   padding: 14px 16px;
   border: 2px solid var(--prax-preto);
-  border-radius: 16px;
+  border-radius: var(--prax-raio-aviso);
   background: var(--notice-error);
   color: var(--prax-preto);
   font-size: 15px;

@@ -25,7 +25,12 @@
   --prax-fonte-texto: 'Red Hat Text', sans-serif; /* 400, 500 e 700 */
 
   /* Forma e ritmo. */
+  /* Escala de raios do brandbook v3: 6, 12, 16, 20, 24 e 999. Nenhum outro valor. */
+  --prax-raio-xs: 6px;
+  --prax-raio-campo: 12px;
+  --prax-raio-aviso: 16px;
   --prax-raio-cartao: 20px;
+  --prax-raio-modal: 24px;
   --prax-raio-pill: 999px;
   --prax-barrativa-ativa: 3px; /* barra azul do filtro ativo */
   --prax-bolinha: 9px; /* ponto de status (nunca só cor: sempre com texto) */

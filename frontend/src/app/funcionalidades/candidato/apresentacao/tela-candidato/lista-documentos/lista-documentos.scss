@@ -91,7 +91,7 @@
   display: inline-flex;
   align-items: center;
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--prax-raio-xs);
   background: var(--tag-ok);
   color: var(--prax-preto);
   font-size: 14px;

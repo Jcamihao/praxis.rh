@@ -28,7 +28,7 @@
     min-height: var(--prax-alvo-toque);
     padding: 10px 14px;
     border: 1px solid var(--prax-preto);
-    border-radius: 12px;
+    border-radius: var(--prax-raio-campo);
     background: var(--prax-branco);
     color: var(--prax-preto);
     font: inherit;

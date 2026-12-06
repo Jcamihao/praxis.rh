@@ -11,7 +11,7 @@
   padding: 10px 8px;
   margin: 0 -8px;
   border-top: 1px solid var(--prax-apoio-1);
-  border-radius: 10px;
+  border-radius: var(--prax-raio-campo);
 
   &.cinza {
     background: var(--prax-fundo);
@@ -72,12 +72,12 @@
   white-space: nowrap;
 
   &.feriado {
-    border-radius: 6px;
+    border-radius: var(--prax-raio-xs);
     background: var(--pastel-blue);
   }
 
   &.pendente {
-    border-radius: 6px;
+    border-radius: var(--prax-raio-xs);
     background: var(--pastel-pink);
   }
 
