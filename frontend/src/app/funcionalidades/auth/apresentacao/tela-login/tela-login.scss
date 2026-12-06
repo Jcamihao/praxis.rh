@@ -24,12 +24,24 @@
 .marca {
   position: absolute;
   top: 28px;
-  left: 48px;
+  left: var(--prax-padding-mobile);
   margin: 0;
   font-family: var(--prax-fonte-titulo);
   font-weight: 900;
-  font-size: 22px;
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: -0.045em;
   color: var(--prax-preto);
+
+  /* Lockup da marca: círculo azul de 0,22em separa "praxis" e "rh". */
+  .separador {
+    display: inline-block;
+    width: 0.22em;
+    height: 0.22em;
+    margin: 0 0.05em;
+    border-radius: 50%;
+    background: var(--prax-azul);
+  }
 }
 
 h1 {
@@ -162,6 +174,7 @@ input {
   .marca {
     position: static;
     margin-bottom: 32px;
+    font-size: 28px;
   }
 
   h1 {

@@ -1,6 +1,8 @@
 <main class="login">
   <section class="formulario" aria-labelledby="titulo">
-    <p class="marca">praxis<span class="dominio">.rh</span></p>
+    <p class="marca" aria-label="praxis.rh">
+      praxis<span class="separador" aria-hidden="true"></span>rh
+    </p>
     <h1 id="titulo">Entrar<span class="ponto" aria-hidden="true">.</span></h1>
 
     <form [formGroup]="form" (ngSubmit)="enviar()" novalidate>
