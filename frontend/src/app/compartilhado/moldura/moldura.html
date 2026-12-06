@@ -43,11 +43,13 @@
     <span class="sino" aria-hidden="true">
       <prax-icone nome="sino" /><span class="aviso"></span>
     </span>
-    <span class="avatar" aria-hidden="true">{{ iniciais() }}</span>
-    <span class="identidade">
-      <span class="nome">{{ nome() }}</span>
-      <span class="papel">{{ papel() }}</span>
-    </span>
+    <div class="perfil">
+      <span class="avatar" aria-hidden="true">{{ iniciais() }}</span>
+      <span class="identidade">
+        <span class="nome">{{ nome() }}</span>
+        <span class="papel">{{ papel() }}</span>
+      </span>
+    </div>
     <button type="button" class="sair" (click)="sairDoSistema()">Sair</button>
   </div>
 </header>
