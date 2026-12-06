@@ -1,0 +1,34 @@
+<ol class="itens">
+  @for (item of itens(); track item.tipo; let i = $index) {
+    <li class="item">
+      <span class="numero">{{ numero(i) }}</span>
+      <span class="tipo">{{ rotuloTipo(item.tipo) }}</span>
+      @if (editavel()) {
+        <button
+          type="button"
+          role="switch"
+          class="chave"
+          [attr.aria-checked]="item.obrigatorio"
+          [attr.aria-label]="rotuloTipo(item.tipo) + ' obrigatório'"
+          (click)="alternar.emit(i)"
+        >
+          <span class="trilho" [class.ligado]="item.obrigatorio"><i></i></span
+          >{{ item.obrigatorio ? 'Obrigatório' : 'Opcional' }}
+        </button>
+        <button
+          type="button"
+          class="remover"
+          [attr.aria-label]="'Remover ' + rotuloTipo(item.tipo)"
+          (click)="remover.emit(i)"
+        >
+          <prax-icone nome="lixeira" />
+        </button>
+      } @else {
+        <span class="situacao"
+          ><i class="bolinha" [class.cheia]="item.obrigatorio"></i
+          >{{ item.obrigatorio ? 'Obrigatório' : 'Opcional' }}</span
+        >
+      }
+    </li>
+  }
+</ol>

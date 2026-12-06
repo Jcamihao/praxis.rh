@@ -54,13 +54,11 @@ test('modelo: bloqueia o 21º item e salva com três documentos', async ({
   }
   await expect(page.locator('.contagem')).toHaveText('20 de 20');
 
-  await page
-    .getByRole('combobox', { name: 'Tipo de documento' })
-    .fill('DOC_21');
-  await botao(page, 'Adicionar').click();
-  await expect(page.locator('prax-aviso-erro')).toHaveText(
-    'Use no máximo 20 itens no modelo.',
-  );
+  // Com 20 itens o design desabilita o campo e o Adicionar: o 21º nem entra.
+  await expect(
+    page.getByRole('combobox', { name: 'Tipo de documento' }),
+  ).toBeDisabled();
+  await expect(botao(page, 'Adicionar')).toBeDisabled();
   await expect(page.locator('.contagem')).toHaveText('20 de 20');
 
   await esvaziarModelo(page);

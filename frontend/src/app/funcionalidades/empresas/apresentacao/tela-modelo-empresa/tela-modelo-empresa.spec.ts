@@ -47,8 +47,10 @@ describe('TelaModeloEmpresa', () => {
     fixture.detectChanges();
     await estabilizar();
     const botao = (rotulo: string) =>
-      [...elemento.querySelectorAll('button')].find((b) =>
-        (b.textContent ?? '').includes(rotulo),
+      [...elemento.querySelectorAll('button')].find(
+        (b) =>
+          (b.textContent ?? '').includes(rotulo) ||
+          (b.getAttribute('aria-label') ?? '').includes(rotulo),
       );
     return {
       elemento,
@@ -61,8 +63,10 @@ describe('TelaModeloEmpresa', () => {
       },
       salvarDireto: () =>
         (
-          fixture.componentInstance as unknown as { salvar(): Promise<void> }
-        ).salvar(),
+          fixture.componentInstance as unknown as {
+            servico: { salvar(): Promise<void> };
+          }
+        ).servico.salvar(),
       digitarTipo: async (valor: string) => {
         const campo = elemento.querySelector<HTMLInputElement>(
           'input[aria-label="Tipo de documento"]',
@@ -99,6 +103,7 @@ describe('TelaModeloEmpresa', () => {
     const t = await montar('ANALISTA');
 
     expect(t.texto()).toContain('CPF');
+    expect(t.texto()).toContain('Só administradores alteram o modelo.');
     expect(t.botao('Salvar modelo')).toBeUndefined();
     expect(t.botao('Adicionar')).toBeUndefined();
     expect(t.botao('Remover')).toBeUndefined();
@@ -135,13 +140,13 @@ describe('TelaModeloEmpresa', () => {
     );
     const t = await montar('ADMIN');
 
-    await t.digitarTipo('EXTRA');
-    await t.clicar('Adicionar');
-
-    expect(t.elemento.querySelector('[role="alert"]')?.textContent).toContain(
-      'Use no máximo 20 itens no modelo.',
-    );
-    expect(t.texto()).not.toContain('EXTRA');
+    expect(t.texto()).toContain('20 de 20');
+    expect(t.botao('Adicionar')!.disabled).toBe(true);
+    expect(
+      t.elemento.querySelector<HTMLInputElement>(
+        'input[aria-label="Tipo de documento"]',
+      )!.disabled,
+    ).toBe(true);
   });
 
   it('mostra Alterações não salvas depois de mudar', async () => {
@@ -212,6 +217,39 @@ describe('TelaModeloEmpresa', () => {
     expect(t.elemento.querySelector('[role="alert"]')?.textContent).toContain(
       'tipo repetido',
     );
+  });
+
+  it('o botão de obrigatório é uma chave que reflete o estado', async () => {
+    const t = await montar('ADMIN');
+    const chaves = [
+      ...t.elemento.querySelectorAll<HTMLButtonElement>('[role="switch"]'),
+    ];
+    expect(chaves.map((c) => c.getAttribute('aria-checked'))).toEqual([
+      'true',
+      'false',
+    ]);
+
+    chaves[1].click();
+    await t.estabilizar();
+
+    expect(
+      t.elemento
+        .querySelectorAll('[role="switch"]')[1]
+        .getAttribute('aria-checked'),
+    ).toBe('true');
+    expect(t.texto()).toContain('Alterações não salvas.');
+  });
+
+  it('falha ao carregar mostra o erro com Tentar de novo', async () => {
+    ler.mockRejectedValueOnce({ status: 500 });
+    const t = await montar('ADMIN');
+
+    expect(t.elemento.querySelector('[role="alert"]')?.textContent).toContain(
+      'Não deu para carregar o modelo.',
+    );
+    ler.mockResolvedValue(modeloInicial);
+    await t.clicar('Tentar de novo');
+    expect(t.texto()).toContain('CPF');
   });
 
   it('salvar sem permissão de administrador não chama o servidor', async () => {
