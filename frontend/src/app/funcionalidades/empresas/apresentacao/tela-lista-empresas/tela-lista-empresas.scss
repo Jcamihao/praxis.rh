@@ -70,45 +70,24 @@ table {
   border-collapse: collapse;
   background: var(--prax-branco);
   border-radius: var(--prax-raio-cartao);
-  padding: 4px 24px;
-  display: block;
+  overflow: hidden;
 
-  thead {
-    display: none;
-  }
-
-  tbody {
-    display: block;
-  }
-
-  tr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 20px;
-    padding: 16px 0;
-    border-top: 1px solid var(--prax-apoio-2);
-
-    &:first-child {
-      border-top: 0;
-    }
-  }
-
+  th,
   td {
-    padding: 0;
     text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--prax-apoio-2);
+  }
+
+  th {
     font-size: 13px;
-    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
     color: var(--prax-cinza);
   }
 
   .nome {
-    flex: 1 1 220px;
-    font-family: var(--prax-fonte-titulo);
     font-weight: 700;
-    font-size: 19px;
-    letter-spacing: -0.02em;
-    color: var(--prax-preto);
   }
 
   .acao-linha {
