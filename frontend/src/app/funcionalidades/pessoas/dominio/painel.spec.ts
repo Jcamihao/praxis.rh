@@ -3,6 +3,7 @@ import {
   filtrarAreas,
   formatarMinutos,
   situacaoValida,
+  tomSituacao,
   type AreaPainel,
 } from './painel';
 
@@ -11,6 +12,16 @@ describe('situacaoValida', () => {
     expect(situacaoValida('ATRASADO')).toBe('ATRASADO');
     expect(situacaoValida('ATRASADO; DROP')).toBe('TODOS');
     expect(situacaoValida(null)).toBe('TODOS');
+  });
+});
+
+describe('tomSituacao', () => {
+  it('dá uma classe por situação e uma neutra para dia sem situação', () => {
+    expect(tomSituacao('PRESENTE')).toBe('presente');
+    expect(tomSituacao('ATRASADO')).toBe('atrasado');
+    expect(tomSituacao('EM_FERIAS')).toBe('ferias');
+    expect(tomSituacao('AUSENTE')).toBe('ausente');
+    expect(tomSituacao(null)).toBe('sem');
   });
 });
 
