@@ -121,3 +121,44 @@ Aplicado: conteúdo centrado em 1360 px com 32 px de margem no desktop (`--prax-
 | A margem usa `100vw`, que erra até 8 px com barra de rolagem clássica acima de 1360 px.   | `container-type` no host quebraria o `position: fixed` da barra inferior e dos diálogos. |
 | Altura do topo 88 px (protótipo 84 px).                                                   | Item de navegação com no mínimo 44 px de altura (alvo de toque).                         |
 | Campo E-mail com folga diferente na grade de Nova pessoa (colunas `auto-fill` de 240 px). | A grade do protótipo é fixa e não cabe em 390 px.                                        |
+
+
+## Empresas
+
+Referência: `frontend/design/ref-dashboard/praxis.rh Admissão · Painel.dc.html` (seções Empresas e Modelo de documentos; hero preto de cada uma).
+
+Ligado à API existente (nenhuma rota nova): `GET /empresas` paginada, `POST /empresas`, `GET /empresas/:id`, `GET` e `PUT /empresas/:id/modelo`. O formulário "Nova Empresa." é inline acima da lista, como no protótipo; o diálogo `dialogo-nova-empresa` foi removido (a validação de CNPJ e as respostas 422 e 409 foram mantidas, agora por campo). Subcomponentes novos: `formulario-nova-empresa`, `tabela-empresas` (tabela no desktop, cartões no celular, como `empMob`), `itens-modelo` e `novo-documento`. Cada tela ganhou `.service.ts`. Foi acrescentado o ícone `chevron-direita` ao conjunto `Icone`.
+
+### Lista de empresas
+
+| Diferença | Motivo |
+| --- | --- |
+| Texto do estado vazio: "Nenhuma empresa ainda. Cadastre a primeira." (o protótipo diz "Nenhuma empresa cadastrada."). | Brandbook v3, tom de voz (`guidelines/voice.html`: "Nenhuma admissão ainda. Crie a primeira."). |
+| Texto do erro de carregamento: "Não deu para carregar as empresas. Tente de novo." (protótipo: "Não foi possível carregar as empresas."). | Brandbook v3, tom de voz, mesma decisão de Lembretes. 429 e 403 usam o texto padrão do app ("Muitas tentativas...", "Você não tem acesso a este módulo..."). |
+| Paginação real, 20 por página: "Mostrando 1–20 de 45 · até 20 por página", com Anterior e Próxima ligados. O protótipo mostra "até 50 por página" e os botões desligados. | Falta de API/decisão: o app já usa páginas de 20; trocar para 50 muda o contrato de uso da lista. |
+| O link "Modelo de documentos" é `<a>` (não `<button>`) e leva o nome da empresa no `aria-label` ("Modelo de documentos de Acme"). | Acessibilidade: o destino é uma rota (abre em nova aba) e leitores de tela distinguem as linhas. Visual igual. |
+| Tabela em `div` com `role="table"`, `row`, `cell` e cartões do celular em `ul`/`li`. | Acessibilidade: mantém a semântica de tabela do app anterior. Visual igual ao protótipo. |
+| Botão "Nova empresa" aparece no hero e também no estado vazio, como no protótipo. O e2e usa o do topo (`.first()`). | Sem desvio; registrado porque mudou o seletor do e2e. |
+| Toast "Empresa cadastrada." depois de salvar, com o toast compartilhado (`Toast`), que some em 3,6 s. | Sem desvio do protótipo (`this.flash`). |
+| Borda dos campos do formulário em `--prax-cinza` (#55555A, 1,5 px), não #D6D6D2. | Acessibilidade: contraste de 3:1 em controles (WCAG 1.4.11), como em Lembretes. |
+| O foco vai para "Nome da empresa" ao abrir o formulário e Esc fecha. | Acessibilidade: o formulário abre por botão; o protótipo não trata o teclado. |
+| Cabeçalho da tabela e linhas com alvo de 44 px no botão "Modelo de documentos" (protótipo: 40 px). | Acessibilidade: alvo de toque mínimo de 44 px. |
+| Mensagem de CNPJ já cadastrado vem do servidor (409), não de "Essa empresa já está cadastrada." do protótipo. | Falta de API: o front não conhece a lista completa para conferir antes (só a página atual). O texto do servidor aparece no campo CNPJ. |
+| Dígito verificador do CNPJ não é conferido no front (só 14 dígitos); o servidor responde 422 e a tela mostra "CNPJ inválido. Confira os números." no campo. | O protótipo calcula o dígito no cliente; o app mantém a regra antiga (CONTRATO-R1: dígito é do servidor). |
+| A dica do formulário ("O modelo de documentos começa com os 7 itens padrão.") foi mantida. | Sem desvio: o backend cria o modelo com os 7 tipos padrão (`tipos-padrao.spec.ts`). |
+
+### Modelo de documentos
+
+| Diferença | Motivo |
+| --- | --- |
+| O nome do documento não é um campo editável na linha; aparece como texto (Display 700 20 px) com o rótulo do tipo ("RG ou CNH"). | Falta de API: o tipo é um código fixo (`CPF`, `RG_CNH`...) que a API valida; renomear livremente não existe no contrato. Novos tipos entram pelo campo "Novo documento" (a tela converte em maiúsculas e aceita letras, números e `_`). |
+| O campo "Novo documento" tem lista de sugestões (`datalist`) com os 7 tipos padrão e mantém o nome acessível "Tipo de documento". | Falta de API: sem a sugestão, o usuário não saberia os códigos válidos. |
+| Validações de domínio com o texto do app ("Esse tipo já está na lista. Escolha outro.", "Informe o tipo do documento.", "Adicione pelo menos um documento ao modelo.") em vez dos textos REVISAR do protótipo (`modeloRepetido`, `modeloVazio`, `modeloMin`). | Os textos do protótipo estão marcados REVISAR; os do app já passam pelo brandbook e estão cobertos por testes. Fica para o dono decidir se adota os textos do protótipo. |
+| Remover o último item é permitido na tela e a regra "pelo menos 1 documento" aparece ao Salvar (o protótipo bloqueia o botão remover). | Mantém o comportamento e a validação do app (`validarModelo`). |
+| Ao chegar em 20 documentos o campo e o Adicionar ficam desabilitados (como no protótipo) e o e2e confere isso, em vez de tentar um 21º item. | Sem desvio. Muda o teste, não o design. |
+| Chave "Obrigatório" com `aria-label` próprio por linha ("CPF obrigatório"). | Acessibilidade: o protótipo usa o mesmo rótulo "Obrigatório" em todas as linhas. |
+| Aviso do topo (role note), linha "Só administradores alteram o modelo." para ANALISTA, "Modelo salvo." e "Alterações não salvas." como no protótipo. | Sem desvio. |
+| Texto de erro de carregamento do modelo: "Não deu para carregar o modelo. Tente de novo." com botão Tentar de novo. | Brandbook v3, tom de voz. O protótipo não traz esse estado. |
+| Esqueleto do modelo (4 linhas) criado por analogia com o da lista. | O protótipo não tem estado de carregamento para o Modelo. |
+
+Verificado em 2026-12-05: captura em 1440 e 390 px da lista, do formulário com erros e do modelo, comparadas ao protótipo por inspeção; e2e `fluxo-analista` 11/11 desktop, `fluxo-candidato` 19/19 desktop e 19/19 celular, `fluxo-telas-novas` 5/5 desktop e 5/5 celular. Não verificado: comparação pixel a pixel, leitor de tela, Firefox e Safari, `fluxo-analista` no celular (o próprio arquivo pula esse projeto).
