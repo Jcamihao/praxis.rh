@@ -278,11 +278,15 @@ test('Início: aceitar e desfazer pedido, lembrar ponto e links para as telas no
     page.getByRole('link', { name: 'Ausências', exact: true }),
   ).toBeVisible();
 
-  const pedido = linha(page, 'Isabela Rocha');
+  const pedido = page
+    .locator('.pedido', {
+      has: page.getByRole('button', { name: /Isabela Rocha$/ }),
+    })
+    .first();
   await pedido
     .getByRole('button', { name: 'Aceitar pedido de Isabela Rocha' })
     .click();
-  await expect(pedido).toContainText('• Aceito');
+  await expect(pedido.locator('.estado')).toHaveText('Aceito');
   await pedido
     .getByRole('button', {
       name: 'Desfazer decisão do pedido de Isabela Rocha',
@@ -295,7 +299,7 @@ test('Início: aceitar e desfazer pedido, lembrar ponto e links para as telas no
   // O Início só lista pendências ainda não lembradas: usa a primeira que tem o botão Lembrar.
   // Se todas já foram lembradas em rodadas anteriores, o teste confere o estado vazio.
   const lembrarCartao = page
-    .locator('.cartoes li')
+    .locator('.cartao')
     .getByRole('button', { name: /^Lembrar / })
     .first();
   if ((await lembrarCartao.count()) > 0) {

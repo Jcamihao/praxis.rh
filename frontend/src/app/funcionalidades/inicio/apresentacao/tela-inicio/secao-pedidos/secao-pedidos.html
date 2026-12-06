@@ -1,0 +1,76 @@
+<prax-secao-painel
+  idTitulo="titulo-pedidos"
+  [numero]="numero()"
+  titulo="Pedidos"
+  resumo="Você decide. Pedidos de ausência esperando decisão."
+>
+  <span celular>{{ situacao() }}</span>
+  @if (servico.pedidos().length) {
+    <div class="lista">
+      @for (pedido of servico.pedidos(); track pedido.id) {
+        <article class="pedido">
+          <div class="quando">
+            <span class="periodo">{{
+              formatarPeriodoIso(pedido.inicio, pedido.fim)
+            }}</span>
+            <span class="tipo"
+              >{{ rotuloTipoAusencia(pedido.tipo) }} ·
+              {{ contar(pedido.dias, 'dia', 'dias') }}</span
+            >
+          </div>
+          <div class="quem">
+            <span class="nome">{{ pedido.nome }}</span>
+            @if (pedido.motivo) {
+              <span class="motivo">{{ pedido.motivo }}</span>
+            }
+          </div>
+          @if (pedido.status === 'PENDENTE') {
+            <div class="acoes">
+              <button
+                type="button"
+                class="recusar"
+                [disabled]="servico.ocupado() === pedido.id"
+                [attr.aria-label]="'Recusar pedido de ' + pedido.nome"
+                (click)="servico.decidir(pedido, 'recusar')"
+              >
+                Recusar
+              </button>
+              <button
+                type="button"
+                class="aceitar"
+                [disabled]="servico.ocupado() === pedido.id"
+                [attr.aria-label]="'Aceitar pedido de ' + pedido.nome"
+                (click)="servico.decidir(pedido, 'aprovar')"
+              >
+                Aceitar
+              </button>
+            </div>
+          } @else {
+            <div class="acoes decisao">
+              <span
+                class="estado"
+                [class.recusado]="pedido.status === 'RECUSADO'"
+                >{{ pedido.status === 'ACEITO' ? 'Aceito' : 'Recusado' }}</span
+              >
+              @if (servico.podeDesfazer(pedido)) {
+                <button
+                  type="button"
+                  class="desfazer"
+                  [disabled]="servico.ocupado() === pedido.id"
+                  [attr.aria-label]="
+                    'Desfazer decisão do pedido de ' + pedido.nome
+                  "
+                  (click)="servico.desfazer(pedido)"
+                >
+                  Desfazer
+                </button>
+              }
+            </div>
+          }
+        </article>
+      }
+    </div>
+  } @else {
+    <p class="vazio">Nenhum pedido pendente. Pode respirar.</p>
+  }
+</prax-secao-painel>

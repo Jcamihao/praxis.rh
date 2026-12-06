@@ -1,252 +1,81 @@
 <section class="hero" aria-labelledby="saudacao-inicio">
   <div class="cabeca">
-    <div class="quando">
-      <p id="saudacao-inicio" class="saudacao">
-        {{ servico.saudacao()
-        }}{{ primeiroNome() ? ', ' + primeiroNome() : '' }}.
-      </p>
-      <p class="data">{{ servico.dataExtenso() }}</p>
-    </div>
-    @if (servico.dados()?.pedidos; as revisar) {
-      <p class="revisar">{{ revisar }} para revisar</p>
+    <span class="quando">
+      <span id="saudacao-inicio" class="saudacao"
+        >{{ servico.saudacao()
+        }}{{ primeiroNome() ? ', ' + primeiroNome() : '' }}.</span
+      >
+      <span class="data">{{ servico.dataExtenso() }}</span>
+    </span>
+    @if (servico.dados(); as dados) {
+      @if (dados.pedidos !== null) {
+        <span class="revisar">{{
+          dados.pedidos ? dados.pedidos + ' para revisar' : 'Tudo revisado.'
+        }}</span>
+      }
     }
   </div>
 
   @if (servico.dados(); as dados) {
-    <ul class="frases">
+    <div class="frases">
       @if (dados.naEmpresa; as na) {
-        <li>
-          <a routerLink="/pessoas" [queryParams]="{ situacao: 'NA_EMPRESA' }">
-            <strong>{{ na.presentes }}</strong> de {{ na.total }} na empresa.
-          </a>
-        </li>
+        <a
+          class="frase"
+          routerLink="/pessoas"
+          [queryParams]="{ situacao: 'NA_EMPRESA' }"
+          ><span class="num">{{ na.presentes }} de {{ na.total }}</span
+          >{{ ' ' }}<span class="texto">na empresa.</span></a
+        >
       }
       @if (dados.atrasos !== null) {
-        <li>
-          <a routerLink="/pessoas" [queryParams]="{ situacao: 'ATRASADO' }">
-            <strong>{{ dados.atrasos }}</strong>
-            {{ dados.atrasos === 1 ? 'atraso' : 'atrasos' }}.
-          </a>
-        </li>
+        <a
+          class="frase"
+          routerLink="/pessoas"
+          [queryParams]="{ situacao: 'ATRASADO' }"
+          ><span class="num">{{ dados.atrasos }}</span
+          >{{ ' '
+          }}<span class="texto">{{
+            dados.atrasos === 1 ? 'atraso.' : 'atrasos.'
+          }}</span></a
+        >
       }
       @if (dados.ausentes !== null) {
-        <li>
-          <a routerLink="/pessoas" [queryParams]="{ situacao: 'AUSENTE' }">
-            <strong>{{ dados.ausentes }}</strong>
-            {{ dados.ausentes === 1 ? 'ausente' : 'ausentes' }}.
-          </a>
-        </li>
+        <a
+          class="frase"
+          routerLink="/pessoas"
+          [queryParams]="{ situacao: 'AUSENTE' }"
+          ><span class="num">{{ dados.ausentes }}</span
+          >{{ ' '
+          }}<span class="texto">{{
+            dados.ausentes === 1 ? 'ausente.' : 'ausentes.'
+          }}</span></a
+        >
       }
       @if (dados.pedidos !== null) {
-        <li>
-          <a routerLink="/ausencias">
-            <strong>{{ dados.pedidos }}</strong>
-            {{ dados.pedidos === 1 ? 'pedido' : 'pedidos' }} para você.
-          </a>
-        </li>
-      }
-    </ul>
-  }
-</section>
-
-@if (servico.aviso(); as texto) {
-  <p class="aviso-acao" role="status">{{ texto }}</p>
-}
-
-@if (servico.dados(); as dados) {
-  <section class="secao" aria-labelledby="titulo-chegadas">
-    <header class="titulo">
-      <span class="numero">01</span>
-      <h2 id="titulo-chegadas">
-        Chegadas<span class="ponto" aria-hidden="true">.</span>
-      </h2>
-      <p>Cada ponto é uma entrada. Azul chegou depois do horário.</p>
-    </header>
-    <div class="miolo">
-      @if (linha(); as linha) {
-        <ol class="linha" aria-label="Entradas de hoje, em ordem de horário">
-          <li class="eixo" aria-hidden="true"></li>
-          @for (entrada of linha.entradas; track entrada.chegada.vinculoId) {
-            <li
-              class="entrada"
-              [style.left.%]="entrada.esquerdaPct"
-              [style.top.px]="entrada.topoPx"
-            >
-              <a
-                routerLink="/pessoas"
-                [queryParams]="{ pessoa: entrada.chegada.vinculoId }"
-                [title]="entrada.chegada.nome + ', ' + entrada.chegada.entrada"
-              >
-                <span
-                  class="avatar"
-                  [class.atrasado]="entrada.chegada.atrasado"
-                  aria-hidden="true"
-                  >{{ entrada.chegada.iniciais }}</span
-                >
-                <span class="rotulo">
-                  <span class="nome">{{ entrada.chegada.nome }}</span>
-                  <span class="horario">{{ entrada.chegada.entrada }}</span>
-                  @if (entrada.chegada.atrasado) {
-                    <span class="etiqueta">Atrasado</span>
-                  }
-                </span>
-              </a>
-            </li>
-          }
-          @for (marca of linha.marcas; track marca.rotulo) {
-            <li
-              class="marca"
-              aria-hidden="true"
-              [style.left.%]="marca.esquerdaPct"
-            >
-              {{ marca.rotulo }}
-            </li>
-          }
-        </ol>
-      } @else {
-        <p class="vazio">Ninguém registrou entrada hoje.</p>
-      }
-      @if (dados.chegadas.length) {
-        <a class="ver-entradas" routerLink="/ponto"
-          >Ver as {{ dados.chegadas.length }} entradas</a
+        <a class="frase" routerLink="/ausencias"
+          ><span class="num">{{ dados.pedidos }}</span
+          >{{ ' '
+          }}<span class="texto">{{
+            dados.pedidos === 1 ? 'pedido para você.' : 'pedidos para você.'
+          }}</span></a
         >
       }
     </div>
-  </section>
+  }
+</section>
 
-  <section class="secao" aria-labelledby="titulo-pedidos">
-    <header class="titulo">
-      <span class="numero">02</span>
-      <h2 id="titulo-pedidos">
-        Pedidos<span class="ponto" aria-hidden="true">.</span>
-      </h2>
-      <p>Você decide. Pedidos de ausência esperando decisão.</p>
-    </header>
-    <div class="miolo">
-      @if (servico.pedidos().length) {
-        <ul class="lista">
-          @for (pedido of servico.pedidos(); track pedido.id) {
-            <li>
-              <div class="quando-pedido">
-                <span class="periodo">{{
-                  formatarPeriodoIso(pedido.inicio, pedido.fim)
-                }}</span>
-                <span class="detalhe"
-                  >{{ rotuloTipoAusencia(pedido.tipo) }} ·
-                  {{ contar(pedido.dias, 'dia', 'dias') }}</span
-                >
-              </div>
-              <div class="quem">
-                <span class="nome">{{ pedido.nome }}</span>
-                @if (pedido.motivo) {
-                  <span class="detalhe">{{ pedido.motivo }}</span>
-                }
-              </div>
-              @if (pedido.status === 'PENDENTE') {
-                <div class="acoes-pedido">
-                  <button
-                    type="button"
-                    class="secundario"
-                    [disabled]="servico.ocupado() === pedido.id"
-                    [attr.aria-label]="'Recusar pedido de ' + pedido.nome"
-                    (click)="servico.decidir(pedido, 'recusar')"
-                  >
-                    Recusar
-                  </button>
-                  <button
-                    type="button"
-                    class="primario"
-                    [disabled]="servico.ocupado() === pedido.id"
-                    [attr.aria-label]="'Aceitar pedido de ' + pedido.nome"
-                    (click)="servico.decidir(pedido, 'aprovar')"
-                  >
-                    Aceitar
-                  </button>
-                </div>
-              } @else {
-                <div class="acoes-pedido">
-                  <span class="decidido"
-                    >•
-                    {{
-                      pedido.status === 'ACEITO' ? 'Aceito' : 'Recusado'
-                    }}</span
-                  >
-                  @if (servico.podeDesfazer(pedido)) {
-                    <button
-                      type="button"
-                      class="acao-texto"
-                      [disabled]="servico.ocupado() === pedido.id"
-                      [attr.aria-label]="
-                        'Desfazer decisão do pedido de ' + pedido.nome
-                      "
-                      (click)="servico.desfazer(pedido)"
-                    >
-                      Desfazer
-                    </button>
-                  }
-                </div>
-              }
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="vazio">Nenhum pedido pendente. Pode respirar.</p>
-      }
-    </div>
-  </section>
-
-  <section class="secao" aria-labelledby="titulo-ponto">
-    <header class="titulo">
-      <span class="numero">03</span>
-      <h2 id="titulo-ponto">
-        Ponto<span class="ponto" aria-hidden="true">.</span>
-      </h2>
-      <p>Registros que ficaram faltando.</p>
-    </header>
-    <div class="miolo">
-      @if (dados.pendenciasPonto.length) {
-        <ul class="cartoes">
-          @for (
-            pendencia of dados.pendenciasPonto;
-            track pendencia.vinculoId + pendencia.dia
-          ) {
-            <li>
-              <prax-avatar [nome]="pendencia.nome" />
-              <span class="nome">{{ pendencia.nome }}</span>
-              <span class="detalhe"
-                >{{ pendencia.descricao }} em
-                {{ formatarPeriodoIso(pendencia.dia, pendencia.dia) }}.</span
-              >
-              <button
-                type="button"
-                class="secundario"
-                [disabled]="
-                  servico.lembrado(pendencia) ||
-                  servico.ocupado() ===
-                    pendencia.vinculoId + ':' + pendencia.dia
-                "
-                [attr.aria-label]="
-                  (servico.lembrado(pendencia) ? 'Lembrado: ' : 'Lembrar ') +
-                  pendencia.nome
-                "
-                (click)="servico.lembrar(pendencia)"
-              >
-                {{ servico.lembrado(pendencia) ? 'Lembrado' : 'Lembrar' }}
-              </button>
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="vazio">Nenhum registro faltando.</p>
-      }
-    </div>
-  </section>
-
-  <p class="lembretes" aria-label="Resumo dos lembretes">
-    Lembretes: {{ dados.lembretes.atrasados }} atrasados,
-    {{ dados.lembretes.hoje }} para hoje e
-    {{ dados.lembretes.proximos7Dias }} nos próximos 7 dias.
-  </p>
+@if (servico.dados(); as dados) {
+  <div class="secoes">
+    @if (viewport.celular()) {
+      <prax-secao-pedidos numero="01" />
+      <prax-secao-chegadas numero="02" [chegadas]="dados.chegadas" />
+      <prax-secao-pendencias numero="03" />
+    } @else {
+      <prax-secao-chegadas numero="01" [chegadas]="dados.chegadas" />
+      <prax-secao-pedidos numero="02" />
+      <prax-secao-pendencias numero="03" />
+    }
+  </div>
 } @else if (servico.erro(); as mensagem) {
   <div class="erro">
     <prax-aviso-erro [texto]="mensagem" />
@@ -260,4 +89,8 @@
     <li></li>
     <li></li>
   </ul>
+}
+
+@if (servico.aviso(); as texto) {
+  <prax-toast [texto]="texto" />
 }

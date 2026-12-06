@@ -11,8 +11,6 @@ import {
   rotaInicial,
 } from './funcionalidades/auth/apresentacao/guardas';
 import { TelaSemAcesso } from './funcionalidades/auth/apresentacao/tela-sem-acesso/tela-sem-acesso';
-import { TelaInicio } from './funcionalidades/inicio/apresentacao/tela-inicio/tela-inicio';
-import { TelaPessoas } from './funcionalidades/pessoas/apresentacao/tela-pessoas/tela-pessoas';
 import { TelaLogin } from './funcionalidades/auth/apresentacao/tela-login/tela-login';
 
 import { capturarTokenDoLink } from './funcionalidades/candidato/apresentacao/guarda-token';
@@ -29,6 +27,16 @@ const carregarTelaPontoPessoa = () =>
 const carregarTelaAusencias = () =>
   import('./funcionalidades/ausencias/apresentacao/tela-ausencias/tela-ausencias').then(
     (modulo) => modulo.TelaAusencias,
+  );
+
+// Início e Pessoas também carregam sob demanda, pelo mesmo motivo.
+const carregarTelaInicio = () =>
+  import('./funcionalidades/inicio/apresentacao/tela-inicio/tela-inicio').then(
+    (modulo) => modulo.TelaInicio,
+  );
+const carregarTelaPessoas = () =>
+  import('./funcionalidades/pessoas/apresentacao/tela-pessoas/tela-pessoas').then(
+    (modulo) => modulo.TelaPessoas,
   );
 
 // Telas de cadastro e lembretes também carregam sob demanda (orçamento do bundle inicial).
@@ -68,13 +76,13 @@ export const routes: Routes = [
         path: '',
         pathMatch: 'full',
         canActivate: [rotaInicial],
-        component: TelaInicio,
+        loadComponent: carregarTelaInicio,
       },
       {
         path: 'pessoas',
         canActivate: [exigeModulo('PESSOAS')],
         children: [
-          { path: '', component: TelaPessoas },
+          { path: '', loadComponent: carregarTelaPessoas },
           // "nova" antes de ":id": senão cairia no detalhe.
           { path: 'nova', loadComponent: carregarTelaPessoaNova },
           { path: ':id', loadComponent: carregarTelaPessoaDetalhe },

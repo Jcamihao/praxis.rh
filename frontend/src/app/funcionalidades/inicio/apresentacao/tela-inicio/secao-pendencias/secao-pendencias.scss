@@ -1,0 +1,119 @@
+:host {
+  --secao-baixo: 24px;
+  --secao-folga: 24px;
+}
+
+.cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+}
+
+.cartao {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  grid-template-rows: auto 1fr auto;
+  column-gap: 10px;
+  row-gap: 16px;
+  align-items: center;
+  padding: 20px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+
+  prax-avatar {
+    width: 36px;
+    height: 36px;
+    font-family: var(--prax-fonte-texto);
+    font-weight: 500;
+    font-size: 12px;
+  }
+}
+
+.nome {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.detalhe,
+.vazio {
+  font-size: 14px;
+  color: var(--prax-cinza);
+}
+
+.vazio {
+  margin: 0;
+}
+
+.detalhe {
+  grid-column: 1 / -1;
+  align-self: start;
+}
+
+.lembrar {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: var(--prax-alvo-toque);
+  padding: 9px 16px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--prax-preto);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+/* Celular (kit Mobile): linhas com avatar de 40 px, nome e descrição, e o botão embaixo. */
+@media (max-width: 720px) {
+  .cartoes {
+    display: block;
+  }
+
+  .cartao {
+    grid-template-columns: 40px 1fr;
+    grid-template-rows: auto auto auto;
+    column-gap: 12px;
+    row-gap: 10px;
+    padding: 14px 0;
+    border-top: 1px solid var(--prax-apoio-2);
+    border-radius: 0;
+    background: transparent;
+
+    prax-avatar {
+      grid-row: 1 / 3;
+      width: 40px;
+      height: 40px;
+      font-size: 13px;
+    }
+  }
+
+  .nome {
+    grid-column: 2;
+    align-self: end;
+    font-family: var(--prax-fonte-titulo);
+    font-size: 19px;
+    letter-spacing: -0.02em;
+  }
+
+  .detalhe {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 13px;
+  }
+
+  .lembrar {
+    justify-self: stretch;
+    height: 44px;
+    font-size: 15px;
+  }
+}

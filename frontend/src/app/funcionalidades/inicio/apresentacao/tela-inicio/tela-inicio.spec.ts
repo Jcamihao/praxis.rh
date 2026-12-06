@@ -6,6 +6,7 @@ import type { Inicio } from '../../dominio/inicio';
 import { DecidirPedidoUseCase } from '../../../ausencias/aplicacao/decidir-pedido.use-case';
 import { LembrarPendenciaPontoUseCase } from '../../../ponto/aplicacao/acoes-ponto.use-cases';
 import { hojeSaoPaulo, somarDias } from '../../../ausencias/dominio/ausencias';
+import { Viewport } from '../../../../compartilhado/viewport';
 import { TelaInicio } from './tela-inicio';
 
 const hoje = hojeSaoPaulo(new Date());
@@ -123,8 +124,8 @@ describe('TelaInicio', () => {
     const elemento = await montar();
     const link = elemento.querySelector<HTMLAnchorElement>('.linha .entrada a');
     expect(link?.getAttribute('href')).toBe('/pessoas?pessoa=v1');
-    expect(link?.getAttribute('title')).toBe('Ana Souza, 08:02');
-    expect(elemento.querySelectorAll('.linha .marca')).toHaveLength(4);
+    expect(link?.getAttribute('title')).toBe('Ana Souza · 08:02');
+    expect(elemento.querySelectorAll('.escala span')).toHaveLength(4);
     expect(elemento.querySelector('.linha .etiqueta')?.textContent).toContain(
       'Atrasado',
     );
@@ -197,7 +198,7 @@ describe('TelaInicio', () => {
     });
     await clicar('Aceitar pedido de Camila Duarte');
     expect(decidir).toHaveBeenCalledWith('a1', 'aprovar');
-    expect(elemento.textContent).toContain('• Aceito');
+    expect(elemento.querySelector('.estado')?.textContent).toBe('Aceito');
     expect(botao('Desfazer decisão do pedido de Camila Duarte')).toBeDefined();
   });
 
@@ -208,7 +209,7 @@ describe('TelaInicio', () => {
     });
     await clicar('Recusar pedido de Camila Duarte');
     expect(decidir).toHaveBeenLastCalledWith('a1', 'recusar');
-    expect(elemento.textContent).toContain('• Recusado');
+    expect(elemento.querySelector('.estado')?.textContent).toBe('Recusado');
     await clicar('Desfazer decisão do pedido de Camila Duarte');
     expect(decidir).toHaveBeenLastCalledWith('a1', 'desfazer-decisao');
   });
@@ -219,7 +220,7 @@ describe('TelaInicio', () => {
       pedidosPendentes: [pedido(hoje)],
     });
     await clicar('Aceitar pedido de Camila Duarte');
-    expect(elemento.textContent).toContain('• Aceito');
+    expect(elemento.querySelector('.estado')?.textContent).toBe('Aceito');
     expect(
       botao('Desfazer decisão do pedido de Camila Duarte'),
     ).toBeUndefined();
@@ -237,7 +238,7 @@ describe('TelaInicio', () => {
     expect(elemento.querySelector('[role="status"]')?.textContent).toContain(
       'Já existe uma decisão oposta. Desfaça antes.',
     );
-    expect(elemento.textContent).not.toContain('• Aceito');
+    expect(elemento.querySelector('.estado')).toBeNull();
   });
 
   it('mostra a mensagem de 403 de módulo ao decidir', async () => {
@@ -269,5 +270,56 @@ describe('TelaInicio', () => {
     await clicar('Lembrar Isabela Rocha');
     expect(elemento.textContent).toContain('Tente de novo em 12 segundos.');
     expect(botao('Lembrar Isabela Rocha')?.disabled).toBe(false);
+  });
+
+  it('desktop: seções Chegadas 01, Pedidos 02 e Ponto 03, e o hero diz que tudo foi revisado', async () => {
+    executar.mockResolvedValue({ ...inicioVazio, pedidos: 0 });
+    const elemento = await montar();
+    expect(
+      [...elemento.querySelectorAll('.numero')].map((n) => n.textContent),
+    ).toEqual(['01', '02', '03']);
+    expect(
+      [...elemento.querySelectorAll('h2')].map((h) => h.textContent?.trim()),
+    ).toEqual(['Chegadas.', 'Pedidos.', 'Ponto.']);
+    expect(elemento.querySelector('.revisar')?.textContent).toBe(
+      'Tudo revisado.',
+    );
+  });
+
+  it('hero mostra quantos pedidos esperam revisão', async () => {
+    executar.mockResolvedValue({ ...inicioVazio, pedidos: 2 });
+    const elemento = await montar();
+    expect(elemento.querySelector('.revisar')?.textContent).toBe(
+      '2 para revisar',
+    );
+  });
+
+  it('celular: Pedidos 01, Chegadas 02 em lista com até seis entradas e Pendências 03', async () => {
+    TestBed.inject(Viewport).celular.set(true);
+    const chegadas = Array.from({ length: 8 }, (_, i) => ({
+      vinculoId: 'v' + i,
+      nome: 'Pessoa ' + i,
+      iniciais: 'P' + i,
+      entrada: '08:0' + i,
+      atrasado: i === 1,
+    }));
+    executar.mockResolvedValue({ ...inicioVazio, pedidos: 1, chegadas });
+    const elemento = await montar();
+    expect(
+      [...elemento.querySelectorAll('h2')].map((h) => h.textContent?.trim()),
+    ).toEqual(['Pedidos.', 'Chegadas.', 'Pendências.']);
+    expect(
+      [...elemento.querySelectorAll('.numero')].map((n) => n.textContent),
+    ).toEqual(['01', '02', '03']);
+    expect(elemento.querySelectorAll('.lista a')).toHaveLength(6);
+    expect(elemento.querySelector('.lista .etiqueta')?.textContent).toContain(
+      'Atrasado',
+    );
+    expect(elemento.querySelector('.todas')?.textContent).toContain(
+      'Ver as 8 entradas',
+    );
+    expect(elemento.querySelector('.lado')?.textContent).toContain(
+      '1 para revisar',
+    );
   });
 });

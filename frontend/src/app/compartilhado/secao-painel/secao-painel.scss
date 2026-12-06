@@ -1,0 +1,92 @@
+:host {
+  display: block;
+}
+
+.secao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--secao-folga, 16px) 48px;
+  padding: 16px 0 var(--secao-baixo, 32px);
+}
+
+.com-linha {
+  border-bottom: 1px solid var(--prax-apoio-2);
+}
+
+.titulo {
+  flex: 0 0 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  h2 {
+    margin: 0;
+    font-weight: 900;
+    font-size: 36px;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+}
+
+.numero,
+.resumo {
+  font-size: 14px;
+  color: var(--prax-cinza);
+}
+
+.numero {
+  font-weight: 500;
+}
+
+.ponto {
+  color: var(--prax-azul);
+}
+
+.corpo {
+  flex: 1 1 520px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Celular (kit Mobile): número e título na mesma linha, texto lateral à direita. */
+.celular {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 24px 0 var(--secao-baixo-celular, 28px);
+
+  .topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: var(--secao-titulo-baixo, 8px);
+  }
+
+  .grupo {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+  }
+
+  .numero {
+    font-size: 13px;
+  }
+
+  h2 {
+    margin: 0;
+    font-weight: 900;
+    font-size: 30px;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+
+  .lado {
+    font-size: 13px;
+    color: var(--prax-cinza);
+  }
+
+  .corpo {
+    flex: none;
+  }
+}
