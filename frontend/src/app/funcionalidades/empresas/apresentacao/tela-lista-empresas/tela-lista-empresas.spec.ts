@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SessaoStore } from '../../../auth/aplicacao/sessao.store';
 import type { Perfil } from '../../../auth/dominio/perfil';
+import { CriarEmpresaUseCase } from '../../aplicacao/criar-empresa.use-case';
 import { ListarEmpresasUseCase } from '../../aplicacao/listar-empresas.use-case';
 import type { Empresa } from '../../dominio/empresa';
 import { TelaListaEmpresas } from './tela-lista-empresas';
@@ -54,6 +55,7 @@ describe('TelaListaEmpresas', () => {
       providers: [
         provideRouter([]),
         { provide: ListarEmpresasUseCase, useValue: { executar: listar } },
+        { provide: CriarEmpresaUseCase, useValue: { executar: vi.fn() } },
       ],
     });
   });
@@ -86,6 +88,26 @@ describe('TelaListaEmpresas', () => {
     const t = await montar('ADMIN');
 
     expect(t.texto()).toContain('Nenhuma empresa ainda. Cadastre a primeira.');
+  });
+
+  it('Nova empresa abre o formulário inline e Cancelar fecha', async () => {
+    const t = await montar('ADMIN');
+    expect(t.elemento.querySelector('form')).toBeNull();
+
+    t.botao('Nova empresa')!.click();
+    await t.estabilizar();
+    expect(t.elemento.querySelector('form')).toBeTruthy();
+    expect(t.elemento.querySelector('[role="dialog"]')).toBeNull();
+
+    t.botao('Cancelar')!.click();
+    await t.estabilizar();
+    expect(t.elemento.querySelector('form')).toBeNull();
+  });
+
+  it('mostra o resumo de posição da paginação', async () => {
+    const t = await montar('ADMIN');
+
+    expect(t.texto()).toContain('Mostrando 1–1 de 1 · até 20 por página');
   });
 
   it('erro mostra mensagem genérica e tentar de novo recarrega', async () => {

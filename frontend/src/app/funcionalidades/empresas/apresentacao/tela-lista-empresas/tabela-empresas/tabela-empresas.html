@@ -1,0 +1,53 @@
+@if (celular()) {
+  <ul class="cartoes">
+    @for (empresa of empresas(); track empresa.id) {
+      <li class="cartao">
+        <span class="nome">{{ empresa.nome }}</span>
+        <span class="dados">
+          <span class="numero">{{ formatarCnpj(empresa.cnpj) }}</span>
+          <span class="cinza numero"
+            >Cadastro {{ dataCadastro(empresa.criadoEm) }}</span
+          >
+        </span>
+        <a
+          class="modelo"
+          [routerLink]="['/empresas', empresa.id, 'modelo']"
+          [attr.aria-label]="'Modelo de documentos de ' + empresa.nome"
+          >Modelo de documentos<prax-icone nome="chevron-direita"
+        /></a>
+      </li>
+    }
+  </ul>
+} @else {
+  <section class="tabela" role="table" aria-label="Empresas">
+    <div class="rolagem">
+      <div class="largura">
+        <div class="linha cabecalho" role="row">
+          <span role="columnheader">Empresa</span>
+          <span role="columnheader">CNPJ</span>
+          <span role="columnheader">Cadastro</span>
+          <span role="columnheader"></span>
+        </div>
+        @for (empresa of empresas(); track empresa.id) {
+          <div class="linha" role="row">
+            <span class="nome" role="cell">{{ empresa.nome }}</span>
+            <span class="numero" role="cell">{{
+              formatarCnpj(empresa.cnpj)
+            }}</span>
+            <span class="cinza numero" role="cell">{{
+              dataCadastro(empresa.criadoEm)
+            }}</span>
+            <span role="cell" class="acao">
+              <a
+                class="modelo"
+                [routerLink]="['/empresas', empresa.id, 'modelo']"
+                [attr.aria-label]="'Modelo de documentos de ' + empresa.nome"
+                >Modelo de documentos<prax-icone nome="chevron-direita"
+              /></a>
+            </span>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+}

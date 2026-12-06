@@ -1,0 +1,73 @@
+<form
+  class="formulario"
+  [formGroup]="form"
+  (ngSubmit)="salvar()"
+  (keydown.escape)="fechar.emit()"
+  novalidate
+>
+  <div class="intro">
+    <span class="antetitulo">Nova</span>
+    <h2>Empresa<span class="ponto" aria-hidden="true">.</span></h2>
+    <span class="dica"
+      >O modelo de documentos começa com os 7 itens padrão.</span
+    >
+  </div>
+
+  <div class="direita">
+    <div class="campos">
+      <div class="campo">
+        <label for="empresa-nome">Nome da empresa</label>
+        <input
+          #campoNome
+          id="empresa-nome"
+          formControlName="nome"
+          type="text"
+          autocomplete="off"
+          [class.com-erro]="erroNome()"
+          [attr.aria-invalid]="erroNome() ? 'true' : null"
+          (input)="aoDigitarNome()"
+        />
+        @if (erroNome(); as mensagem) {
+          <span class="erro" role="alert"
+            ><prax-icone nome="alerta" />{{ mensagem }}</span
+          >
+        }
+      </div>
+      <div class="campo">
+        <label for="empresa-cnpj">CNPJ</label>
+        <input
+          id="empresa-cnpj"
+          formControlName="cnpj"
+          type="text"
+          inputmode="numeric"
+          placeholder="00.000.000/0000-00"
+          autocomplete="off"
+          class="numero"
+          [class.com-erro]="erroCnpj()"
+          [attr.aria-invalid]="erroCnpj() ? 'true' : null"
+          (input)="aoDigitarCnpj()"
+        />
+        @if (erroCnpj(); as mensagem) {
+          <span class="erro" role="alert"
+            ><prax-icone nome="alerta" />{{ mensagem }}</span
+          >
+        }
+      </div>
+    </div>
+
+    @if (erroGeral(); as mensagem) {
+      <span class="erro" role="alert"
+        ><prax-icone nome="alerta" />{{ mensagem }}</span
+      >
+    }
+
+    <div class="acoes">
+      <button type="submit" class="salvar" [disabled]="salvando()">
+        Salvar empresa
+      </button>
+      <button type="button" class="cancelar" (click)="fechar.emit()">
+        Cancelar
+      </button>
+    </div>
+  </div>
+</form>

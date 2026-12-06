@@ -50,13 +50,16 @@ export async function cadastrarEmpresa(
   cnpj: string,
 ): Promise<string> {
   await pagina.getByRole('link', { name: 'Empresas' }).click();
-  await botao(pagina, 'Nova empresa').click();
+  // Com a lista vazia o botão aparece também no estado vazio: vale o do topo.
+  await botao(pagina, 'Nova empresa').first().click();
   await pagina.getByLabel('Nome da empresa').fill(nome);
   await pagina.getByLabel('CNPJ').fill(cnpj);
   await botao(pagina, 'Salvar empresa').click();
 
+  // Desktop: linha da tabela; celular: cartão da lista.
   const link = pagina
-    .getByRole('row', { name: nome })
+    .locator('[role=row], li')
+    .filter({ hasText: nome })
     .getByRole('link', { name: 'Modelo de documentos' });
   await expect(link).toBeVisible();
   return (
