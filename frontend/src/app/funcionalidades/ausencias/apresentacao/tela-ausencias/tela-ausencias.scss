@@ -1,0 +1,391 @@
+/* Hero escuro da Rodada 3: título de 72 px (44 no celular), subtítulo, ação e números. */
+.hero {
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  margin: -28px calc(var(--prax-margem-pagina) * -1) 0;
+  padding: 32px var(--prax-margem-pagina) 4px;
+
+  h1 {
+    font-weight: 900;
+    margin: 0;
+    color: var(--prax-branco);
+    font-size: clamp(40px, 5.6vw, 72px);
+    line-height: 0.92;
+    letter-spacing: -0.05em;
+    text-wrap: pretty;
+  }
+
+  .ponto,
+  .azul {
+    color: var(--prax-azul);
+  }
+
+  .topo {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 20px;
+  }
+
+  .texto {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+}
+
+.hero h1,
+.numeros strong,
+.titulo h2,
+.lista .periodo,
+.lista .nome,
+.saldos .numero-grande {
+  font-family: var(--prax-fonte-titulo);
+}
+
+.lista li {
+  border-bottom: 1px solid var(--prax-apoio-2);
+}
+
+@media (min-width: 721px) {
+  .hero {
+    padding-top: 32px;
+
+    h1 {
+      font-size: 72px;
+    }
+  }
+}
+
+.subtitulo {
+  margin: 0;
+  max-width: 640px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #c9c9cc;
+  text-wrap: pretty;
+}
+
+.acao-hero {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+
+  prax-icone {
+    font-size: 13.6px;
+  }
+}
+
+.numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin: 20px 0 0;
+  padding: 18px 0 4px;
+  border-top: 1px solid #2a2a2d;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 500;
+    color: #c9c9cc;
+  }
+
+  strong {
+    font-weight: 900;
+    font-size: clamp(30px, 2.8vw, 40px);
+    line-height: 1;
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums;
+    color: var(--prax-branco);
+
+    &.azul {
+      color: var(--prax-azul);
+    }
+  }
+}
+
+.estado {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin: 32px 0;
+  padding: 20px;
+  border-radius: var(--prax-raio-aviso);
+  background: var(--prax-branco);
+  color: var(--prax-preto);
+}
+
+.secao {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 16px 48px;
+  padding: 40px 0 32px;
+  border-bottom: 1px solid var(--prax-apoio-2);
+}
+
+.titulo {
+  .numero {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--prax-cinza);
+  }
+
+  h2 {
+    margin: 6px 0;
+    font-weight: 900;
+    font-size: clamp(30px, 2.5vw, 36px);
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+
+  .ponto {
+    color: var(--prax-azul);
+  }
+
+  p {
+    margin: 0;
+    color: #5a5a5f;
+    font-size: 14px;
+  }
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr) auto;
+    gap: 12px 24px;
+    align-items: center;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--prax-apoio-2);
+  }
+
+  .periodo {
+    display: block;
+    font-size: clamp(20px, 1.6vw, 22px);
+    font-weight: 800;
+  }
+
+  .detalhe,
+  .motivo {
+    display: block;
+    color: #5a5a5f;
+    font-size: 14px;
+  }
+
+  .nome {
+    display: block;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .acoes {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  button {
+    min-height: var(--prax-alvo-toque);
+    padding: 0 16px;
+    border-radius: var(--prax-raio-pill);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .estado-decisao {
+    &.recusado {
+      color: #5a5a5f;
+    }
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 3px solid var(--prax-azul);
+    outline-offset: 2px;
+  }
+}
+
+.vazio {
+  margin: 0;
+  color: #5a5a5f;
+}
+
+/* Gantt: nome à esquerda (180px), trilho à direita. Celular: nome acima da barra. */
+.saldos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  .cartao {
+    display: grid;
+    gap: 4px;
+    min-height: var(--prax-alvo-toque);
+    padding: 20px;
+    border-radius: var(--prax-raio-aviso);
+    background: var(--prax-branco);
+    color: var(--prax-preto);
+    text-decoration: none;
+    border: 1.5px solid transparent;
+
+    &:hover {
+      border-color: var(--prax-preto);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--prax-azul);
+      outline-offset: 2px;
+    }
+  }
+
+  .numero-grande {
+    font-size: 48px;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .unidade,
+  .nome {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 800px) {
+  .secao {
+    grid-template-columns: 1fr;
+  }
+
+  .lista li {
+    grid-template-columns: 1fr;
+  }
+
+  .saldos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .hero .topo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 8px;
+  }
+
+  .hero .texto {
+    display: contents;
+  }
+
+  .subtitulo {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .acao-hero {
+    grid-column: 2;
+    grid-row: 1;
+    height: 44px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .subtitulo {
+    font-size: 14px;
+  }
+
+  .numeros {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 14px;
+    padding: 14px 0 8px;
+  }
+
+  .numeros li {
+    display: grid;
+    gap: 2px;
+    font-size: 11px;
+  }
+
+  .secao {
+    gap: 20px;
+    padding: 28px 0;
+  }
+
+  .lista {
+    display: grid;
+    gap: 12px;
+  }
+
+  .lista li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 16px;
+    border: 0;
+    border-radius: var(--prax-raio-cartao);
+    background: var(--prax-branco);
+  }
+
+  .lista .quando {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .lista .detalhe {
+    text-align: right;
+    font-size: 12px;
+  }
+
+  .lista .quem {
+    grid-column: 1 / -1;
+  }
+
+  .lista .nome {
+    font-size: 16px;
+  }
+
+  .lista .acoes {
+    grid-column: 1 / -1;
+    gap: 6px;
+  }
+
+  .lista button {
+    flex: 1 1 0;
+  }
+}
+
+@media (max-width: 359px) {
+  .acao-hero {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-self: start;
+  }
+}

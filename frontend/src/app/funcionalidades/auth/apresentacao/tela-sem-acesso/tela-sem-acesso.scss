@@ -1,0 +1,14 @@
+.hero {
+  padding: 24px 0;
+
+  h1 {
+    font-weight: 900;
+    font-size: clamp(44px, 5.6vw, 76px);
+    line-height: 0.92;
+    letter-spacing: -0.05em;
+  }
+
+  .ponto {
+    color: var(--prax-azul);
+  }
+}

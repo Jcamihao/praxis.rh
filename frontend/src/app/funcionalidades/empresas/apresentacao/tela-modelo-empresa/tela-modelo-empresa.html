@@ -1,0 +1,101 @@
+<section class="hero" aria-labelledby="titulo-modelo">
+  <a class="voltar" routerLink="/empresas"
+    ><prax-icone nome="seta-esquerda" />Empresas</a
+  >
+  <div class="titulo">
+    <h1 id="titulo-modelo">
+      Modelo de documentos<span class="ponto" aria-hidden="true">.</span>
+    </h1>
+    @if (servico.empresa(); as dados) {
+      <span class="subtitulo"
+        >{{ dados.nome }} · CNPJ {{ formatarCnpj(dados.cnpj) }}</span
+      >
+    }
+  </div>
+</section>
+
+<div class="conteudo">
+  <div class="aviso" role="note">
+    <prax-icone nome="info" />A mudança vale só para admissões novas.
+  </div>
+
+  @if (servico.erroCarga(); as mensagem) {
+    <section class="cartao erro" role="alert">
+      <span class="frase-erro"><prax-icone nome="alerta" />{{ mensagem }}</span>
+      <button type="button" class="secundario" (click)="servico.carregar()">
+        Tentar de novo
+      </button>
+    </section>
+  } @else if (servico.carregando()) {
+    <section class="esqueleto" aria-busy="true" aria-label="Carregando">
+      @for (linha of [1, 2, 3, 4]; track linha) {
+        <div class="linha-esqueleto">
+          <i class="numero"></i><i class="nome"></i>
+        </div>
+      }
+    </section>
+  } @else {
+    @if (!servico.podeEditar()) {
+      <div class="leitura">
+        <prax-icone nome="cadeado" />Só administradores alteram o modelo.
+      </div>
+    }
+
+    <section class="secao">
+      <div class="intro">
+        <span class="antetitulo">01</span>
+        <h2>
+          Documentos exigidos<span class="ponto" aria-hidden="true">.</span>
+        </h2>
+        <span class="dica">{{ resumo() }}</span>
+      </div>
+
+      <div class="direita">
+        <prax-itens-modelo
+          [itens]="servico.itens()"
+          [editavel]="servico.podeEditar()"
+          (alternar)="servico.alternarObrigatorio($event)"
+          (remover)="servico.remover($event)"
+        />
+
+        @if (servico.podeEditar()) {
+          <prax-novo-documento
+            [valor]="servico.tipoNovo()"
+            [total]="servico.itens().length"
+            [limite]="limite"
+            [sugestoes]="tiposSugeridos"
+            (digitou)="servico.tipoNovo.set($event)"
+            (adicionar)="servico.adicionar()"
+          />
+        }
+
+        @if (servico.erro(); as mensagem) {
+          <span class="erro-campo" role="alert"
+            ><prax-icone nome="alerta" />{{ mensagem }}</span
+          >
+        }
+      </div>
+    </section>
+
+    @if (servico.podeEditar()) {
+      <div class="rodape">
+        <button
+          type="button"
+          class="salvar"
+          [disabled]="servico.salvando()"
+          (click)="servico.salvar()"
+        >
+          Salvar modelo
+        </button>
+        @if (servico.salvo() && !servico.alterado()) {
+          <span class="salvo" role="status"
+            ><prax-icone nome="check" />Modelo salvo.</span
+          >
+        }
+        @if (servico.alterado()) {
+          <span class="pendente"><i></i>Alterações não salvas.</span>
+        }
+      </div>
+    }
+  }
+</div>

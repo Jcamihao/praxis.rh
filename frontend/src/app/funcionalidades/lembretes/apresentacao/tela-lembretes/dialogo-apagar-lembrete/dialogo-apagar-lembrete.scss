@@ -1,0 +1,79 @@
+.texto,
+.apoio {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.texto {
+  font-size: 16px;
+}
+
+.apoio {
+  font-size: 15px;
+  color: var(--prax-cinza);
+}
+
+.negado {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px 18px;
+  border-radius: var(--prax-raio-aviso);
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+
+  prax-icone {
+    flex: none;
+  }
+}
+
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.primario,
+.secundario,
+.azul {
+  height: 46px;
+  padding: 0 20px;
+  border-radius: var(--prax-raio-pill);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.primario {
+  border: 0;
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  font-weight: 700;
+}
+
+.azul {
+  border: 0;
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font-weight: 700;
+}
+
+.secundario {
+  border: 1px solid var(--prax-apoio-3);
+  background: transparent;
+  color: var(--prax-preto);
+  font-weight: 500;
+
+  &:hover {
+    border-color: var(--prax-preto);
+  }
+}

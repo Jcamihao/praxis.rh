@@ -1,0 +1,15 @@
+<div role="group" aria-label="Dias úteis" class="dias">
+  @for (dia of dias; track dia; let i = $index) {
+    <button
+      type="button"
+      [class.ligado]="valor()[i]"
+      [attr.aria-pressed]="!!valor()[i]"
+      (click)="alternar(i)"
+    >
+      {{ dia }}
+    </button>
+  }
+</div>
+@if (erro(); as texto) {
+  <span class="erro" role="alert"><prax-icone nome="alerta" />{{ texto }}</span>
+}

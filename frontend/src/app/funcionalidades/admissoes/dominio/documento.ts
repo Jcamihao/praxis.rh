@@ -1,0 +1,46 @@
+import type { DocumentoAdmissao, StatusDocumento } from './admissao-detalhe';
+
+const ROTULOS_STATUS: Record<StatusDocumento, string> = {
+  PENDENTE: 'Falta',
+  ENVIADO: 'Enviado, para conferir',
+  APROVADO: 'Aprovado',
+  ILEGIVEL: 'Ilegível',
+};
+
+export function rotuloStatusDocumento(status: StatusDocumento): string {
+  return ROTULOS_STATUS[status];
+}
+
+export function tamanhoTexto(tamanho: number | null): string {
+  if (tamanho === null) return '';
+  return `${Math.max(1, Math.round(tamanho / 1024))} KB`;
+}
+
+export function podeAprovar(
+  documento: DocumentoAdmissao,
+  conferirPermitido: boolean,
+): boolean {
+  return conferirPermitido && documento.status === 'ENVIADO';
+}
+
+export function podeMarcarIlegivel(
+  documento: DocumentoAdmissao,
+  conferirPermitido: boolean,
+): boolean {
+  return (
+    conferirPermitido &&
+    (documento.status === 'ENVIADO' || documento.status === 'APROVADO')
+  );
+}
+
+const EXTENSOES_MIME: Record<string, string> = {
+  'application/pdf': 'pdf',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+};
+
+/** Nome do arquivo baixado pelo analista: tipo em minúsculas e extensão do mime. */
+export function nomeArquivoDocumento(documento: DocumentoAdmissao): string {
+  const extensao = (documento.mime && EXTENSOES_MIME[documento.mime]) ?? 'bin';
+  return `${documento.tipo.toLowerCase()}.${extensao}`;
+}

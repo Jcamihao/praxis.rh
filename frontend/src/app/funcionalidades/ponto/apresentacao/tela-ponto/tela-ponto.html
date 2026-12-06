@@ -1,0 +1,238 @@
+<section class="hero" aria-labelledby="titulo-ponto">
+  <h1 id="titulo-ponto">
+    Ponto<span class="ponto" aria-hidden="true">.</span>
+  </h1>
+  <p class="subtitulo">{{ servico.subtitulo() }}</p>
+  @if (servico.painel(); as painel) {
+    <ul class="numeros" aria-label="Resumo do ponto de hoje">
+      <li>
+        <strong>{{ painel.hoje.entradas }}</strong>
+        {{ painel.hoje.entradas === 1 ? 'entrada hoje' : 'entradas hoje' }}
+      </li>
+      <li>
+        <strong class="azul">{{ painel.hoje.atrasos }}</strong>
+        {{ painel.hoje.atrasos === 1 ? 'atraso' : 'atrasos' }}
+      </li>
+      <li>
+        <strong>{{ servico.pendentesTotal() }}</strong>
+        {{ servico.pendentesTotal() === 1 ? 'pendência' : 'pendências' }}
+      </li>
+      <li>
+        <strong>{{ servico.equipe() }}</strong>
+        banco da equipe
+      </li>
+    </ul>
+  }
+</section>
+
+@if (servico.aviso(); as texto) {
+  <p class="aviso-acao" role="status">{{ texto }}</p>
+}
+
+@if (servico.erro(); as texto) {
+  <section class="estado">
+    <prax-aviso-erro [texto]="texto" />
+    <button type="button" class="secundario" (click)="servico.atualizar()">
+      Tentar de novo
+    </button>
+  </section>
+} @else if (servico.carregando() && !servico.painel()) {
+  <ul class="esqueleto" aria-busy="true" aria-label="Carregando o ponto">
+    <li></li>
+    <li></li>
+    <li></li>
+  </ul>
+} @else {
+  <section class="secao" aria-labelledby="titulo-pendencias">
+    <header class="titulo">
+      <span class="numero">01</span>
+      <h2 id="titulo-pendencias">
+        Pendências<span class="ponto" aria-hidden="true">.</span>
+      </h2>
+      <p>Dia útil sem registro. Ajuste ou lembre quem esqueceu.</p>
+    </header>
+
+    @if (servico.pendencias().length) {
+      <ul class="lista">
+        @for (item of servico.pendencias(); track item.vinculoId + item.dia) {
+          <li [class.resolvido]="item.status === 'AJUSTADO'">
+            <span class="avatar-wrap"><prax-avatar [nome]="item.nome" /></span>
+            <div class="quem">
+              <span class="nome">{{ item.nome }}</span>
+              <span class="detalhe">{{ rotuloDiaPendencia(item) }}</span>
+            </div>
+            <div class="acoes">
+              @if (item.status === 'AJUSTADO') {
+                <span class="estado-decisao">• Ajustado</span>
+                <button
+                  type="button"
+                  class="acao-texto"
+                  [disabled]="
+                    servico.ocupado() === item.vinculoId + ':' + item.dia
+                  "
+                  [attr.aria-label]="'Desfazer ajuste de ' + item.nome"
+                  (click)="pedirDesfazer(item)"
+                >
+                  Desfazer
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="secundario"
+                  [disabled]="
+                    item.status === 'LEMBRADO' ||
+                    servico.ocupado() === item.vinculoId + ':' + item.dia
+                  "
+                  [attr.aria-label]="
+                    (item.status === 'LEMBRADO' ? 'Lembrado: ' : 'Lembrar ') +
+                    item.nome
+                  "
+                  (click)="lembrar(item)"
+                >
+                  {{ rotuloPendencia(item) }}
+                </button>
+                <button
+                  type="button"
+                  class="primario"
+                  [attr.aria-label]="'Ajustar registro de ' + item.nome"
+                  (click)="ajustar(item)"
+                >
+                  Ajustar
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="vazio">Nenhuma pendência de ponto.</p>
+    }
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-hoje">
+    <header class="titulo">
+      <span class="numero">02</span>
+      <h2 id="titulo-hoje">
+        Hoje<span class="ponto" aria-hidden="true">.</span>
+      </h2>
+      <p>Entrada, intervalo e horas de cada pessoa até agora.</p>
+    </header>
+
+    @if (servico.itensHoje().length) {
+      <div class="tabela-wrap">
+        <table>
+          <caption class="sem-visual">
+            Registros de hoje
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Pessoa</th>
+              <th scope="col">Entrada</th>
+              <th scope="col">Intervalo</th>
+              <th scope="col">Retorno</th>
+              <th scope="col" class="direita">Horas hoje</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of servico.itensHoje(); track item.vinculoId) {
+              <tr>
+                <td>
+                  <span class="pessoa">
+                    <span
+                      class="bolinha"
+                      [class.atrasado]="item.situacao === 'ATRASADO'"
+                      aria-hidden="true"
+                    ></span>
+                    <a
+                      class="nome"
+                      [routerLink]="['/ponto', item.vinculoId]"
+                      [attr.aria-label]="'Ver ponto de ' + item.nome"
+                      >{{ item.nome }}</a
+                    >
+                    <span class="situacao">{{
+                      rotuloSituacao(item.situacao)
+                    }}</span>
+                  </span>
+                </td>
+                <td [class.atrasado-texto]="item.situacao === 'ATRASADO'">
+                  {{ item.entrada ?? '—' }}
+                </td>
+                <td>{{ item.saidaIntervalo ?? '—' }}</td>
+                <td>{{ item.retornoIntervalo ?? '—' }}</td>
+                <td class="direita horas">
+                  {{ formatarDuracao(item.trabalhadoHojeMin) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="vazio">Nenhum vínculo ativo para hoje.</p>
+    }
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-banco">
+    <header class="titulo">
+      <span class="numero">03</span>
+      <h2 id="titulo-banco">
+        Banco de horas<span class="ponto" aria-hidden="true">.</span>
+      </h2>
+      <p>Positivo vai para a direita. Negativo, para a esquerda.</p>
+    </header>
+
+    @if (servico.banco().length) {
+      <ul class="banco" aria-label="Saldo do banco de horas por pessoa">
+        @for (linha of servico.banco(); track linha.vinculoId) {
+          <li>
+            <a
+              class="nome"
+              [routerLink]="['/ponto', linha.vinculoId]"
+              [attr.aria-label]="'Ver ponto de ' + linha.nome"
+              >{{ linha.nome }}</a
+            >
+            <div class="trilho" aria-hidden="true">
+              <span class="eixo-central"></span>
+              @if (linha.barra.lado; as lado) {
+                <span
+                  class="barra"
+                  [class.positiva]="lado === 'direita'"
+                  [class.negativa]="lado === 'esquerda'"
+                  [style.width.%]="linha.barra.larguraPct"
+                ></span>
+              }
+            </div>
+            <span
+              class="valor"
+              [class.negativo]="linha.barra.lado === 'esquerda'"
+              >{{ linha.texto }}</span
+            >
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="vazio">Sem saldo para mostrar.</p>
+    }
+  </section>
+}
+
+@if (servico.ajustePendente(); as pendencia) {
+  <prax-dialogo-ajuste-marcacao
+    [nomePessoa]="servico.nomeAjuste()"
+    [dia]="pendencia.dia"
+    [ocupado]="servico.salvandoAjuste()"
+    [erro]="servico.erroAjuste()"
+    (salvar)="salvarAjuste($event)"
+    (fechar)="servico.fecharAjuste()"
+  />
+}
+
+@if (servico.desfazerPendente(); as pendencia) {
+  <prax-dialogo-desfazer-ajuste
+    [nomePessoa]="servico.nomeDo(pendencia)"
+    [dia]="pendencia.dia"
+    [ocupado]="servico.ocupado() !== null"
+    (confirmar)="confirmarDesfazer()"
+    (fechar)="servico.cancelarDesfazer()"
+  />
+}

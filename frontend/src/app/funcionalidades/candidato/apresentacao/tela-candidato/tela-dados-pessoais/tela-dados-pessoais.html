@@ -1,0 +1,100 @@
+<form class="dados" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+  <p class="etapa">
+    <span class="numero">1 de 2</span>
+    <strong id="titulo-dados" class="titulo" #titulo tabindex="-1"
+      >Dados pessoais</strong
+    >
+  </p>
+
+  <p class="leitura">
+    <span class="rotulo-campo">Nome</span>
+    <span class="valor"
+      >{{ admissao().dados.nome }}<prax-icone nome="cadeado"
+    /></span>
+  </p>
+
+  <div class="campo">
+    <label for="cpf">CPF</label>
+    <input
+      id="cpf"
+      type="text"
+      formControlName="cpf"
+      inputmode="numeric"
+      autocomplete="off"
+      [attr.aria-invalid]="erros().cpf ? 'true' : null"
+      [attr.aria-describedby]="erros().cpf ? 'erro-cpf' : null"
+      (input)="aoDigitarCpf($event)"
+    />
+    @if (erros().cpf; as texto) {
+      <prax-aviso-erro id="erro-cpf" [texto]="texto" />
+    }
+  </div>
+
+  <div class="campo">
+    <label for="rg">RG</label>
+    <input
+      id="rg"
+      type="text"
+      formControlName="rg"
+      autocomplete="off"
+      [attr.aria-invalid]="erros().rg ? 'true' : null"
+      [attr.aria-describedby]="erros().rg ? 'erro-rg' : null"
+    />
+    @if (erros().rg; as texto) {
+      <prax-aviso-erro id="erro-rg" [texto]="texto" />
+    }
+  </div>
+
+  <div class="campo">
+    <label for="nascimento">Data de nascimento</label>
+    <input
+      id="nascimento"
+      type="date"
+      formControlName="nascimento"
+      [attr.aria-invalid]="erros().nascimento ? 'true' : null"
+      [attr.aria-describedby]="erros().nascimento ? 'erro-nascimento' : null"
+    />
+    @if (erros().nascimento; as texto) {
+      <prax-aviso-erro id="erro-nascimento" [texto]="texto" />
+    }
+  </div>
+
+  <div class="campo">
+    <label for="endereco">Endereço</label>
+    <input
+      id="endereco"
+      type="text"
+      formControlName="endereco"
+      autocomplete="street-address"
+      [attr.aria-invalid]="erros().endereco ? 'true' : null"
+      [attr.aria-describedby]="erros().endereco ? 'erro-endereco' : null"
+    />
+    @if (erros().endereco; as texto) {
+      <prax-aviso-erro id="erro-endereco" [texto]="texto" />
+    }
+  </div>
+
+  <div class="campo">
+    <label for="telefone">Telefone</label>
+    <input
+      id="telefone"
+      type="tel"
+      formControlName="telefone"
+      inputmode="tel"
+      autocomplete="tel"
+      [attr.aria-invalid]="erros().telefone ? 'true' : null"
+      [attr.aria-describedby]="erros().telefone ? 'erro-telefone' : null"
+    />
+    @if (erros().telefone; as texto) {
+      <prax-aviso-erro id="erro-telefone" [texto]="texto" />
+    }
+  </div>
+
+  @if (mensagem(); as texto) {
+    <prax-aviso-erro [texto]="texto" />
+  }
+
+  <button type="submit" class="acao" [disabled]="enviando()">
+    {{ enviando() ? 'Salvando…' : 'Salvar' }}
+  </button>
+</form>

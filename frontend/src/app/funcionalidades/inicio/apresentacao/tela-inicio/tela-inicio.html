@@ -1,0 +1,96 @@
+<section class="hero" aria-labelledby="saudacao-inicio">
+  <div class="cabeca">
+    <span class="quando">
+      <span id="saudacao-inicio" class="saudacao"
+        >{{ servico.saudacao()
+        }}{{ primeiroNome() ? ', ' + primeiroNome() : '' }}.</span
+      >
+      <span class="data">{{ servico.dataExtenso() }}</span>
+    </span>
+    @if (servico.dados(); as dados) {
+      @if (dados.pedidos !== null) {
+        <span class="revisar">{{
+          dados.pedidos ? dados.pedidos + ' para revisar' : 'Tudo revisado.'
+        }}</span>
+      }
+    }
+  </div>
+
+  @if (servico.dados(); as dados) {
+    <div class="frases">
+      @if (dados.naEmpresa; as na) {
+        <a
+          class="frase"
+          routerLink="/pessoas"
+          [queryParams]="{ situacao: 'NA_EMPRESA' }"
+          ><span class="num">{{ na.presentes }} de {{ na.total }}</span
+          >{{ ' ' }}<span class="texto">na empresa.</span></a
+        >
+      }
+      @if (dados.atrasos !== null) {
+        <a
+          class="frase"
+          routerLink="/pessoas"
+          [queryParams]="{ situacao: 'ATRASADO' }"
+          ><span class="num">{{ dados.atrasos }}</span
+          >{{ ' '
+          }}<span class="texto">{{
+            dados.atrasos === 1 ? 'atraso.' : 'atrasos.'
+          }}</span></a
+        >
+      }
+      @if (dados.ausentes !== null) {
+        <a
+          class="frase"
+          routerLink="/pessoas"
+          [queryParams]="{ situacao: 'AUSENTE' }"
+          ><span class="num">{{ dados.ausentes }}</span
+          >{{ ' '
+          }}<span class="texto">{{
+            dados.ausentes === 1 ? 'ausente.' : 'ausentes.'
+          }}</span></a
+        >
+      }
+      @if (dados.pedidos !== null) {
+        <a class="frase" routerLink="/ausencias"
+          ><span class="num">{{ dados.pedidos }}</span
+          >{{ ' '
+          }}<span class="texto">{{
+            dados.pedidos === 1 ? 'pedido para você.' : 'pedidos para você.'
+          }}</span></a
+        >
+      }
+    </div>
+  }
+</section>
+
+@if (servico.dados(); as dados) {
+  <div class="secoes">
+    @if (viewport.celular()) {
+      <prax-secao-pedidos numero="01" />
+      <prax-secao-chegadas numero="02" [chegadas]="dados.chegadas" />
+      <prax-secao-pendencias numero="03" />
+    } @else {
+      <prax-secao-chegadas numero="01" [chegadas]="dados.chegadas" />
+      <prax-secao-pedidos numero="02" />
+      <prax-secao-pendencias numero="03" />
+    }
+  </div>
+} @else if (servico.erro(); as mensagem) {
+  <div class="erro">
+    <prax-aviso-erro [texto]="mensagem" />
+    <button type="button" class="secundario" (click)="servico.atualizar()">
+      Tentar de novo
+    </button>
+  </div>
+} @else {
+  <ul class="esqueleto" aria-label="Carregando o início">
+    <li></li>
+    <li></li>
+    <li></li>
+  </ul>
+}
+
+@if (servico.aviso(); as texto) {
+  <prax-toast [texto]="texto" />
+}

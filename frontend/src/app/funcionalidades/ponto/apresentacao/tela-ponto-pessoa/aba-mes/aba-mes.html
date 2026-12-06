@@ -1,0 +1,52 @@
+<prax-secao-editorial
+  idTitulo="titulo-mes"
+  numero="01"
+  [titulo]="titulo()"
+  resumo="Quatro batidas por dia. Dia útil sem registro fica pendente até alguém ajustar."
+>
+  <div lateral class="lateral">
+    <div class="navegacao">
+      <button
+        type="button"
+        class="seta"
+        aria-label="Mês anterior"
+        (click)="mudarMes.emit(-1)"
+      >
+        <prax-icone nome="seta-esquerda" />
+      </button>
+      <span class="mes-rotulo">{{ rotulo() }}</span>
+      <button
+        type="button"
+        class="seta"
+        aria-label="Próximo mês"
+        (click)="mudarMes.emit(1)"
+      >
+        <prax-icone nome="seta-direita" />
+      </button>
+    </div>
+    <div class="totais">
+      <span class="rotulo">Total do mês</span>
+      <span class="valor">{{ total() }}</span>
+      <span class="rotulo depois">Saldo do banco</span>
+      <span class="valor">{{ saldo() }}</span>
+    </div>
+  </div>
+  <div class="cartao">
+    <div class="cabecalho">
+      <span>Dia</span><span>Entrada</span><span>Saída p/ intervalo</span
+      ><span>Retorno</span><span>Saída</span><span>Horas</span
+      ><span>Situação</span>
+    </div>
+    @for (linha of linhas(); track linha.dia) {
+      <prax-dia-ponto
+        [dia]="linha.numero"
+        [semana]="linha.semana"
+        [batidas]="linha.batidas"
+        [horas]="linha.horas"
+        [tipo]="linha.tipo"
+        [rotulo]="linha.rotulo"
+        (ajustar)="ajustar.emit(linha.dia)"
+      />
+    }
+  </div>
+</prax-secao-editorial>

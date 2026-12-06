@@ -1,0 +1,21 @@
+<!-- @dsCard group="Components" viewport="700x220" name="Brand" -->
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+<script src="../../components/ds-loader.js"></script>
+<style>body{background:#F4F4F2;padding:20px;box-sizing:border-box}</style>
+</head><body><div id="root"></div>
+<script type="text/babel">
+const NS = window.DS || {};
+
+const { Logo, DotTitle, Icon } = NS;
+ReactDOM.createRoot(root).render(<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+  <div style={{background:'#fff',borderRadius:16,padding:20,display:'flex',flexDirection:'column',gap:14}}><Logo size={40}/><Logo suffix="rh" size={28}/></div>
+  <div style={{background:'#0B0B0C',borderRadius:16,padding:20,display:'flex',flexDirection:'column',gap:14}}><Logo tone="light" size={40}/><Logo suffix="rh" tone="light" size={28}/></div>
+  <div style={{background:'#fff',borderRadius:16,padding:20,gridColumn:'1 / -1',display:'flex',alignItems:'center',justifyContent:'space-between',gap:16}}><DotTitle size="md">Pendências</DotTitle>
+    <div style={{display:'flex',gap:14}}>{['house','users','user-plus','clock','calendar','bell','search','download','lock','circle-alert'].map(n=><Icon key={n} name={n} size={20}/>)}</div></div>
+</div>);
+</script></body></html>

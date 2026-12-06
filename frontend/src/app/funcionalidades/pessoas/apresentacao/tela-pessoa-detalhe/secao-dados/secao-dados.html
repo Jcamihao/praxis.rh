@@ -1,0 +1,104 @@
+<prax-secao-editorial
+  idTitulo="titulo-dados"
+  numero="01"
+  titulo="Cadastro"
+  resumo="Dado já salvo pode mudar, mas não pode ficar vazio."
+>
+  <div class="cartao">
+    @if (servico.editandoDados()) {
+      <form class="formulario" (submit)="salvar($event)" novalidate>
+        @if (servico.rascunhoDados(); as r) {
+          @let e = servico.errosDados();
+          <div class="campos">
+            <prax-campo-formulario
+              idCampo="dado-nome"
+              rotulo="Nome"
+              [tamanhoMaximo]="120"
+              [valor]="r.nome"
+              [erro]="e['nome'] ?? null"
+              (alterou)="servico.definirDado('nome', $event)"
+            />
+            <prax-campo-formulario
+              idCampo="dado-cpf"
+              rotulo="CPF"
+              modo="numeric"
+              [mascara]="mascararCpf"
+              [valor]="r.cpf"
+              [erro]="e['cpf'] ?? null"
+              (alterou)="servico.definirDado('cpf', $event)"
+            />
+            <prax-campo-formulario
+              idCampo="dado-telefone"
+              rotulo="Telefone"
+              modo="tel"
+              [mascara]="mascararTelefone"
+              [valor]="r.telefone"
+              [erro]="e['telefone'] ?? null"
+              (alterou)="servico.definirDado('telefone', $event)"
+            />
+            <prax-campo-formulario
+              idCampo="dado-rg"
+              rotulo="RG"
+              [valor]="r.rg"
+              [erro]="e['rg'] ?? null"
+              (alterou)="servico.definirDado('rg', $event)"
+            />
+            <prax-campo-formulario
+              idCampo="dado-nascimento"
+              rotulo="Nascimento"
+              placeholder="dd/mm/aaaa"
+              modo="numeric"
+              [tamanhoMaximo]="10"
+              [mascara]="mascararData"
+              [valor]="r.nascimento"
+              [erro]="e['nascimento'] ?? null"
+              (alterou)="servico.definirDado('nascimento', $event)"
+            />
+            <prax-campo-formulario
+              idCampo="dado-endereco"
+              rotulo="Endereço"
+              [valor]="r.endereco"
+              [erro]="e['endereco'] ?? null"
+              (alterou)="servico.definirDado('endereco', $event)"
+            />
+          </div>
+        }
+        @if (servico.erroDados(); as texto) {
+          <prax-aviso-erro [texto]="texto" />
+        }
+        <div class="acoes">
+          <button
+            type="button"
+            class="cancelar"
+            (click)="servico.cancelarEdicaoDados()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="salvar"
+            [disabled]="servico.salvandoDados()"
+          >
+            {{ servico.salvandoDados() ? 'Salvando…' : 'Salvar dados' }}
+          </button>
+        </div>
+      </form>
+    } @else {
+      <dl class="itens">
+        @for (item of itens(); track item.rotulo) {
+          <div class="item">
+            <dt>{{ item.rotulo }}</dt>
+            <dd>{{ item.valor }}</dd>
+          </div>
+        }
+      </dl>
+      <button
+        type="button"
+        class="editar"
+        (click)="servico.iniciarEdicaoDados()"
+      >
+        <prax-icone nome="lapis" />Editar dados
+      </button>
+    }
+  </div>
+</prax-secao-editorial>

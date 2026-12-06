@@ -1,0 +1,262 @@
+:host {
+  display: block;
+  line-height: normal;
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+.valor-linha {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+
+  .valor {
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: 56px;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .legenda {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--prax-cinza);
+  }
+}
+
+.barra-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.barra {
+  position: relative;
+  height: 14px;
+
+  i {
+    position: absolute;
+  }
+
+  .trilho {
+    left: 0;
+    right: 0;
+    top: 6px;
+    height: 2px;
+    background: var(--prax-apoio-1);
+  }
+
+  .zero {
+    left: 50%;
+    top: -6px;
+    bottom: -6px;
+    width: 2px;
+    background: var(--prax-preto);
+  }
+
+  .preenchida {
+    top: 0;
+    bottom: 0;
+    border-radius: 999px;
+    background: var(--prax-preto);
+
+    &.negativo {
+      background: var(--prax-azul);
+    }
+  }
+}
+
+.escala {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--prax-cinza);
+  font-variant-numeric: tabular-nums;
+}
+
+.ajustes {
+  display: flex;
+  flex-direction: column;
+}
+
+.nada {
+  padding: 14px 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--prax-cinza);
+}
+
+.ajuste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 14px 0;
+  border-top: 1px solid var(--prax-apoio-2);
+
+  .dia {
+    flex: 0 0 96px;
+    font-size: 15px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .valor-ajuste {
+    flex: 0 0 110px;
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: 22px;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .motivo {
+    flex: 1 1 220px;
+    min-width: 0;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+}
+
+.etiqueta {
+  padding: 4px 8px;
+  border-radius: var(--prax-raio-xs);
+  background: var(--pastel-yellow);
+  font-size: 13px;
+  font-weight: 500;
+
+  &.credito {
+    background: var(--pastel-blue);
+  }
+}
+
+.apagar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--prax-preto);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--prax-apoio-1);
+  }
+
+  prax-icone {
+    font-size: 14.4px;
+  }
+}
+
+.linha {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.campo-dia {
+  flex: 0 1 180px;
+}
+
+.tipo {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quantidade,
+.motivo-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rotulo,
+.cabecalho {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cabecalho {
+  display: flex;
+  justify-content: space-between;
+}
+
+.contador {
+  font-weight: 500;
+  color: var(--prax-cinza);
+}
+
+.previa {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--prax-cinza);
+  font-variant-numeric: tabular-nums;
+}
+
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 1.5px solid var(--prax-cinza);
+  border-radius: var(--prax-raio-campo);
+  background: var(--prax-branco);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: vertical;
+
+  &.com-erro {
+    border: 2px solid var(--prax-preto);
+  }
+}
+
+.erro {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+
+  prax-icone {
+    flex: none;
+    margin-top: 2px;
+    font-size: 12.8px;
+  }
+}
+
+.azul {
+  align-self: flex-start;
+  height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

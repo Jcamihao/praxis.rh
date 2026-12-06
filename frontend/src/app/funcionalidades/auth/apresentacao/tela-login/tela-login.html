@@ -1,0 +1,95 @@
+<main class="login">
+  <section class="painel" aria-label="praxis.rh">
+    <div class="marca" aria-label="praxis.rh">
+      praxis<span class="separador" aria-hidden="true"></span>rh
+    </div>
+    <h1>
+      Admissão digital para escritórios de contabilidade<span
+        class="ponto"
+        aria-hidden="true"
+        >.</span
+      >
+    </h1>
+  </section>
+
+  <section class="entrada" aria-labelledby="titulo">
+    <form [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+      <h2 id="titulo">Entrar<span class="ponto" aria-hidden="true">.</span></h2>
+
+      @if (sessaoVencida) {
+        <div class="sessao" role="status">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 6v6l4 2"></path>
+          </svg>
+          Sua sessão acabou. Entre de novo.
+        </div>
+      }
+
+      <label>
+        E-mail
+        <input
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          autocapitalize="none"
+          required
+        />
+      </label>
+
+      <label>
+        Senha
+        <input
+          type="password"
+          formControlName="senha"
+          autocomplete="current-password"
+          required
+        />
+      </label>
+
+      @if (erro(); as mensagem) {
+        @if (!bloqueio()) {
+          <prax-aviso-erro [texto]="mensagem" />
+        }
+      }
+
+      @if (bloqueio(); as mensagem) {
+        <div class="bloqueio" role="alert">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#38B6FF"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          </svg>
+          {{ mensagem }}
+        </div>
+      }
+
+      <button
+        type="submit"
+        class="acao"
+        [disabled]="enviando() || !!bloqueio()"
+      >
+        {{ enviando() ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
+  </section>
+</main>

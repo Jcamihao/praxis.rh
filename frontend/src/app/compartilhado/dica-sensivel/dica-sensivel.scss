@@ -1,0 +1,13 @@
+:host {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--prax-cinza);
+}
+
+prax-icone {
+  margin-top: 2px;
+  font-size: 11.2px;
+}

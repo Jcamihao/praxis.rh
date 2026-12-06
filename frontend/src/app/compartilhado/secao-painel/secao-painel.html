@@ -1,0 +1,29 @@
+<section
+  class="secao"
+  [class.celular]="viewport.celular()"
+  [class.com-linha]="comLinha()"
+  [attr.aria-labelledby]="idTitulo()"
+>
+  @if (viewport.celular()) {
+    <header class="topo">
+      <span class="grupo">
+        <span class="numero">{{ numero() }}</span>
+        <h2 [id]="idTitulo()">
+          {{ titulo() }}<span class="ponto" aria-hidden="true">.</span>
+        </h2>
+      </span>
+      <span class="lado"><ng-content select="[celular]" /></span>
+    </header>
+  } @else {
+    <header class="titulo">
+      <span class="numero">{{ numero() }}</span>
+      <h2 [id]="idTitulo()">
+        {{ titulo() }}<span class="ponto" aria-hidden="true">.</span>
+      </h2>
+      @if (resumo()) {
+        <span class="resumo">{{ resumo() }}</span>
+      }
+    </header>
+  }
+  <div class="corpo"><ng-content /></div>
+</section>

@@ -1,0 +1,169 @@
+:host {
+  display: block;
+  container-type: inline-size;
+  min-height: 100dvh;
+  background: var(--prax-fundo);
+}
+
+/* Painel preto à esquerda, formulário à direita; empilha quando não cabem 440px por coluna. */
+.login {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  min-height: 100dvh;
+}
+
+.painel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 64px;
+  min-height: 320px;
+  padding: 40px 48px 110px;
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+
+  h1 {
+    max-width: 620px;
+    margin: 0;
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: clamp(40px, 4.6cqw, 68px);
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+    color: var(--prax-branco);
+    text-wrap: pretty;
+  }
+}
+
+.marca {
+  display: flex;
+  align-items: baseline;
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 900;
+  font-size: 34px;
+  letter-spacing: -0.045em;
+  line-height: 1;
+
+  /* Lockup da marca: círculo azul de 0,22em separa "praxis" e "rh". */
+  .separador {
+    display: inline-block;
+    width: 0.22em;
+    height: 0.22em;
+    margin: 0 0.05em;
+    border-radius: 50%;
+    background: var(--prax-azul);
+  }
+}
+
+.ponto {
+  color: var(--prax-azul);
+}
+
+.entrada {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 32px 110px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 400px;
+}
+
+h2 {
+  margin: 0;
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 900;
+  font-size: 48px;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--prax-preto);
+  background: var(--prax-branco);
+  /* Borda do campo em cinza de texto (3:1), mais escura que o #D6D6D2 do protótipo. */
+  border: 1.5px solid var(--prax-cinza);
+  border-radius: var(--prax-raio-campo);
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.sessao,
+.bloqueio {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: var(--prax-raio-aviso);
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 500;
+
+  svg {
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
+.sessao {
+  background: var(--prax-branco);
+}
+
+.bloqueio {
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+}
+
+/* O aviso de erro já traz a margem de cima; no formulário o gap cuida disso. */
+prax-aviso-erro {
+  margin-top: -12px;
+}
+
+.acao {
+  height: 52px;
+  border: 0;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+@media (max-width: 720px) {
+  .painel {
+    padding: 28px 24px 36px;
+  }
+
+  .entrada {
+    padding: 32px 20px 48px;
+  }
+}

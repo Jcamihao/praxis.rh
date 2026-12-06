@@ -1,0 +1,15 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": ".",
+  "testEnvironment": "node",
+  "testRegex": "/(rls|auditoria-rls|armazenamento-rls|sessao-rls|modulos-rls|empresas-rls|pessoas-rls|pessoas-vinculos-rls|admissoes-rls|lembretes-rls|ferias-rls|pedidos-ausencia-rls|ponto-rls|publico-rls|exportacao-falha|exportacao-trava|armazenamento-minio)\\.e2e-spec\\.ts$",
+  "maxWorkers": 1,
+  "setupFiles": [
+    "<rootDir>/permite-segredo-de-teste.ts",
+    "<rootDir>/exigir-banco.ts"
+  ],
+  "testTimeout": 30000,
+  "transform": {
+    "^.+\\.(t|j)s$": "ts-jest"
+  }
+}

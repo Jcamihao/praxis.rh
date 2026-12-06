@@ -1,0 +1,57 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.caixas {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.caixa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+input {
+  width: 72px;
+  height: 52px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--prax-cinza);
+  border-radius: var(--prax-raio-campo);
+  background: var(--prax-branco);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 16px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+
+  &.com-erro {
+    border: 2px solid var(--prax-preto);
+  }
+}
+
+.unidade {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.erro {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+
+  prax-icone {
+    flex: none;
+    margin-top: 2px;
+    font-size: 12.8px;
+  }
+}

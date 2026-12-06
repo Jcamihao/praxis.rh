@@ -1,0 +1,70 @@
+<prax-dialogo-modal
+  [titulo]="titulo()"
+  largura="min(540px, calc(100% - 32px))"
+  (fechar)="fechar.emit()"
+>
+  <span class="sub">{{ subtitulo() }}</span>
+  <div class="batidas">
+    @for (item of campos; track item.campo) {
+      <div class="campo">
+        <label [for]="'batida-' + item.campo">{{ item.rotulo }}</label>
+        <input
+          [id]="'batida-' + item.campo"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="HH:MM"
+          [class.com-erro]="!!erros()[item.campo]"
+          [attr.aria-invalid]="erros()[item.campo] ? 'true' : null"
+          [attr.aria-describedby]="
+            erros()[item.campo] ? 'batida-' + item.campo + '-erro' : null
+          "
+          [value]="valores()[item.campo]"
+          (input)="digitar(item.campo, $event)"
+        />
+        @if (erros()[item.campo]; as texto) {
+          <span
+            class="erro"
+            role="alert"
+            [id]="'batida-' + item.campo + '-erro'"
+            ><prax-icone nome="alerta" />{{ texto }}</span
+          >
+        }
+      </div>
+    }
+  </div>
+  @if (erros().ordem; as texto) {
+    <prax-aviso-erro [texto]="texto" />
+  }
+  @if (erro(); as texto) {
+    <prax-aviso-erro [texto]="texto" />
+  }
+  <div class="campo">
+    <label for="batida-observacao" class="cabecalho"
+      ><span>Observação <span class="opcional">(opcional)</span></span
+      ><span class="contador" aria-hidden="true"
+        >{{ observacao().length }}/200</span
+      ></label
+    >
+    <textarea
+      id="batida-observacao"
+      maxlength="200"
+      rows="2"
+      [value]="observacao()"
+      (input)="observacao.set($any($event.target).value)"
+    ></textarea>
+    <prax-dica-sensivel />
+  </div>
+  <div class="acoes">
+    <button type="button" class="contorno" (click)="fechar.emit()">
+      Cancelar
+    </button>
+    <button
+      type="button"
+      class="azul"
+      [disabled]="ocupado()"
+      (click)="confirmar()"
+    >
+      Salvar batidas
+    </button>
+  </div>
+</prax-dialogo-modal>

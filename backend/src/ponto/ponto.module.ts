@@ -1,0 +1,31 @@
+import { Module } from '@nestjs/common';
+import { AuditoriaModule } from '../auditoria/auditoria.module';
+import { CriptografiaModule } from '../criptografia/criptografia.module';
+import { BancoHorasService } from './banco-horas.service';
+import { FeriadosService } from './feriados.service';
+import { JornadaService } from './jornada.service';
+import { MarcacoesService } from './marcacoes.service';
+import { PainelHojeService } from './painel-hoje.service';
+import { PendenciasService } from './pendencias.service';
+import { PontoController } from './ponto.controller';
+import { PontoLeitura } from './ponto-leitura';
+import { relogioDoSistema, RELOGIO } from './relogio';
+
+// Modulo PONTO (depende de PESSOAS: a tabela Vinculo e o chao do ponto). Ausencia e lida do banco, sem acoplar.
+@Module({
+  imports: [AuditoriaModule, CriptografiaModule],
+  controllers: [PontoController],
+  providers: [
+    PontoLeitura,
+    PainelHojeService,
+    PendenciasService,
+    BancoHorasService,
+    FeriadosService,
+    JornadaService,
+    MarcacoesService,
+    { provide: RELOGIO, useValue: relogioDoSistema },
+  ],
+  // Leitura para o painel de pessoas e o inicio (reuso, sem repetir a regra de calculo).
+  exports: [PainelHojeService, BancoHorasService, PendenciasService],
+})
+export class PontoModule {}

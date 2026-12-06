@@ -1,0 +1,261 @@
+@if (carregando()) {
+  <ul class="esqueleto" aria-label="Carregando" aria-busy="true">
+    @for (linha of [1, 2, 3, 4, 5, 6]; track linha) {
+      <li></li>
+    }
+  </ul>
+} @else if (erroCarga(); as mensagem) {
+  <section class="erro">
+    <prax-aviso-erro [texto]="mensagem" />
+    <button type="button" (click)="carregar()">Tentar de novo</button>
+  </section>
+} @else if (admissao(); as a) {
+  @let acoes = acoesDe(a.status);
+
+  <section class="topo">
+    <a class="voltar" routerLink="/admissoes">Voltar para admissões</a>
+
+    <header class="cabecalho">
+      <div>
+        <h1>
+          {{ a.pessoaNome }}<span class="ponto" aria-hidden="true">.</span>
+        </h1>
+        <p class="resumo">{{ a.empresaNome }} · {{ a.cargo }}</p>
+      </div>
+      <div class="acoes-topo">
+        @if (acoes.cancelar) {
+          <button
+            type="button"
+            class="link-acao"
+            [disabled]="ocupado() !== null"
+            (click)="dialogoCancelamento.set(true)"
+          >
+            Cancelar admissão
+          </button>
+        }
+        @if (acoes.novoLink) {
+          <button
+            type="button"
+            class="secundario"
+            [disabled]="ocupado() !== null"
+            (click)="gerarNovoLink()"
+          >
+            Gerar novo link
+          </button>
+        }
+        <p class="contagem">
+          {{ pluralizar(a.linksGerados, 'link gerado', 'links gerados') }}
+        </p>
+      </div>
+    </header>
+
+    <dl class="resumo-admissao">
+      <div>
+        <dt>Início</dt>
+        <dd>{{ formatarData(a.dataInicio) }}</dd>
+      </div>
+      <div>
+        <dt>Até o início</dt>
+        <dd class="prazo">
+          @if (a.diasAteInicio > 0) {
+            daqui a {{ pluralizar(a.diasAteInicio, 'dia', 'dias') }}
+          } @else if (a.diasAteInicio === 0) {
+            hoje
+          } @else {
+            há {{ pluralizar(-a.diasAteInicio, 'dia', 'dias') }}
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>Status</dt>
+        <dd>
+          <span class="pill-status {{ a.status }}">
+            <span class="bolinha" aria-hidden="true"></span
+            >{{ rotuloStatus(a.status) }}
+          </span>
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  @if (aviso(); as texto) {
+    <p class="aviso" role="status">{{ texto }}</p>
+  }
+  @if (falhaAcao(); as texto) {
+    <prax-aviso-erro
+      [texto]="
+        esperaDaFalha() > 0
+          ? texto + ' Tente de novo em ' + esperaDaFalha() + ' s.'
+          : texto
+      "
+    />
+  }
+
+  @switch (a.status) {
+    @case ('COMPLETA') {
+      <section class="estado">
+        <p>Admissão completa. Falta exportar.</p>
+        @if (acoes.exportar === 'primeira') {
+          <button
+            type="button"
+            class="primario"
+            [disabled]="ocupado() !== null"
+            (click)="abrirExportacao(a)"
+          >
+            Exportar CSV
+          </button>
+        }
+      </section>
+    }
+    @case ('EXPORTADA') {
+      <section class="estado">
+        <p>
+          @if (a.exportadoEm) {
+            Exportada em {{ formatarData(a.exportadoEm) }}.
+          }
+          Admissão fechada.
+        </p>
+        <button
+          type="button"
+          class="primario"
+          [disabled]="ocupado() !== null || esperaSegundos() > 0"
+          (click)="abrirExportacao(a)"
+        >
+          Baixar de novo
+        </button>
+      </section>
+    }
+    @case ('CANCELADA') {
+      <section class="estado">
+        <p>Admissão cancelada.</p>
+      </section>
+    }
+  }
+
+  <section class="bloco">
+    <div class="rotulo-bloco">
+      <span class="numero">01</span>
+      <h2>Documentos<span class="ponto" aria-hidden="true">.</span></h2>
+      <p class="resumo-bloco">
+        {{ a.paraConferir }} para conferir · {{ a.pendentes }} faltam
+      </p>
+    </div>
+    <ul class="documentos">
+      @for (documento of a.documentos; track documento.id) {
+        <li class="documento">
+          <div class="doc-texto">
+            <span class="doc-tipo">{{ rotuloTipo(documento.tipo) }}</span>
+            <span class="doc-meta">{{
+              documento.obrigatorio ? 'Obrigatório' : 'Opcional'
+            }}</span>
+          </div>
+          <span class="pill-doc {{ documento.status }}">
+            <span class="bolinha" aria-hidden="true"></span
+            >{{ rotuloStatusDocumento(documento.status) }}
+          </span>
+          <span class="doc-data">{{ metaDocumento(documento) }}</span>
+          <div class="doc-acoes">
+            @if (documento.status !== 'PENDENTE') {
+              <button
+                type="button"
+                class="secundario"
+                [disabled]="ocupado() !== null"
+                (click)="verArquivo(documento)"
+              >
+                Ver arquivo
+              </button>
+            }
+            @if (podeMarcarIlegivel(documento, acoes.conferir)) {
+              <button
+                type="button"
+                class="secundario"
+                [disabled]="ocupado() !== null"
+                (click)="marcarDocumentoIlegivel(documento)"
+              >
+                Marcar ilegível
+              </button>
+            }
+            @if (podeAprovar(documento, acoes.conferir)) {
+              <button
+                type="button"
+                class="primario"
+                [disabled]="
+                  ocupado() !== null || esperando('documento:' + documento.id)
+                "
+                (click)="aprovarDocumento(documento)"
+              >
+                Aprovar
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="bloco">
+    <div class="rotulo-bloco">
+      <span class="numero">02</span>
+      <h2>Dados da pessoa<span class="ponto" aria-hidden="true">.</span></h2>
+    </div>
+    <dl class="dados">
+      <div>
+        <dt>CPF</dt>
+        <dd>{{ valorOuPendente(formatarCpf(a.pessoa.cpf)) }}</dd>
+      </div>
+      <div>
+        <dt>RG</dt>
+        <dd>{{ valorOuPendente(a.pessoa.rg) }}</dd>
+      </div>
+      <div>
+        <dt>Nascimento</dt>
+        <dd>
+          {{
+            a.pessoa.nascimento
+              ? formatarData(a.pessoa.nascimento)
+              : 'Ainda não preenchido'
+          }}
+        </dd>
+      </div>
+      <div>
+        <dt>Endereço</dt>
+        <dd>{{ valorOuPendente(a.pessoa.endereco) }}</dd>
+      </div>
+      <div>
+        <dt>Telefone</dt>
+        <dd>{{ valorOuPendente(formatarTelefone(a.pessoa.telefone)) }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  @if (mensagemNovoLink(); as mensagem) {
+    <section class="link" role="status">
+      <p>Este link aparece só agora. O link anterior deixou de valer.</p>
+      <textarea readonly rows="5" aria-label="Mensagem com o novo link">{{
+        mensagem
+      }}</textarea>
+      <button type="button" class="primario" (click)="copiarLink()">
+        {{ linkCopiado() ? 'Copiado' : 'Copiar mensagem' }}
+      </button>
+    </section>
+  }
+
+  @if (dialogoExportacao()) {
+    <prax-dialogo-exportacao
+      [nomeArquivo]="nomeCsv()"
+      [ocupado]="ocupado() !== null"
+      [esperaSegundos]="esperaSegundos()"
+      (confirmar)="exportarCsv()"
+      (fechar)="dialogoExportacao.set(false)"
+    />
+  }
+  @if (dialogoCancelamento()) {
+    <prax-dialogo-cancelamento
+      [pessoaNome]="a.pessoaNome"
+      [empresaNome]="a.empresaNome"
+      [ocupado]="ocupado() !== null"
+      (confirmar)="cancelarAdmissao()"
+      (fechar)="dialogoCancelamento.set(false)"
+    />
+  }
+}

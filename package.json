@@ -1,0 +1,29 @@
+{
+  "name": "praxis-rh",
+  "version": "0.0.0",
+  "private": true,
+  "description": "praxis.rh: RH digital para empresas. Backend NestJS, front Angular e Postgres, ligados a partir desta pasta.",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "setup": "node scripts/dev.mjs setup",
+    "dev": "node scripts/dev.mjs dev",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose stop postgres",
+    "db:reset": "node scripts/dev.mjs db-reset",
+    "db:migrate": "node scripts/dev.mjs migrate",
+    "escritorio:criar": "node scripts/dev.mjs escritorio",
+    "semear": "node scripts/dev.mjs semear",
+    "docker:up": "node scripts/dev.mjs docker-up",
+    "docker:down": "docker compose --profile app down",
+    "docker:logs": "docker compose --profile app logs -f --tail=100",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
+    "format:check": "npm --prefix backend run format:check && npm --prefix frontend run format:check",
+    "test": "npm --prefix backend test && npm --prefix frontend test -- --watch=false",
+    "test:e2e": "npm --prefix backend run test:e2e",
+    "e2e:front": "npm --prefix frontend run e2e",
+    "scan:segredos": "npm --prefix backend run scan:segredos"
+  }
+}

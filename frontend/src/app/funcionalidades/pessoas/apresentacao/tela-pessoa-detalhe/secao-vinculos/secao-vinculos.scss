@@ -1,0 +1,200 @@
+.vinculos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 24px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+.topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.nomes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.empresa {
+  margin: 0;
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+
+.funcao {
+  font-size: 14px;
+  color: var(--prax-cinza);
+}
+
+.etiqueta {
+  padding: 4px 8px;
+  border-radius: var(--prax-raio-xs);
+  background: var(--pastel-blue);
+  font-size: 14px;
+  font-weight: 500;
+
+  &.encerrado {
+    border: 1px dashed var(--prax-cinza);
+    border-radius: var(--prax-raio-pill);
+    background: transparent;
+  }
+}
+
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 12px 24px;
+}
+
+.dado {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rotulo {
+  font-size: 12px;
+  color: var(--prax-cinza);
+}
+
+.valor {
+  font-size: 15px;
+  font-weight: 500;
+
+  &.numero {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.vazio {
+  margin: 0;
+  color: var(--prax-cinza);
+}
+
+.editar {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--prax-preto);
+  }
+
+  prax-icone {
+    font-size: 16px;
+  }
+}
+
+.novo {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+
+  prax-icone {
+    font-size: 13.6px;
+  }
+}
+
+.novo-aberto {
+  gap: 18px;
+  padding: 24px;
+  box-shadow: inset 0 0 0 2px var(--prax-preto);
+
+  h3 {
+    margin: 0;
+    font-weight: 900;
+    font-size: 26px;
+    letter-spacing: -0.045em;
+  }
+
+  .ponto {
+    color: var(--prax-azul);
+  }
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 18px 16px;
+}
+
+prax-aviso-erro {
+  margin: 0;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+
+  button {
+    height: 46px;
+    padding: 0 20px;
+    border-radius: var(--prax-raio-pill);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+  }
+
+  .cancelar {
+    border: 1px solid var(--prax-apoio-3);
+    background: transparent;
+    color: var(--prax-preto);
+    font-weight: 500;
+  }
+
+  .salvar {
+    border: 0;
+    background: var(--prax-azul);
+    color: var(--prax-preto);
+    font-weight: 700;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}

@@ -1,0 +1,134 @@
+/* Topo preto (kit Dashboard): continua a barra preta da moldura, com a saudação e as quatro frases. */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  margin: -28px calc(var(--prax-margem-pagina) * -1) 32px;
+  padding: 32px var(--prax-margem-pagina) 40px;
+}
+
+.cabeca {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--prax-texto-3);
+}
+
+.quando {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.saudacao {
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  color: var(--prax-azul);
+}
+
+.frases {
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(30px, 3.8vw, 52px);
+}
+
+.frase {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.22em;
+  min-height: var(--prax-alvo-toque);
+  color: var(--prax-branco);
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 900;
+  font-size: inherit;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--prax-azul);
+  }
+
+  .texto {
+    color: #6e6e73;
+  }
+}
+
+.secoes {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.erro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.secundario {
+  min-height: var(--prax-alvo-toque);
+  padding: 8px 18px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Celular (kit Mobile): saudação em duas linhas, frases de 36 px, sem o texto de pedidos à direita. */
+@media (max-width: 720px) {
+  .hero {
+    gap: 8px;
+    margin-bottom: 8px;
+    padding-top: 8px;
+    padding-bottom: 16px;
+  }
+
+  .cabeca {
+    font-weight: 400;
+  }
+
+  .quando {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .saudacao {
+    font-size: 20px;
+  }
+
+  .data {
+    font-size: 14px;
+  }
+
+  .revisar {
+    display: none;
+  }
+
+  .frases {
+    font-size: 28px;
+  }
+
+  .frase {
+    min-height: var(--prax-alvo-toque);
+    line-height: 1;
+  }
+
+  .secoes {
+    gap: 0;
+  }
+}

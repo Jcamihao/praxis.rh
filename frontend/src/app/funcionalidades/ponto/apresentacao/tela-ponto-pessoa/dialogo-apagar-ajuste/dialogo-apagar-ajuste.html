@@ -1,0 +1,32 @@
+<prax-dialogo-modal
+  titulo="Apagar ajuste"
+  largura="min(540px, calc(100% - 32px))"
+  (fechar)="fechar.emit()"
+>
+  <span class="resumo">{{ resumo() }}</span>
+  <span class="aviso"
+    >Ajuste não se edita. Para corrigir, apague e lance de novo com o valor
+    certo.</span
+  >
+  @if (erro(); as texto) {
+    <prax-aviso-erro [texto]="texto" />
+  }
+  <div class="acoes">
+    <button
+      type="button"
+      class="contorno"
+      [disabled]="ocupado()"
+      (click)="fechar.emit()"
+    >
+      Voltar
+    </button>
+    <button
+      type="button"
+      class="preto"
+      [disabled]="ocupado()"
+      (click)="confirmar.emit()"
+    >
+      Apagar ajuste
+    </button>
+  </div>
+</prax-dialogo-modal>

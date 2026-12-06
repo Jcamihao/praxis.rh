@@ -1,0 +1,86 @@
+<section class="hero" aria-labelledby="titulo-pessoa">
+  <a class="voltar" routerLink="/pessoas"
+    ><prax-icone nome="seta-esquerda" />Pessoas</a
+  >
+  <div class="texto">
+    @if (servico.detalhe(); as d) {
+      <h1 id="titulo-pessoa">
+        {{ d.nome }}<span class="ponto" aria-hidden="true">.</span>
+      </h1>
+      @if (servico.vinculoDoHero(); as v) {
+        <p class="subtitulo">
+          {{ v.cargo }} · {{ servico.nomeEmpresa()(v.empresaClienteId) }}
+        </p>
+      } @else {
+        <p class="subtitulo">Sem vínculo ainda.</p>
+      }
+    } @else {
+      <h1 id="titulo-pessoa">
+        Pessoa<span class="ponto" aria-hidden="true">.</span>
+      </h1>
+    }
+  </div>
+  @if (servico.detalhe(); as d) {
+    <div class="abas" role="tablist" aria-label="Seções da pessoa">
+      <button
+        type="button"
+        role="tab"
+        class="aba"
+        [class.ativa]="servico.aba() === 'dados'"
+        [attr.aria-selected]="servico.aba() === 'dados'"
+        (click)="abrir('dados')"
+      >
+        Dados<span class="contagem" aria-hidden="true"></span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="aba"
+        [class.ativa]="servico.aba() === 'vinculos'"
+        [attr.aria-selected]="servico.aba() === 'vinculos'"
+        (click)="abrir('vinculos')"
+      >
+        Vínculos<span class="contagem">{{ d.vinculos.length }}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="aba"
+        [class.ativa]="servico.aba() === 'admissoes'"
+        [attr.aria-selected]="servico.aba() === 'admissoes'"
+        (click)="abrir('admissoes')"
+      >
+        Admissões ligadas<span class="contagem">{{ d.admissoes.length }}</span>
+      </button>
+    </div>
+  }
+</section>
+
+<div class="miolo">
+  @if (servico.erro(); as texto) {
+    <section class="estado erro" role="alert">
+      <p class="frase"><prax-icone nome="alerta" />{{ texto }}</p>
+      <button type="button" class="contorno" (click)="recarregarTela()">
+        <prax-icone nome="recarregar" />Tentar de novo
+      </button>
+    </section>
+  } @else if (servico.carregando()) {
+    <prax-esqueleto-lista rotulo="Carregando a pessoa" />
+  } @else if (servico.detalhe()) {
+    @switch (servico.aba()) {
+      @case ('dados') {
+        <prax-secao-dados />
+      }
+      @case ('vinculos') {
+        <prax-secao-vinculos />
+      }
+      @case ('admissoes') {
+        <prax-secao-admissoes />
+      }
+    }
+  }
+</div>
+
+@if (servico.aviso(); as texto) {
+  <prax-toast [texto]="texto" />
+}

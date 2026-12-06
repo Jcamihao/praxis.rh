@@ -1,0 +1,114 @@
+.dados {
+  display: grid;
+  gap: 18px;
+}
+
+.etapa {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.numero {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--prax-cinza);
+}
+
+/* Título da etapa, sempre com o ponto azul (decorativo, fora do texto lido). */
+.titulo {
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 900;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.045em;
+
+  &::after {
+    content: '.' / '';
+    color: var(--prax-azul);
+  }
+
+  /* Recebe o foco só por código, ao entrar na etapa: sem anel, não é controle. */
+  &:focus {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+.leitura {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.rotulo-campo {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Nome vem da admissão e não se edita: caixa cinza com cadeado. */
+.valor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 54px;
+  padding: 0 16px;
+  border-radius: var(--prax-raio-campo);
+  background: var(--prax-apoio-1);
+  font-size: 17px;
+  font-weight: 500;
+
+  prax-icone {
+    color: var(--prax-cinza);
+  }
+}
+
+.campo {
+  display: grid;
+  gap: 6px;
+
+  label {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  input {
+    width: 100%;
+    min-height: 54px;
+    box-sizing: border-box;
+    padding: 0 16px;
+    font: inherit;
+    font-size: 17px;
+    border: 1.5px solid var(--prax-apoio-3);
+    border-radius: var(--prax-raio-campo);
+    background: var(--prax-branco);
+    color: var(--prax-preto);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Erro: borda de 2 px preta, ícone e frase em negrito (forma, não só cor). */
+  input[aria-invalid='true'] {
+    border: 2px solid var(--prax-preto);
+  }
+}
+
+.acao {
+  min-height: 56px;
+  margin-top: 4px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

@@ -1,0 +1,57 @@
+@if (negado()) {
+  <prax-dialogo-modal
+    titulo="Você não pode apagar este lembrete"
+    (fechar)="fechar.emit()"
+  >
+    <div class="negado" role="alert">
+      <prax-icone nome="escudo-alerta" />
+      <span
+        >Só quem criou o lembrete ou o administrador do escritório pode
+        apagar.</span
+      >
+    </div>
+    @if (podeConcluir()) {
+      <p class="apoio">Se ele não serve mais, marque como concluído.</p>
+    }
+    <div class="acoes">
+      <button type="button" class="secundario" (click)="fechar.emit()">
+        Entendi
+      </button>
+      @if (podeConcluir()) {
+        <button
+          type="button"
+          class="azul"
+          [disabled]="ocupado()"
+          (click)="concluir.emit()"
+        >
+          Marcar como concluído
+        </button>
+      }
+    </div>
+  </prax-dialogo-modal>
+} @else {
+  <prax-dialogo-modal titulo="Apagar lembrete" (fechar)="fechar.emit()">
+    <p class="texto">“{{ titulo() }}” some para toda a equipe.</p>
+    @if (erro(); as texto) {
+      <prax-aviso-erro [texto]="texto" />
+    }
+    <div class="acoes">
+      <button
+        type="button"
+        class="secundario"
+        [disabled]="ocupado()"
+        (click)="fechar.emit()"
+      >
+        Voltar
+      </button>
+      <button
+        type="button"
+        class="primario"
+        [disabled]="ocupado()"
+        (click)="confirmar.emit()"
+      >
+        Apagar lembrete
+      </button>
+    </div>
+  </prax-dialogo-modal>
+}

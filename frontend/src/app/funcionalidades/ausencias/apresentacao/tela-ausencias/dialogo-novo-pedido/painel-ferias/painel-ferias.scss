@@ -1,0 +1,97 @@
+:host {
+  display: block;
+}
+
+.rotulo {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: normal;
+}
+
+.ferias {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--prax-raio-aviso);
+  background: var(--prax-fundo);
+}
+
+.saldo {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  .valor {
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: 24px;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.depois {
+  font-size: 14px;
+  color: var(--prax-cinza);
+  font-variant-numeric: tabular-nums;
+}
+
+.regras {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--prax-apoio-2);
+}
+
+.regra {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  .marca {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    border-radius: 50%;
+    background: var(--pastel-blue);
+
+    &.falha {
+      background: var(--pastel-pink);
+    }
+
+    prax-icone {
+      font-size: 10.4px;
+    }
+  }
+
+  .texto {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    font-size: 15px;
+    font-weight: 500;
+
+    .forte {
+      font-weight: 700;
+    }
+
+    .detalhe {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--prax-cinza);
+    }
+  }
+}
+
+.esqueleto {
+  height: 120px;
+  border-radius: var(--prax-raio-aviso);
+  background: var(--prax-apoio-1);
+}

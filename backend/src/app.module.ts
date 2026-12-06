@@ -1,0 +1,37 @@
+import { Module } from '@nestjs/common';
+import { AdmissoesModule } from './admissoes/admissoes.module';
+import { ArmazenamentoModule } from './armazenamento/armazenamento.module';
+import { AuditoriaModule } from './auditoria/auditoria.module';
+import { EmpresasModule } from './empresas/empresas.module';
+import { FeriasModule } from './ferias/ferias.module';
+import { InicioModule } from './inicio/inicio.module';
+import { LembretesModule } from './lembretes/lembretes.module';
+import { AuthModule } from './auth/auth.module';
+import { LimiteTentativasModule } from './limite-tentativas/limite-tentativas.module';
+import { PessoasModule } from './pessoas/pessoas.module';
+import { PontoModule } from './ponto/ponto.module';
+import { ModulosModule } from './modulos/modulos.module';
+import { PrismaModule } from './prisma/prisma.module';
+import { PublicoModule } from './publico/publico.module';
+import { SaudeController } from './saude/saude.controller';
+
+@Module({
+  imports: [
+    PrismaModule,
+    ArmazenamentoModule.register(),
+    AuditoriaModule,
+    LimiteTentativasModule,
+    ModulosModule,
+    AuthModule,
+    EmpresasModule,
+    PessoasModule,
+    AdmissoesModule,
+    LembretesModule,
+    FeriasModule,
+    PontoModule,
+    InicioModule,
+    PublicoModule,
+  ],
+  controllers: [SaudeController],
+})
+export class AppModule {}

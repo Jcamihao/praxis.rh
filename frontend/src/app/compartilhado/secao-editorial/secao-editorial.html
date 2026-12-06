@@ -1,0 +1,17 @@
+<section
+  class="secao"
+  [class.com-linha]="comLinha()"
+  [attr.aria-labelledby]="idTitulo()"
+>
+  <header class="titulo">
+    <span class="numero">{{ numero() }}</span>
+    <h2 [id]="idTitulo()">
+      {{ titulo() }}<span class="ponto" aria-hidden="true">.</span>
+    </h2>
+    @if (resumo()) {
+      <p class="resumo">{{ resumo() }}</p>
+    }
+    <ng-content select="[lateral]" />
+  </header>
+  <div class="corpo"><ng-content /></div>
+</section>

@@ -1,0 +1,227 @@
+/* Estilos globais: tokens e tipografia do design "C · Editorial".
+ * Os tokens e as fontes entram como arquivos .css proprio no array `styles`
+ * do angular.json (antes deste arquivo), mantendo o formato do pacote de design. */
+
+html {
+  box-sizing: border-box;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+body {
+  margin: 0;
+  background: var(--prax-fundo);
+  color: var(--prax-preto);
+  font-family: var(--prax-fonte-texto);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--prax-fonte-titulo);
+  color: var(--prax-preto);
+}
+
+/* Foco visível com 3:1 ou mais: contorno preto (17,9:1 sobre o fundo claro) e anel
+ * branco por fora, que aparece sobre o preto (19,7:1). Nunca remover. */
+:focus-visible {
+  outline: 2px solid var(--prax-preto);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--prax-branco);
+}
+
+/* Placeholder com 4,5:1 ou mais sobre branco (5,07:1) e sobre o fundo claro (4,61:1). */
+::placeholder {
+  color: #6e6e73;
+  opacity: 1;
+}
+
+/* Forma da bolinha de status, além da cor (TELAS-R1 1.2). Compartilhada entre telas. */
+.bolinha.anel {
+  background: transparent;
+  border: 2px solid currentColor;
+}
+
+/* Um terço do raio xs: em 9 px o raio de 6 px viraria círculo e a forma deixaria de distinguir o status. */
+.bolinha.quadrado,
+.bolinha.quadrado-duplo {
+  border-radius: calc(var(--prax-raio-xs) / 3);
+}
+
+.bolinha.quadrado-duplo {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+.bolinha.traco {
+  height: 3px;
+  border-radius: 0;
+}
+
+/* Estados do status (forma e cor do ponto), compartilhados pelas telas de admissão. */
+.pill-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+
+  .bolinha {
+    width: var(--prax-bolinha);
+    height: var(--prax-bolinha);
+    border-radius: 50%;
+    background: var(--prax-apoio-4);
+  }
+
+  /* Os quatro estados com bolinha + texto, só com tokens da marca. */
+  &.AGUARDANDO_CANDIDATO .bolinha {
+    background: var(--prax-apoio-4);
+  }
+
+  &.EM_CONFERENCIA .bolinha {
+    background: var(--prax-azul);
+  }
+
+  &.COMPLETA .bolinha {
+    background: var(--prax-preto);
+  }
+
+  &.EXPORTADA .bolinha {
+    background: var(--prax-preto);
+    outline: 2px solid var(--prax-azul);
+    outline-offset: 1px;
+  }
+
+  &.CANCELADA .bolinha {
+    background: var(--prax-cinza);
+    outline: 1px solid var(--prax-preto);
+  }
+}
+
+/* Texto só para leitor de tela. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Esqueleto de carregamento, o mesmo em todas as telas de lista e detalhe. */
+.esqueleto {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+
+  li {
+    height: 48px;
+    border-radius: var(--prax-raio-campo);
+    background: linear-gradient(
+      90deg,
+      var(--prax-apoio-1) 25%,
+      var(--prax-apoio-2) 50%,
+      var(--prax-apoio-1) 75%
+    );
+    background-size: 200% 100%;
+    animation: brilho 1.2s infinite;
+  }
+}
+
+@keyframes brilho {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Paginação das listas e botões primário e secundário, iguais nas telas. */
+.paginacao {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  margin-top: 16px;
+
+  button {
+    min-height: var(--prax-alvo-toque);
+    padding: 8px 18px;
+    border-radius: var(--prax-raio-pill);
+    border: 1px solid var(--prax-apoio-3);
+    background: var(--prax-branco);
+    font: inherit;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}
+
+.primario {
+  border: 0;
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font-weight: 700;
+}
+
+.secundario {
+  border: 1px solid var(--prax-apoio-3);
+  background: transparent;
+  color: var(--prax-preto);
+  font-weight: 500;
+}
+
+/* Ponto de status (tamanho e forma base), usado nas telas de admissão. */
+.bolinha {
+  display: inline-block;
+  width: var(--prax-bolinha);
+  height: var(--prax-bolinha);
+  border-radius: 50%;
+  background: var(--prax-apoio-4);
+}
+
+/* Ações de pedido, de ponto e de lembrete (etapa 3): Início, Ausências e Ponto. */
+.acoes-pedido {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.acao-texto {
+  min-height: var(--prax-alvo-toque);
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.estado-decisao,
+.decidido {
+  font-weight: 700;
+}
+
+/* Alvo de toque de 44 px em telas pequenas (medido pelo e2e de celular). */
+@media (max-width: 800px) {
+  .primario,
+  .secundario,
+  .acao-texto {
+    min-height: var(--prax-alvo-toque);
+  }
+}

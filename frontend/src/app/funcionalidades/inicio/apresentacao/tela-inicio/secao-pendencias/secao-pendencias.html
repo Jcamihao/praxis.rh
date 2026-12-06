@@ -1,0 +1,44 @@
+<prax-secao-painel
+  idTitulo="titulo-ponto"
+  [numero]="numero()"
+  [titulo]="viewport.celular() ? 'Pendências' : 'Ponto'"
+  resumo="Registros que ficaram faltando."
+  [comLinha]="viewport.celular()"
+>
+  @if (servico.dados(); as dados) {
+    @if (dados.pendenciasPonto.length) {
+      <div class="cartoes">
+        @for (
+          pendencia of dados.pendenciasPonto;
+          track pendencia.vinculoId + pendencia.dia
+        ) {
+          <div class="cartao">
+            <prax-avatar [nome]="pendencia.nome" />
+            <span class="nome">{{ pendencia.nome }}</span>
+            <span class="detalhe"
+              >{{ pendencia.descricao }} em
+              {{ formatarPeriodoIso(pendencia.dia, pendencia.dia) }}.</span
+            >
+            <button
+              type="button"
+              class="lembrar"
+              [disabled]="
+                servico.lembrado(pendencia) ||
+                servico.ocupado() === pendencia.vinculoId + ':' + pendencia.dia
+              "
+              [attr.aria-label]="
+                (servico.lembrado(pendencia) ? 'Lembrado: ' : 'Lembrar ') +
+                pendencia.nome
+              "
+              (click)="servico.lembrar(pendencia)"
+            >
+              {{ servico.lembrado(pendencia) ? 'Lembrado' : 'Lembrar' }}
+            </button>
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="vazio">Nenhum registro faltando.</p>
+    }
+  }
+</prax-secao-painel>

@@ -1,0 +1,87 @@
+<section class="hero" aria-labelledby="titulo-empresas">
+  <div class="cabeca">
+    <div class="titulo">
+      <h1 id="titulo-empresas">
+        Empresas<span class="ponto" aria-hidden="true">.</span>
+      </h1>
+      <span class="subtitulo">{{ subtitulo() }}</span>
+    </div>
+    @if (podeCadastrar()) {
+      <button type="button" class="nova" (click)="servico.abrirFormulario()">
+        <prax-icone nome="mais" />Nova empresa
+      </button>
+    }
+  </div>
+</section>
+
+<div class="conteudo">
+  @if (servico.formularioAberto()) {
+    <prax-formulario-nova-empresa
+      (criada)="servico.aoCriar()"
+      (fechar)="servico.fecharFormulario()"
+    />
+  }
+
+  @if (servico.erro(); as mensagem) {
+    <section class="cartao erro" role="alert">
+      <span class="frase-erro"><prax-icone nome="alerta" />{{ mensagem }}</span>
+      <button type="button" class="secundario" (click)="servico.procurar()">
+        Tentar de novo
+      </button>
+    </section>
+  } @else if (servico.carregando()) {
+    <section class="cartao esqueleto" aria-busy="true" aria-label="Carregando">
+      @for (linha of [1, 2, 3, 4, 5, 6]; track linha) {
+        <div class="linha-esqueleto">
+          <i class="nome"></i><i class="cnpj"></i><i class="cadastro"></i
+          ><i class="acao"></i>
+        </div>
+      }
+    </section>
+  } @else if (servico.itens().length === 0) {
+    <section class="cartao vazio">
+      <span class="frase-vazio"
+        >Nenhuma empresa ainda. Cadastre a primeira.</span
+      >
+      @if (podeCadastrar()) {
+        <button type="button" class="nova" (click)="servico.abrirFormulario()">
+          Nova empresa
+        </button>
+      }
+    </section>
+  } @else {
+    <prax-tabela-empresas
+      [empresas]="servico.itens()"
+      [celular]="viewport.celular()"
+    />
+
+    <nav class="paginacao" aria-label="Paginação">
+      <span
+        >Mostrando {{ servico.primeiro() }}–{{ servico.ultimo() }} de
+        {{ servico.total() }} · até {{ servico.tamanhoPagina }} por página</span
+      >
+      <div class="botoes">
+        <button
+          type="button"
+          class="secundario"
+          [disabled]="servico.pagina() <= 1"
+          (click)="servico.mudarPagina(servico.pagina() - 1)"
+        >
+          Anterior
+        </button>
+        <button
+          type="button"
+          class="secundario"
+          [disabled]="servico.pagina() >= servico.totalPaginas()"
+          (click)="servico.mudarPagina(servico.pagina() + 1)"
+        >
+          Próxima
+        </button>
+      </div>
+    </nav>
+  }
+</div>
+
+@if (servico.aviso(); as texto) {
+  <prax-toast [texto]="texto" />
+}

@@ -1,0 +1,201 @@
+:host {
+  display: block;
+}
+
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  width: 100%;
+  min-height: var(--prax-alvo-toque);
+  padding: 16px 0;
+  border: 0;
+  border-top: 1px solid var(--prax-apoio-2);
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--prax-cinza);
+  }
+}
+
+.identidade {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nome {
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.cargo {
+  font-size: 14px;
+  color: var(--prax-cinza);
+}
+
+.entrada {
+  flex: 0 0 70px;
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  flex: 0 0 120px;
+  display: flex;
+  align-items: center;
+}
+
+/* Material-base: texto com marcador de status, sem pílulas coloridas. */
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--prax-cinza);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.15;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--prax-preto);
+  }
+
+  &.atrasado {
+    &::before {
+      background: var(--prax-azul);
+    }
+  }
+
+  &.ferias {
+    &::before {
+      background: var(--prax-apoio-4);
+    }
+  }
+
+  &.ausente,
+  &.sem {
+    &::before {
+      box-sizing: border-box;
+      border: 1.5px solid var(--prax-cinza);
+      background: transparent;
+    }
+  }
+}
+
+.mais {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--prax-apoio-1);
+  color: var(--prax-preto);
+  font-size: 12.8px;
+
+  prax-icone {
+    transition: transform 0.2s;
+  }
+}
+
+.cabecalho[aria-expanded='true'] .mais {
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+
+  prax-icone {
+    transform: rotate(45deg);
+  }
+}
+
+.detalhe {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 4px 0 20px;
+  font-size: 14px;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  dt {
+    font-size: 12px;
+    color: var(--prax-cinza);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 500;
+  }
+}
+
+/* Celular (kit Mobile): nome, situação e horário na mesma coluna; o cargo vai para o detalhe. */
+@media (max-width: 720px) {
+  .cabecalho {
+    flex-wrap: nowrap;
+    gap: 12px;
+    padding: 12px 0;
+  }
+
+  .identidade {
+    flex: 1;
+  }
+
+  .nome {
+    font-size: 16px;
+  }
+
+  .situacao {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--prax-cinza);
+  }
+
+  .etiqueta {
+    font-size: 12px;
+
+    &::before {
+      width: 7px;
+      height: 7px;
+    }
+  }
+
+  .detalhe {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    padding-bottom: 18px;
+
+    div {
+      gap: 2px;
+    }
+  }
+
+  .cargo-detalhe {
+    grid-column: 1 / -1;
+  }
+}

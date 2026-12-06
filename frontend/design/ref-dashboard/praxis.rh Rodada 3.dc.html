@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;900&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F4F2;color:#0B0B0C;font-family:'Red Hat Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#0B0B0C;text-decoration:underline;text-underline-offset:3px}
+a:hover{color:#55555A}
+input,select,button,textarea{font-family:inherit}
+:focus-visible{outline:3px solid #0B0B0C;outline-offset:2px}
+</style>
+<script>
+customElements.get('px-i')||customElements.define('px-i',class extends HTMLElement{static get observedAttributes(){return['n','s']}connectedCallback(){this.r()}attributeChangedCallback(){this.r()}r(){if(!this.shadowRoot){this.attachShadow({mode:'open'}).innerHTML='<style>:host{display:inline-block;flex:none;width:var(--s);height:var(--s);vertical-align:middle}span{display:block;width:100%;height:100%;background:currentColor;-webkit-mask:var(--u) center/contain no-repeat;mask:var(--u) center/contain no-repeat}</style><span></span>';this.setAttribute('aria-hidden','true')}var n=this.getAttribute('n')||'circle',s=(this.getAttribute('s')||18)+'px',sp=this.shadowRoot.querySelector('span'),st=this.shadowRoot.querySelector('style');st.textContent=':host{display:inline-block;flex:none;width:'+s+';height:'+s+';vertical-align:middle}span{display:block;width:100%;height:100%;background:currentColor;-webkit-mask:url(https://unpkg.com/lucide-static@0.460.0/icons/'+n+'.svg) center/contain no-repeat;mask:url(https://unpkg.com/lucide-static@0.460.0/icons/'+n+'.svg) center/contain no-repeat}'}});
+</script>
+</helmet>
+<div style="min-height:100vh;background:{{ L.outerBg }};padding:{{ L.outerPad }};box-sizing:border-box">
+<div style="position:relative;margin:0 auto;width:{{ L.w }};height:{{ L.h }};border-radius:{{ L.r }};overflow:{{ L.ov }};background:#F4F4F2;box-shadow:{{ L.shadow }}">
+<div ref="{{ scRef }}" style="height:{{ L.scH }};overflow-y:{{ L.scOv }};padding-bottom:{{ L.scPb }};box-sizing:border-box;scrollbar-width:none">
+
+<div style="background:#0B0B0C;color:#FFFFFF">
+  <sc-if value="{{ isD }}" hint-placeholder-val="{{ true }}">
+    <header style="max-width:1360px;margin:0 auto;padding:18px 32px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;box-sizing:border-box">
+      <div style="display:flex;align-items:baseline;font-family:'Red Hat Display';font-weight:900;font-size:34px;letter-spacing:-0.045em;line-height:1">praxis<span style="display:inline-block;width:0.22em;height:0.22em;border-radius:50%;background:#38B6FF;margin:0 0.05em"></span>rh</div>
+      <nav aria-label="Principal" style="display:flex;gap:4px;margin:0 auto;padding:4px;border-radius:999px;background:#1A1A1C;flex-wrap:wrap">
+        <sc-for list="{{ nav }}" as="n" hint-placeholder-count="5">
+          <button aria-current="{{ n.cur }}" onClick="{{ n.onClick }}" style="display:flex;align-items:center;gap:8px;border:0;cursor:pointer;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:500;white-space:nowrap;background:{{ n.bg }};color:{{ n.fg }}"><px-i n="{{ n.icon }}" s="16"></px-i>{{ n.label }}</button>
+        </sc-for>
+      </nav>
+      <div style="display:flex;align-items:center;gap:16px">
+        <button aria-label="Notificações" style="position:relative;width:48px;height:48px;border-radius:50%;border:0;background:#1A1A1C;color:#FFFFFF;display:grid;place-items:center;cursor:pointer"><px-i n="bell" s="21"></px-i><span style="position:absolute;top:11px;right:12px;width:9px;height:9px;border-radius:50%;background:#38B6FF"></span></button>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:48px;height:48px;border-radius:50%;background:#FFFFFF;color:#0B0B0C;display:grid;place-items:center;font-family:'Red Hat Display';font-weight:900;font-size:18px;letter-spacing:-0.03em">MS</div>
+          <div style="display:flex;flex-direction:column;line-height:1.25"><span style="font-size:16px;font-weight:700">Marina Santos</span><span style="font-size:14px;color:#A0A0A5">{{ perfil }}</span></div>
+        </div>
+      </div>
+    </header>
+  </sc-if>
+  <sc-if value="{{ isM }}">
+    <header style="padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div style="display:flex;align-items:baseline;font-family:'Red Hat Display';font-weight:900;font-size:26px;letter-spacing:-0.045em;line-height:1">praxis<span style="display:inline-block;width:0.22em;height:0.22em;border-radius:50%;background:#38B6FF;margin:0 0.05em"></span>rh</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button aria-label="Lembretes" onClick="{{ goLem }}" style="position:relative;width:44px;height:44px;border-radius:50%;border:0;background:{{ lemBtnBg }};color:{{ lemBtnFg }};display:grid;place-items:center;cursor:pointer"><px-i n="list-checks" s="20"></px-i><span style="position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;background:{{ lateDot }}"></span></button>
+        <div style="width:40px;height:40px;border-radius:50%;background:#FFFFFF;color:#0B0B0C;display:grid;place-items:center;font-family:'Red Hat Display';font-weight:900;font-size:15px">MS</div>
+      </div>
+    </header>
+  </sc-if>
+
+  <section style="max-width:1360px;margin:0 auto;padding:{{ L.heroPad }};box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+    <sc-if value="{{ hero.back }}">
+      <button onClick="{{ hero.onBack }}" style="align-self:flex-start;display:flex;align-items:center;gap:6px;border:0;background:transparent;padding:0;min-height:32px;cursor:pointer;color:#A0A0A5;font-size:14px;font-weight:500" style-hover="color:#FFFFFF"><px-i n="arrow-left" s="16"></px-i>{{ hero.back }}</button>
+    </sc-if>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
+      <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+        <h1 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:{{ L.h1 }};line-height:0.92;letter-spacing:-0.05em;text-wrap:pretty">{{ hero.title }}<span style="color:#38B6FF">.</span></h1>
+        <span style="font-size:16px;line-height:1.45;color:#C9C9CC;max-width:640px;text-wrap:pretty">{{ hero.sub }}</span>
+      </div>
+      <sc-if value="{{ hero.action }}">
+        <button onClick="{{ hero.onAction }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap"><px-i n="plus" s="17"></px-i>{{ hero.action }}</button>
+      </sc-if>
+    </div>
+    <sc-if value="{{ hero.stats }}">
+      <div style="display:flex;gap:16px 40px;flex-wrap:wrap;border-top:1px solid #2A2A2D;padding:18px 0 4px">
+        <sc-for list="{{ hero.stats }}" as="k" hint-placeholder-count="3">
+          <div style="display:flex;align-items:baseline;gap:10px"><span style="font-family:'Red Hat Display';font-weight:900;font-size:40px;line-height:1;letter-spacing:-0.045em;font-variant-numeric:tabular-nums;color:{{ k.color }}">{{ k.v }}</span><span style="font-size:15px;font-weight:500;color:#C9C9CC">{{ k.l }}</span></div>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ hero.tabs }}">
+      <div role="tablist" style="display:flex;gap:28px;overflow-x:auto;scrollbar-width:none;border-top:1px solid #2A2A2D">
+        <sc-for list="{{ hero.tabs }}" as="t" hint-placeholder-count="3">
+          <button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.onClick }}" style="flex:none;white-space:nowrap;cursor:pointer;border:0;background:transparent;padding:16px 0 18px;font-family:'Red Hat Display';font-weight:700;font-size:19px;letter-spacing:-0.02em;display:flex;gap:6px;align-items:baseline;color:{{ t.fg }};box-shadow:inset 0 3px 0 {{ t.bar }}">{{ t.label }}<span style="font-family:'Red Hat Text';font-size:13px;font-weight:500">{{ t.count }}</span></button>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ hero.pad }}"><div style="height:16px"></div></sc-if>
+  </section>
+</div>
+
+<main style="max-width:1360px;width:100%;min-width:0;margin:0 auto;padding:{{ L.mainPad }};box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+
+  <sc-if value="{{ stv.loading }}">
+    <div aria-busy="true" style="display:flex;flex-direction:column;gap:14px">
+      <i style="display:block;width:180px;height:30px;border-radius:6px;background:#E6E6E2"></i>
+      <div style="background:#FFFFFF;border-radius:20px;padding:8px 20px">
+        <sc-for list="{{ skel }}" as="k" hint-placeholder-count="5">
+          <div style="display:flex;align-items:center;gap:16px;padding:16px 0;border-top:1px solid {{ k.line }}"><i style="display:block;width:22px;height:22px;border-radius:6px;background:#EDEDEA;flex:none"></i><div style="flex:1;display:flex;flex-direction:column;gap:8px"><i style="display:block;width:{{ k.w }};height:14px;border-radius:6px;background:#EDEDEA"></i><i style="display:block;width:30%;height:10px;border-radius:6px;background:#EDEDEA"></i></div><i style="display:block;width:80px;height:24px;border-radius:6px;background:#EDEDEA"></i></div>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ stv.empty }}">
+    <section style="background:#FFFFFF;border-radius:20px;padding:40px 32px;display:flex;flex-direction:column;align-items:flex-start;gap:20px">
+      <span style="font-family:'Red Hat Display';font-weight:900;font-size:clamp(26px,3vw,40px);line-height:1.05;letter-spacing:-0.045em;max-width:640px;text-wrap:pretty">{{ stv.emptyTitle }}</span>
+      <button onClick="{{ stv.onEmpty }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700;cursor:pointer"><px-i n="plus" s="17"></px-i>{{ stv.emptyAction }}</button>
+    </section>
+  </sc-if>
+  <sc-if value="{{ stv.error }}">
+    <section role="alert" style="background:#F7CDEA;border:2px solid #0B0B0C;border-radius:20px;padding:36px 32px;display:flex;flex-direction:column;align-items:flex-start;gap:20px">
+      <span style="display:flex;align-items:flex-start;gap:12px;font-family:'Red Hat Display';font-weight:900;font-size:clamp(26px,3vw,40px);line-height:1.05;letter-spacing:-0.045em;max-width:680px;text-wrap:pretty"><px-i n="circle-alert" s="30"></px-i>{{ stv.errorTitle }}</span>
+      <button onClick="{{ retry }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:1.5px solid #0B0B0C;background:transparent;color:#0B0B0C;font-size:15px;font-weight:700;cursor:pointer"><px-i n="rotate-cw" s="17"></px-i>Tentar de novo</button>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ body.lembretes }}">
+    <sc-if value="{{ creating }}">
+      <section style="background:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:18px">
+        <h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:30px;letter-spacing:-0.045em">Novo lembrete<span style="color:#38B6FF">.</span></h2>
+        <label style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;justify-content:space-between;font-size:14px;font-weight:700">Lembrete<span style="font-weight:500;color:#55555A;font-variant-numeric:tabular-nums">{{ nfx.tc }}</span></span>
+          <input value="{{ nfx.t }}" onChange="{{ onNf.t }}" maxLength="120" placeholder="Ex.: Cobrar o comprovante de residência" style="height:52px;padding:0 16px;border-radius:12px;border:{{ nfx.B.t }};background:#FFFFFF;font-size:16px;box-sizing:border-box;width:100%">
+          <sc-if value="{{ nfx.E.t }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><px-i n="circle-alert" s="16"></px-i>{{ nfx.E.t }}</span></sc-if>
+        </label>
+        <div style="display:flex;gap:16px;flex-wrap:wrap">
+          <label style="flex:0 1 200px;display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:700">Data</span>
+            <input value="{{ nfx.d }}" onChange="{{ onNf.d }}" inputMode="numeric" placeholder="dd/mm/aaaa" style="height:52px;padding:0 16px;border-radius:12px;border:{{ nfx.B.d }};background:#FFFFFF;font-size:16px;box-sizing:border-box;width:100%;font-variant-numeric:tabular-nums">
+            <sc-if value="{{ nfx.E.d }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><px-i n="circle-alert" s="16"></px-i>{{ nfx.E.d }}</span></sc-if>
+          </label>
+          <label style="flex:1 1 260px;display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:700">Admissão <span style="font-weight:400;color:#55555A">(opcional)</span></span>
+            <select value="{{ nfx.adm }}" onChange="{{ onNf.adm }}" style="height:52px;padding:0 14px;border-radius:12px;border:1.5px solid #D6D6D2;background:#FFFFFF;font-size:16px;width:100%;cursor:pointer"><option value="">Sem admissão</option><sc-for list="{{ admOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select>
+          </label>
+        </div>
+        <span style="display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.45;color:#55555A"><px-i n="info" s="16"></px-i>Ninguém recebe aviso. O lembrete aparece nesta tela, no grupo da data.</span>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+          <button onClick="{{ cancelNew }}" style="height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;cursor:pointer" style-hover="border-color:#0B0B0C">Cancelar</button>
+          <button onClick="{{ saveNew }}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700;cursor:pointer">Criar lembrete</button>
+        </div>
+      </section>
+    </sc-if>
+    <sc-for list="{{ groups }}" as="g" hint-placeholder-count="4">
+      <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px;border-bottom:1px solid {{ g.bottom }}">
+        <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px">
+          <span style="font-size:14px;font-weight:500;color:#55555A">{{ g.num }}</span>
+          <h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">{{ g.title }}<span style="color:#38B6FF">.</span></h2>
+          <span style="font-size:14px;line-height:1.45;color:#55555A">{{ g.sub }}</span>
+        </div>
+        <div style="flex:1 1 min(100%,520px);min-width:0;display:flex;flex-direction:column;gap:8px">
+          <sc-if value="{{ g.none }}"><span style="padding:14px 0;font-size:16px;font-weight:500;color:#55555A">{{ g.noneText }}</span></sc-if>
+          <sc-if value="{{ g.hasRows }}">
+            <div style="background:{{ g.bg }};border-radius:20px;padding:{{ g.pad }}">
+              <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="2">
+                <div style="display:flex;align-items:flex-start;gap:8px;padding:12px 0;border-top:1px solid {{ r.line }}">
+                  <button role="checkbox" aria-checked="{{ r.checked }}" aria-label="Marcar como concluído" onClick="{{ r.onToggle }}" style="flex:none;width:44px;height:44px;margin-left:-11px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;padding:0"><span style="width:22px;height:22px;border-radius:6px;box-sizing:border-box;border:{{ r.boxBd }};background:{{ r.boxBg }};color:#FFFFFF;display:grid;place-items:center"><sc-if value="{{ r.checked }}"><px-i n="check" s="14"></px-i></sc-if></span></button>
+                  <sc-if value="{{ r.view }}">
+                    <div style="flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-top:9px">
+                      <div style="flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:6px">
+                        <span style="font-size:17px;font-weight:500;line-height:1.4;text-wrap:pretty;text-decoration:{{ r.strike }};color:{{ r.fg }}">{{ r.t }}</span>
+                        <span style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:13px;color:#55555A">
+                          <sc-if value="{{ r.adm }}"><button onClick="{{ r.onAdm }}" style="display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;padding:0;cursor:pointer;font-size:13px;font-weight:700;color:#0B0B0C;text-decoration:underline;text-underline-offset:3px"><px-i n="user-plus" s="14"></px-i>Admissão de {{ r.adm }}</button></sc-if>
+                          <span>Criado por {{ r.by }}</span>
+                        </span>
+                      </div>
+                      <span style="display:inline-flex;align-items:center;padding:{{ r.tagPad }};border-radius:{{ r.tagR }};border:{{ r.tagBd }};background:{{ r.tagBg }};font-size:14px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums;color:{{ r.tagFg }}">{{ r.dateLabel }}</span>
+                      <div style="display:flex;gap:2px;margin-left:auto">
+                        <sc-if value="{{ r.canEdit }}"><button aria-label="Editar lembrete" onClick="{{ r.onEdit }}" style="width:44px;height:44px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;cursor:pointer" style-hover="background:#EDEDEA"><px-i n="pencil" s="18"></px-i></button></sc-if>
+                        <button aria-label="Apagar lembrete" onClick="{{ r.onDel }}" style="width:44px;height:44px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;cursor:pointer" style-hover="background:#EDEDEA"><px-i n="trash-2" s="18"></px-i></button>
+                      </div>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ r.editing }}">
+                    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;padding:4px 0 8px">
+                      <label style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;justify-content:space-between;font-size:14px;font-weight:700">Lembrete<span style="font-weight:500;color:#55555A">{{ r.efTC }}</span></span>
+                        <input value="{{ r.efT }}" onChange="{{ r.onEfT }}" maxLength="120" style="height:52px;padding:0 16px;border-radius:12px;border:{{ r.efTB }};background:#FFFFFF;font-size:16px;box-sizing:border-box;width:100%">
+                        <sc-if value="{{ r.efTE }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><px-i n="circle-alert" s="16"></px-i>{{ r.efTE }}</span></sc-if>
+                      </label>
+                      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+                        <label style="flex:0 1 180px;display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:700">Data</span>
+                          <input value="{{ r.efD }}" onChange="{{ r.onEfD }}" inputMode="numeric" placeholder="dd/mm/aaaa" style="height:52px;padding:0 16px;border-radius:12px;border:{{ r.efDB }};background:#FFFFFF;font-size:16px;box-sizing:border-box;width:100%;font-variant-numeric:tabular-nums">
+                        </label>
+                        <div style="display:flex;gap:8px;margin-left:auto">
+                          <button onClick="{{ r.onCancel }}" style="height:46px;padding:0 18px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;cursor:pointer">Cancelar</button>
+                          <button onClick="{{ r.onSave }}" style="height:46px;padding:0 18px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700;cursor:pointer">Salvar</button>
+                        </div>
+                      </div>
+                      <sc-if value="{{ r.efDE }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><px-i n="circle-alert" s="16"></px-i>{{ r.efDE }}</span></sc-if>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ g.showToggle }}">
+            <button onClick="{{ g.onToggle }}" style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;cursor:pointer" style-hover="border-color:#0B0B0C"><px-i n="{{ g.toggleIcon }}" s="16"></px-i>{{ g.toggleLabel }}</button>
+          </sc-if>
+        </div>
+      </section>
+    </sc-for>
+  </sc-if>
+
+  <sc-if value="{{ body.ausencia }}">
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Pedidos<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">Você decide. A decisão aparece para a equipe na hora.</span></div>
+      <div style="flex:1 1 min(100%,520px);min-width:0;display:flex;flex-direction:column">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:16px 0;border-top:1px solid #DEDEDA"><span style="flex:1 1 200px;font-family:'Red Hat Display';font-weight:700;font-size:22px;letter-spacing:-0.03em">Camila Duarte</span><span style="font-size:15px;font-variant-numeric:tabular-nums">05/01 – 16/01</span><span style="padding:4px 8px;border-radius:6px;background:#C3D2F0;font-size:14px;font-weight:500">Férias</span></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:16px 0;border-top:1px solid #DEDEDA"><span style="flex:1 1 200px;font-family:'Red Hat Display';font-weight:700;font-size:22px;letter-spacing:-0.03em">Isabela Rocha</span><span style="font-size:15px;font-variant-numeric:tabular-nums">03/12 – 05/12</span><span style="padding:4px 8px;border-radius:999px;border:1px dashed #55555A;font-size:14px;font-weight:500">Atestado</span></div>
+      </div>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ body.nova }}">
+    <sc-if value="{{ npHasErr }}">
+      <div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#F7CDEA;border:2px solid #0B0B0C;font-size:15px;font-weight:700;line-height:1.45"><px-i n="circle-alert" s="20"></px-i><span>Confira os campos marcados.</span></div>
+    </sc-if>
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px;border-bottom:1px solid #DEDEDA">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Cadastro<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">Quem é a pessoa.</span></div>
+      <div style="flex:1 1 min(100%,520px);min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px 16px">
+        <sc-for list="{{ npCad }}" as="f" hint-placeholder-count="4">
+          <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">{{ f.label }} <span style="font-weight:400;color:#55555A">{{ f.opt }}</span></span>
+            <input value="{{ f.value }}" onChange="{{ f.onChange }}" inputMode="{{ f.mode }}" placeholder="{{ f.ph }}" style="height:52px;padding:0 16px;border-radius:12px;border:{{ f.bd }};background:#FFFFFF;font-size:16px;box-sizing:border-box;width:100%;font-variant-numeric:tabular-nums">
+            <sc-if value="{{ f.err }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><px-i n="circle-alert" s="16"></px-i>{{ f.err }}</span></sc-if>
+          </label>
+        </sc-for>
+      </div>
+    </section>
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">02</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Vínculo<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">Onde a pessoa trabalha. Dá para criar outros vínculos depois.</span></div>
+      <div style="flex:1 1 min(100%,520px);min-width:0;display:flex;flex-direction:column;gap:24px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px 16px">
+          <sc-for list="{{ npVinc }}" as="f" hint-placeholder-count="6">
+            <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700"><span>{{ f.label }} <span style="font-weight:400;color:#55555A">{{ f.opt }}</span></span><span style="font-weight:500;color:#55555A">{{ f.count }}</span></span>
+              <sc-if value="{{ f.isSelect }}"><select value="{{ f.value }}" onChange="{{ f.onChange }}" style="height:52px;padding:0 14px;border-radius:12px;border:{{ f.bd }};background:#FFFFFF;font-size:16px;width:100%;cursor:pointer"><option value="">{{ f.ph }}</option><sc-for list="{{ f.opts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select></sc-if>
+              <sc-if value="{{ f.isInput }}"><input value="{{ f.value }}" onChange="{{ f.onChange }}" inputMode="{{ f.mode }}" maxLength="{{ f.max }}" placeholder="{{ f.ph }}" style="height:52px;padding:0 16px;border-radius:12px;border:{{ f.bd }};background:#FFFFFF;font-size:16px;box-sizing:border-box;width:100%;font-variant-numeric:tabular-nums"></sc-if>
+              <sc-if value="{{ f.err }}"><span role="alert" style="display:flex;align-items:flex-start;gap:6px;font-size:14px;font-weight:700;line-height:1.4"><px-i n="circle-alert" s="16"></px-i>{{ f.err }}</span></sc-if>
+            </label>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <button onClick="{{ saveNp }}" style="height:52px;padding:0 24px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:16px;font-weight:700;cursor:pointer">Salvar pessoa</button>
+          <button onClick="{{ fillNp }}" style="border:0;background:transparent;padding:0;min-height:44px;cursor:pointer;font-size:14px;color:#55555A;text-decoration:underline;text-underline-offset:3px">Preencher com exemplo</button>
+        </div>
+      </div>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ body.pessoa }}">
+    <sc-if value="{{ pv.dados }}">
+      <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px">
+        <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Cadastro<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">Dado já salvo pode mudar, mas não pode ficar vazio.</span></div>
+        <div style="flex:1 1 min(100%,520px);min-width:0;background:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:20px">
+          <sc-if value="{{ pv.view }}">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:18px 24px">
+              <sc-for list="{{ pv.items }}" as="f" hint-placeholder-count="4"><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span style="font-size:12px;color:#55555A">{{ f.label }}</span><span style="font-size:16px;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere">{{ f.value }}</span></div></sc-for>
+            </div>
+            <button onClick="{{ pv.onEdit }}" style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;cursor:pointer" style-hover="border-color:#0B0B0C"><px-i n="pencil" s="16"></px-i>Editar dados</button>
+          </sc-if>
+          <sc-if value="{{ pv.edit }}">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:18px 16px">
+              <sc-for list="{{ pv.fields }}" as="f" hint-placeholder-count="4">
+                <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">{{ f.label }}</span>
+                  <input value="{{ f.value }}" onChange="{{ f.onChange }}" inputMode="{{ f.mode }}" style="height:52px;padding:0 16px;border-radius:12px;border:{{ f.bd }};background:#FFFFFF;font-size:16px;box-sizing:border-box;width:100%;font-variant-numeric:tabular-nums">
+                  <sc-if value="{{ f.err }}"><span role="alert" style="display:flex;align-items:flex-start;gap:6px;font-size:14px;font-weight:700;line-height:1.4"><px-i n="circle-alert" s="16"></px-i>{{ f.err }}</span></sc-if>
+                </label>
+              </sc-for>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+              <button onClick="{{ pv.onCancel }}" style="height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;cursor:pointer">Cancelar</button>
+              <button onClick="{{ pv.onSave }}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700;cursor:pointer">Salvar dados</button>
+            </div>
+          </sc-if>
+        </div>
+      </section>
+    </sc-if>
+    <sc-if value="{{ pv.vinculos }}">
+      <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px">
+        <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Vínculos<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">Cada empresa em que a pessoa trabalha ou trabalhou.</span></div>
+        <div style="flex:1 1 min(100%,520px);min-width:0;display:flex;flex-direction:column;gap:12px">
+          <sc-for list="{{ pv.vincs }}" as="v" hint-placeholder-count="2">
+            <div style="background:#FFFFFF;border-radius:20px;padding:20px 24px;display:flex;flex-direction:column;gap:14px">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Red Hat Display';font-weight:700;font-size:22px;letter-spacing:-0.03em">{{ v.empN }}</span><span style="font-size:14px;color:#55555A">{{ v.cargo }} · {{ v.area }}</span></div><span style="padding:4px 8px;border-radius:{{ v.tagR }};border:{{ v.tagBd }};background:{{ v.tagBg }};font-size:14px;font-weight:500">{{ v.status }}</span></div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px 24px"><div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#55555A">Gestor</span><span style="font-size:15px;font-weight:500">{{ v.gestorN }}</span></div><div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#55555A">Admissão</span><span style="font-size:15px;font-weight:500;font-variant-numeric:tabular-nums">{{ v.adm }}</span></div><div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#55555A">Desligamento</span><span style="font-size:15px;font-weight:500;font-variant-numeric:tabular-nums">{{ v.desl }}</span></div></div>
+            </div>
+          </sc-for>
+          <sc-if value="{{ pv.vClosed }}">
+            <button onClick="{{ pv.onOpenV }}" style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700;cursor:pointer"><px-i n="plus" s="17"></px-i>Novo vínculo</button>
+          </sc-if>
+          <sc-if value="{{ pv.vOpen }}">
+            <div style="background:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:18px;box-shadow:inset 0 0 0 2px #0B0B0C">
+              <h3 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:26px;letter-spacing:-0.045em">Novo vínculo<span style="color:#38B6FF">.</span></h3>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:18px 16px">
+                <sc-for list="{{ pv.nvFields }}" as="f" hint-placeholder-count="6">
+                  <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700"><span>{{ f.label }} <span style="font-weight:400;color:#55555A">{{ f.opt }}</span></span><span style="font-weight:500;color:#55555A">{{ f.count }}</span></span>
+                    <sc-if value="{{ f.isSelect }}"><select value="{{ f.value }}" onChange="{{ f.onChange }}" style="height:52px;padding:0 14px;border-radius:12px;border:{{ f.bd }};background:#FFFFFF;font-size:16px;width:100%;cursor:pointer"><option value="">{{ f.ph }}</option><sc-for list="{{ f.opts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select></sc-if>
+                    <sc-if value="{{ f.isInput }}"><input value="{{ f.value }}" onChange="{{ f.onChange }}" inputMode="{{ f.mode }}" maxLength="{{ f.max }}" placeholder="{{ f.ph }}" style="height:52px;padding:0 16px;border-radius:12px;border:{{ f.bd }};background:#FFFFFF;font-size:16px;box-sizing:border-box;width:100%;font-variant-numeric:tabular-nums"></sc-if>
+                    <sc-if value="{{ f.err }}"><span role="alert" style="display:flex;align-items:flex-start;gap:6px;font-size:14px;font-weight:700;line-height:1.4"><px-i n="circle-alert" s="16"></px-i>{{ f.err }}</span></sc-if>
+                  </label>
+                </sc-for>
+              </div>
+              <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+                <button onClick="{{ pv.onCloseV }}" style="height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;cursor:pointer">Cancelar</button>
+                <button onClick="{{ pv.onSaveV }}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700;cursor:pointer">Criar vínculo</button>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </section>
+    </sc-if>
+    <sc-if value="{{ pv.adms }}">
+      <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px">
+        <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Admissões<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">Admissões ligadas a esta pessoa.</span></div>
+        <div style="flex:1 1 min(100%,520px);min-width:0;background:#FFFFFF;border-radius:20px;padding:4px 24px">
+          <sc-for list="{{ pv.admRows }}" as="a" hint-placeholder-count="2">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:16px 0;border-top:1px solid {{ a.line }}">
+              <div style="flex:1 1 220px;display:flex;flex-direction:column;gap:2px"><span style="font-family:'Red Hat Display';font-weight:700;font-size:20px;letter-spacing:-0.02em">{{ a.emp }}</span><span style="font-size:13px;color:#55555A">{{ a.cargo }} · início {{ a.ini }}</span></div>
+              <span style="padding:4px 8px;border-radius:6px;background:{{ a.bg }};font-size:14px;font-weight:500">{{ a.status }}</span>
+              <button onClick="{{ a.onOpen }}" style="height:44px;padding:0 18px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;cursor:pointer;margin-left:auto" style-hover="border-color:#0B0B0C">Abrir</button>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </sc-if>
+  </sc-if>
+
+  <sc-if value="{{ body.mes }}">
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Novembro<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Quatro batidas por dia. Dia útil sem registro fica pendente até alguém ajustar.</span>
+        <div style="display:flex;flex-direction:column;gap:4px;margin-top:12px;padding-top:12px;border-top:1px solid #DEDEDA"><span style="font-size:12px;color:#55555A">Total do mês</span><span style="font-family:'Red Hat Display';font-weight:900;font-size:28px;letter-spacing:-0.04em;font-variant-numeric:tabular-nums">{{ mes.total }}</span><span style="font-size:12px;color:#55555A;margin-top:6px">Saldo do banco</span><span style="font-family:'Red Hat Display';font-weight:900;font-size:28px;letter-spacing:-0.04em;font-variant-numeric:tabular-nums">{{ mes.saldo }}</span></div>
+      </div>
+      <div style="flex:1 1 min(100%,640px);min-width:0;background:#FFFFFF;border-radius:20px;padding:8px 20px">
+        <sc-if value="{{ isD }}">
+          <div style="display:grid;grid-template-columns:72px repeat(4,minmax(0,1fr)) 80px 150px;gap:12px;padding:12px 0;font-size:12px;font-weight:700;color:#55555A"><span>Dia</span><span>Entrada</span><span>Saída p/ intervalo</span><span>Retorno</span><span>Saída</span><span>Horas</span><span>Situação</span></div>
+        </sc-if>
+        <sc-for list="{{ mes.rows }}" as="d" hint-placeholder-count="10">
+          <div style="display:{{ mes.rowDisp }};grid-template-columns:72px repeat(4,minmax(0,1fr)) 80px 150px;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 8px;margin:0 -8px;border-top:1px solid #EDEDEA;background:{{ d.bg }};border-radius:{{ d.r }}">
+            <span style="display:flex;align-items:baseline;gap:6px;flex:0 0 64px"><b style="font-family:'Red Hat Display';font-weight:900;font-size:20px;letter-spacing:-0.03em;font-variant-numeric:tabular-nums">{{ d.num }}</b><span style="font-size:13px;color:#55555A">{{ d.dow }}</span></span>
+            <sc-if value="{{ isD }}"><sc-for list="{{ d.times }}" as="t" hint-placeholder-count="4"><span style="font-size:15px;font-variant-numeric:tabular-nums;color:{{ d.fg }}">{{ t.t }}</span></sc-for><span style="font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;color:{{ d.fg }}">{{ d.hours }}</span></sc-if>
+            <sc-if value="{{ isM }}"><span style="flex:1 1 auto;display:flex;justify-content:flex-end;gap:10px;font-size:14px;font-variant-numeric:tabular-nums;color:{{ d.fg }}">{{ d.timesLine }}</span></sc-if>
+            <span style="display:flex;align-items:center;gap:8px;justify-content:flex-start;flex:1 1 100%">
+              <sc-if value="{{ d.tagText }}"><span style="padding:4px 8px;border-radius:{{ d.tagR }};border:{{ d.tagBd }};background:{{ d.tagBg }};font-size:13px;font-weight:500;white-space:nowrap">{{ d.tagText }}</span></sc-if>
+              <sc-if value="{{ d.mHours }}"><span style="margin-left:auto;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums">{{ d.hours }}</span></sc-if>
+              <sc-if value="{{ d.pend }}"><button onClick="{{ d.onAdjust }}" style="height:36px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #0B0B0C;background:#FFFFFF;font-size:14px;font-weight:700;cursor:pointer;margin-left:auto">Ajustar</button></sc-if>
+            </span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ body.banco }}">
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px;border-bottom:1px solid #DEDEDA">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Saldo<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Positivo: horas a mais. Negativo: horas a compensar.</span></div>
+      <div style="flex:1 1 min(100%,520px);min-width:0;background:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:18px">
+        <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span style="font-family:'Red Hat Display';font-weight:900;font-size:56px;line-height:1;letter-spacing:-0.05em;font-variant-numeric:tabular-nums">{{ bank.saldo }}</span><span style="font-size:15px;font-weight:500;color:#55555A">{{ bank.saldoTxt }}</span></div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="position:relative;height:14px"><i style="position:absolute;left:0;right:0;top:6px;height:2px;background:#EDEDEA"></i><i style="position:absolute;left:50%;top:-6px;bottom:-6px;width:2px;background:#0B0B0C"></i><i style="position:absolute;top:0;bottom:0;border-radius:999px;left:{{ bank.barL }};width:{{ bank.barW }};background:{{ bank.barC }}"></i></div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:#55555A;font-variant-numeric:tabular-nums"><span>−12h</span><span>0</span><span>+12h</span></div>
+        </div>
+      </div>
+    </section>
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px;border-bottom:1px solid #DEDEDA">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">02</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Ajustes<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Ajuste não se edita. Para corrigir, apague e lance de novo.</span></div>
+      <div style="flex:1 1 min(100%,520px);min-width:0;display:flex;flex-direction:column">
+        <sc-if value="{{ bank.none }}"><span style="padding:14px 0;font-size:16px;font-weight:500;color:#55555A">Nenhum ajuste lançado.</span></sc-if>
+        <sc-for list="{{ bank.rows }}" as="a" hint-placeholder-count="2">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:14px 0;border-top:1px solid #DEDEDA">
+            <span style="flex:0 0 96px;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums">{{ a.dia }}</span>
+            <span style="flex:0 0 110px;font-family:'Red Hat Display';font-weight:900;font-size:22px;letter-spacing:-0.03em;font-variant-numeric:tabular-nums">{{ a.val }}</span>
+            <div style="flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;line-height:1.4">{{ a.mot }}</span><span style="font-size:13px;color:#55555A">Lançado por {{ a.by }}</span></div>
+            <span style="padding:4px 8px;border-radius:6px;background:{{ a.bg }};font-size:13px;font-weight:500">{{ a.kind }}</span>
+            <button aria-label="Apagar ajuste" onClick="{{ a.onDel }}" style="width:44px;height:44px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;cursor:pointer" style-hover="background:#EDEDEA"><px-i n="trash-2" s="18"></px-i></button>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">03</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Novo ajuste<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Até 12 horas, para mais ou para menos.</span></div>
+      <div style="flex:1 1 min(100%,520px);min-width:0;background:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:18px">
+        <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+          <label style="flex:0 1 180px;display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:700">Dia</span>
+            <input value="{{ nb.dia }}" onChange="{{ onNb.dia }}" inputMode="numeric" placeholder="dd/mm/aaaa" style="height:52px;padding:0 16px;border-radius:12px;border:{{ nbB.dia }};background:#FFFFFF;font-size:16px;box-sizing:border-box;width:100%;font-variant-numeric:tabular-nums">
+            <sc-if value="{{ nbE.dia }}"><span role="alert" style="display:flex;align-items:flex-start;gap:6px;font-size:14px;font-weight:700;line-height:1.4"><px-i n="circle-alert" s="16"></px-i>{{ nbE.dia }}</span></sc-if>
+          </label>
+          <div style="flex:1 1 260px;display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:700">Tipo</span>
+            <div role="radiogroup" style="display:flex;gap:4px;padding:4px;border-radius:999px;background:#F4F4F2;align-self:flex-start">
+              <sc-for list="{{ nbSign }}" as="o" hint-placeholder-count="2"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.onClick }}" style="height:44px;padding:0 18px;border-radius:999px;border:0;cursor:pointer;font-size:15px;font-weight:700;background:{{ o.bg }};color:{{ o.fg }}">{{ o.l }}</button></sc-for>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span style="font-size:14px;font-weight:700">Quantidade</span>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <span style="display:flex;align-items:center;gap:8px"><input aria-label="Horas" value="{{ nb.h }}" onChange="{{ onNb.h }}" inputMode="numeric" placeholder="0" style="width:72px;height:52px;padding:0 14px;border-radius:12px;border:{{ nbB.h }};background:#FFFFFF;font-size:16px;box-sizing:border-box;text-align:right;font-variant-numeric:tabular-nums"><span style="font-size:15px;font-weight:500">h</span></span>
+            <span style="display:flex;align-items:center;gap:8px"><input aria-label="Minutos" value="{{ nb.m }}" onChange="{{ onNb.m }}" inputMode="numeric" placeholder="0" style="width:72px;height:52px;padding:0 14px;border-radius:12px;border:{{ nbB.m }};background:#FFFFFF;font-size:16px;box-sizing:border-box;text-align:right;font-variant-numeric:tabular-nums"><span style="font-size:15px;font-weight:500">min</span></span>
+            <span style="font-size:15px;font-weight:700;color:#55555A;font-variant-numeric:tabular-nums">{{ nbPreview }}</span>
+          </div>
+          <sc-if value="{{ nbE.h }}"><span role="alert" style="display:flex;align-items:flex-start;gap:6px;font-size:14px;font-weight:700;line-height:1.4"><px-i n="circle-alert" s="16"></px-i>{{ nbE.h }}</span></sc-if>
+          <sc-if value="{{ nbE.m }}"><span role="alert" style="display:flex;align-items:flex-start;gap:6px;font-size:14px;font-weight:700;line-height:1.4"><px-i n="circle-alert" s="16"></px-i>{{ nbE.m }}</span></sc-if>
+        </div>
+        <label style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;justify-content:space-between;font-size:14px;font-weight:700">Motivo<span style="font-weight:500;color:#55555A">{{ nbMotC }}</span></span>
+          <textarea value="{{ nb.mot }}" onChange="{{ onNb.mot }}" maxLength="200" rows="3" placeholder="Ex.: Plantão no fechamento do mês" style="padding:14px 16px;border-radius:12px;border:{{ nbB.mot }};background:#FFFFFF;font-size:16px;line-height:1.5;box-sizing:border-box;width:100%;resize:vertical"></textarea>
+          <sc-if value="{{ nbE.mot }}"><span role="alert" style="display:flex;align-items:flex-start;gap:6px;font-size:14px;font-weight:700;line-height:1.4"><px-i n="circle-alert" s="16"></px-i>{{ nbE.mot }}</span></sc-if>
+        </label>
+        <button onClick="{{ saveNb }}" style="align-self:flex-start;height:52px;padding:0 24px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:16px;font-weight:700;cursor:pointer">Lançar ajuste</button>
+      </div>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ body.jornada }}">
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Jornada<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Vale para a conta do banco de horas: o que passar da jornada vira crédito; o que faltar, débito.</span></div>
+      <div style="flex:1 1 min(100%,520px);min-width:0;background:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:24px">
+        <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+          <label style="flex:0 1 180px;display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:700">Entrada prevista</span>
+            <input value="{{ jr.ent }}" onChange="{{ onJrEnt }}" inputMode="numeric" placeholder="HH:MM" style="height:52px;padding:0 16px;border-radius:12px;border:{{ jrB.ent }};background:#FFFFFF;font-size:16px;box-sizing:border-box;width:100%;font-variant-numeric:tabular-nums">
+            <sc-if value="{{ jrE.ent }}"><span role="alert" style="display:flex;align-items:flex-start;gap:6px;font-size:14px;font-weight:700;line-height:1.4"><px-i n="circle-alert" s="16"></px-i>{{ jrE.ent }}</span></sc-if>
+          </label>
+          <div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:700">Jornada diária</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <button aria-label="Diminuir uma hora" onClick="{{ jrMinus }}" disabled="{{ jrMinDis }}" style="width:52px;height:52px;border-radius:50%;border:1px solid #C9C9C5;background:#FFFFFF;display:grid;place-items:center;cursor:pointer;opacity:{{ jrMinOp }}"><px-i n="minus" s="18"></px-i></button>
+              <span style="min-width:72px;text-align:center;font-family:'Red Hat Display';font-weight:900;font-size:32px;letter-spacing:-0.04em;font-variant-numeric:tabular-nums">{{ jr.h }} h</span>
+              <button aria-label="Aumentar uma hora" onClick="{{ jrPlus }}" disabled="{{ jrMaxDis }}" style="width:52px;height:52px;border-radius:50%;border:1px solid #C9C9C5;background:#FFFFFF;display:grid;place-items:center;cursor:pointer;opacity:{{ jrMaxOp }}"><px-i n="plus" s="18"></px-i></button>
+            </div>
+            <span style="font-size:13px;color:#55555A">De 1 a 12 horas.</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px"><span style="font-size:14px;font-weight:700">Dias úteis</span>
+          <div role="group" aria-label="Dias úteis" style="display:flex;gap:8px;flex-wrap:wrap">
+            <sc-for list="{{ jrDays }}" as="d" hint-placeholder-count="7"><button aria-pressed="{{ d.on }}" onClick="{{ d.onClick }}" style="min-width:52px;height:44px;padding:0 12px;border-radius:999px;cursor:pointer;font-size:15px;font-weight:700;border:{{ d.bd }};background:{{ d.bg }};color:{{ d.fg }}">{{ d.l }}</button></sc-for>
+          </div>
+          <sc-if value="{{ jrE.days }}"><span role="alert" style="display:flex;align-items:flex-start;gap:6px;font-size:14px;font-weight:700;line-height:1.4"><px-i n="circle-alert" s="16"></px-i>{{ jrE.days }}</span></sc-if>
+          <span style="font-size:15px;font-weight:500;color:#55555A;font-variant-numeric:tabular-nums">{{ jrSum }}</span>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <button onClick="{{ saveJr }}" style="height:52px;padding:0 24px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:16px;font-weight:700;cursor:pointer">Salvar jornada</button>
+          <button onClick="{{ resetJr }}" style="border:0;background:transparent;padding:0;min-height:44px;cursor:pointer;font-size:14px;color:#55555A;text-decoration:underline;text-underline-offset:3px">Voltar ao padrão</button>
+        </div>
+      </div>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ body.feriados }}">
+    <div style="display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-radius:16px;background:#FFFFFF;font-size:15px;font-weight:700;line-height:1.45"><px-i n="info" s="20"></px-i><span>Quem trabalhar num feriado ganha crédito no banco de horas.</span></div>
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px;border-bottom:1px solid #DEDEDA">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">{{ ferYear }}<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">{{ ferCount }}</span></div>
+      <div style="flex:1 1 min(100%,520px);min-width:0;background:#FFFFFF;border-radius:20px;padding:4px 20px">
+        <sc-for list="{{ ferRows }}" as="f" hint-placeholder-count="8">
+          <div style="display:flex;align-items:center;gap:16px;padding:8px 0;border-top:1px solid {{ f.line }}">
+            <span style="flex:0 0 96px;display:flex;align-items:baseline;gap:6px"><b style="font-family:'Red Hat Display';font-weight:900;font-size:20px;letter-spacing:-0.03em;font-variant-numeric:tabular-nums">{{ f.dm }}</b><span style="font-size:13px;color:#55555A">{{ f.dow }}</span></span>
+            <span style="flex:1;min-width:0;font-size:16px;font-weight:500">{{ f.n }}</span>
+            <button aria-label="Remover feriado" onClick="{{ f.onRemove }}" style="width:44px;height:44px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;cursor:pointer" style-hover="background:#EDEDEA"><px-i n="x" s="18"></px-i></button>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">02</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Adicionar<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">Feriado local ou dia sem expediente.</span></div>
+      <div style="flex:1 1 min(100%,520px);min-width:0;background:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:18px">
+        <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+          <label style="flex:0 1 180px;display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:700">Data</span>
+            <input value="{{ nfe.d }}" onChange="{{ onNfe.d }}" inputMode="numeric" placeholder="dd/mm/aaaa" style="height:52px;padding:0 16px;border-radius:12px;border:{{ nfeB.d }};background:#FFFFFF;font-size:16px;box-sizing:border-box;width:100%;font-variant-numeric:tabular-nums">
+          </label>
+          <label style="flex:1 1 240px;display:flex;flex-direction:column;gap:8px"><span style="display:flex;justify-content:space-between;font-size:14px;font-weight:700">Nome<span style="font-weight:500;color:#55555A">{{ nfeC }}</span></span>
+            <input value="{{ nfe.n }}" onChange="{{ onNfe.n }}" maxLength="80" placeholder="Ex.: Aniversário da cidade" style="height:52px;padding:0 16px;border-radius:12px;border:{{ nfeB.n }};background:#FFFFFF;font-size:16px;box-sizing:border-box;width:100%">
+          </label>
+        </div>
+        <sc-if value="{{ nfeE.d }}"><span role="alert" style="display:flex;align-items:flex-start;gap:6px;font-size:14px;font-weight:700;line-height:1.4"><px-i n="circle-alert" s="16"></px-i>{{ nfeE.d }}</span></sc-if>
+        <sc-if value="{{ nfeE.n }}"><span role="alert" style="display:flex;align-items:flex-start;gap:6px;font-size:14px;font-weight:700;line-height:1.4"><px-i n="circle-alert" s="16"></px-i>{{ nfeE.n }}</span></sc-if>
+        <button onClick="{{ saveNfe }}" style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 24px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:16px;font-weight:700;cursor:pointer"><px-i n="plus" s="17"></px-i>Adicionar feriado</button>
+      </div>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ body.guia }}">
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px;border-bottom:1px solid #DEDEDA">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Por tela<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">Componentes do kit usados e novos.</span></div>
+      <div style="flex:1 1 min(100%,520px);min-width:0;display:flex;flex-direction:column">
+        <sc-for list="{{ guia.perScreen }}" as="p" hint-placeholder-count="7">
+          <div style="display:flex;flex-direction:column;gap:8px;padding:16px 0;border-top:1px solid #DEDEDA">
+            <span style="font-family:'Red Hat Display';font-weight:700;font-size:20px;letter-spacing:-0.02em">{{ p.t }}</span>
+            <span style="font-size:14px;line-height:1.5"><b>Do kit:</b> {{ p.reused }}</span>
+            <span style="font-size:14px;line-height:1.5"><b>Novos:</b> {{ p.nw }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px;border-bottom:1px solid #DEDEDA">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">02</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Novos<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">Cada um com .jsx, .d.ts e .prompt.md na pasta components.</span></div>
+      <div style="flex:1 1 min(100%,520px);min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px">
+        <sc-for list="{{ guia.nw }}" as="c" hint-placeholder-count="6">
+          <div style="background:#FFFFFF;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:8px"><span style="font-family:'Red Hat Display';font-weight:900;font-size:22px;letter-spacing:-0.03em">{{ c.n }}</span><span style="font-size:14px;line-height:1.5">{{ c.d }}</span><span style="font-size:12px;color:#55555A;overflow-wrap:anywhere">{{ c.p }}</span></div>
+        </sc-for>
+      </div>
+    </section>
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px;border-bottom:1px solid #DEDEDA">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">03</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Textos novos<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">Para validar. Marque o que trocar.</span></div>
+      <div style="flex:1 1 min(100%,520px);min-width:0;display:flex;flex-direction:column">
+        <sc-for list="{{ guia.texts }}" as="g" hint-placeholder-count="7">
+          <div style="display:flex;flex-direction:column;gap:6px;padding:16px 0;border-top:1px solid #DEDEDA">
+            <span style="font-size:13px;font-weight:700;color:#55555A">{{ g.t }}</span>
+            <sc-for list="{{ g.items }}" as="x" hint-placeholder-count="4"><span style="font-size:15px;line-height:1.5">“{{ x.s }}”</span></sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">04</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Decisões<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">O que eu decidi sem ter no pedido.</span></div>
+      <div style="flex:1 1 min(100%,520px);min-width:0;display:flex;flex-direction:column">
+        <sc-for list="{{ guia.dec }}" as="d" hint-placeholder-count="5"><div style="display:flex;gap:12px;padding:14px 0;border-top:1px solid #DEDEDA;font-size:15px;line-height:1.5"><i style="flex:none;width:8px;height:8px;border-radius:50%;background:#38B6FF;margin-top:8px"></i><span>{{ d.s }}</span></div></sc-for>
+      </div>
+    </section>
+  </sc-if>
+</main>
+</div>
+
+<sc-if value="{{ isM }}">
+  <nav aria-label="Principal" style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-top:1px solid #E2E2DE;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px 22px;z-index:20">
+    <sc-for list="{{ tabsM }}" as="t" hint-placeholder-count="4">
+      <button aria-current="{{ t.cur }}" onClick="{{ t.onClick }}" style="border:0;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:52px;padding-top:4px;font-size:11px;font-weight:700;color:{{ t.fg }}"><px-i n="{{ t.icon }}" s="22"></px-i>{{ t.label }}<i style="width:5px;height:5px;border-radius:50%;background:{{ t.dot }}"></i></button>
+    </sc-for>
+  </nav>
+</sc-if>
+
+<sc-if value="{{ dlg.open }}">
+  <div onClick="{{ dlg.onClose }}" style="position:{{ L.pos }};inset:0;background:rgba(11,11,12,.5);z-index:40"></div>
+  <div role="dialog" aria-modal="true" aria-label="{{ dlg.title }}" style="position:{{ L.pos }};left:{{ L.dlgL }};top:{{ L.dlgT }};bottom:{{ L.dlgB }};transform:{{ L.dlgTf }};width:{{ dlg.w }};max-height:{{ L.dlgMax }};overflow-y:auto;z-index:41;background:#FFFFFF;border-radius:{{ L.dlgR }};padding:{{ L.dlgPad }};box-sizing:border-box;display:flex;flex-direction:column;gap:18px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
+      <h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:32px;line-height:1.02;letter-spacing:-0.045em;text-wrap:pretty">{{ dlg.title }}<span style="color:#38B6FF">.</span></h2>
+      <button aria-label="Fechar" onClick="{{ dlg.onClose }}" style="flex:none;width:44px;height:44px;border-radius:50%;border:0;background:#F4F4F2;display:grid;place-items:center;cursor:pointer"><px-i n="x" s="18"></px-i></button>
+    </div>
+
+    <sc-if value="{{ dlg.lemDel }}">
+      <span style="font-size:16px;line-height:1.5">“{{ dlg.lemT }}” some para toda a equipe.</span>
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button onClick="{{ dlg.onClose }}" style="height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;cursor:pointer">Voltar</button><button onClick="{{ dlg.onConfirm }}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#0B0B0C;color:#FFFFFF;font-size:15px;font-weight:700;cursor:pointer">Apagar lembrete</button></div>
+    </sc-if>
+    <sc-if value="{{ dlg.lemDeny }}">
+      <div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-radius:16px;background:#0B0B0C;color:#FFFFFF;font-size:15px;font-weight:700;line-height:1.45"><px-i n="shield-alert" s="20"></px-i><span>Só quem criou o lembrete ou o administrador do escritório pode apagar. Este foi criado por {{ dlg.lemBy }}.</span></div>
+      <span style="font-size:15px;line-height:1.5;color:#55555A">Se ele não serve mais, marque como concluído.</span>
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button onClick="{{ dlg.onClose }}" style="height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;cursor:pointer">Entendi</button><button onClick="{{ dlg.onConfirm }}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700;cursor:pointer">Marcar como concluído</button></div>
+    </sc-if>
+    <sc-if value="{{ dlg.ajDel }}">
+      <span style="font-size:16px;line-height:1.5">{{ dlg.ajTxt }}</span>
+      <span style="font-size:15px;line-height:1.5;color:#55555A">Ajuste não se edita. Para corrigir, apague e lance de novo com o valor certo.</span>
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button onClick="{{ dlg.onClose }}" style="height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;cursor:pointer">Voltar</button><button onClick="{{ dlg.onConfirm }}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#0B0B0C;color:#FFFFFF;font-size:15px;font-weight:700;cursor:pointer">Apagar ajuste</button></div>
+    </sc-if>
+    <sc-if value="{{ dlg.adj }}">
+      <span style="font-size:15px;line-height:1.5;color:#55555A">{{ dlg.adjSub }}</span>
+      <div style="display:grid;grid-template-columns:{{ L.timeCols }};gap:16px 12px">
+        <sc-for list="{{ adjFields }}" as="f" hint-placeholder-count="4">
+          <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">{{ f.label }}</span>
+            <input value="{{ f.value }}" onChange="{{ f.onChange }}" inputMode="numeric" placeholder="HH:MM" style="height:52px;padding:0 14px;border-radius:12px;border:{{ f.bd }};background:#FFFFFF;font-size:16px;box-sizing:border-box;width:100%;font-variant-numeric:tabular-nums">
+            <sc-if value="{{ f.err }}"><span role="alert" style="display:flex;align-items:flex-start;gap:6px;font-size:13px;font-weight:700;line-height:1.4"><px-i n="circle-alert" s="14"></px-i>{{ f.err }}</span></sc-if>
+          </label>
+        </sc-for>
+      </div>
+      <sc-if value="{{ adjOrderErr }}"><div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#F7CDEA;border:2px solid #0B0B0C;font-size:15px;font-weight:700;line-height:1.45"><px-i n="circle-alert" s="20"></px-i><span>{{ adjOrderErr }}</span></div></sc-if>
+      <label style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;justify-content:space-between;font-size:14px;font-weight:700"><span>Observação <span style="font-weight:400;color:#55555A">(opcional)</span></span><span style="font-weight:500;color:#55555A">{{ adjObsC }}</span></span>
+        <textarea value="{{ adjF.obs }}" onChange="{{ onAdjObs }}" maxLength="200" rows="2" style="padding:14px 16px;border-radius:12px;border:1.5px solid #D6D6D2;background:#FFFFFF;font-size:16px;line-height:1.5;box-sizing:border-box;width:100%;resize:vertical"></textarea>
+        <span style="display:flex;align-items:flex-start;gap:6px;font-size:13px;color:#55555A;line-height:1.45"><px-i n="lock" s="14"></px-i>Campo sensível: pode ter dado de saúde. Escreva só o necessário.</span>
+      </label>
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button onClick="{{ dlg.onClose }}" style="height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;cursor:pointer">Cancelar</button><button onClick="{{ dlg.onConfirm }}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700;cursor:pointer">Salvar batidas</button></div>
+    </sc-if>
+
+    <sc-if value="{{ dlg.aus }}">
+      <sc-if value="{{ aus.error }}">
+        <div role="alert" style="display:flex;flex-direction:column;gap:14px;padding:16px 18px;border-radius:16px;background:#F7CDEA;border:2px solid #0B0B0C">
+          <span style="display:flex;gap:12px;align-items:flex-start;font-size:15px;font-weight:700;line-height:1.45"><px-i n="circle-alert" s="20"></px-i>Não foi possível criar o pedido. Os dados continuam aqui.</span>
+          <button onClick="{{ retry }}" style="align-self:flex-start;height:44px;padding:0 18px;border-radius:999px;border:1.5px solid #0B0B0C;background:transparent;font-size:15px;font-weight:700;cursor:pointer">Tentar de novo</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ aus.loading }}">
+        <div aria-busy="true" style="display:flex;flex-direction:column;gap:16px"><i style="display:block;height:52px;border-radius:12px;background:#EDEDEA"></i><i style="display:block;height:44px;width:70%;border-radius:999px;background:#EDEDEA"></i><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><i style="display:block;height:52px;border-radius:12px;background:#EDEDEA"></i><i style="display:block;height:52px;border-radius:12px;background:#EDEDEA"></i></div><i style="display:block;height:120px;border-radius:16px;background:#EDEDEA"></i></div>
+      </sc-if>
+      <sc-if value="{{ aus.form }}">
+        <div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:700">Pessoa</span>
+          <sc-if value="{{ aus.picked }}">
+            <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#F4F4F2"><span style="width:40px;height:40px;border-radius:50%;background:{{ aus.av }};display:grid;place-items:center;font-size:14px;font-weight:700;flex:none">{{ aus.ini }}</span><span style="flex:1;min-width:0;display:flex;flex-direction:column"><b style="font-size:16px">{{ aus.name }}</b><span style="font-size:13px;color:#55555A">{{ aus.role }}</span></span><button onClick="{{ aus.onChange }}" style="height:44px;padding:0 14px;border-radius:999px;border:1px solid #C9C9C5;background:#FFFFFF;font-size:14px;font-weight:500;cursor:pointer">Trocar</button></div>
+          </sc-if>
+          <sc-if value="{{ aus.searching }}">
+            <label style="display:flex;align-items:center;gap:8px;height:52px;padding:0 16px;border-radius:12px;border:{{ aus.qBd }};background:#FFFFFF;color:#55555A;box-sizing:border-box"><px-i n="search" s="16"></px-i><input aria-label="Buscar pessoa por nome" value="{{ aus.q }}" onChange="{{ aus.onQ }}" placeholder="Buscar por nome" style="flex:1;min-width:0;border:0;background:transparent;font-size:16px;color:#0B0B0C;outline-offset:6px"></label>
+            <sc-if value="{{ aus.hasResults }}"><div style="display:flex;flex-direction:column;border-radius:12px;background:#F4F4F2;padding:4px"><sc-for list="{{ aus.results }}" as="p" hint-placeholder-count="3"><button onClick="{{ p.onPick }}" style="display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 10px;border:0;border-radius:10px;background:transparent;cursor:pointer;text-align:left" style-hover="background:#FFFFFF"><span style="width:32px;height:32px;border-radius:50%;background:{{ p.av }};display:grid;place-items:center;font-size:12px;font-weight:700;flex:none">{{ p.ini }}</span><span style="display:flex;flex-direction:column"><b style="font-size:15px">{{ p.n }}</b><span style="font-size:13px;color:#55555A">{{ p.role }}</span></span></button></sc-for></div></sc-if>
+            <sc-if value="{{ aus.noResults }}"><span style="font-size:15px;font-weight:500;color:#55555A;padding:6px 2px">Nenhuma pessoa com esse nome. Confira a grafia.</span></sc-if>
+            <sc-if value="{{ aus.E.pessoa }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><px-i n="circle-alert" s="16"></px-i>{{ aus.E.pessoa }}</span></sc-if>
+          </sc-if>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:700">Tipo</span>
+          <div role="radiogroup" aria-label="Tipo" style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ aus.tipos }}" as="t" hint-placeholder-count="4"><button role="radio" aria-checked="{{ t.on }}" onClick="{{ t.onClick }}" style="height:44px;padding:0 16px;border-radius:999px;cursor:pointer;font-size:15px;font-weight:700;border:{{ t.bd }};background:{{ t.bg }};color:{{ t.fg }}">{{ t.l }}</button></sc-for></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+          <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">Início</span><input value="{{ aus.ini0 }}" onChange="{{ aus.onIni }}" inputMode="numeric" placeholder="dd/mm/aaaa" style="height:52px;padding:0 14px;border-radius:12px;border:{{ aus.B.ini }};background:#FFFFFF;font-size:16px;box-sizing:border-box;width:100%;font-variant-numeric:tabular-nums"></label>
+          <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">Fim</span><input value="{{ aus.fim0 }}" onChange="{{ aus.onFim }}" inputMode="numeric" placeholder="dd/mm/aaaa" style="height:52px;padding:0 14px;border-radius:12px;border:{{ aus.B.fim }};background:#FFFFFF;font-size:16px;box-sizing:border-box;width:100%;font-variant-numeric:tabular-nums"></label>
+        </div>
+        <sc-if value="{{ aus.E.ini }}"><span role="alert" style="display:flex;align-items:flex-start;gap:6px;font-size:14px;font-weight:700;line-height:1.4"><px-i n="circle-alert" s="16"></px-i>{{ aus.E.ini }}</span></sc-if>
+        <sc-if value="{{ aus.E.fim }}"><span role="alert" style="display:flex;align-items:flex-start;gap:6px;font-size:14px;font-weight:700;line-height:1.4"><px-i n="circle-alert" s="16"></px-i>{{ aus.E.fim }}</span></sc-if>
+        <sc-if value="{{ aus.daysTxt }}"><span style="display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums"><px-i n="calendar" s="18"></px-i>{{ aus.daysTxt }}</span></sc-if>
+        <sc-if value="{{ aus.isFerias }}">
+          <div style="background:#F4F4F2;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><span style="font-size:14px;font-weight:700">Saldo de férias</span><span style="font-family:'Red Hat Display';font-weight:900;font-size:24px;letter-spacing:-0.03em;font-variant-numeric:tabular-nums">{{ aus.saldo }}</span></div>
+            <sc-if value="{{ aus.after }}"><span style="font-size:14px;color:#55555A;font-variant-numeric:tabular-nums">{{ aus.after }}</span></sc-if>
+            <div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #DEDEDA;padding-top:12px">
+              <sc-for list="{{ aus.rules }}" as="r" hint-placeholder-count="4"><div style="display:flex;gap:10px;align-items:flex-start"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:{{ r.bg }};display:grid;place-items:center;margin-top:1px"><px-i n="{{ r.icon }}" s="13"></px-i></span><span style="display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:{{ r.fw }}">{{ r.l }}</span><span style="font-size:13px;color:#55555A">{{ r.d }}</span></span></div></sc-for>
+            </div>
+          </div>
+        </sc-if>
+        <label style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;justify-content:space-between;font-size:14px;font-weight:700"><span>Motivo <span style="font-weight:400;color:#55555A">(opcional)</span></span><span style="font-weight:500;color:#55555A">{{ aus.motC }}</span></span>
+          <textarea value="{{ aus.mot }}" onChange="{{ aus.onMot }}" maxLength="200" rows="2" style="padding:14px 16px;border-radius:12px;border:1.5px solid #D6D6D2;background:#FFFFFF;font-size:16px;line-height:1.5;box-sizing:border-box;width:100%;resize:vertical"></textarea>
+          <span style="display:flex;align-items:flex-start;gap:6px;font-size:13px;color:#55555A;line-height:1.45"><px-i n="lock" s="14"></px-i>Campo sensível: pode ter dado de saúde. Escreva só o necessário.</span>
+        </label>
+        <sc-if value="{{ aus.ruleErr }}"><div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#F7CDEA;border:2px solid #0B0B0C;font-size:15px;font-weight:700;line-height:1.45"><px-i n="circle-alert" s="20"></px-i><span>{{ aus.ruleErr }}</span></div></sc-if>
+        <span style="font-size:13px;color:#55555A">Conflito com outra ausência aparece na hora de aprovar.</span>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button onClick="{{ dlg.onClose }}" style="height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;cursor:pointer">Cancelar</button><button onClick="{{ aus.onSubmit }}" disabled="{{ aus.busy }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700;cursor:pointer;opacity:{{ aus.busyOp }}">{{ aus.submitLabel }}</button></div>
+      </sc-if>
+    </sc-if>
+  </div>
+</sc-if>
+
+<sc-if value="{{ toast }}">
+  <div role="status" style="position:{{ L.pos }};left:50%;bottom:{{ L.toastB }};transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 18px;border-radius:999px;background:#0B0B0C;color:#FFFFFF;font-size:14px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.18)"><i style="width:8px;height:8px;border-radius:50%;background:#38B6FF;flex:none"></i>{{ toast.msg }}<sc-if value="{{ toast.undo }}"><button onClick="{{ toast.onUndo }}" style="height:32px;padding:0 12px;border-radius:999px;border:0;background:#1A1A1C;color:#FFFFFF;font-size:13px;font-weight:700;cursor:pointer">Desfazer</button></sc-if><sc-if value="{{ toast.plain }}"><span style="width:8px"></span></sc-if></div>
+</sc-if>
+</div>
+
+<div style="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;padding:8px;border-radius:28px;background:#0B0B0C;color:#FFFFFF;box-shadow:0 12px 32px rgba(0,0,0,.25);max-width:calc(100% - 24px);box-sizing:border-box">
+  <select aria-label="Tela" value="{{ screen }}" onChange="{{ onScreen }}" style="height:40px;border-radius:999px;border:0;background:#1A1A1C;color:#FFFFFF;padding:0 14px;font-size:14px;cursor:pointer;max-width:260px"><sc-for list="{{ screens }}" as="o" hint-placeholder-count="9"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select>
+  <div style="display:flex;gap:2px;padding:3px;border-radius:999px;background:#1A1A1C"><sc-for list="{{ devs }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.onClick }}" style="height:34px;padding:0 14px;border-radius:999px;border:0;cursor:pointer;font-size:13px;font-weight:700;background:{{ o.bg }};color:{{ o.fg }}">{{ o.l }}</button></sc-for></div>
+  <select aria-label="Estado" value="{{ st }}" onChange="{{ onSt }}" style="height:40px;border-radius:999px;border:0;background:#1A1A1C;color:#FFFFFF;padding:0 14px;font-size:14px;cursor:pointer"><option value="normal">Estado: normal</option><option value="loading">Carregando</option><option value="empty">Vazio</option><option value="error">Erro</option></select>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;telaInicial&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;1 · Lembretes&quot;,&quot;2 · Novo pedido de ausência&quot;,&quot;3 · Nova pessoa&quot;,&quot;3 · Detalhe da pessoa&quot;,&quot;4 · Jornada da pessoa&quot;,&quot;5 · Ajuste de banco de horas&quot;,&quot;6 · Feriados&quot;,&quot;7 · Mês da pessoa no ponto&quot;,&quot;Componentes e textos&quot;],&quot;default&quot;:&quot;1 · Lembretes&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;perfil&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Analista&quot;,&quot;Administrador&quot;],&quot;default&quot;:&quot;Analista&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+const TODAY = new Date(2026, 11, 3);
+const pad = n => String(n).padStart(2, '0');
+const parseD = s => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s || ''); if (!m) return null; const d = new Date(+m[3], +m[2] - 1, +m[1]); return d.getDate() === +m[1] && d.getMonth() === +m[2] - 1 ? d : null; };
+const dm = d => pad(d.getDate()) + '/' + pad(d.getMonth() + 1);
+const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const WDC = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const mDate = v => { const d = v.replace(/\D/g, '').slice(0, 8); return d.length > 4 ? d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; };
+const mCPF = v => { const d = v.replace(/\D/g, '').slice(0, 11); let o = d.slice(0, 3); if (d.length > 3) o += '.' + d.slice(3, 6); if (d.length > 6) o += '.' + d.slice(6, 9); if (d.length > 9) o += '-' + d.slice(9); return o; };
+const mTel = v => { const d = v.replace(/\D/g, '').slice(0, 11); if (!d.length) return ''; if (d.length <= 2) return '(' + d; if (d.length <= 7) return '(' + d.slice(0, 2) + ') ' + d.slice(2); return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7); };
+const mTime = v => { const d = v.replace(/\D/g, '').slice(0, 4); return d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; };
+const mNum = n => v => v.replace(/\D/g, '').slice(0, n);
+const okT = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+const toMin = s => +s.slice(0, 2) * 60 + +s.slice(3);
+const hm = (m, sign) => { const a = Math.abs(m), h = Math.floor(a / 60), mm = a % 60; const t = h && mm ? `${h}h ${pad(mm)}min` : h ? `${h}h` : `${mm}min`; return (sign ? (m > 0 ? '+' : m < 0 ? '−' : '') : '') + (a ? t : '0h'); };
+const BD = '1.5px solid #D6D6D2', BE = '2px solid #0B0B0C';
+const brd = (err, keys) => Object.fromEntries(keys.map(k => [k, err[k] ? BE : BD]));
+const AV = ['#EDD47A', '#AEBB7F', '#A9BFEA', '#F4D56A', '#F7CDEA']; const avOf = n => { let s = 0; for (const c of n) s = (s * 31 + c.charCodeAt(0)) >>> 0; return AV[s % AV.length]; };
+const ini = n => { const w = n.trim().split(/\s+/); return (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); };
+const TAG = { blue: ['#C3D2F0', '0', '6px', '4px 8px'], yellow: ['#F4D56A', '0', '6px', '4px 8px'], pink: ['#F7CDEA', '0', '6px', '4px 8px'], green: ['#AEBB7F', '0', '6px', '4px 8px'], dashed: ['transparent', '1px dashed #55555A', '999px', '4px 8px'], none: ['transparent', '0', '0', '0'] };
+const tag = k => { const t = TAG[k]; return { tagBg: t[0], tagBd: t[1], tagR: t[2], tagPad: t[3] }; };
+
+const SCREENS = [['lembretes', '1 · Lembretes'], ['ausencia', '2 · Novo pedido de ausência'], ['nova', '3 · Nova pessoa'], ['pessoa', '3 · Detalhe da pessoa'], ['jornada', '4 · Jornada da pessoa'], ['banco', '5 · Ajuste de banco de horas'], ['feriados', '6 · Feriados'], ['mes', '7 · Mês da pessoa no ponto'], ['guia', 'Componentes e textos']];
+const L0 = [
+  ['l1', 'Cobrar o RG legível do Rodrigo Siqueira', '01/12/2026', 'Rodrigo Siqueira', 'Você', 0],
+  ['l2', 'Conferir o comprovante de residência da Juliana Prado', '02/12/2026', 'Juliana Prado', 'Rafael Costa', 0],
+  ['l3', 'Ligar para a Padaria Trigo Bom sobre o início do Lucas', '03/12/2026', 'Lucas Ferreira', 'Você', 0],
+  ['l4', 'Revisar o modelo de documentos da Clínica Vida Plena', '03/12/2026', '', 'Rafael Costa', 0],
+  ['l5', 'Exportar o CSV da Beatriz Lopes', '08/12/2026', 'Beatriz Lopes', 'Você', 0],
+  ['l6', 'Fechar o banco de horas de novembro', '10/12/2026', '', 'Você', 0],
+  ['l7', 'Gerar link novo para o Thiago Nascimento', '15/12/2026', 'Thiago Nascimento', 'Rafael Costa', 0],
+  ['l8', 'Pedir a certidão de casamento da Carolina Mendes', '27/11/2026', 'Carolina Mendes', 'Você', 1],
+  ['l9', 'Atualizar o CNPJ da Ótica Visão Clara', '30/11/2026', '', 'Rafael Costa', 1],
+  ['l10', 'Conferir a carteira de trabalho do Gustavo Ramos', '01/12/2026', 'Gustavo Ramos', 'Você', 1],
+].map(([id, t, d, adm, by, done]) => ({ id, t, d, adm, by, done: !!done }));
+const ADMS = ['Juliana Prado', 'Rodrigo Siqueira', 'Lucas Ferreira', 'Carolina Mendes', 'Thiago Nascimento', 'Beatriz Lopes'];
+const AP = [
+  { id: 'p1', n: 'Ana Ribeiro', role: 'Product designer', since: 'março de 2022', months: 56, saldo: 18, periods: 1 },
+  { id: 'p2', n: 'Bruno Carvalho', role: 'Dev back-end', since: 'agosto de 2023', months: 39, saldo: 12, periods: 3 },
+  { id: 'p3', n: 'Camila Duarte', role: 'Executiva de contas', since: 'janeiro de 2021', months: 70, saldo: 30, periods: 0 },
+  { id: 'p4', n: 'Eduarda Lima', role: 'Analista de operações', since: 'outubro de 2023', months: 37, saldo: 14, periods: 2 },
+  { id: 'p5', n: 'Rafaela Torres', role: 'Assistente de DP', since: 'fevereiro de 2026', months: 10, saldo: 0, periods: 0 },
+];
+const EMPS = [['trigo', 'Padaria Trigo Bom Ltda.'], ['vida', 'Clínica Vida Plena'], ['base', 'Construtora Base Forte'], ['mercado', 'Mercado Bom Preço']];
+const EMPN = Object.fromEntries(EMPS);
+const GEST = [['g1', 'Henrique Alves', 'trigo'], ['g2', 'Rafael Moura', 'trigo'], ['g3', 'Isabela Rocha', 'vida'], ['g4', 'Natália Freitas', 'base'], ['g5', 'Paulo Viana', 'mercado']];
+const GN = Object.fromEntries(GEST.map(g => [g[0], g]));
+const V0 = [{ id: 'v1', emp: 'trigo', cargo: 'Auxiliar de padeiro', area: 'Produção', gestor: 'g1', adm: '07/12/2026', desl: '' }, { id: 'v2', emp: 'mercado', cargo: 'Repositor', area: 'Loja', gestor: 'g5', adm: '06/03/2023', desl: '30/05/2025' }];
+const AJ0 = [{ id: 'a1', d: '14/11/2026', min: 120, mot: 'Plantão no fechamento do mês', by: 'Marina Santos' }, { id: 'a2', d: '21/11/2026', min: -90, mot: 'Compensação de saída antecipada', by: 'Rafael Costa' }];
+const F26 = [['01/01', 'Confraternização Universal'], ['16/02', 'Carnaval'], ['17/02', 'Carnaval'], ['03/04', 'Sexta-feira Santa'], ['21/04', 'Tiradentes'], ['01/05', 'Dia do Trabalho'], ['04/06', 'Corpus Christi'], ['07/09', 'Independência'], ['12/10', 'Nossa Senhora Aparecida'], ['02/11', 'Finados'], ['15/11', 'Proclamação da República'], ['20/11', 'Consciência Negra'], ['24/12', 'Véspera de Natal (sem expediente)'], ['25/12', 'Natal'], ['31/12', 'Véspera de Ano-Novo (sem expediente)']];
+const F27 = [['01/01', 'Confraternização Universal'], ['08/02', 'Carnaval'], ['09/02', 'Carnaval'], ['26/03', 'Sexta-feira Santa'], ['21/04', 'Tiradentes'], ['01/05', 'Dia do Trabalho'], ['27/05', 'Corpus Christi'], ['07/09', 'Independência'], ['12/10', 'Nossa Senhora Aparecida'], ['02/11', 'Finados'], ['15/11', 'Proclamação da República'], ['20/11', 'Consciência Negra'], ['25/12', 'Natal']];
+const FER0 = [...F26.map((f, i) => ({ id: 'f26' + i, d: f[0] + '/2026', n: f[1] })), ...F27.map((f, i) => ({ id: 'f27' + i, d: f[0] + '/2027', n: f[1] }))];
+const AUS_NOV = { 23: 'Atestado', 24: 'Atestado' };
+const PEND0 = [11, 26];
+const PREV = 130;
+const PUN0 = () => { const o = {}; for (let d = 1; d <= 30; d++) { const dow = new Date(2026, 10, d).getDay(); if (dow === 0 || dow === 6 || [2, 15, 20].includes(d) || AUS_NOV[d] || PEND0.includes(d)) continue; const e = 530 + (d * 7 % 15), s1 = 720 + (d % 5), r = s1 + 60 + (d % 3), sa = r + (480 - (s1 - e)) + (d * 5 % 25); o[d] = [e, s1, r, sa].map(t => pad(Math.floor(t / 60)) + ':' + pad(t % 60)); } return o; };
+const ST = {
+  lembretes: ['Nenhum lembrete. Crie o primeiro.', 'Novo lembrete', 'Não foi possível carregar os lembretes.'],
+  nova: ['Nenhuma empresa cadastrada. Cadastre uma antes de criar a pessoa.', 'Cadastrar empresa', 'Não foi possível abrir o cadastro.'],
+  pessoa: ['Nenhuma admissão ligada a esta pessoa.', 'Nova admissão', 'Não foi possível carregar a pessoa.'],
+  jornada: ['Jornada ainda não definida. Até definir, vale 09:00, 8 h, de segunda a sexta.', 'Definir jornada', 'Não foi possível carregar a jornada.'],
+  banco: ['Nenhum ajuste lançado.', 'Lançar ajuste', 'Não foi possível carregar o banco de horas.'],
+  feriados: ['Nenhum feriado em 2027. Adicione o primeiro.', 'Adicionar feriado', 'Não foi possível carregar os feriados.'],
+  mes: ['Nenhuma batida em novembro.', 'Ajustar batidas', 'Não foi possível carregar o mês.'],
+  ausencia: ['', '', ''], guia: ['', '', ''],
+};
+const GUIA = {
+  perScreen: [
+    ['1 · Lembretes', 'TopBar, NavPill, Hero, StatRow, EditorialSection, Button, IconButton, TextField, Select, Dialog, Notice (sério), Toast, Skeleton, EmptyState', 'ReminderRow, ErrorNotice'],
+    ['2 · Novo pedido de ausência', 'Dialog (folha no celular), SearchField, Avatar, TextField, Button, Toast', 'ChoiceChips (tipo), RuleList (regras de férias), SensitiveHint, ErrorNotice'],
+    ['3 · Nova pessoa e detalhe', 'Hero, FilterTabs, EditorialSection, TextField, Select, DetailGrid, Card, StatusPill (etiqueta pastel), Button, Toast', 'ErrorNotice'],
+    ['4 · Jornada', 'Hero, FilterTabs, StatRow, EditorialSection, TextField, Button', 'Stepper (horas), WeekdayPicker'],
+    ['5 · Ajuste de banco de horas', 'EditorialSection, BarRow (divergente), TextField, Dialog, Toast', 'DurationField (sinal + horas + minutos)'],
+    ['6 · Feriados', 'Hero, FilterTabs (ano), Notice, EditorialSection, TextField, IconButton, Toast com Desfazer', 'Nenhum'],
+    ['7 · Mês no ponto', 'Hero, FilterTabs, StatRow, Card, Dialog, TextField, StatusPill', 'PunchDayRow, SensitiveHint'],
+  ].map(([t, reused, nw]) => ({ t, reused, nw })),
+  nw: [
+    ['ErrorNotice', 'Aviso de erro rosa com borda preta de 2 px, ícone e texto em negrito. Um só componente para todas as telas.', 'components/feedback/ErrorNotice'],
+    ['SensitiveHint', 'Linha discreta com cadeado para campo que pode ter dado de saúde.', 'components/feedback/SensitiveHint'],
+    ['ReminderRow', 'Caixa de concluir (44 px), título, data em etiqueta, link da admissão, editar e apagar.', 'components/data/ReminderRow'],
+    ['PunchDayRow', 'Dia do mês com quatro batidas, horas, situação e "Ajustar" na pendência.', 'components/data/PunchDayRow'],
+    ['WeekdayPicker', 'Sete chips de seg a dom para ligar e desligar dias úteis.', 'components/forms/WeekdayPicker'],
+    ['DurationField', 'Crédito ou compensação, horas e minutos, de −12h a +12h.', 'components/forms/DurationField'],
+    ['ChoiceChips', 'Grupo de escolha única em pílulas, 44 px. Também usado como Stepper de horas.', 'components/forms/ChoiceChips'],
+  ].map(([n, d, p]) => ({ n, d, p })),
+  texts: [
+    ['Lembretes', ['Tarefas da equipe, com data. Ninguém recebe aviso: os lembretes ficam só nesta tela.', 'Ninguém recebe aviso. O lembrete aparece nesta tela, no grupo da data.', 'Nada atrasado.', 'Nada para hoje.', 'Nada marcado para os próximos dias.', 'Atrasado há 2 dias', 'Escreva o lembrete.', 'Lembrete criado.', 'Lembrete concluído.', 'Lembrete apagado.', '“…” some para toda a equipe.', 'Só quem criou o lembrete ou o administrador do escritório pode apagar. Este foi criado por Rafael Costa.', 'Se ele não serve mais, marque como concluído.', 'Nenhum lembrete. Crie o primeiro.']],
+    ['Novo pedido de ausência', ['Nenhuma pessoa com esse nome. Confira a grafia.', 'Escolha a pessoa.', '12 dias corridos · seg, 05/01 a sex, 16/01', 'Depois deste pedido: 6 dias.', 'Férias só depois de 12 meses de vínculo. Escolha outro tipo de ausência.', 'Os 3 períodos de férias deste ciclo já foram usados. Escolha outro tipo de ausência.', 'Férias vão até 30 dias. Encurte o período.', 'O período passa do saldo de férias. Encurte o período.', 'O fim precisa ser no mesmo dia ou depois do início.', 'Campo sensível: pode ter dado de saúde. Escreva só o necessário.', 'Conflito com outra ausência aparece na hora de aprovar.', 'Não foi possível criar o pedido. Os dados continuam aqui.', 'Pedido criado.']],
+    ['Nova pessoa e detalhe', ['Cadastro e primeiro vínculo. Campos sem “(opcional)” são obrigatórios.', 'Confira os campos marcados.', 'O gestor precisa ser da mesma empresa. Escolha outra pessoa.', 'O Lucas já é gestor do Rafael Moura. Escolha outro gestor.', 'Data inválida. Use dd/mm/aaaa.', 'O desligamento precisa ser depois da admissão.', 'Este dado já foi salvo e não pode ficar vazio.', 'Telefone incompleto. Confira o DDD e o número.', 'Pessoa cadastrada.', 'Vínculo criado.', 'Dados salvos.', 'Nenhuma admissão ligada a esta pessoa.']],
+    ['Jornada', ['Vale para a conta do banco de horas: o que passar da jornada vira crédito; o que faltar, débito.', 'Horário inválido. Use HH:MM.', 'Escolha pelo menos um dia útil.', '5 dias · 40 h por semana', 'Jornada salva.']],
+    ['Banco de horas', ['Positivo: horas a mais. Negativo: horas a compensar.', 'Ajuste não se edita. Para corrigir, apague e lance de novo.', 'Informe horas ou minutos.', 'O ajuste vai até 12 horas. Diminua o valor.', 'Minutos vão de 0 a 59.', 'Escreva o motivo.', 'Ajuste lançado.', 'Ajuste apagado.']],
+    ['Feriados', ['Valem para o escritório inteiro.', 'Quem trabalhar num feriado ganha crédito no banco de horas.', 'Já existe feriado nesta data. Escolha outra data ou remova o que está na lista.', 'Escreva o nome do feriado.', 'Feriado adicionado.', 'Feriado removido.']],
+    ['Mês no ponto', ['Quatro batidas por dia. Dia útil sem registro fica pendente até alguém ajustar.', 'Sem registro', 'Os horários precisam estar em ordem: entrada, intervalo, retorno e saída.', 'Batidas salvas.', 'Nenhuma batida em novembro.']],
+  ].map(([t, items]) => ({ t, items: items.map(s => ({ s })) })),
+  dec: [
+    'Lembretes entra como 5º item da pílula no desktop. No celular a barra continua com 4 abas e Lembretes vira um ícone no topo, com ponto azul quando há atrasado.',
+    'Erro de campo: borda preta de 2 px e mensagem em negrito com ícone. O aviso rosa fica para o erro do formulário ou da tela.',
+    'Jornada, banco de horas e mês são abas da mesma tela /ponto/:vinculoId. Feriados é uma tela própria dentro de Ponto, com abas por ano.',
+    'O botão de apagar continua visível para o analista e abre o aviso sério, como pedido. Alternativa: esconder o botão.',
+    '[REVISAR] Área tratada como obrigatória; gestor e desligamento como opcionais.',
+    '[REVISAR] Dia útil sem registro não entra no saldo até ser ajustado. Trabalho em folga ou feriado conta inteiro como crédito.',
+  ].map(s => ({ s })),
+};
+const scrOf = lab => (SCREENS.find(s => s[1] === lab) || SCREENS[0])[0];
+const INIT = () => ({
+  dev: 'd', st: 'normal', toast: null, dlg: null,
+  lem: L0.map(x => ({ ...x })), creating: false, nf: { t: '', d: '', adm: '' }, nfErr: {}, editId: null, ef: { t: '', d: '' }, efErr: {}, showDone: false,
+  aOpen: true, aq: '', aPid: 'p1', aTipo: 'Férias', aIni: '05/01/2027', aFim: '16/01/2027', aMot: '', aErr: {}, aBusy: false,
+  np: { nome: '', cpf: '', tel: '', email: '', emp: '', cargo: '', area: '', gestor: '', adm: '', desl: '' }, npErr: {},
+  pTab: 'dados', pdd: null, pddErr: {}, pd: { nome: 'Lucas Ferreira', cpf: '529.982.247-25', tel: '(11) 98412-3307', email: 'lucas.ferreira@email.com' },
+  vinc: V0.map(v => ({ ...v })), vOpen: false, nv: { emp: 'trigo', cargo: '', area: '', gestor: '', adm: '', desl: '' }, nvErr: {},
+  pTab2: 'mes', jr: { ent: '09:00', h: 8, days: [true, true, true, true, true, false, false] }, jrErr: {},
+  aj: AJ0.map(a => ({ ...a })), nb: { dia: '03/12/2026', sinal: '+', h: '', m: '', mot: '' }, nbErr: {},
+  fy: 2026, fer: FER0.map(f => ({ ...f })), nfe: { d: '', n: '' }, nfeErr: {},
+  pun: PUN0(), adjF: { e: '', s1: '', r: '', s: '', obs: '' }, adjFErr: {}, adjOrder: '',
+});
+
+class Component extends DCLogic {
+  state = { ...INIT(), screen: scrOf(this.props.telaInicial) };
+  scRef = React.createRef();
+  componentDidUpdate(pp) { if (pp.telaInicial !== this.props.telaInicial) this.setState({ screen: scrOf(this.props.telaInicial), st: 'normal' }); }
+  top() { if (this.scRef.current) this.scRef.current.scrollTop = 0; window.scrollTo(0, 0); }
+  fld(g, key, mask) { return e => { const v = mask ? mask(e.target.value) : e.target.value; this.setState(s => ({ [g]: { ...s[g], [key]: v }, [g + 'Err']: { ...s[g + 'Err'], [key]: '' } })); }; }
+  toast(msg, undo) { clearTimeout(this._t); this.setState({ toast: { msg, undo } }); this._t = setTimeout(() => this.setState({ toast: null }), 3600); }
+  go(k, extra) { this.setState({ screen: k, st: 'normal', dlg: null, ...(extra || {}) }); this.top(); }
+  vincErr(v, self) {
+    const e = {};
+    if (!v.emp) e.emp = 'Escolha a empresa.';
+    if (!v.cargo.trim()) e.cargo = 'Escreva o cargo.';
+    if (!v.area.trim()) e.area = 'Escreva a área.';
+    if (v.gestor && v.emp && GN[v.gestor][2] !== v.emp) e.gestor = 'O gestor precisa ser da mesma empresa. Escolha outra pessoa.';
+    else if (self && v.gestor === 'g2') e.gestor = 'O Lucas já é gestor do Rafael Moura. Escolha outro gestor.';
+    const a = parseD(v.adm); if (!a) e.adm = v.adm ? 'Data inválida. Use dd/mm/aaaa.' : 'Informe a data de admissão.';
+    if (v.desl) { const d = parseD(v.desl); if (!d) e.desl = 'Data inválida. Use dd/mm/aaaa.'; else if (a && d < a) e.desl = 'O desligamento precisa ser depois da admissão.'; }
+    return e;
+  }
+  vincFields(g, v, err) {
+    const B = brd(err, ['emp', 'cargo', 'area', 'gestor', 'adm', 'desl']);
+    const gOpts = [...GEST].sort((x, y) => (y[2] === v.emp) - (x[2] === v.emp)).map(x => ({ v: x[0], l: `${x[1]} · ${EMPN[x[2]]}` }));
+    const sel = (k, label, ph, opts, opt) => ({ k, label, opt: opt ? '(opcional)' : '', isSelect: true, isInput: false, value: v[k], onChange: this.fld(g, k), ph, opts, bd: B[k], err: err[k], count: '' });
+    const inp = (k, label, ph, mode, mask, max, opt) => ({ k, label, opt: opt ? '(opcional)' : '', isSelect: false, isInput: true, value: v[k], onChange: this.fld(g, k, mask), ph, mode, max, bd: B[k], err: err[k], count: max === '60' ? `${v[k].length}/60` : '' });
+    return [sel('emp', 'Empresa-cliente', 'Escolha a empresa', EMPS.map(e => ({ v: e[0], l: e[1] }))), inp('cargo', 'Cargo', 'Ex.: Auxiliar administrativo', 'text', null, '80'), inp('area', 'Área', 'Ex.: Administrativo', 'text', null, '60'), sel('gestor', 'Gestor', 'Sem gestor', gOpts, true), inp('adm', 'Data de admissão', 'dd/mm/aaaa', 'numeric', mDate, '10'), inp('desl', 'Desligamento', 'dd/mm/aaaa', 'numeric', mDate, '10', true)];
+  }
+  renderVals() {
+    const s = this.state, isM = s.dev === 'm', admin = (this.props.perfil ?? 'Analista') === 'Administrador';
+    const scr = s.screen, is = Object.fromEntries(SCREENS.map(x => [x[0], scr === x[0]]));
+    const pontoP = is.jornada || is.banco || is.mes;
+    const go = k => () => this.go(k);
+    const L = {
+      outerBg: isM ? '#E6E6E2' : '#F4F4F2', outerPad: isM ? '24px 0 120px' : '0 0 96px',
+      w: isM ? '390px' : '100%', h: isM ? '844px' : 'auto', r: isM ? '44px' : '0', ov: isM ? 'hidden' : 'visible', shadow: isM ? '0 30px 60px rgba(11,11,12,.18)' : 'none',
+      scH: isM ? '100%' : 'auto', scOv: isM ? 'auto' : 'visible', scPb: isM ? '90px' : '0',
+      h1: isM ? '44px' : '72px', heroPad: isM ? '20px 20px 0' : '32px 32px 0', mainPad: isM ? '24px 20px 40px' : '32px 32px 120px',
+      pos: isM ? 'absolute' : 'fixed', toastB: isM ? '96px' : '96px',
+      dlgL: isM ? '0' : '50%', dlgT: isM ? 'auto' : '50%', dlgB: isM ? '0' : 'auto', dlgTf: isM ? 'none' : 'translate(-50%,-50%)', dlgR: isM ? '24px 24px 0 0' : '24px', dlgMax: isM ? '88%' : 'calc(100vh - 48px)', dlgPad: isM ? '24px 20px 28px' : '28px',
+      timeCols: isM ? 'repeat(2,minmax(0,1fr))' : 'repeat(4,minmax(0,1fr))',
+    };
+    const td = TODAY.getTime();
+    const grpOf = x => { const t = parseD(x.d).getTime(); return x.done ? 'done' : t < td ? 'late' : t === td ? 'today' : 'next'; };
+    const lateN = s.lem.filter(x => grpOf(x) === 'late').length;
+    const navKey = is.lembretes ? 'lem' : is.ausencia ? 'aus' : (is.nova || is.pessoa) ? 'pes' : (pontoP || is.feriados) ? 'pon' : '';
+    const NAVD = [['ini', 'Início', 'house'], ['pes', 'Pessoas', 'users'], ['pon', 'Ponto', 'clock'], ['aus', 'Ausências', 'calendar'], ['lem', 'Lembretes', 'list-checks']];
+    const navGo = { ini: () => this.toast('Início fica no arquivo praxis.rh Dashboard.'), pes: go('pessoa'), pon: go('mes'), aus: () => this.go('ausencia', { aOpen: true }), lem: go('lembretes') };
+    const nav = NAVD.map(([k, l, i]) => ({ label: l, icon: i, cur: k === navKey ? 'page' : undefined, bg: k === navKey ? '#FFFFFF' : 'transparent', fg: k === navKey ? '#0B0B0C' : '#A0A0A5', onClick: navGo[k] }));
+    const tabsM = NAVD.slice(0, 4).map(([k, l, i]) => ({ label: l, icon: i, cur: k === navKey ? 'page' : undefined, fg: k === navKey ? '#0B0B0C' : '#8A8A8F', dot: k === navKey ? '#38B6FF' : 'transparent', onClick: navGo[k] }));
+
+    // ---------- lembretes
+    const rowOf = (x, i) => {
+      const g = grpOf(x), d = parseD(x.d), diff = Math.round((td - d) / 864e5), editing = s.editId === x.id, ef = s.ef, ee = s.efErr;
+      return { ...x, line: i ? (g === 'late' ? '#EDEDEA' : '#DEDEDA') : 'transparent', view: !editing, editing, checked: x.done, boxBd: x.done ? '0' : '1.5px solid #55555A', boxBg: x.done ? '#0B0B0C' : '#FFFFFF', strike: x.done ? 'line-through' : 'none', fg: x.done ? '#55555A' : '#0B0B0C',
+        dateLabel: g === 'late' ? (diff === 1 ? 'Atrasado há 1 dia' : `Atrasado há ${diff} dias`) : g === 'today' ? 'Hoje' : `${WDC[d.getDay()]}, ${dm(d)}`, ...tag(g === 'late' ? 'yellow' : g === 'today' ? 'blue' : 'none'), tagFg: g === 'done' ? '#55555A' : '#0B0B0C', canEdit: !x.done,
+        onToggle: () => { this.setState(st => ({ lem: st.lem.map(y => y.id === x.id ? { ...y, done: !y.done } : y) })); if (!x.done) this.toast('Lembrete concluído.', () => this.setState(st => ({ lem: st.lem.map(y => y.id === x.id ? { ...y, done: false } : y), toast: null }))); },
+        onEdit: () => this.setState({ editId: x.id, ef: { t: x.t, d: x.d }, efErr: {} }),
+        onDel: () => this.setState({ dlg: { type: (admin || x.by === 'Você') ? 'lemDel' : 'lemDeny', id: x.id } }),
+        onAdm: () => this.toast(`Abre a admissão de ${x.adm}.`),
+        efT: ef.t, efD: ef.d, efTC: `${ef.t.length}/120`, onEfT: this.fld('ef', 't'), onEfD: this.fld('ef', 'd', mDate), efTE: ee.t, efDE: ee.d, efTB: ee.t ? BE : BD, efDB: ee.d ? BE : BD,
+        onCancel: () => this.setState({ editId: null }),
+        onSave: () => { const e = {}; if (!ef.t.trim()) e.t = 'Escreva o lembrete.'; if (!parseD(ef.d)) e.d = 'Data inválida. Use dd/mm/aaaa.'; if (Object.keys(e).length) return this.setState({ efErr: e }); this.setState(st => ({ lem: st.lem.map(y => y.id === x.id ? { ...y, t: ef.t.trim(), d: ef.d } : y), editId: null })); this.toast('Lembrete salvo.'); } };
+    };
+    const sorted = [...s.lem].sort((a, b) => parseD(a.d) - parseD(b.d));
+    const by = k => sorted.filter(x => grpOf(x) === k);
+    const lt = by('late'), tdy = by('today'), nx = by('next'), dn = by('done').reverse();
+    const groups = [
+      { num: '01', title: 'Atrasados', sub: lt.length ? `${lt.length} com a data vencida.` : 'Tudo em dia.', list: lt, bg: '#FFFFFF', pad: '4px 20px', noneText: 'Nada atrasado.' },
+      { num: '02', title: 'Hoje', sub: 'Quinta, 3 de dezembro.', list: tdy, noneText: 'Nada para hoje.' },
+      { num: '03', title: 'Próximos', sub: 'Dos mais perto para os mais longe.', list: nx, noneText: 'Nada marcado para os próximos dias.' },
+      { num: '04', title: 'Concluídos', sub: dn.length === 1 ? '1 concluído.' : `${dn.length} concluídos.`, list: s.showDone ? dn : [], noneText: 'Nenhum concluído ainda.', done: true },
+    ].map((g, i) => ({ ...g, rows: g.list.map(rowOf), hasRows: g.list.length > 0, none: g.done ? !dn.length : !g.list.length, bg: g.bg || 'transparent', pad: g.pad || '0', bottom: i === 3 ? 'transparent' : '#DEDEDA',
+      showToggle: !!g.done && dn.length > 0, toggleLabel: s.showDone ? 'Esconder concluídos' : `Mostrar ${dn.length} concluídos`, toggleIcon: s.showDone ? 'chevron-up' : 'chevron-down', onToggle: () => this.setState(st => ({ showDone: !st.showDone })) }));
+    const nfx = { ...s.nf, tc: `${s.nf.t.length}/120`, E: s.nfErr, B: brd(s.nfErr, ['t', 'd']) };
+    const onNf = { t: this.fld('nf', 't'), d: this.fld('nf', 'd', mDate), adm: this.fld('nf', 'adm') };
+    const saveNew = () => { const v = s.nf, e = {}; if (!v.t.trim()) e.t = 'Escreva o lembrete.'; if (!parseD(v.d)) e.d = v.d ? 'Data inválida. Use dd/mm/aaaa.' : 'Informe a data.'; if (Object.keys(e).length) return this.setState({ nfErr: e }); this.setState(st => ({ lem: [...st.lem, { id: 'l' + Date.now(), t: v.t.trim(), d: v.d, adm: v.adm, by: 'Você', done: false }], creating: false, nf: { t: '', d: '', adm: '' }, nfErr: {} })); this.toast('Lembrete criado.'); };
+
+    // ---------- ausência
+    const ap = AP.find(p => p.id === s.aPid);
+    const q = s.aq.trim().toLowerCase();
+    const results = q ? AP.filter(p => p.n.toLowerCase().includes(q)) : [];
+    const di = parseD(s.aIni), df = parseD(s.aFim), nD = di && df && df >= di ? Math.round((df - di) / 864e5) + 1 : null;
+    const fer = s.aTipo === 'Férias';
+    let rules = [], ruleErr = '';
+    if (fer && ap) {
+      rules = [{ ok: ap.months >= 12, l: 'Depois de 12 meses de vínculo', d: `Vínculo desde ${ap.since}.` }, { ok: ap.periods < 3, l: 'Em até 3 períodos', d: `Períodos usados neste ciclo: ${ap.periods} de 3.` }, { ok: !nD || nD <= 30, l: 'Até 30 dias', d: nD ? `Este pedido: ${nD} ${nD === 1 ? 'dia' : 'dias'}.` : 'Escolha as datas.' }, { ok: !nD || nD <= ap.saldo, l: 'Dentro do saldo', d: `Saldo: ${ap.saldo} dias.` }].map(r => ({ ...r, icon: r.ok ? 'check' : 'x', bg: r.ok ? '#C3D2F0' : '#F7CDEA', fw: r.ok ? '500' : '700' }));
+      ruleErr = ap.months < 12 ? 'Férias só depois de 12 meses de vínculo. Escolha outro tipo de ausência.' : ap.periods >= 3 ? 'Os 3 períodos de férias deste ciclo já foram usados. Escolha outro tipo de ausência.' : nD > 30 ? 'Férias vão até 30 dias. Encurte o período.' : nD > ap.saldo ? 'O período passa do saldo de férias. Encurte o período.' : '';
+    }
+    const aE = s.aErr;
+    const aus = {
+      loading: s.st === 'loading', error: s.st === 'error', form: s.st !== 'loading',
+      picked: !!ap, searching: !ap, name: ap && ap.n, role: ap && ap.role, ini: ap && ini(ap.n), av: ap && avOf(ap.n),
+      onChange: () => this.setState({ aPid: null, aq: '' }), q: s.aq, onQ: e => this.setState({ aq: e.target.value, aErr: { ...s.aErr, pessoa: '' } }), qBd: aE.pessoa ? BE : BD,
+      results: results.map(p => ({ ...p, ini: ini(p.n), av: avOf(p.n), onPick: () => this.setState({ aPid: p.id, aq: '' }) })), hasResults: results.length > 0, noResults: !!q && !results.length,
+      tipos: ['Férias', 'Licença', 'Atestado', 'Falta justificada'].map(l => ({ l, on: s.aTipo === l, bd: s.aTipo === l ? '0' : '1px solid #C9C9C5', bg: s.aTipo === l ? '#0B0B0C' : '#FFFFFF', fg: s.aTipo === l ? '#FFFFFF' : '#0B0B0C', onClick: () => this.setState({ aTipo: l }) })),
+      ini0: s.aIni, fim0: s.aFim, onIni: e => this.setState({ aIni: mDate(e.target.value), aErr: { ...s.aErr, ini: '' } }), onFim: e => this.setState({ aFim: mDate(e.target.value), aErr: { ...s.aErr, fim: '' } }), E: aE, B: brd(aE, ['ini', 'fim']),
+      daysTxt: nD ? `${nD} ${nD === 1 ? 'dia corrido' : 'dias corridos'} · ${WD[di.getDay()]}, ${dm(di)} a ${WD[df.getDay()]}, ${dm(df)}` : '',
+      isFerias: fer && !!ap, saldo: ap ? `${ap.saldo} dias` : '', after: fer && ap && nD && nD <= ap.saldo ? `Depois deste pedido: ${ap.saldo - nD} ${ap.saldo - nD === 1 ? 'dia' : 'dias'}.` : '', rules, ruleErr: s.aTried ? ruleErr : (ruleErr && nD ? ruleErr : (ap && fer && (ap.months < 12 || ap.periods >= 3) ? ruleErr : '')),
+      mot: s.aMot, motC: `${s.aMot.length}/200`, onMot: e => this.setState({ aMot: e.target.value }),
+      busy: s.aBusy, busyOp: s.aBusy ? 0.5 : 1, submitLabel: s.aBusy ? 'Criando…' : 'Criar pedido',
+      onSubmit: () => { const e = {}; if (!ap) e.pessoa = 'Escolha a pessoa.'; if (!di) e.ini = s.aIni ? 'Data de início inválida. Use dd/mm/aaaa.' : 'Informe o início.'; if (!df) e.fim = s.aFim ? 'Data de fim inválida. Use dd/mm/aaaa.' : 'Informe o fim.'; else if (di && df < di) e.fim = 'O fim precisa ser no mesmo dia ou depois do início.'; this.setState({ aTried: true }); if (Object.keys(e).length || ruleErr) return this.setState({ aErr: e }); this.setState({ aBusy: true }); setTimeout(() => { this.setState({ aBusy: false, aOpen: false, aTried: false }); this.toast('Pedido criado.'); }, 700); },
+    };
+
+    // ---------- nova pessoa
+    const np = s.np, npE = s.npErr, npB = brd(npE, ['nome', 'cpf', 'tel', 'email']);
+    const cad = (k, label, ph, mode, mask, opt) => ({ label, opt: opt ? '(opcional)' : '', value: np[k], onChange: this.fld('np', k, mask), ph, mode, bd: npB[k], err: npE[k] });
+    const npCad = [cad('nome', 'Nome', 'Nome completo', 'text'), cad('cpf', 'CPF', '000.000.000-00', 'numeric', mCPF), cad('tel', 'Telefone', '(00) 00000-0000', 'tel', mTel, true), cad('email', 'E-mail', 'nome@email.com', 'email', null, true)];
+    const saveNp = () => { const e = {}; if (!np.nome.trim()) e.nome = 'Escreva o nome.'; if (np.cpf.replace(/\D/g, '').length !== 11) e.cpf = 'CPF inválido. Confira os números.'; if (np.tel && np.tel.replace(/\D/g, '').length < 10) e.tel = 'Telefone incompleto. Confira o DDD e o número.'; if (np.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(np.email)) e.email = 'E-mail inválido. Confira o endereço.'; Object.assign(e, this.vincErr(np, false)); if (Object.keys(e).length) { this.top(); return this.setState({ npErr: e }); } this.setState({ np: INIT().np, npErr: {} }); this.top(); this.toast('Pessoa cadastrada.'); };
+    const fillNp = () => this.setState({ np: { nome: 'Rafaela Torres', cpf: '390.533.447-05', tel: '(11) 97733-2190', email: 'rafaela.torres@email.com', emp: 'trigo', cargo: 'Assistente de DP', area: 'Administrativo', gestor: 'g3', adm: '04/01/2027', desl: '' }, npErr: {} });
+
+    // ---------- pessoa
+    const pdd = s.pdd, pE = s.pddErr, pB = brd(pE, ['nome', 'cpf', 'tel', 'email']);
+    const PF = [['nome', 'Nome', 'text', null], ['cpf', 'CPF', 'numeric', mCPF], ['tel', 'Telefone', 'tel', mTel], ['email', 'E-mail', 'email', null]];
+    const pv = {
+      dados: s.pTab === 'dados', vinculos: s.pTab === 'vinc', adms: s.pTab === 'adm', view: !pdd, edit: !!pdd,
+      items: PF.map(([k, l]) => ({ label: l, value: s.pd[k] })),
+      fields: pdd ? PF.map(([k, l, mode, mask]) => ({ label: l, mode, value: pdd[k], onChange: this.fld('pdd', k, mask), bd: pB[k], err: pE[k] })) : [],
+      onEdit: () => this.setState({ pdd: { ...s.pd }, pddErr: {} }), onCancel: () => this.setState({ pdd: null }),
+      onSave: () => { const e = {}; PF.forEach(([k]) => { if (!String(pdd[k]).trim() && s.pd[k]) e[k] = 'Este dado já foi salvo e não pode ficar vazio.'; }); if (!e.cpf && pdd.cpf.replace(/\D/g, '').length !== 11) e.cpf = 'CPF inválido. Confira os números.'; if (!e.tel && pdd.tel.replace(/\D/g, '').length < 10) e.tel = 'Telefone incompleto. Confira o DDD e o número.'; if (!e.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(pdd.email)) e.email = 'E-mail inválido. Confira o endereço.'; if (Object.keys(e).length) return this.setState({ pddErr: e }); this.setState({ pd: { ...pdd }, pdd: null }); this.toast('Dados salvos.'); },
+      vincs: s.vinc.map(v => ({ empN: EMPN[v.emp], cargo: v.cargo, area: v.area, gestorN: v.gestor ? GN[v.gestor][1] : 'Sem gestor', adm: v.adm, desl: v.desl || 'Atual', status: v.desl ? 'Encerrado' : 'Ativo', ...tag(v.desl ? 'dashed' : 'blue') })),
+      vOpen: s.vOpen, vClosed: !s.vOpen, onOpenV: () => this.setState({ vOpen: true, nv: INIT().nv, nvErr: {} }), onCloseV: () => this.setState({ vOpen: false }),
+      nvFields: this.vincFields('nv', s.nv, s.nvErr),
+      onSaveV: () => { const e = this.vincErr(s.nv, true); if (Object.keys(e).length) return this.setState({ nvErr: e }); this.setState(st => ({ vinc: [{ ...st.nv, id: 'v' + Date.now() }, ...st.vinc], vOpen: false })); this.toast('Vínculo criado.'); },
+      admRows: [['Padaria Trigo Bom Ltda.', 'Auxiliar de padeiro', '07/12/2026', 'Em conferência', '#C3D2F0'], ['Mercado Bom Preço', 'Repositor', '06/03/2023', 'Exportada', '#AEBB7F']].map(([emp, cargo, ini0, status, bg], i) => ({ emp, cargo, ini: ini0, status, bg, line: i ? '#EDEDEA' : 'transparent', onOpen: () => this.toast('Abre o detalhe da admissão.') })),
+    };
+
+    // ---------- ponto
+    const exp = s.jr.h * 60;
+    let total = 0, surplus = 0, pend = 0; const mrows = [];
+    for (let d = 1; d <= 30; d++) {
+      const dt = new Date(2026, 10, d), dow = dt.getDay(), util = s.jr.days[(dow + 6) % 7], fe = { 2: 'Finados', 15: 'Proclamação', 20: 'Consciência Negra' }[d], au = AUS_NOV[d], p = s.pun[d];
+      const worked = p ? (toMin(p[1]) - toMin(p[0])) + (toMin(p[3]) - toMin(p[2])) : 0; total += worked;
+      const kind = fe ? 'fer' : au ? 'aus' : !util ? 'folga' : p ? 'ok' : 'pend';
+      if (kind === 'ok') surplus += worked - exp; else if (p) surplus += worked;
+      if (kind === 'pend') pend++;
+      const T = kind === 'fer' ? ['Feriado · ' + fe, 'blue'] : kind === 'aus' ? [au, 'dashed'] : kind === 'folga' ? ['Folga', 'none'] : kind === 'pend' ? ['Sem registro', 'pink'] : ['', 'none'];
+      mrows.push({ num: pad(d), dow: WD[dow], times: (p || ['—', '—', '—', '—']).map(t => ({ t })), timesLine: p ? p.join('  ') : '', hours: p ? hm(worked) : '—', mHours: isM && !!p, fg: p ? '#0B0B0C' : '#8A8A8F', bg: kind === 'folga' || kind === 'fer' ? '#F4F4F2' : 'transparent', r: '10px', tagText: T[0], ...tag(T[1]), pend: kind === 'pend',
+        onAdjust: () => this.setState({ dlg: { type: 'adj', d }, adjF: { e: '', s1: '', r: '', s: '', obs: '' }, adjFErr: {}, adjOrder: '' }) });
+    }
+    const ajSum = s.aj.reduce((a, b) => a + b.min, 0);
+    const saldo = PREV + surplus + ajSum;
+    const mes = { rows: mrows, total: hm(total), saldo: hm(saldo, true), rowDisp: isM ? 'flex' : 'grid' };
+    const pct = Math.min(1, Math.abs(saldo) / 720) * 50;
+    const bank = { saldo: hm(saldo, true), saldoTxt: saldo >= 0 ? 'de crédito no banco' : 'a compensar', barL: saldo >= 0 ? '50%' : (50 - pct) + '%', barW: pct + '%', barC: saldo >= 0 ? '#0B0B0C' : '#38B6FF', none: !s.aj.length,
+      rows: [...s.aj].sort((a, b) => parseD(b.d) - parseD(a.d)).map(a => { const d = parseD(a.d); return { dia: `${WDC[d.getDay()]}, ${dm(d)}`, val: hm(a.min, true), mot: a.mot, by: a.by, kind: a.min > 0 ? 'Crédito' : 'Compensação', bg: a.min > 0 ? '#C3D2F0' : '#F4D56A', onDel: () => this.setState({ dlg: { type: 'ajDel', id: a.id } }) }; }) };
+    const nb = s.nb, nbE = s.nbErr;
+    const nbTot = (+(nb.h || 0)) * 60 + (+(nb.m || 0));
+    const nbSign = [['+', 'Creditar'], ['-', 'Compensar']].map(([v, l]) => ({ l, on: nb.sinal === v, bg: nb.sinal === v ? '#0B0B0C' : 'transparent', fg: nb.sinal === v ? '#FFFFFF' : '#0B0B0C', onClick: () => this.setState(st => ({ nb: { ...st.nb, sinal: v } })) }));
+    const saveNb = () => { const e = {}; if (!parseD(nb.dia)) e.dia = 'Data inválida. Use dd/mm/aaaa.'; if (+(nb.m || 0) > 59) e.m = 'Minutos vão de 0 a 59.'; else if (!nbTot) e.h = 'Informe horas ou minutos.'; else if (nbTot > 720) e.h = 'O ajuste vai até 12 horas. Diminua o valor.'; if (!nb.mot.trim()) e.mot = 'Escreva o motivo.'; if (Object.keys(e).length) return this.setState({ nbErr: e }); this.setState(st => ({ aj: [...st.aj, { id: 'a' + Date.now(), d: nb.dia, min: nb.sinal === '+' ? nbTot : -nbTot, mot: nb.mot.trim(), by: 'Marina Santos' }], nb: { ...st.nb, h: '', m: '', mot: '' } })); this.toast('Ajuste lançado.'); };
+    const jr = s.jr, jrE = s.jrErr;
+    const jrDays = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map((l, i) => ({ l, on: jr.days[i], bd: jr.days[i] ? '0' : '1px solid #C9C9C5', bg: jr.days[i] ? '#0B0B0C' : '#FFFFFF', fg: jr.days[i] ? '#FFFFFF' : '#0B0B0C', onClick: () => this.setState(st => ({ jr: { ...st.jr, days: st.jr.days.map((x, j) => j === i ? !x : x) }, jrErr: { ...st.jrErr, days: '' } })) }));
+    const nDays = jr.days.filter(Boolean).length;
+    const nfe = s.nfe, nfeE = s.nfeErr;
+    const ferList = s.fer.filter(f => parseD(f.d).getFullYear() === s.fy).sort((a, b) => parseD(a.d) - parseD(b.d));
+    const ferRows = ferList.map((f, i) => { const d = parseD(f.d); return { dm: dm(d), dow: WD[d.getDay()], n: f.n, line: i ? '#EDEDEA' : 'transparent', onRemove: () => { const prev = s.fer; this.setState(st => ({ fer: st.fer.filter(x => x.id !== f.id) })); this.toast('Feriado removido.', () => this.setState({ fer: prev, toast: null })); } }; });
+    const saveNfe = () => { const e = {}, d = parseD(nfe.d); if (!d) e.d = nfe.d ? 'Data inválida. Use dd/mm/aaaa.' : 'Informe a data.'; else if (s.fer.some(f => f.d === nfe.d)) e.d = 'Já existe feriado nesta data. Escolha outra data ou remova o que está na lista.'; if (!nfe.n.trim()) e.n = 'Escreva o nome do feriado.'; if (Object.keys(e).length) return this.setState({ nfeErr: e }); this.setState(st => ({ fer: [...st.fer, { id: 'f' + Date.now(), d: nfe.d, n: nfe.n.trim() }], fy: d.getFullYear(), nfe: { d: '', n: '' } })); this.toast('Feriado adicionado.'); };
+
+    // ---------- dialog
+    const D = s.dlg;
+    const ausOpen = is.ausencia && s.aOpen && !D;
+    const close = () => is.ausencia && !D ? this.setState({ aOpen: false }) : this.setState({ dlg: null });
+    const dl = D && D.type === 'lemDel' || D && D.type === 'lemDeny' ? s.lem.find(x => x.id === D.id) : null;
+    const aj = D && D.type === 'ajDel' ? s.aj.find(a => a.id === D.id) : null;
+    const af = s.adjF, aFE = s.adjFErr, aFB = brd(aFE, ['e', 's1', 'r', 's']);
+    const adjFields = [['e', 'Entrada'], ['s1', 'Saída p/ intervalo'], ['r', 'Retorno'], ['s', 'Saída']].map(([k, label]) => ({ label, value: af[k], onChange: e => this.setState(st => ({ adjF: { ...st.adjF, [k]: mTime(e.target.value) }, adjFErr: { ...st.adjFErr, [k]: '' }, adjOrder: '' })), bd: aFB[k], err: aFE[k] }));
+    const confirm = () => {
+      if (!D) return;
+      if (D.type === 'lemDel') { const prev = s.lem; this.setState(st => ({ lem: st.lem.filter(x => x.id !== D.id), dlg: null })); this.toast('Lembrete apagado.', () => this.setState({ lem: prev, toast: null })); }
+      if (D.type === 'lemDeny') { this.setState(st => ({ lem: st.lem.map(x => x.id === D.id ? { ...x, done: true } : x), dlg: null })); this.toast('Lembrete concluído.'); }
+      if (D.type === 'ajDel') { this.setState(st => ({ aj: st.aj.filter(a => a.id !== D.id), dlg: null })); this.toast('Ajuste apagado.'); }
+      if (D.type === 'adj') { const e = {}; ['e', 's1', 'r', 's'].forEach(k => { if (!okT(af[k])) e[k] = 'Horário inválido. Use HH:MM.'; }); if (Object.keys(e).length) return this.setState({ adjFErr: e }); const t = [af.e, af.s1, af.r, af.s].map(toMin); if (!(t[0] < t[1] && t[1] < t[2] && t[2] < t[3])) return this.setState({ adjOrder: 'Os horários precisam estar em ordem: entrada, intervalo, retorno e saída.' }); this.setState(st => ({ pun: { ...st.pun, [D.d]: [af.e, af.s1, af.r, af.s] }, dlg: null })); this.toast('Batidas salvas.'); }
+    };
+    const dlgTitle = ausOpen ? 'Novo pedido' : !D ? '' : D.type === 'lemDel' ? 'Apagar lembrete' : D.type === 'lemDeny' ? 'Você não pode apagar este lembrete' : D.type === 'ajDel' ? 'Apagar ajuste' : `Ajustar ${pad(D.d)}/11`;
+    const dlg = { open: ausOpen || !!D, title: dlgTitle, w: isM ? '100%' : ausOpen ? 'min(620px, calc(100% - 32px))' : 'min(540px, calc(100% - 32px))', onClose: close, onConfirm: confirm,
+      aus: ausOpen, lemDel: D && D.type === 'lemDel', lemDeny: D && D.type === 'lemDeny', ajDel: D && D.type === 'ajDel', adj: D && D.type === 'adj',
+      lemT: dl ? dl.t : '', lemBy: dl ? dl.by : '', ajTxt: aj ? `${hm(aj.min, true)} em ${dm(parseD(aj.d))}: ${aj.mot}.` : '',
+      adjSub: D && D.type === 'adj' ? `${WDC[new Date(2026, 10, D.d).getDay()]}, ${pad(D.d)} de novembro. Dia útil sem nenhuma batida.` : '' };
+
+    // ---------- hero
+    const pTabs = [['dados', 'Dados', ''], ['vinc', 'Vínculos', s.vinc.length], ['adm', 'Admissões ligadas', 2]].map(([k, l, c]) => ({ label: l, count: c, on: s.pTab === k, fg: s.pTab === k ? '#FFFFFF' : '#8A8A8F', bar: s.pTab === k ? '#38B6FF' : 'transparent', onClick: () => this.setState({ pTab: k, st: 'normal' }) }));
+    const ponTabs = [['mes', 'Mês'], ['banco', 'Banco de horas'], ['jornada', 'Jornada']].map(([k, l]) => ({ label: l, count: '', on: scr === k, fg: scr === k ? '#FFFFFF' : '#8A8A8F', bar: scr === k ? '#38B6FF' : 'transparent', onClick: go(k) }));
+    const yrTabs = [2026, 2027].map(y => ({ label: String(y), count: s.fer.filter(f => parseD(f.d).getFullYear() === y).length, on: s.fy === y, fg: s.fy === y ? '#FFFFFF' : '#8A8A8F', bar: s.fy === y ? '#38B6FF' : 'transparent', onClick: () => this.setState({ fy: y }) }));
+    const W = '#FFFFFF', A = '#38B6FF';
+    const empty = s.st === 'empty';
+    const hero = is.lembretes ? { title: 'Lembretes', sub: 'Tarefas da equipe, com data. Ninguém recebe aviso: os lembretes ficam só nesta tela.', action: 'Novo lembrete', onAction: () => this.setState({ creating: true, st: 'normal', nf: { t: '', d: '', adm: '' }, nfErr: {} }), stats: [{ v: empty ? 0 : lt.length, l: 'atrasados', color: A }, { v: empty ? 0 : tdy.length, l: 'para hoje', color: W }, { v: empty ? 0 : nx.length, l: 'próximos', color: W }] }
+      : is.ausencia ? { title: 'Ausências', sub: 'Quinta, 3 de dezembro.', action: 'Novo pedido', onAction: () => this.setState({ aOpen: true }), stats: [{ v: 2, l: 'pedidos para você', color: A }, { v: 1, l: 'em férias agora', color: W }] }
+      : is.nova ? { title: 'Nova pessoa', back: 'Pessoas', onBack: go('pessoa'), sub: 'Cadastro e primeiro vínculo. Campos sem “(opcional)” são obrigatórios.', pad: true }
+      : is.pessoa ? { title: s.pd.nome, back: 'Pessoas', onBack: go('nova'), sub: 'Auxiliar de padeiro · Padaria Trigo Bom Ltda.', tabs: pTabs }
+      : pontoP ? { title: 'Camila Duarte', back: 'Ponto', onBack: go('feriados'), sub: 'Executiva de contas · Ótica Visão Clara', stats: [{ v: hm(total), l: 'em novembro', color: W }, { v: hm(saldo, true), l: 'no banco', color: W }, { v: pend, l: pend === 1 ? 'dia sem registro' : 'dias sem registro', color: A }], tabs: ponTabs }
+      : is.feriados ? { title: 'Feriados', back: 'Ponto', onBack: go('mes'), sub: 'Feriados e dias sem expediente. Valem para o escritório inteiro.', tabs: yrTabs }
+      : { title: 'Componentes e textos', sub: 'Rodada 3. O que veio do kit, o que é novo e os textos para validar.', pad: true };
+
+    const generic = !is.ausencia && !is.guia;
+    const stv = { loading: generic && s.st === 'loading', empty: generic && s.st === 'empty', error: generic && s.st === 'error', emptyTitle: ST[scr][0], emptyAction: ST[scr][1], errorTitle: ST[scr][2], onEmpty: () => { this.setState({ st: 'normal' }); if (is.lembretes) this.setState({ creating: true }); } };
+    const normal = s.st === 'normal';
+    const body = { lembretes: is.lembretes && normal, ausencia: is.ausencia, nova: is.nova && normal, pessoa: is.pessoa && normal, jornada: is.jornada && normal, banco: is.banco && normal, feriados: is.feriados && normal, mes: is.mes && normal, guia: is.guia };
+
+    return {
+      L, isM, isD: !isM, nav, tabsM, perfil: admin ? 'Administradora' : 'Analista de DP', scRef: this.scRef,
+      goLem: go('lembretes'), lemBtnBg: is.lembretes ? '#FFFFFF' : '#1A1A1C', lemBtnFg: is.lembretes ? '#0B0B0C' : '#FFFFFF', lateDot: lateN ? '#38B6FF' : 'transparent',
+      hero, stv, body, retry: () => { this.setState({ st: 'normal' }); this.toast('Carregado de novo.'); },
+      skel: ['62%', '48%', '70%', '40%', '55%'].map((w, i) => ({ w, line: i ? '#EDEDEA' : 'transparent' })),
+      creating: s.creating, nfx, onNf, saveNew, cancelNew: () => this.setState({ creating: false }), admOpts: ADMS.map(n => ({ v: n, l: 'Admissão de ' + n })), groups,
+      aus, npCad, npVinc: this.vincFields('np', np, npE), npHasErr: Object.values(npE).some(Boolean), saveNp, fillNp, pv,
+      mes, bank, nb, onNb: { dia: this.fld('nb', 'dia', mDate), h: this.fld('nb', 'h', mNum(2)), m: this.fld('nb', 'm', mNum(2)), mot: this.fld('nb', 'mot') }, nbB: brd(nbE, ['dia', 'h', 'm', 'mot']), nbE, nbSign, nbMotC: `${nb.mot.length}/200`, nbPreview: nbTot ? `= ${nb.sinal === '+' ? '+' : '−'}${hm(nbTot)}` : '', saveNb,
+      jr, jrE, jrB: brd(jrE, ['ent']), onJrEnt: e => this.setState(st => ({ jr: { ...st.jr, ent: mTime(e.target.value) }, jrErr: { ...st.jrErr, ent: '' } })),
+      jrMinus: () => this.setState(st => ({ jr: { ...st.jr, h: Math.max(1, st.jr.h - 1) } })), jrPlus: () => this.setState(st => ({ jr: { ...st.jr, h: Math.min(12, st.jr.h + 1) } })),
+      jrMinDis: jr.h <= 1, jrMaxDis: jr.h >= 12, jrMinOp: jr.h <= 1 ? 0.4 : 1, jrMaxOp: jr.h >= 12 ? 0.4 : 1, jrDays, jrSum: nDays ? `${nDays} ${nDays === 1 ? 'dia' : 'dias'} · ${nDays * jr.h} h por semana` : '',
+      saveJr: () => { const e = {}; if (!okT(jr.ent)) e.ent = 'Horário inválido. Use HH:MM.'; if (!nDays) e.days = 'Escolha pelo menos um dia útil.'; if (Object.keys(e).length) return this.setState({ jrErr: e }); this.toast('Jornada salva.'); },
+      resetJr: () => this.setState({ jr: INIT().jr, jrErr: {} }),
+      nfe, nfeE, nfeB: brd(nfeE, ['d', 'n']), onNfe: { d: this.fld('nfe', 'd', mDate), n: this.fld('nfe', 'n') }, nfeC: `${nfe.n.length}/80`, saveNfe, ferRows, ferYear: String(s.fy), ferCount: `${ferList.length} ${ferList.length === 1 ? 'data' : 'datas'}.`,
+      dlg, adjFields, adjF: af, onAdjObs: e => this.setState(st => ({ adjF: { ...st.adjF, obs: e.target.value } })), adjObsC: `${af.obs.length}/200`, adjOrderErr: s.adjOrder,
+      guia: GUIA,
+      toast: s.toast ? { msg: s.toast.msg, undo: !!s.toast.undo, plain: !s.toast.undo, onUndo: s.toast.undo } : null,
+      screen: scr, st: s.st, screens: SCREENS.map(([v, l]) => ({ v, l })),
+      onScreen: e => { const k = e.target.value; this.go(k, { aOpen: true, aPid: 'p1', aq: '' }); },
+      onSt: e => { const v = e.target.value; const extra = is.ausencia && v === 'empty' ? { aPid: null, aq: 'Joana', aOpen: true } : is.ausencia ? { aOpen: true } : {}; this.setState({ st: v, dlg: null, ...extra }); },
+      devs: [['d', 'Desktop'], ['m', 'Celular']].map(([k, l]) => ({ l, bg: s.dev === k ? '#FFFFFF' : 'transparent', fg: s.dev === k ? '#0B0B0C' : '#C9C9CC', onClick: () => this.setState({ dev: k }) })),
+    };
+  }
+}
+</script>
+</body>
+</html>

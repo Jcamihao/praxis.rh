@@ -1,0 +1,31 @@
+<div class="linha" [class.cinza]="tipo() === 'folga' || tipo() === 'feriado'">
+  <span class="dia"
+    ><b>{{ dia() }}</b
+    ><span class="semana">{{ semana() }}</span></span
+  >
+  @for (batida of batidas() ?? vazias; track $index) {
+    <span class="batida" [class.apagada]="!batidas()">{{ batida }}</span>
+  }
+  <b class="horas" [class.apagada]="!batidas()">{{ horas() }}</b>
+  <span class="batidas-linha" [class.apagada]="!batidas()">{{
+    batidas()?.join('  ')
+  }}</span>
+  <span class="situacao">
+    @if (rotulo()) {
+      <span class="etiqueta" [class]="tipo()">{{ rotulo() }}</span>
+    }
+    @if (batidas()) {
+      <b class="horas-celular">{{ horas() }}</b>
+    }
+    @if (tipo() === 'pendente') {
+      <button
+        type="button"
+        class="ajustar"
+        [attr.aria-label]="'Ajustar o dia ' + dia()"
+        (click)="ajustar.emit()"
+      >
+        Ajustar
+      </button>
+    }
+  </span>
+</div>

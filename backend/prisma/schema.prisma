@@ -1,0 +1,463 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_OWNER")
+}
+
+enum Papel {
+  ADMIN
+  ANALISTA
+}
+
+// Escritorio de contabilidade: o tenant. Isolamento por RLS (ver migration base).
+model Escritorio {
+  id                        String                    @id @default(uuid())
+  nome                      String
+  criadoEm                  DateTime                  @default(now())
+  usuarios                  Usuario[]
+  auditorias                Auditoria[]
+  arquivos                  Arquivo[]
+  sessoes                   Sessao[]
+  modulos                   ModuloEscritorio[]
+  empresas                  EmpresaCliente[]
+  modelos                   ModeloDocumentos[]
+  itensModelo               ItemModelo[]
+  pessoas                   Pessoa[]
+  admissoes                 Admissao[]
+  lembretes                 Lembrete[]
+  documentosEnviados        DocumentoEnviado[]
+  linksCandidato            LinkCandidato[]
+  vinculos                  Vinculo[]
+  ausencias                 Ausencia[]
+  jornadasVinculo           JornadaVinculo[]
+  marcacoesPonto            MarcacaoPonto[]
+  ajustesBancoHoras         AjusteBancoHoras[]
+  diasNaoUteis              DiaNaoUtil[]
+  lembretesPonto            LembretePonto[]
+  configLembreteAdmissao    ConfigLembreteAdmissao?
+  lembretesAdmissaoEnviados LembreteAdmissaoEnviado[]
+}
+
+model Usuario {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id])
+  nome         String
+  // E-mail unico global: o login acha a linha pelo e-mail antes de saber o escritorio.
+  email        String     @unique
+  senhaHash    String
+  papel        Papel      @default(ANALISTA)
+  ativo        Boolean    @default(true)
+  criadoEm     DateTime   @default(now())
+
+  // Alvo de FK composta para tabelas filhas (sessao, etc.): garante o mesmo escritorio.
+  auditorias            Auditoria[]
+  sessoes               Sessao[]
+  admissoesCriadas      Admissao[]         @relation("AdmissaoCriadaPor")
+  admissoesExportadas   Admissao[]         @relation("AdmissaoExportadaPor")
+  documentosConferidos  DocumentoEnviado[]
+  lembretesCriados      Lembrete[]         @relation("LembreteCriadoPor")
+  lembretesConcluidos   Lembrete[]         @relation("LembreteConcluidoPor")
+  vinculosCriados       Vinculo[]          @relation("VinculoCriadoPor")
+  ausenciasCriadas      Ausencia[]         @relation("AusenciaCriadaPor")
+  ausenciasDecididas    Ausencia[]         @relation("AusenciaDecididaPor")
+  marcacoesCriadas      MarcacaoPonto[]    @relation("MarcacaoCriadaPor")
+  ajustesBancoCriados   AjusteBancoHoras[] @relation("AjusteCriadoPor")
+  lembretesPontoCriados LembretePonto[]    @relation("LembretePontoLembradoPor")
+
+  @@unique([id, escritorioId])
+}
+
+// Trilha de auditoria somente-acrescentar (ver migration). Sem nome, campo ou IP: so ids e constantes.
+model Auditoria {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  // Nulo = ator de sistema ou candidato. A FK composta so confere quando o usuario existe.
+  usuarioId    String?
+  usuario      Usuario?   @relation(fields: [usuarioId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  acao         String
+  alvo         String
+  em           DateTime   @default(now())
+
+  @@index([escritorioId, em])
+}
+
+// Documento cifrado (armazenamento, Tarefa 5). Guarda a string v1... como bytes UTF-8; o id e gerado
+// pelo app antes de cifrar, porque entra no AAD. Sem tamanho nem tipo: quem chama valida.
+model Arquivo {
+  id              String             @id @default(uuid())
+  escritorioId    String
+  escritorio      Escritorio         @relation(fields: [escritorioId], references: [id])
+  conteudoCifrado Bytes?
+  local           String             @default("POSTGRES")
+  criadoEm        DateTime           @default(now())
+  documentos      DocumentoEnviado[]
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId])
+}
+
+// Sessao com refresh rotativo (Tarefa 7). Uma linha por geracao do refresh; `familia` = um login.
+// So o SHA-256 do refresh fica no banco (hashRefresh). `usadoEm` = geracao ja trocada (apresentar
+// de novo = reuso, revoga a familia). Ver migration 20261117150000_sessao.
+model Sessao {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  usuarioId    String
+  usuario      Usuario    @relation(fields: [usuarioId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  familia      String
+  hashRefresh  String     @unique
+  expiraEm     DateTime
+  usadoEm      DateTime?
+  revogadaEm   DateTime?
+  criadoEm     DateTime   @default(now())
+
+  @@index([escritorioId, usuarioId])
+  @@index([familia])
+}
+
+// Modulo contratado pelo escritorio (Tarefa 8). Chave (escritorioId, modulo). Desligar so muda
+// `ativo`: a linha e o dado ficam. Lista fechada de modulos: CHECK na migration + MODULOS em
+// src/modulos/modulos.service.ts.
+model ModuloEscritorio {
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  modulo       String
+  ativo        Boolean    @default(false)
+
+  @@id([escritorioId, modulo])
+}
+
+// Empresa-cliente do escritorio (R1, Task 2). CNPJ so digitos, unico por escritorio.
+model EmpresaCliente {
+  id           String             @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio         @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  nome         String
+  cnpj         String
+  criadoEm     DateTime           @default(now())
+  modelos      ModeloDocumentos[]
+
+  admissoes Admissao[]
+  vinculos  Vinculo[]
+
+  @@unique([escritorioId, cnpj])
+  @@unique([id, escritorioId])
+}
+
+// Modelo de documentos de uma empresa: um por empresa (ver migration 20261201100000).
+model ModeloDocumentos {
+  id               String         @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio     @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId String         @unique
+  empresa          EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  itens            ItemModelo[]
+
+  @@unique([id, escritorioId])
+}
+
+// Tipo de documento exigido por um modelo. Sem repeticao de tipo dentro do mesmo modelo.
+model ItemModelo {
+  id           String           @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio       @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  modeloId     String
+  modelo       ModeloDocumentos @relation(fields: [modeloId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  tipo         String
+  obrigatorio  Boolean
+  ordem        Int
+
+  @@unique([modeloId, tipo])
+}
+
+// Pessoa do escritorio (R1, Task 3). Toda coluna de dado e texto cifrado (v1...), cifrado pelo app com
+// AAD aadDe('Pessoa', coluna, id, escritorioId). So o nome e obrigatorio; o resto vem do candidato.
+// Lista de colunas cifradas: src/pessoas/campos.ts. Ver migration 20261201110000_pessoa.
+model Pessoa {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  nome         String
+  cpf          String?
+  rg           String?
+  nascimento   String?
+  endereco     String?
+  telefone     String?
+  criadoEm     DateTime   @default(now())
+  admissoes    Admissao[]
+  vinculos     Vinculo[]
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, criadoEm])
+}
+
+// Admissao de um candidato a uma vaga (R1, Task 4). Status em CHECK (ver migration 20261201120000);
+// a regra de transicao fica em src/admissoes/estado-admissao.ts. Mudanca de link e de estado: lock na linha.
+model Admissao {
+  id                String                    @id @default(uuid())
+  escritorioId      String
+  escritorio        Escritorio                @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId  String
+  empresa           EmpresaCliente            @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  pessoaId          String
+  pessoa            Pessoa                    @relation(fields: [pessoaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  cargo             String
+  dataInicio        DateTime                  @db.Date
+  status            String
+  criadoPorId       String
+  criadoPor         Usuario                   @relation("AdmissaoCriadaPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm          DateTime                  @default(now())
+  exportadoEm       DateTime?
+  exportadoPorId    String?
+  exportadoPor      Usuario?                  @relation("AdmissaoExportadaPor", fields: [exportadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  documentos        DocumentoEnviado[]
+  links             LinkCandidato[]
+  lembretes         Lembrete[]
+  vinculo           Vinculo?
+  lembretesEnviados LembreteAdmissaoEnviado[]
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, criadoEm])
+}
+
+// Documento exigido por uma admissao, copiado do modelo da empresa. Um por tipo por admissao.
+// O arquivo (cifrado) fica em Arquivo; mime, tamanho e datas vem do envio do candidato.
+model DocumentoEnviado {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  admissaoId   String
+  admissao     Admissao   @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  tipo         String
+  obrigatorio  Boolean
+  status       String
+  mime         String?
+  tamanho      Int?
+  arquivoId    String?
+  arquivo      Arquivo?   @relation(fields: [arquivoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  enviadoEm    DateTime?
+  conferidoPor String?
+  conferidor   Usuario?   @relation(fields: [conferidoPor, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  conferidoEm  DateTime?
+
+  @@unique([id, escritorioId])
+  @@unique([admissaoId, tipo])
+}
+
+// Link do candidato: so o SHA-256 do token fica no banco (hashToken). Revogado ou expirado = invalido.
+// Policy de leitura publica (link_por_hash) entra na Task 5.
+model LinkCandidato {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  admissaoId   String
+  admissao     Admissao   @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  hashToken    String     @unique
+  expiraEm     DateTime
+  revogadoEm   DateTime?
+  usadoEm      DateTime?
+  criadoEm     DateTime   @default(now())
+
+  @@unique([id, escritorioId])
+  @@index([admissaoId])
+}
+
+// Lembrete do escritorio (lembretes, backend). Titulo cifrado (AAD aadDe('Lembrete', 'titulo', id, escritorioId)).
+// Sem disparo automatico. Ver migration 20261204120000_lembrete e docs/CONTRATO-LEMBRETES.md.
+model Lembrete {
+  id             String     @id @default(uuid())
+  escritorioId   String
+  escritorio     Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  titulo         String
+  venceEm        DateTime   @db.Date
+  admissaoId     String?
+  admissao       Admissao?  @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoPorId    String
+  criadoPor      Usuario    @relation("LembreteCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm       DateTime   @default(now())
+  concluidoEm    DateTime?
+  concluidoPorId String?
+  concluidoPor   Usuario?   @relation("LembreteConcluidoPor", fields: [concluidoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, concluidoEm, venceEm])
+}
+
+// Vinculo de trabalho (pessoas): a pessoa trabalha na empresa-cliente de dataAdmissao ate dataDesligamento.
+// A situacao (ATIVO/DESLIGADO) e derivada da data em src/pessoas/regras.ts. Cargo e texto puro.
+model Vinculo {
+  id               String             @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio         @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  pessoaId         String
+  pessoa           Pessoa             @relation(fields: [pessoaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId String
+  empresa          EmpresaCliente     @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  cargo            String
+  dataAdmissao     DateTime           @db.Date
+  dataDesligamento DateTime?          @db.Date
+  admissaoId       String?
+  admissao         Admissao?          @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  area             String?
+  gestorVinculoId  String?
+  gestor           Vinculo?           @relation("VinculoGestor", fields: [gestorVinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  subordinados     Vinculo[]          @relation("VinculoGestor")
+  ausencias        Ausencia[]
+  jornada          JornadaVinculo?
+  marcacoes        MarcacaoPonto[]
+  ajustesBanco     AjusteBancoHoras[]
+  lembretesPonto   LembretePonto[]
+  criadoPorId      String
+  criadoPor        Usuario            @relation("VinculoCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime           @default(now())
+
+  // Uma admissao gera no maximo um vinculo (NULL nao conta: vinculo manual fica sem admissao).
+  @@unique([id, escritorioId])
+  @@unique([admissaoId, escritorioId])
+  @@index([escritorioId, pessoaId])
+  @@index([escritorioId, empresaClienteId])
+}
+
+// Ausencia de um vinculo (ferias e ausencias): periodo inclusivo [inicio, fim] em dia civil.
+// Observacao cifrada (AAD aadDe('Ausencia', 'observacao', id, escritorioId)). Sem sobreposicao no mesmo vinculo (service + lock).
+// Ver migrations 20261206110000_ausencia e docs/CONTRATO-FERIAS.md.
+model Ausencia {
+  id            String     @id @default(uuid())
+  escritorioId  String
+  escritorio    Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId     String
+  vinculo       Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  tipo          String
+  inicio        DateTime   @db.Date
+  fim           DateTime   @db.Date
+  situacao      String
+  observacao    String?
+  criadoPorId   String
+  criadoPor     Usuario    @relation("AusenciaCriadaPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm      DateTime   @default(now())
+  origem        String     @default("DIRETA")
+  decididoPorId String?
+  decididoPor   Usuario?   @relation("AusenciaDecididaPor", fields: [decididoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  decididoEm    DateTime?
+  motivoRecusa  String?
+  canceladoEm   DateTime?
+
+  @@unique([id, escritorioId])
+  @@index([vinculoId, escritorioId])
+  @@index([escritorioId, inicio, fim])
+}
+
+// Ponto (ponto e banco de horas). Registro interno e manual, nao e REP.
+// Jornada padrao por vinculo: sem linha = 09:00, 480 min, segunda a sexta.
+model JornadaVinculo {
+  vinculoId          String
+  escritorioId       String
+  escritorio         Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculo            Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  entradaPrevistaMin Int        @default(540) @db.SmallInt
+  jornadaDiariaMin   Int        @default(480) @db.SmallInt
+  diasUteis          Int        @default(62) @db.SmallInt
+  atualizadoEm       DateTime   @default(now()) @updatedAt
+
+  @@id([vinculoId, escritorioId])
+}
+
+model MarcacaoPonto {
+  id               String     @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId        String
+  vinculo          Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  dia              DateTime   @db.Date
+  entrada          Int        @db.SmallInt
+  saidaIntervalo   Int?       @db.SmallInt
+  retornoIntervalo Int?       @db.SmallInt
+  saida            Int?       @db.SmallInt
+  observacao       String?
+  origem           String
+  criadoPorId      String
+  criadoPor        Usuario    @relation("MarcacaoCriadaPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime   @default(now())
+  atualizadoEm     DateTime   @default(now()) @updatedAt
+
+  @@unique([id, escritorioId])
+  @@unique([escritorioId, vinculoId, dia])
+  @@index([escritorioId, dia])
+}
+
+model AjusteBancoHoras {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId    String
+  vinculo      Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  dia          DateTime   @db.Date
+  minutos      Int
+  motivo       String
+  criadoPorId  String
+  criadoPor    Usuario    @relation("AjusteCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm     DateTime   @default(now())
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, vinculoId])
+}
+
+model DiaNaoUtil {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  dia          DateTime   @db.Date
+  nome         String
+
+  @@unique([escritorioId, dia])
+}
+
+model LembretePonto {
+  escritorioId  String
+  escritorio    Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId     String
+  vinculo       Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  dia           DateTime   @db.Date
+  lembradoEm    DateTime   @default(now())
+  lembradoPorId String
+  lembradoPor   Usuario    @relation("LembretePontoLembradoPor", fields: [lembradoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([escritorioId, vinculoId, dia])
+}
+
+// Configuracao dos lembretes automaticos de admissao: uma linha por escritorio (sem linha = padrao do app,
+// ver src/admissoes/config-lembretes.ts). So guarda a regra; o envio real ainda nao existe.
+model ConfigLembreteAdmissao {
+  escritorioId     String     @id
+  escritorio       Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  ativo            Boolean
+  canal            String
+  dias             Int[]
+  repetirACadaDias Int
+  hora             String
+  atualizadoEm     DateTime   @default(now())
+}
+
+// Historico de lembretes de admissao enviados (so leitura por enquanto: nenhuma rota grava).
+// O nome da pessoa nao fica aqui: sai da admissao, ja cifrado em Pessoa.
+model LembreteAdmissaoEnviado {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  admissaoId   String
+  admissao     Admissao   @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  descricao    String
+  canal        String
+  resultado    String
+  motivo       String?
+  enviadoEm    DateTime   @default(now())
+
+  @@index([escritorioId, enviadoEm])
+}

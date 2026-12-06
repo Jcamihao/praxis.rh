@@ -1,0 +1,23 @@
+<!-- @dsCard group="Components" viewport="700x400" name="Layout" -->
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+<script src="../../components/ds-loader.js"></script>
+<style>body{background:#F4F4F2;padding:20px;box-sizing:border-box}</style>
+</head><body><div id="root"></div>
+<script type="text/babel">
+const NS = window.DS || {};
+
+const { Hero, StatRow, EditorialSection, Card, StatusPill } = NS;
+ReactDOM.createRoot(root).render(<div style={{display:'flex',flexDirection:'column',gap:12}}>
+  <div style={{background:'#0B0B0C',borderRadius:16,overflow:'hidden'}}><Hero title="Ponto" subtitle="Quinta, 3 de dezembro · atualizado às 15:20"><StatRow items={[{value:12,label:'entradas hoje'},{value:3,label:'atrasos',accent:true},{value:3,label:'pendências'}]}/></Hero></div>
+  <EditorialSection num="03" title="Saldos" subtitle="Quem tem mais dias de férias para tirar." last>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:10}}>
+      {[[30,'Camila Duarte'],[28,'Larissa Costa'],[24,'Henrique Alves']].map(([d,n])=><Card key={n} interactive onClick={()=>{}} padding={16}><span style={{fontFamily:'var(--font-display)',fontWeight:900,fontSize:40,lineHeight:.9,letterSpacing:'-0.05em'}}>{d}</span><span style={{fontSize:14,fontWeight:700}}>{n}</span></Card>)}
+    </div>
+  </EditorialSection>
+</div>);
+</script></body></html>

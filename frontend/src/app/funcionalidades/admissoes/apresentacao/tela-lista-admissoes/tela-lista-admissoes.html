@@ -1,0 +1,143 @@
+<section class="hero" aria-label="Admissões">
+  <div class="cabeca">
+    <div>
+      <h1>Admissões<span class="ponto" aria-hidden="true">.</span></h1>
+      <p class="subtitulo">
+        {{
+          carregando() || erro() || total() === 0
+            ? 'Admissões de todas as empresas-clientes.'
+            : pluralizar(total(), 'admissão', 'admissões')
+        }}
+      </p>
+    </div>
+    <a class="acao" routerLink="/admissoes/nova">Nova admissão</a>
+  </div>
+
+  <div class="indicadores" role="status">
+    <p>
+      <strong>{{ abertas() }}</strong> abertas
+    </p>
+    <p>
+      <strong class="destaque">{{ vencendo() }}</strong> começam em até 7 dias
+    </p>
+    <p>
+      <strong>{{ paraConferir() }}</strong> para conferir
+    </p>
+  </div>
+
+  <div class="filtros">
+    <button
+      type="button"
+      class="filtro"
+      [class.ativo]="filtro() === null"
+      [attr.aria-pressed]="filtro() === null"
+      (click)="mudarStatus(null)"
+    >
+      Todas
+    </button>
+    @for (opcao of statusOpcoes; track opcao.valor) {
+      <button
+        type="button"
+        class="filtro"
+        [class.ativo]="filtro() === opcao.valor"
+        [attr.aria-pressed]="filtro() === opcao.valor"
+        (click)="mudarStatus(opcao.valor)"
+      >
+        {{ opcao.rotulo }}
+      </button>
+    }
+  </div>
+</section>
+
+<section class="painel">
+  @if (erro(); as mensagem) {
+    <div class="erro">
+      <prax-aviso-erro [texto]="mensagem" />
+      <button type="button" class="acao" (click)="procurar()">
+        Tentar de novo
+      </button>
+    </div>
+  } @else if (carregando()) {
+    <ul class="esqueleto" aria-label="Carregando">
+      @for (linha of [1, 2, 3, 4, 5]; track linha) {
+        <li></li>
+      }
+    </ul>
+  } @else if (itens().length === 0) {
+    <div class="vazio-principal">
+      <p>Nenhuma admissão ainda. Crie a primeira.</p>
+      <a class="acao" routerLink="/admissoes/nova">Nova admissão</a>
+    </div>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Pessoa e cargo</th>
+          <th>Empresa</th>
+          <th>Início</th>
+          <th>Status</th>
+          <th>Pendentes</th>
+          <th>Para conferir</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (admissao of itens(); track admissao.id) {
+          <tr>
+            <td data-label="Pessoa e cargo">
+              <a [routerLink]="linkAdmissao(admissao)">{{
+                admissao.pessoaNome
+              }}</a>
+              <span class="cargo">{{ admissao.cargo }}</span>
+            </td>
+            <td data-label="Empresa">{{ admissao.empresaNome }}</td>
+            <td data-label="Início">
+              {{ formatarData(admissao.dataInicio) }}
+              @if (admissao.diasAteInicio >= 0 && admissao.diasAteInicio <= 7) {
+                <span class="alerta-dias"
+                  >em
+                  {{ pluralizar(admissao.diasAteInicio, 'dia', 'dias') }}</span
+                >
+              }
+            </td>
+            <td data-label="Status">
+              <span class="pill-status" [class]="admissao.status">
+                <span
+                  class="bolinha"
+                  aria-hidden="true"
+                  [class]="'bolinha ' + formaDoStatus(admissao.status)"
+                ></span>
+                {{ rotuloStatus(admissao.status) }}
+              </span>
+            </td>
+            <td data-label="Pendentes">{{ admissao.pendentes }}</td>
+            <td data-label="Para conferir">
+              <span
+                class="conferir"
+                [class.destaque]="admissao.paraConferir > 0"
+                >{{ admissao.paraConferir }}</span
+              >
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <nav class="paginacao" aria-label="Paginação">
+      <button
+        type="button"
+        (click)="mudarPagina(pagina() - 1)"
+        [disabled]="pagina() <= 1"
+      >
+        Anterior
+      </button>
+      <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
+      <button
+        type="button"
+        (click)="mudarPagina(pagina() + 1)"
+        [disabled]="pagina() >= totalPaginas()"
+      >
+        Próxima
+      </button>
+    </nav>
+  }
+</section>

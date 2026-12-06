@@ -1,0 +1,280 @@
+/* Hero escuro da Rodada 3: título de 72 px (44 no celular), subtítulo, ação e números. */
+.hero {
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  margin: -28px calc(var(--prax-margem-pagina) * -1) 0;
+  padding: 32px var(--prax-margem-pagina) 4px;
+
+  h1 {
+    font-weight: 900;
+    margin: 0;
+    color: var(--prax-branco);
+    font-size: 44px;
+    line-height: 0.92;
+    letter-spacing: -0.05em;
+    text-wrap: pretty;
+  }
+
+  .ponto,
+  .azul {
+    color: var(--prax-azul);
+  }
+
+  .topo {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 20px;
+  }
+
+  .texto {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 721px) {
+  .hero {
+    padding-top: 32px;
+
+    h1 {
+      font-size: 72px;
+    }
+  }
+}
+
+.subtitulo {
+  margin: 0;
+  max-width: 640px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #c9c9cc;
+  text-wrap: pretty;
+}
+
+.acao-hero,
+.acao-azul {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+
+  prax-icone {
+    font-size: 13.6px;
+  }
+}
+
+.numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin: 20px 0 0;
+  padding: 18px 0 4px;
+  border-top: 1px solid #2a2a2d;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 500;
+    color: #c9c9cc;
+  }
+
+  strong {
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: 40px;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums;
+    color: var(--prax-branco);
+
+    &.azul {
+      color: var(--prax-azul);
+    }
+  }
+}
+
+.miolo {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 32px;
+}
+
+/* Vazio (EmptyState) e erro (ErrorNotice): cartão com uma frase grande e uma ação. */
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 40px 32px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+
+  .frase {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 680px;
+    margin: 0;
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: clamp(26px, 3vw, 40px);
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+    text-wrap: pretty;
+
+    prax-icone {
+      flex: none;
+      font-size: 24px;
+    }
+  }
+
+  &.erro {
+    padding: 36px 32px;
+    border: 2px solid var(--prax-preto);
+    background: var(--notice-error);
+  }
+}
+
+.contorno {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border: 1.5px solid var(--prax-preto);
+  border-radius: var(--prax-raio-pill);
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+
+  prax-icone {
+    font-size: 13.6px;
+  }
+}
+
+/* Seção editorial: título de 220 px à esquerda, linhas à direita. */
+.secao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  padding: 16px 0 32px;
+  border-bottom: 1px solid var(--prax-apoio-2);
+
+  &.ultima {
+    border-bottom-color: transparent;
+  }
+
+  .titulo {
+    flex: 0 0 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    h2 {
+      margin: 0;
+      font-weight: 900;
+      font-size: 36px;
+      line-height: 1;
+      letter-spacing: -0.045em;
+    }
+  }
+
+  .numero,
+  .resumo {
+    margin: 0;
+    font-size: 14px;
+    color: var(--prax-cinza);
+  }
+
+  .numero {
+    font-weight: 500;
+  }
+
+  .resumo {
+    line-height: 1.45;
+  }
+
+  .ponto {
+    color: var(--prax-azul);
+  }
+}
+
+.corpo {
+  flex: 1 1 min(100%, 520px);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nada {
+  margin: 0;
+  padding: 14px 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--prax-cinza);
+}
+
+/* Atrasados: as linhas ficam num cartão branco, com divisória mais clara. */
+.linhas.cartao {
+  --linha: var(--prax-apoio-1);
+  padding: 4px 20px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+.alternar {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--prax-preto);
+  }
+
+  prax-icone {
+    font-size: 12.8px;
+  }
+}
+
+@media (max-width: 800px) {
+  .secao .titulo {
+    flex-basis: 100%;
+  }
+
+  .estado {
+    padding: 32px 20px;
+  }
+}

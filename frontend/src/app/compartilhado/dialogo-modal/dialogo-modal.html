@@ -1,0 +1,22 @@
+<div class="fundo" aria-hidden="true" (click)="fechar.emit()"></div>
+<section
+  class="janela"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-labelledby]="idTitulo"
+>
+  <header>
+    <h2 [id]="idTitulo">
+      {{ titulo() }}<span class="ponto" aria-hidden="true">.</span>
+    </h2>
+    <button
+      type="button"
+      class="fechar"
+      aria-label="Fechar"
+      (click)="fechar.emit()"
+    >
+      <prax-icone nome="fechar" />
+    </button>
+  </header>
+  <ng-content />
+</section>

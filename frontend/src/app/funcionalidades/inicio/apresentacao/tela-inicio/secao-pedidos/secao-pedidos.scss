@@ -1,0 +1,197 @@
+:host {
+  --secao-baixo: 40px;
+  --secao-folga: 24px;
+  --secao-titulo-baixo: 12px;
+}
+
+.pedido {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  padding: 20px 0;
+  border-top: 1px solid var(--prax-apoio-2);
+}
+
+.quando {
+  flex: 0 0 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.periodo {
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 900;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.tipo {
+  font-size: 13px;
+  color: var(--prax-cinza);
+}
+
+.quem {
+  flex: 1 1 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nome {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.motivo,
+.vazio {
+  font-size: 14px;
+  color: var(--prax-cinza);
+}
+
+.vazio {
+  margin: 0;
+}
+
+.acoes {
+  flex: none;
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.recusar,
+.aceitar {
+  min-height: var(--prax-alvo-toque);
+  padding: 10px 18px;
+  border-radius: var(--prax-raio-pill);
+  font: inherit;
+  font-size: 14px;
+  color: var(--prax-preto);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.recusar {
+  border: 1px solid var(--prax-apoio-3);
+  background: transparent;
+  font-weight: 500;
+
+  &:hover:not(:disabled) {
+    border-color: var(--prax-preto);
+  }
+}
+
+.aceitar {
+  border: 0;
+  background: var(--prax-azul);
+  font-weight: 700;
+}
+
+.estado {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--prax-raio-xs);
+  background: var(--pastel-blue);
+  font-size: 14px;
+  font-weight: 500;
+
+  &.recusado {
+    background: var(--pastel-pink);
+  }
+}
+
+.desfazer {
+  min-height: var(--prax-alvo-toque);
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--prax-cinza);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Celular: linhas compactas, como no material-base. */
+@media (max-width: 720px) {
+  .lista {
+    gap: 0;
+  }
+
+  .pedido {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 6px;
+    padding: 12px 0;
+    border-top: 1px solid var(--prax-apoio-2);
+    background: transparent;
+  }
+
+  .quando {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .periodo {
+    font-size: 22px;
+  }
+
+  .tipo {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .quem {
+    grid-column: 1 / -1;
+  }
+
+  .nome {
+    font-size: 15px;
+  }
+
+  .acoes {
+    grid-column: 1 / -1;
+    margin-left: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    justify-content: stretch;
+
+    &.decisao {
+      display: flex;
+      justify-content: space-between;
+      height: 44px;
+    }
+  }
+
+  .recusar,
+  .aceitar {
+    min-height: var(--prax-alvo-toque);
+    font-size: 14px;
+  }
+
+  .recusar {
+    border-color: #d6d6d2;
+    background: var(--prax-branco);
+  }
+
+  .estado {
+    font-size: 15px;
+  }
+}

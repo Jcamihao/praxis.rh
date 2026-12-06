@@ -1,0 +1,41 @@
+/* Etiquetas de situação de admissão: pastéis do brandbook v3, texto sempre preto. Cor nunca é o único portador. */
+.pill-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-apoio-1);
+  color: var(--prax-preto);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pill-status .bolinha {
+  width: var(--prax-bolinha);
+  height: var(--prax-bolinha);
+  border-radius: 50%;
+  background: var(--prax-preto);
+}
+
+.pill-status.AGUARDANDO_CANDIDATO {
+  background: var(--tag-pending);
+}
+
+.pill-status.EM_CONFERENCIA {
+  background: var(--tag-ok);
+}
+
+.pill-status.COMPLETA {
+  background: var(--avatar-2);
+}
+
+.pill-status.EXPORTADA {
+  background: var(--avatar-3);
+}
+
+.pill-status.CANCELADA {
+  background: var(--prax-apoio-2);
+  color: var(--prax-cinza);
+}

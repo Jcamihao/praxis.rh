@@ -1,0 +1,170 @@
+:host {
+  --secao-baixo: 40px;
+  --secao-folga: 24px;
+  --secao-baixo-celular: 28px;
+}
+
+.miolo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.vazio {
+  margin: 0;
+  color: var(--prax-cinza);
+  font-size: 14px;
+}
+
+/* Desktop: avatares sobre um eixo, em até três faixas (07:45 a 10:00). */
+.linha {
+  position: relative;
+  height: 170px;
+
+  .eixo {
+    position: absolute;
+    inset: 78px 0 auto;
+    height: 2px;
+    background: var(--prax-preto);
+  }
+
+  .entrada {
+    position: absolute;
+    translate: -50% -7px;
+  }
+
+  .entrada a {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--prax-preto);
+    color: var(--prax-branco);
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: 11px;
+    box-shadow: 0 0 0 3px var(--prax-fundo);
+
+    &.atrasado {
+      background: var(--prax-azul);
+      color: var(--prax-preto);
+    }
+  }
+
+  /* O nome, o horário e o atraso ficam para o leitor de tela (no desktop o título do link mostra o nome). */
+  .rotulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.escala {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--prax-cinza);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Celular: horário, ponto na linha vertical, nome e atraso. */
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  a {
+    display: grid;
+    grid-template-columns: 46px 18px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .horario {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--prax-cinza);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .trilho {
+    position: relative;
+    height: 100%;
+    display: grid;
+    place-items: center;
+  }
+
+  .linha-vertical {
+    position: absolute;
+    inset: 0 auto;
+    left: 50%;
+    width: 1.5px;
+    margin-left: -0.75px;
+    background: var(--prax-apoio-2);
+  }
+
+  .ponto-entrada {
+    position: relative;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--prax-preto);
+
+    &.atrasado {
+      background: var(--prax-azul);
+    }
+  }
+
+  .nome {
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .etiqueta {
+    font-size: 13px;
+    font-weight: 700;
+  }
+}
+
+.todas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  margin-top: 8px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  color: var(--prax-preto);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+@media (max-width: 720px) {
+  .miolo {
+    gap: 6px;
+    padding-top: 0;
+  }
+}
