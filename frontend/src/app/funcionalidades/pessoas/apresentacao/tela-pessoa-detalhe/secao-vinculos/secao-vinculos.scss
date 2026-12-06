@@ -42,7 +42,7 @@
 
 .etiqueta {
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--prax-raio-xs);
   background: var(--pastel-blue);
   font-size: 14px;
   font-weight: 500;

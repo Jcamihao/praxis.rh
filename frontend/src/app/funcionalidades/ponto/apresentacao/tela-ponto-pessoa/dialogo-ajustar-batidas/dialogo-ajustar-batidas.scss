@@ -22,6 +22,12 @@ label {
   font-weight: 700;
 }
 
+.batidas .campo {
+  display: grid;
+  grid-template-rows: 3em 52px auto;
+  align-content: start;
+}
+
 .cabecalho {
   display: flex;
   justify-content: space-between;
@@ -42,7 +48,7 @@ textarea {
   width: 100%;
   box-sizing: border-box;
   border: 1.5px solid var(--prax-cinza);
-  border-radius: 12px;
+  border-radius: var(--prax-raio-campo);
   background: var(--prax-branco);
   color: var(--prax-preto);
   font: inherit;

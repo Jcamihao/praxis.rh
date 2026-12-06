@@ -130,7 +130,7 @@
 
 .etiqueta {
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--prax-raio-xs);
   background: var(--pastel-yellow);
   font-size: 13px;
   font-weight: 500;
@@ -214,7 +214,7 @@ textarea {
   box-sizing: border-box;
   padding: 14px 16px;
   border: 1.5px solid var(--prax-cinza);
-  border-radius: 12px;
+  border-radius: var(--prax-raio-campo);
   background: var(--prax-branco);
   color: var(--prax-preto);
   font: inherit;

@@ -1,0 +1,80 @@
+<prax-secao-painel
+  idTitulo="titulo-chegadas"
+  [numero]="numero()"
+  titulo="Chegadas"
+  resumo="Cada ponto é uma entrada. Azul chegou depois do horário."
+>
+  <div class="miolo">
+    @if (linha(); as linha) {
+      @if (viewport.celular()) {
+        <ol class="lista" aria-label="Entradas de hoje, em ordem de horário">
+          @for (
+            entrada of visiveisNoCelular();
+            track entrada.chegada.vinculoId
+          ) {
+            <li>
+              <a
+                routerLink="/pessoas"
+                [queryParams]="{ pessoa: entrada.chegada.vinculoId }"
+              >
+                <span class="horario">{{ entrada.chegada.entrada }}</span>
+                <span class="trilho" aria-hidden="true"
+                  ><i class="linha-vertical"></i
+                  ><i
+                    class="ponto-entrada"
+                    [class.atrasado]="entrada.chegada.atrasado"
+                  ></i
+                ></span>
+                <span class="nome">{{ entrada.chegada.nome }}</span>
+                @if (entrada.chegada.atrasado) {
+                  <span class="etiqueta">Atrasado</span>
+                }
+              </a>
+            </li>
+          }
+        </ol>
+        <a class="todas" routerLink="/ponto"
+          >Ver as {{ chegadas().length }} entradas</a
+        >
+      } @else {
+        <ol class="linha" aria-label="Entradas de hoje, em ordem de horário">
+          <li class="eixo" aria-hidden="true"></li>
+          @for (entrada of linha.entradas; track entrada.chegada.vinculoId) {
+            <li
+              class="entrada"
+              [style.left.%]="entrada.esquerdaPct"
+              [style.top.px]="entrada.topoPx"
+            >
+              <a
+                routerLink="/pessoas"
+                [queryParams]="{ pessoa: entrada.chegada.vinculoId }"
+                [title]="entrada.chegada.nome + ' · ' + entrada.chegada.entrada"
+              >
+                <span
+                  class="avatar"
+                  [class.atrasado]="entrada.chegada.atrasado"
+                  aria-hidden="true"
+                  >{{ entrada.chegada.iniciais }}</span
+                >
+                <span class="rotulo">
+                  <span class="nome">{{ entrada.chegada.nome }}</span>
+                  <span class="horario">{{ entrada.chegada.entrada }}</span>
+                  @if (entrada.chegada.atrasado) {
+                    <span class="etiqueta">Atrasado</span>
+                  }
+                </span>
+              </a>
+            </li>
+          }
+        </ol>
+        <div class="escala" aria-hidden="true">
+          @for (marca of linha.marcas; track marca.rotulo) {
+            <span>{{ marca.rotulo }}</span>
+          }
+        </div>
+      }
+    } @else {
+      <p class="vazio">Ninguém registrou entrada hoje.</p>
+    }
+  </div>
+</prax-secao-painel>

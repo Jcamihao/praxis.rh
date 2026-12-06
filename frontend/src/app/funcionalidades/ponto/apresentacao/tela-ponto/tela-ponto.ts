@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { contar } from '../../../../compartilhado/contar';
 import { Avatar } from '../../../../compartilhado/avatar/avatar';
 import { formatarDataIso } from '../../../../compartilhado/data-iso';
@@ -24,7 +25,13 @@ const ROTULO_SITUACAO: Record<string, string> = {
 @Component({
   selector: 'prax-tela-ponto',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoErro, Avatar, DialogoAjusteMarcacao, DialogoDesfazerAjuste],
+  imports: [
+    AvisoErro,
+    Avatar,
+    DialogoAjusteMarcacao,
+    DialogoDesfazerAjuste,
+    RouterLink,
+  ],
   providers: [TelaPontoService],
   templateUrl: './tela-ponto.html',
   styleUrl: './tela-ponto.scss',

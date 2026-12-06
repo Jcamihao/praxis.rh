@@ -55,7 +55,7 @@
   justify-content: space-between;
   min-height: 54px;
   padding: 0 16px;
-  border-radius: 12px;
+  border-radius: var(--prax-raio-campo);
   background: var(--prax-apoio-1);
   font-size: 17px;
   font-weight: 500;
@@ -82,7 +82,7 @@
     font: inherit;
     font-size: 17px;
     border: 1.5px solid var(--prax-apoio-3);
-    border-radius: 12px;
+    border-radius: var(--prax-raio-campo);
     background: var(--prax-branco);
     color: var(--prax-preto);
     font-variant-numeric: tabular-nums;

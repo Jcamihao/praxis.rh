@@ -7,7 +7,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 24px;
+  gap: 24px;
   background: var(--prax-preto);
   color: var(--prax-branco);
   padding: 18px var(--prax-margem-pagina);
@@ -44,39 +44,127 @@
   border-radius: var(--prax-raio-pill);
   padding: 4px;
 
-  a {
+  > a,
+  .grupo > button {
     min-height: 44px;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    /* 12 px, não 16: com Admissões e Empresas a navegação tem 7 itens e a linha do topo não cabe em 1440 px. */
-    padding: 9px 12px;
+    padding: 9px 16px;
+    border: 0;
     border-radius: var(--prax-raio-pill);
+    background: transparent;
     color: var(--prax-texto-3);
     text-decoration: none;
+    font: inherit;
     font-size: 14px;
     font-weight: 500;
+    cursor: pointer;
 
     &:hover {
       color: var(--prax-branco);
     }
+  }
 
-    &.ativa {
-      background: var(--prax-branco);
-      color: var(--prax-preto);
+  > a.ativa,
+  .grupo.ativa > button {
+    background: var(--prax-branco);
+    color: var(--prax-preto);
+  }
+
+  .grupo {
+    position: relative;
+  }
+
+  .seta {
+    font-size: 11px;
+    transition: transform 0.15s;
+  }
+
+  button[aria-expanded='true'] .seta {
+    transform: rotate(180deg);
+  }
+
+  .painel {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 8px);
+    left: 0;
+    display: none;
+    min-width: 200px;
+    padding: 6px;
+    border-radius: var(--prax-raio-aviso);
+    background: var(--prax-branco);
+    box-shadow: 0 16px 40px rgb(0 0 0 / 22%);
+
+    &.aberto {
+      display: grid;
     }
+
+    a {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--prax-raio-campo);
+      color: var(--prax-preto);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+
+      &:hover {
+        background: #fafaf8;
+      }
+
+      &.ativa {
+        font-weight: 700;
+        background: #f0f0ec;
+      }
+    }
+
+    prax-icone {
+      font-size: 12.8px;
+    }
+  }
+
+  /* Ícone de 16 px no desktop (o Icone tem 1,25em). */
+  prax-icone {
+    font-size: 12.8px;
   }
 }
 
 .usuario {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
   font-size: 14px;
 
+  .perfil {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--prax-branco);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 3px solid var(--prax-azul);
+      outline-offset: 3px;
+      border-radius: var(--prax-raio-pill);
+    }
+  }
+
   .identidade {
-    display: grid;
-    line-height: 1.3;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
   }
 
   .nome {
@@ -85,6 +173,11 @@
   }
 
   .papel {
+    color: var(--prax-texto-3);
+  }
+
+  .seta {
+    font-size: 12.8px;
     color: var(--prax-texto-3);
   }
 
@@ -100,8 +193,8 @@
 
   .aviso {
     position: absolute;
-    top: 12px;
-    right: 13px;
+    top: 11px;
+    right: 12px;
     width: 9px;
     height: 9px;
     border-radius: 50%;
@@ -118,26 +211,99 @@
     color: var(--prax-preto);
     font-family: var(--prax-fonte-titulo);
     font-weight: 900;
-    font-size: 18px;
+    font-size: 16px;
+    letter-spacing: -0.03em;
   }
 
-  .sair {
-    min-height: 44px;
-    padding: 6px 16px;
-    border-radius: var(--prax-raio-pill);
-    border: 1px solid var(--prax-apoio-3);
-    background: transparent;
-    color: var(--prax-branco);
-    font: inherit;
-    cursor: pointer;
+  /* Sino de 21 px (Icone tem 1,25em). */
+  .sino prax-icone {
+    font-size: 16.8px;
+  }
+
+  .fundo {
+    display: none;
+  }
+
+  .menu-conta {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 12px);
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 280px;
+    padding: 8px;
+    border-radius: var(--prax-raio-cartao);
+    background: var(--prax-branco);
+    color: var(--prax-preto);
+    box-shadow: 0 16px 40px rgb(0 0 0 / 22%);
+
+    .resumo {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-bottom: 4px;
+      padding: 10px 12px 12px;
+      border-bottom: 1px solid #ededea;
+    }
+
+    .resumo .nome {
+      font-size: 14px;
+    }
+
+    .email {
+      font-size: 13px;
+      color: var(--prax-cinza);
+    }
+
+    a,
+    button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--prax-preto);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      text-align: left;
+      text-decoration: none;
+      cursor: pointer;
+
+      &:hover {
+        background: var(--prax-fundo);
+      }
+    }
+
+    .separada {
+      border-top: 1px solid #ededea;
+      border-radius: 0 0 10px 10px;
+    }
+
+    prax-icone {
+      font-size: 14.4px;
+    }
+
+    .so-celular {
+      display: none;
+    }
   }
 }
 
 .conteudo {
-  padding: 28px var(--prax-margem-pagina);
+  padding: 28px var(--prax-margem-pagina) 120px;
 }
 
-/* Entre o celular e 1360 px a linha do topo não comporta nome e papel ao lado dos 7 itens: ficam só para leitor de tela. */
+/* A barra inferior só existe no celular. */
+.barra {
+  display: none;
+}
+
+/* Em larguras intermediárias, nome e papel dão lugar à navegação principal. */
 @media (min-width: 721px) and (max-width: 1359px) {
   .usuario .identidade {
     position: absolute;
@@ -152,18 +318,19 @@
 /* Celular: a navegação vai para a barra inferior (ícone 22px, rótulo 11/700, alvo de 44px). */
 @media (max-width: 720px) {
   .logo {
-    font-size: 26px;
+    font-size: 28px;
   }
 
   .topo {
-    padding-bottom: 14px;
+    padding: 8px var(--prax-margem-pagina) 4px;
   }
 
   .usuario {
     margin-left: auto;
-    gap: 8px;
+    gap: 10px;
 
-    .identidade {
+    .identidade,
+    .seta {
       display: none;
     }
 
@@ -173,6 +340,70 @@
       height: 44px;
     }
 
+    /* Menu da conta vira folha inferior, com fundo escurecido. */
+    .fundo {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgb(11 11 12 / 45%);
+    }
+
+    .menu-conta {
+      position: fixed;
+      z-index: 41;
+      inset: auto 0 0 0;
+      min-width: 0;
+      padding: 10px 12px calc(34px + env(safe-area-inset-bottom));
+      border-radius: var(--prax-raio-modal) var(--prax-raio-modal) 0 0;
+
+      &::before {
+        content: '';
+        align-self: center;
+        width: 40px;
+        height: 4px;
+        margin: 2px 0 10px;
+        border-radius: 2px;
+        background: #d6d6d2;
+      }
+
+      .resumo {
+        padding: 6px 12px 12px;
+      }
+
+      .resumo .nome {
+        font-size: 15px;
+      }
+
+      a,
+      button {
+        min-height: 52px;
+        gap: 12px;
+        font-size: 16px;
+        border-radius: 0;
+      }
+
+      prax-icone {
+        font-size: 16px;
+      }
+
+      .so-celular {
+        display: flex;
+      }
+
+      span.so-celular {
+        display: inline;
+      }
+    }
+
+    .avatar {
+      font-size: 16px;
+    }
+
+    .sino prax-icone {
+      font-size: 16px;
+    }
+
     .aviso {
       top: 10px;
       right: 11px;
@@ -180,50 +411,57 @@
   }
 
   .pill {
+    display: none;
+  }
+
+  .barra {
+    display: flex;
     position: fixed;
     inset: auto 0 0 0;
-    justify-content: flex-start;
     gap: 0;
     border-radius: 0;
-    /* Com 7 itens os rótulos não cabem lado a lado em 390 px: a barra rola e centra o item ativo. */
-    overflow-x: auto;
-    scrollbar-width: none;
     background: var(--prax-branco);
-    border-top: 1px solid var(--prax-apoio-2);
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid #e2e2de;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
     z-index: 10;
 
     a {
-      position: relative;
-      flex: 1 0 62px;
+      display: inline-flex;
+      align-items: center;
+      border-radius: var(--prax-raio-pill);
+      text-decoration: none;
+      flex: 1 1 0;
       min-width: 44px;
-      min-height: 52px;
+      min-height: 48px;
       flex-direction: column;
-      justify-content: center;
-      gap: 2px;
-      padding: 4px 2px;
+      justify-content: flex-start;
+      gap: 4px;
+      padding: 4px 2px 0;
       color: var(--prax-cinza);
       font-size: 11px;
       font-weight: 700;
-
-      &:hover {
-        color: var(--prax-preto);
-      }
 
       &.ativa {
         background: transparent;
         color: var(--prax-preto);
       }
 
-      &.ativa::after {
+      /* Ponto de 5 px sempre ocupa o lugar; fica azul no item ativo. */
+      &::after {
         content: '';
-        position: absolute;
-        bottom: 0;
         width: 5px;
         height: 5px;
         border-radius: 50%;
+        background: transparent;
+      }
+
+      &.ativa::after {
         background: var(--prax-azul);
       }
+    }
+
+    .extra {
+      display: none;
     }
 
     prax-icone {

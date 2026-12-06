@@ -24,9 +24,13 @@ export type NomeIcone =
   | 'escudo-alerta'
   | 'seta-cima'
   | 'seta-baixo'
+  | 'chevron-baixo'
+  | 'sair'
+  | 'monitor'
   | 'recarregar'
   | 'seta-esquerda'
-  | 'seta-direita';
+  | 'seta-direita'
+  | 'chevron-direita';
 
 /** Ícones do conjunto Lucide (traço 2, pontas arredondadas). Decorativo: o texto vem do vizinho. */
 @Component({

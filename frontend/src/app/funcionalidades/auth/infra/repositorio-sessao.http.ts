@@ -24,6 +24,12 @@ export class RepositorioSessaoHttp extends RepositorioSessao {
     );
   }
 
+  async sairDeTodos(): Promise<void> {
+    await firstValueFrom(
+      this.http.post('/auth/sair-de-todos', null).pipe(defaultIfEmpty(null)),
+    );
+  }
+
   renovar(): Promise<boolean> {
     return firstValueFrom(
       this.http.post('/auth/renovar', null).pipe(defaultIfEmpty(null)),

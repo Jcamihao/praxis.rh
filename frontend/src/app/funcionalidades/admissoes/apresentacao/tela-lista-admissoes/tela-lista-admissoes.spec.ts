@@ -57,13 +57,6 @@ describe('TelaListaAdmissoes', () => {
         [...elemento.querySelectorAll('button')].find((b) =>
           (b.textContent ?? '').trim().startsWith(rotulo),
         ),
-      digitar: (valor: string) => {
-        const campo = elemento.querySelector<HTMLInputElement>(
-          'input[type="search"]',
-        )!;
-        campo.value = valor;
-        campo.dispatchEvent(new Event('input'));
-      },
       estabilizar: async () => {
         await vi.advanceTimersByTimeAsync(350);
         await aguardarUltimaConsulta();
@@ -98,27 +91,23 @@ describe('TelaListaAdmissoes', () => {
   afterEach(() => vi.useRealTimers());
 
   it('abre listando sem termo na página 1', async () => {
-    const { estabilizar, texto } = montar();
+    const { elemento, estabilizar, texto } = montar();
+    expect(elemento.querySelector('.subtitulo')?.textContent?.trim()).toBe(
+      'Admissões de todas as empresas-clientes.',
+    );
     await estabilizar();
 
     expect(executar).toHaveBeenCalledWith({ pagina: 1, limite: 20 }, '');
     expect(texto()).toContain('Maria Teste');
+    expect(elemento.querySelector('.subtitulo')?.textContent?.trim()).toBe(
+      '30 admissões',
+    );
   });
 
-  it('digitar espera 300 ms e faz uma chamada por pausa', async () => {
+  it('não mostra busca na lista', async () => {
     const t = montar();
     await t.estabilizar();
-    executar.mockClear();
-
-    t.digitar('jo');
-    await vi.advanceTimersByTimeAsync(100);
-    t.digitar('jos');
-    await vi.advanceTimersByTimeAsync(100);
-    t.digitar('josé');
-    await t.estabilizar();
-
-    expect(executar).toHaveBeenCalledTimes(1);
-    expect(executar).toHaveBeenCalledWith({ pagina: 1, limite: 20 }, 'josé');
+    expect(t.elemento.querySelector('input[type="search"]')).toBeNull();
   });
 
   it('trocar o filtro volta para a página 1', async () => {
@@ -137,24 +126,15 @@ describe('TelaListaAdmissoes', () => {
     );
   });
 
-  it('limitado mostra o pedido de refinar a busca', async () => {
-    executar.mockResolvedValue({
-      itens: [item('a1')],
-      total: 500,
-      limitado: true,
-    });
-    const { texto, estabilizar } = montar();
-    await estabilizar();
-
-    expect(texto()).toContain('refine a busca');
-  });
-
   it('lista vazia mostra o estado vazio com botão de nova', async () => {
     executar.mockResolvedValue({ itens: [], total: 0, limitado: false });
     const { elemento, texto, estabilizar } = montar();
     await estabilizar();
 
     expect(texto()).toContain('Nenhuma admissão ainda. Crie a primeira.');
+    expect(elemento.querySelector('.subtitulo')?.textContent?.trim()).toBe(
+      'Admissões de todas as empresas-clientes.',
+    );
     expect(elemento.querySelector('a[href="/admissoes/nova"]')).toBeTruthy();
   });
 
@@ -164,6 +144,10 @@ describe('TelaListaAdmissoes', () => {
       .mockResolvedValue(paginaCheia);
     const t = montar();
     await t.estabilizar();
+
+    expect(t.elemento.querySelector('.subtitulo')?.textContent?.trim()).toBe(
+      'Admissões de todas as empresas-clientes.',
+    );
 
     const alerta = t.elemento.querySelector('[role="alert"]');
     expect(alerta?.textContent).toContain(
@@ -175,7 +159,7 @@ describe('TelaListaAdmissoes', () => {
     await t.estabilizar();
     expect(t.texto()).toContain('Maria Teste');
   });
-  it('Nova admissão no hero com lista cheia, vazia e com busca', async () => {
+  it('Nova admissão no hero com lista cheia e vazia', async () => {
     const cheia = montar();
     await cheia.estabilizar();
     expect(
@@ -189,16 +173,9 @@ describe('TelaListaAdmissoes', () => {
       vazia.elemento.querySelector('.hero a[href="/admissoes/nova"]'),
     ).toBeTruthy();
     expect(
-      vazia.elemento.querySelector('.vazio + a[href="/admissoes/nova"]'),
-    ).toBeTruthy();
-
-    executar.mockResolvedValue(paginaCheia);
-    const busca = montar();
-    await busca.estabilizar();
-    busca.digitar('jo');
-    await busca.estabilizar();
-    expect(
-      busca.elemento.querySelector('.hero a[href="/admissoes/nova"]'),
+      vazia.elemento.querySelector(
+        '.vazio-principal a[href="/admissoes/nova"]',
+      ),
     ).toBeTruthy();
   });
 
@@ -236,17 +213,26 @@ describe('TelaListaAdmissoes', () => {
     expect(t.texto()).toContain('para conferir');
   });
 
-  it('busca por termo volta à página 1', async () => {
+  it('cada filtro sem resultados mostra o cartão de primeira admissão', async () => {
     const t = montar();
     await t.estabilizar();
-    t.buscarBotao('Próxima')!.click();
-    await t.estabilizar();
-    expect(executar).toHaveBeenLastCalledWith({ pagina: 2, limite: 20 }, '');
-
-    t.digitar('jo');
-    await t.estabilizar();
-
-    expect(executar).toHaveBeenLastCalledWith({ pagina: 1, limite: 20 }, 'jo');
+    executar.mockResolvedValue({ itens: [], total: 0, limitado: false });
+    for (const nome of [
+      'Aguardando candidato',
+      'Em conferência',
+      'Completa',
+      'Exportada',
+      'Cancelada',
+      'Todas',
+    ]) {
+      t.buscarBotao(nome)!.click();
+      await t.estabilizar();
+      const cartao = t.elemento.querySelector('.vazio-principal');
+      expect(cartao?.textContent).toContain(
+        'Nenhuma admissão ainda. Crie a primeira.',
+      );
+      expect(cartao?.querySelector('a[href="/admissoes/nova"]')).toBeTruthy();
+    }
   });
 
   it('cada status tem uma forma própria na bolinha', async () => {

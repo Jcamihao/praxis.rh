@@ -24,7 +24,10 @@ export const interceptoSessao: HttpInterceptorFn = (req, next) => {
         switchMap((renovada) =>
           renovada
             ? next(req)
-            : (void router.navigate(['/login']), throwError(() => erro)),
+            : (void router.navigate(['/login'], {
+                queryParams: { sessao: 'vencida' },
+              }),
+              throwError(() => erro)),
         ),
       );
     }),

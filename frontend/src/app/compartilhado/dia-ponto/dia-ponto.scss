@@ -5,13 +5,13 @@
 
 .linha {
   display: grid;
-  grid-template-columns: 72px repeat(4, minmax(0, 1fr)) 80px 150px;
+  grid-template-columns: 72px repeat(4, minmax(0, 1fr)) 80px 180px;
   gap: 12px;
   align-items: center;
   padding: 10px 8px;
   margin: 0 -8px;
   border-top: 1px solid var(--prax-apoio-1);
-  border-radius: 10px;
+  border-radius: var(--prax-raio-campo);
 
   &.cinza {
     background: var(--prax-fundo);
@@ -63,6 +63,7 @@
   gap: 8px;
   justify-content: flex-start;
   flex: 1 1 100%;
+  min-width: 0;
 }
 
 .etiqueta {
@@ -72,12 +73,12 @@
   white-space: nowrap;
 
   &.feriado {
-    border-radius: 6px;
+    border-radius: var(--prax-raio-xs);
     background: var(--pastel-blue);
   }
 
   &.pendente {
-    border-radius: 6px;
+    border-radius: var(--prax-raio-xs);
     background: var(--pastel-pink);
   }
 
@@ -92,6 +93,7 @@
 }
 
 .ajustar {
+  flex: none;
   height: 36px;
   min-height: 36px;
   padding: 0 14px;

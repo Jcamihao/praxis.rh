@@ -49,9 +49,10 @@ h3 {
   border: 2px solid currentColor;
 }
 
+/* Um terço do raio xs: em 9 px o raio de 6 px viraria círculo e a forma deixaria de distinguir o status. */
 .bolinha.quadrado,
 .bolinha.quadrado-duplo {
-  border-radius: 2px;
+  border-radius: calc(var(--prax-raio-xs) / 3);
 }
 
 .bolinha.quadrado-duplo {
@@ -123,7 +124,7 @@ h3 {
 
   li {
     height: 48px;
-    border-radius: 12px;
+    border-radius: var(--prax-raio-campo);
     background: linear-gradient(
       90deg,
       var(--prax-apoio-1) 25%,
@@ -211,34 +212,9 @@ h3 {
   cursor: pointer;
 }
 
-/* Aviso curto de resultado de uma ação (aceitou, lembrou, falhou), em Início, Ausências e Ponto. */
-.aviso-acao {
-  margin: 16px 0 0;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--notice-ok);
-  color: var(--prax-preto);
-}
-
 .estado-decisao,
 .decidido {
   font-weight: 700;
-}
-
-.ver-entradas {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--prax-alvo-toque);
-  margin-top: 12px;
-  color: var(--prax-preto);
-  font-weight: 700;
-  text-decoration: underline;
-}
-
-@media (min-width: 801px) {
-  .ver-entradas {
-    display: none;
-  }
 }
 
 /* Alvo de toque de 44 px em telas pequenas (medido pelo e2e de celular). */

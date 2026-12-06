@@ -121,7 +121,9 @@ describe('interceptoSessao', () => {
 
     await expect(chamada).resolves.toMatchObject({ status: 401 });
     expect(TestBed.inject(SessaoStore).autenticado()).toBe(false);
-    expect(irParaLogin).toHaveBeenCalledWith(['/login']);
+    expect(irParaLogin).toHaveBeenCalledWith(['/login'], {
+      queryParams: { sessao: 'vencida' },
+    });
     httpMock.expectNone('/admissoes');
   });
 

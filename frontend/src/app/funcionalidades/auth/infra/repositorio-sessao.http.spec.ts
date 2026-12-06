@@ -35,6 +35,16 @@ describe('RepositorioSessaoHttp', () => {
 
   afterEach(() => httpMock.verify());
 
+  it('sairDeTodos chama POST /auth/sair-de-todos e aceita 204 sem corpo', async () => {
+    const resultado = repositorio.sairDeTodos();
+
+    const pedido = httpMock.expectOne('/auth/sair-de-todos');
+    expect(pedido.request.method).toBe('POST');
+    pedido.flush(null, { status: 204, statusText: 'No Content' });
+
+    await expect(resultado).resolves.toBeUndefined();
+  });
+
   it('entrar faz login e depois lê /auth/eu para montar o perfil', async () => {
     const resultado = repositorio.entrar('ana@escritorio.com', 'senha-123');
 

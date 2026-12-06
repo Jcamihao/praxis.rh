@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { apenasDigitos, formatarCnpj, validarNovaEmpresa } from './empresa';
+import {
+  apenasDigitos,
+  formatarCnpj,
+  mascararCnpj,
+  validarCamposNovaEmpresa,
+  validarNovaEmpresa,
+} from './empresa';
 
 describe('empresa', () => {
   it('apenasDigitos tira máscara e espaços', () => {
@@ -30,6 +36,25 @@ describe('empresa', () => {
     expect(
       validarNovaEmpresa({ nome: 'Acme', cnpj: '11.222.333/0001-81' }),
     ).toBeNull();
+  });
+
+  it('mascararCnpj monta a máscara aos poucos e corta em 14 dígitos', () => {
+    expect(mascararCnpj('1')).toBe('1');
+    expect(mascararCnpj('112')).toBe('11.2');
+    expect(mascararCnpj('112223330')).toBe('11.222.333/0');
+    expect(mascararCnpj('11222333000181')).toBe('11.222.333/0001-81');
+    expect(mascararCnpj('11.222.333/0001-81999')).toBe('11.222.333/0001-81');
+    expect(mascararCnpj('ab')).toBe('');
+  });
+
+  it('validarCamposNovaEmpresa separa o erro de cada campo', () => {
+    expect(validarCamposNovaEmpresa({ nome: '', cnpj: '1' })).toEqual({
+      nome: 'Informe o nome da empresa.',
+      cnpj: 'CNPJ inválido. Confira os números.',
+    });
+    expect(
+      validarCamposNovaEmpresa({ nome: 'Acme', cnpj: '11222333000181' }),
+    ).toEqual({ nome: null, cnpj: null });
   });
 
   it('validarNovaEmpresa recusa CNPJ com menos de 14 dígitos', () => {

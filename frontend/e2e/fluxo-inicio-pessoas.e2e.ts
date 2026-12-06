@@ -17,6 +17,7 @@ const filtro = (pagina: Page, nome: string) =>
 
 test('Início: frases, linha do tempo, pedidos e ponto pendente', async ({
   page,
+  isMobile,
 }) => {
   await entrar(page, ADMIN);
   await expect(page).toHaveURL(/\/app\/$/);
@@ -25,7 +26,7 @@ test('Início: frases, linha do tempo, pedidos e ponto pendente', async ({
   await expect(page.locator('.saudacao')).toHaveText(
     new RegExp(`^\\s*(Bom dia|Boa tarde|Boa noite), ${primeiroNome}\\.\\s*$`),
   );
-  const frases = page.locator('.frases li');
+  const frases = page.locator('.frases a');
   await expect(frases).toHaveText([
     /10 de 12 na empresa\./,
     /3 atrasos\./,
@@ -33,23 +34,31 @@ test('Início: frases, linha do tempo, pedidos e ponto pendente', async ({
     /2 pedidos para você\./,
   ]);
 
-  await expect(
-    page.getByRole('heading', { level: 2, name: /^Chegadas/ }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { level: 2, name: /^Pedidos/ }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { level: 2, name: /^Ponto/ }),
-  ).toBeVisible();
-  await expect(page.locator('.titulo .numero')).toHaveText(['01', '02', '03']);
+  // O celular troca a ordem: Pedidos 01, Chegadas 02, Pendências 03 (kit Mobile).
+  await expect(page.locator('.numero')).toHaveText(['01', '02', '03']);
+  await expect(page.locator('prax-secao-painel h2')).toHaveText(
+    isMobile
+      ? [/^\s*Pedidos/, /^\s*Chegadas/, /^\s*Pendências/]
+      : [/^\s*Chegadas/, /^\s*Pedidos/, /^\s*Ponto/],
+  );
 
-  const entradas = page.locator('.linha .entrada a');
-  await expect(entradas).toHaveCount(10);
-  await expect(page.locator('.linha .avatar.atrasado')).toHaveCount(3);
-  await expect(entradas.first()).toHaveAttribute('title', 'Otávio Lima, 07:45');
+  if (isMobile) {
+    // Lista vertical com as seis primeiras entradas e o botão para ver todas.
+    await expect(page.locator('prax-secao-chegadas .lista a')).toHaveCount(6);
+    await expect(
+      page.getByRole('link', { name: 'Ver as 10 entradas' }),
+    ).toBeVisible();
+  } else {
+    const entradas = page.locator('.linha .entrada a');
+    await expect(entradas).toHaveCount(10);
+    await expect(page.locator('.linha .avatar.atrasado')).toHaveCount(3);
+    await expect(entradas.first()).toHaveAttribute(
+      'title',
+      'Otávio Lima · 07:45',
+    );
+  }
 
-  const pedidos = page.locator('.lista li');
+  const pedidos = page.locator('.pedido');
   await expect(pedidos).toHaveCount(2);
   await expect(pedidos.filter({ hasText: 'Camila Duarte' })).toContainText(
     'Férias · 12 dias',
@@ -63,14 +72,11 @@ test('Início: frases, linha do tempo, pedidos e ponto pendente', async ({
 
   // Pendência já lembrada sai do Início (CONTRATO-PAINEL-INICIO) e o e2e de Ponto lembra algumas na mesma
   // pilha; por isso aceita de zero a três cartões, todos com "Sem registro em".
-  const cartoes = page.locator('.cartoes li');
+  const cartoes = page.locator('.cartao');
   expect(await cartoes.count()).toBeLessThanOrEqual(3);
   for (const cartao of await cartoes.all()) {
     await expect(cartao).toContainText('Sem registro em');
   }
-  await expect(page.locator('.lembretes')).toContainText(
-    'Lembretes: 0 atrasados',
-  );
 });
 
 test('Início: a frase dos atrasos abre Pessoas já filtrada', async ({
@@ -86,21 +92,31 @@ test('Início: a frase dos atrasos abre Pessoas já filtrada', async ({
   await expect(linhas(page)).toHaveCount(3);
 });
 
-test('Início: o avatar da linha do tempo abre a pessoa na lista', async ({
+test('Início: a entrada da linha do tempo abre a pessoa na lista', async ({
   page,
+  isMobile,
 }) => {
   await entrar(page, ADMIN);
-  await page.locator('.linha .entrada a[title^="Bruno Carvalho"]').click();
+  // No celular a lista mostra só as seis primeiras entradas; Bruno (atrasado) fica fora, então abre a primeira.
+  const entrada = isMobile
+    ? page.locator('prax-secao-chegadas .lista a').first()
+    : page.locator('.linha .entrada a[title^="Bruno Carvalho"]');
+  const nome = isMobile
+    ? ((await entrada.locator('.nome').textContent()) ?? '').trim()
+    : 'Bruno Carvalho';
+  await entrada.click();
   await expect(page).toHaveURL(/\/pessoas\?pessoa=/);
   const aberta = page.locator('prax-linha-pessoa button[aria-expanded="true"]');
   await expect(aberta).toHaveCount(1);
-  await expect(aberta).toContainText('Bruno Carvalho');
+  await expect(aberta).toContainText(nome);
   const detalhe = page.locator('prax-linha-pessoa dl.detalhe');
-  await expect(detalhe).toContainText('Henrique Alves');
+  await expect(detalhe).toContainText('Na empresa desde');
+  if (!isMobile) await expect(detalhe).toContainText('Henrique Alves');
 });
 
 test('Pessoas: contadores, áreas numeradas, filtros, busca e linha aberta', async ({
   page,
+  isMobile,
 }) => {
   await entrar(page, ADMIN);
   await page.getByRole('link', { name: 'Pessoas', exact: true }).click();
@@ -111,6 +127,11 @@ test('Pessoas: contadores, áreas numeradas, filtros, busca e linha aberta', asy
   await expect(page.locator('.subtitulo')).toContainText(
     '12 pessoas em 5 áreas.',
   );
+  if (!isMobile) {
+    await expect(page.locator('.subtitulo')).toContainText(
+      'Toque num nome para ver os detalhes.',
+    );
+  }
 
   const contadores: [string, string][] = [
     ['Todos', '12'],
@@ -122,23 +143,24 @@ test('Pessoas: contadores, áreas numeradas, filtros, busca e linha aberta', asy
   for (const [nome, total] of contadores) {
     await expect(filtro(page, nome).locator('.numero')).toHaveText(total);
   }
-  await expect(page.locator('section.area h2')).toHaveText([
+  await expect(page.locator('prax-secao-painel h2')).toHaveText([
     'Comercial.',
     'Engenharia.',
     'Pessoas.',
     'Produto.',
     'Sem área.',
   ]);
-  await expect(page.locator('.numero-secao')).toHaveText([
+  await expect(page.locator('prax-secao-painel .numero')).toHaveText([
     '01',
     '02',
     '03',
     '04',
     '05',
   ]);
-  await expect(page.locator('.resumo-area').nth(1)).toHaveText(
-    '5 pessoas · 3 na empresa',
-  );
+  // Desktop: "5 pessoas · 3 na empresa" sob o título; celular: só "5 pessoas" à direita (kit Mobile).
+  await expect(
+    page.locator(isMobile ? '.lado' : 'prax-secao-painel .resumo').nth(1),
+  ).toHaveText(isMobile ? '5 pessoas' : '5 pessoas · 3 na empresa');
   await expect(linhas(page)).toHaveCount(PESSOAS.length);
 
   // Filtros: a situação vai à API; as áreas sem ninguém somem.
@@ -198,7 +220,7 @@ test('Pessoas: contadores, áreas numeradas, filtros, busca e linha aberta', asy
 test('ANALISTA também entra no Início e vê Pessoas', async ({ page }) => {
   await entrar(page, ANALISTA);
   await expect(page).toHaveURL(/\/app\/$/);
-  await expect(page.locator('.frases li').first()).toContainText('na empresa.');
+  await expect(page.locator('.frases a').first()).toContainText('na empresa.');
   await expect(
     page.getByRole('link', { name: 'Pessoas', exact: true }),
   ).toBeVisible();
@@ -227,11 +249,22 @@ test('navegação: barra inferior no celular, pílula no topo no desktop', async
   if (isMobile) {
     expect(Math.round(caixa.y + caixa.height)).toBe(tela.height);
     expect(caixa.width).toBe(tela.width);
-    for (const alvo of await nav.locator('a').all()) {
+    await expect(nav.locator('a:visible')).toHaveText([
+      'Início',
+      'Pessoas',
+      'Ponto',
+      'Ausências',
+    ]);
+    for (const alvo of await nav.locator('a:visible').all()) {
       const medida = await alvo.boundingBox();
       expect(medida?.width).toBeGreaterThanOrEqual(44);
       expect(medida?.height).toBeGreaterThanOrEqual(44);
     }
+    await page.getByRole('button', { name: 'Abrir mais opções' }).click();
+    const mais = page.getByRole('menu', { name: 'Mais opções' });
+    await expect(mais).toContainText('Admissões');
+    await expect(mais).toContainText('Empresas');
+    await expect(mais).toContainText('Lembretes');
   } else {
     expect(caixa.y).toBeLessThan(100);
   }
@@ -242,7 +275,9 @@ test('acessibilidade medida: contraste AA e alvo de toque de 44px', async ({
   isMobile,
 }) => {
   await entrar(page, ADMIN);
-  await expect(page.locator('.linha .entrada a').first()).toBeVisible();
+  await expect(
+    page.locator('.linha .entrada a, prax-secao-chegadas .lista a').first(),
+  ).toBeVisible();
   expect(await falhasDeContraste(page)).toEqual([]);
   if (isMobile) expect(await falhasDeAlvo(page)).toEqual([]);
 
@@ -254,10 +289,14 @@ test('acessibilidade medida: contraste AA e alvo de toque de 44px', async ({
 
 test('sem dado pessoal em localStorage, sessionStorage ou na URL', async ({
   page,
+  isMobile,
 }) => {
   const primeiroNome = (await nomeDoUsuario(ADMIN)).split(' ')[0];
   await entrar(page, ADMIN);
-  await page.locator('.linha .entrada a[title^="Bruno Carvalho"]').click();
+  const entrada = isMobile
+    ? page.locator('prax-secao-chegadas .lista a').first()
+    : page.locator('.linha .entrada a[title^="Bruno Carvalho"]');
+  await entrada.click();
   await expect(
     page.locator('prax-linha-pessoa button[aria-expanded="true"]'),
   ).toHaveCount(1);
@@ -300,7 +339,7 @@ test.describe('estados da tela', () => {
 
     await page.unroute('**/inicio');
     await page.getByRole('button', { name: 'Tentar de novo' }).click();
-    await expect(page.locator('.frases li').first()).toContainText(
+    await expect(page.locator('.frases a').first()).toContainText(
       'na empresa.',
     );
   });

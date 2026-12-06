@@ -1,0 +1,21 @@
+<form class="novo" (submit)="aoEnviar($event)">
+  <input
+    type="text"
+    list="tipos-padrao"
+    aria-label="Tipo de documento"
+    placeholder="Novo documento"
+    autocomplete="off"
+    [value]="valor()"
+    [disabled]="total() >= limite()"
+    (input)="aoDigitar($event)"
+  />
+  <datalist id="tipos-padrao">
+    @for (tipo of sugestoes(); track tipo) {
+      <option [value]="tipo"></option>
+    }
+  </datalist>
+  <button type="submit" class="adicionar" [disabled]="total() >= limite()">
+    <prax-icone nome="mais" />Adicionar
+  </button>
+  <span class="contagem">{{ total() }} de {{ limite() }}</span>
+</form>

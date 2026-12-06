@@ -11,7 +11,9 @@ import {
   type ContadoresPainel,
   type SituacaoFiltro,
 } from '../../dominio/painel';
+import { Viewport } from '../../../../compartilhado/viewport';
 import { Icone } from '../../../../compartilhado/icone/icone';
+import { SecaoPainel } from '../../../../compartilhado/secao-painel/secao-painel';
 import { LinhaPessoa } from './linha-pessoa/linha-pessoa';
 import { TelaPessoasService } from './tela-pessoas.service';
 import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
@@ -26,7 +28,7 @@ type OpcaoFiltro = {
 @Component({
   selector: 'prax-tela-pessoas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoErro, Icone, LinhaPessoa, RouterLink],
+  imports: [AvisoErro, Icone, LinhaPessoa, RouterLink, SecaoPainel],
   providers: [TelaPessoasService],
   templateUrl: './tela-pessoas.html',
   styleUrl: './tela-pessoas.scss',
@@ -34,6 +36,7 @@ type OpcaoFiltro = {
 export class TelaPessoas {
   protected readonly servico = inject(TelaPessoasService);
   private readonly rota = inject(ActivatedRoute);
+  private readonly viewport = inject(Viewport);
 
   protected readonly contar = contar;
   protected readonly filtros: OpcaoFiltro[] = [
@@ -46,7 +49,11 @@ export class TelaPessoas {
   protected readonly resumo = computed(() => {
     const painel = this.servico.painel();
     if (!painel) return '';
-    return `${contar(painel.contadores.todos, 'pessoa', 'pessoas')} em ${contar(painel.areas.length, 'área', 'áreas')}. Toque num nome para ver os detalhes.`;
+    const base = `${contar(painel.contadores.todos, 'pessoa', 'pessoas')} em ${contar(painel.areas.length, 'área', 'áreas')}.`;
+    // O kit Mobile termina na frase da contagem; o do desktop manda tocar num nome.
+    return this.viewport.celular()
+      ? base
+      : `${base} Toque num nome para ver os detalhes.`;
   });
 
   constructor() {

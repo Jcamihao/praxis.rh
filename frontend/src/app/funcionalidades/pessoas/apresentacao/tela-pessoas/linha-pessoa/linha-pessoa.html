@@ -5,26 +5,39 @@
   [attr.aria-controls]="detalheId()"
   (click)="aoClicar()"
 >
-  <span class="identidade">
-    <span class="nome">{{ pessoa().nome }}</span>
-    <span class="cargo">{{ pessoa().cargo }}</span>
-  </span>
-  <span class="entrada" [class.atrasado]="pessoa().situacaoDia === 'ATRASADO'">
-    {{ pessoa().entrada ?? '—' }}
-  </span>
-  <span class="status">
-    <span
-      class="bolinha"
-      [class]="'bolinha ' + forma(pessoa().situacaoDia)"
-      aria-hidden="true"
-    ></span>
-    {{ rotulo(pessoa().situacaoDia) }}
-  </span>
-  <span class="mais" aria-hidden="true">+</span>
+  @if (viewport.celular()) {
+    <span class="identidade">
+      <span class="nome">{{ pessoa().nome }}</span>
+      <span class="situacao"
+        ><span class="etiqueta" [class]="tom(pessoa().situacaoDia)">{{
+          rotulo(pessoa().situacaoDia)
+        }}</span
+        >{{ pessoa().entrada ?? '—' }}</span
+      >
+    </span>
+  } @else {
+    <span class="identidade">
+      <span class="nome">{{ pessoa().nome }}</span>
+      <span class="cargo">{{ pessoa().cargo }}</span>
+    </span>
+    <span class="entrada">{{ pessoa().entrada ?? '—' }}</span>
+    <span class="status"
+      ><span class="etiqueta" [class]="tom(pessoa().situacaoDia)">{{
+        rotulo(pessoa().situacaoDia)
+      }}</span></span
+    >
+  }
+  <span class="mais" aria-hidden="true"><prax-icone nome="mais" /></span>
 </button>
 
 @if (expandida()) {
   <dl class="detalhe" [id]="detalheId()">
+    @if (viewport.celular()) {
+      <div class="cargo-detalhe">
+        <dt>Cargo</dt>
+        <dd>{{ pessoa().cargo }}</dd>
+      </div>
+    }
     <div>
       <dt>Na empresa desde</dt>
       <dd>{{ formatarDataIso(pessoa().dataAdmissao) }}</dd>

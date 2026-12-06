@@ -90,17 +90,19 @@ export function estaNaEmpresa(pessoa: PessoaPainel): boolean {
   return pessoa.situacaoDia === 'PRESENTE' || pessoa.situacaoDia === 'ATRASADO';
 }
 
-/** Classe da bolinha: forma e cor, nunca só cor (o texto do status sempre aparece junto). */
-export function formaSituacao(situacao: SituacaoDia | null): string {
+/** Classe da etiqueta de situação: o texto sempre aparece junto, e Ausente também muda a forma (pílula tracejada). */
+export function tomSituacao(situacao: SituacaoDia | null): string {
   switch (situacao) {
     case 'PRESENTE':
-      return 'cheio';
+      return 'presente';
     case 'ATRASADO':
-      return 'azul';
+      return 'atrasado';
     case 'EM_FERIAS':
-      return 'cinza-claro';
+      return 'ferias';
+    case 'AUSENTE':
+      return 'ausente';
     default:
-      return 'anel';
+      return 'sem';
   }
 }
 

@@ -25,14 +25,19 @@
   --prax-fonte-texto: 'Red Hat Text', sans-serif; /* 400, 500 e 700 */
 
   /* Forma e ritmo. */
+  /* Escala de raios do brandbook v3: 6, 12, 16, 20, 24 e 999. Nenhum outro valor. */
+  --prax-raio-xs: 6px;
+  --prax-raio-campo: 12px;
+  --prax-raio-aviso: 16px;
   --prax-raio-cartao: 20px;
+  --prax-raio-modal: 24px;
   --prax-raio-pill: 999px;
   --prax-barrativa-ativa: 3px; /* barra azul do filtro ativo */
   --prax-bolinha: 9px; /* ponto de status (nunca só cor: sempre com texto) */
   --prax-alvo-toque: 44px;
   --prax-padding-mobile: 20px;
-  /* Margem lateral da página dentro da moldura: 20 px no celular; no desktop, 32 px e conteúdo centrado em
-   * 1360 px (como no protótipo). Usa 100vw, então com barra de rolagem clássica difere até 8 px acima de 1360 px. */
+  /* Margem lateral da página dentro da moldura: 20 px no celular; no desktop, mínimo de 32 px e conteúdo
+   * de 1360 px centrado (como no protótipo: 40 px de cada lado em 1440). Usa 100vw, então com barra de rolagem clássica difere até 8 px acima de 1360 px. */
   --prax-margem-pagina: var(--prax-padding-mobile);
   --prax-texto-3: #a0a0a5; /* texto secundário sobre preto (nav e papel no topo) */
 
@@ -57,6 +62,6 @@
 
 @media (min-width: 721px) {
   :root {
-    --prax-margem-pagina: max(32px, calc((100vw - 1360px) / 2 + 32px));
+    --prax-margem-pagina: max(32px, calc((100vw - 1360px) / 2));
   }
 }

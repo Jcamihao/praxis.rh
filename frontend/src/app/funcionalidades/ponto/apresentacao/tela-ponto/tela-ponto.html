@@ -143,7 +143,12 @@
                       [class.atrasado]="item.situacao === 'ATRASADO'"
                       aria-hidden="true"
                     ></span>
-                    <span class="nome">{{ item.nome }}</span>
+                    <a
+                      class="nome"
+                      [routerLink]="['/ponto', item.vinculoId]"
+                      [attr.aria-label]="'Ver ponto de ' + item.nome"
+                      >{{ item.nome }}</a
+                    >
                     <span class="situacao">{{
                       rotuloSituacao(item.situacao)
                     }}</span>
@@ -180,7 +185,12 @@
       <ul class="banco" aria-label="Saldo do banco de horas por pessoa">
         @for (linha of servico.banco(); track linha.vinculoId) {
           <li>
-            <span class="nome">{{ linha.nome }}</span>
+            <a
+              class="nome"
+              [routerLink]="['/ponto', linha.vinculoId]"
+              [attr.aria-label]="'Ver ponto de ' + linha.nome"
+              >{{ linha.nome }}</a
+            >
             <div class="trilho" aria-hidden="true">
               <span class="eixo-central"></span>
               @if (linha.barra.lado; as lado) {

@@ -108,6 +108,12 @@ describe('TelaPonto', () => {
     expect(elemento.textContent).toContain('+2h');
     expect(elemento.textContent).toContain('−1h');
     expect(elemento.textContent).toContain('+52h');
+    expect(
+      elemento.querySelector('a[href="/ponto/v1"]')?.getAttribute('aria-label'),
+    ).toBe('Ver ponto de Ana Souza');
+    expect(
+      elemento.querySelector('a[href="/ponto/v2"]')?.getAttribute('aria-label'),
+    ).toBe('Ver ponto de Caio Lima');
   });
 
   it('banco de horas: positivo à direita (preto), negativo à esquerda (azul) e valor negativo marcado', async () => {

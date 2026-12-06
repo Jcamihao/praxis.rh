@@ -29,6 +29,10 @@ Depois entre em http://localhost:4200/app/ com o e-mail e a senha do administrad
 
 ## Tudo em containers
 
+Esta configuração é exclusiva para desenvolvimento local. A implantação na VPS,
+as imagens versionadas e o túnel público ainda precisam ser preparados e validados;
+não utilize as credenciais do ambiente local em produção.
+
 Para subir banco, migrations, backend e front sem instalar nada além do Docker:
 
 ```

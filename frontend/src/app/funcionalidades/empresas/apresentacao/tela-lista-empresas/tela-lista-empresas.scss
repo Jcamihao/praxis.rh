@@ -1,21 +1,31 @@
+/* Topo preto (kit Painel, Empresas): continua a barra preta da moldura, com título e Nova empresa. */
 .hero {
   background: var(--prax-preto);
   color: var(--prax-branco);
-  border-radius: var(--prax-raio-cartao);
-  padding: 28px var(--prax-padding-mobile);
+  margin: -28px calc(var(--prax-margem-pagina) * -1) 32px;
+  padding: 36px var(--prax-margem-pagina) 44px;
+}
+
+.cabeca {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.titulo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 
   h1 {
     margin: 0;
     font-weight: 900;
-    font-size: 72px;
-    line-height: 0.95;
-    letter-spacing: -0.03em;
     color: var(--prax-branco);
-  }
-
-  p {
-    font-size: 16px;
-    color: var(--prax-apoio-4);
+    font-size: clamp(44px, 5.6vw, 76px);
+    line-height: 0.92;
+    letter-spacing: -0.05em;
   }
 }
 
@@ -23,90 +33,177 @@
   color: var(--prax-azul);
 }
 
-.painel {
-  position: relative;
-  margin-top: 20px;
-  overflow-x: auto;
+.subtitulo {
+  font-size: 16px;
+  color: #c9c9cc;
 }
 
-.erro {
+.nova {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-
-  button {
-    min-height: var(--prax-alvo-toque);
-    padding: 8px 18px;
-    border-radius: var(--prax-raio-pill);
-    border: none;
-    background: var(--prax-preto);
-    color: var(--prax-branco);
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-  }
-}
-
-.vazio {
-  font-size: 18px;
-  font-weight: 500;
-}
-
-.acao {
+  gap: 6px;
   min-height: var(--prax-alvo-toque);
-  padding: 10px 22px;
+  height: 46px;
+  padding: 0 20px;
   border: 0;
   border-radius: var(--prax-raio-pill);
   background: var(--prax-azul);
   color: var(--prax-preto);
   font: inherit;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
-}
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--prax-branco);
-  border-radius: var(--prax-raio-cartao);
-  overflow: hidden;
-
-  th,
-  td {
-    text-align: left;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--prax-apoio-2);
+  prax-icone {
+    font-size: 12.8px;
   }
 
-  th {
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--prax-cinza);
+  &:focus-visible {
+    outline: 3px solid var(--prax-branco);
+    outline-offset: 2px;
+  }
+}
+
+.conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.cartao {
+  background: var(--prax-branco);
+  border-radius: var(--prax-raio-cartao);
+}
+
+.esqueleto {
+  padding: 8px 24px;
+}
+
+.linha-esqueleto {
+  display: grid;
+  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.4fr) minmax(0, 1fr) 180px;
+  gap: 20px;
+  align-items: center;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--prax-apoio-1);
+
+  i {
+    display: block;
+    height: 14px;
+    border-radius: var(--prax-raio-xs);
+    background: var(--prax-apoio-1);
   }
 
   .nome {
-    font-weight: 700;
+    height: 16px;
+    width: 65%;
+    background: #e6e6e2;
   }
 
-  .acao-linha {
-    text-align: right;
+  .cnpj {
+    width: 80%;
   }
 
-  .modelo span {
-    margin-left: 6px;
+  .cadastro {
+    width: 60%;
   }
 
-  .modelo {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--prax-alvo-toque);
-    padding: 0 18px;
-    border: 1px solid var(--prax-apoio-3);
+  .acao {
+    height: 36px;
+    width: 100%;
     border-radius: var(--prax-raio-pill);
-    color: var(--prax-preto);
-    font-weight: 500;
-    text-decoration: none;
+  }
+}
+
+.vazio,
+.erro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.vazio {
+  padding: 64px 40px;
+}
+
+.erro {
+  padding: 56px 40px;
+}
+
+.frase-vazio,
+.frase-erro {
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+
+.frase-vazio {
+  font-size: clamp(28px, 3vw, 40px);
+}
+
+.frase-erro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: clamp(26px, 3vw, 36px);
+
+  prax-icone {
+    font-size: 30px;
+  }
+}
+
+.secundario {
+  min-height: var(--prax-alvo-toque);
+  padding: 0 16px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--prax-preto);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.erro .secundario {
+  height: 46px;
+  padding: 0 20px;
+  font-size: 15px;
+}
+
+.paginacao {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--prax-cinza);
+
+  .botoes {
+    display: flex;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 720px) {
+  .hero {
+    margin-bottom: 24px;
+  }
+
+  .vazio,
+  .erro {
+    padding: 32px 22px;
   }
 }

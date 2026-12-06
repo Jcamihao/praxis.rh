@@ -2,14 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  ElementRef,
+  HostListener,
   inject,
+  signal,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { filter, map } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import {
   ActivatedRoute,
-  NavigationEnd,
   Router,
   RouterLink,
   RouterLinkActive,
@@ -51,37 +51,48 @@ export class Moldura {
   );
   private readonly sair = inject(SairUseCase);
   private readonly router = inject(Router);
-  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
-
-  constructor() {
-    // No celular a barra rola: depois de cada navegação, o item ativo fica à vista.
-    this.router.events
-      .pipe(
-        filter((evento) => evento instanceof NavigationEnd),
-        takeUntilDestroyed(),
-      )
-      .subscribe(() => setTimeout(() => this.mostrarItemAtivo(), 0));
-    setTimeout(() => this.mostrarItemAtivo(), 0);
-  }
-
-  private mostrarItemAtivo(): void {
-    const barra = this.elemento.nativeElement.querySelector('nav.pill');
-    const ativo = barra?.querySelector<HTMLElement>('a.ativa');
-    if (!barra || !ativo || typeof barra.scrollTo !== 'function') return;
-    barra.scrollTo({
-      left: ativo.offsetLeft - (barra.clientWidth - ativo.offsetWidth) / 2,
-    });
-  }
+  protected readonly menuAberto = signal(false);
+  protected readonly grupoAberto = signal<'cadastros' | 'tempo' | null>(null);
 
   protected readonly nome = computed(() => this.sessao.perfil()?.nome ?? '');
   protected readonly iniciais = computed(() => iniciais(this.nome()));
+  protected readonly email = computed(() => this.sessao.perfil()?.email ?? '');
   protected readonly papel = computed(() =>
     this.sessao.ehAdmin() ? 'Administrador' : 'Analista',
   );
 
-  protected async sairDoSistema(): Promise<void> {
+  protected alternarGrupo(grupo: 'cadastros' | 'tempo'): void {
+    this.grupoAberto.update((atual) => (atual === grupo ? null : grupo));
+  }
+
+  protected fecharGrupo(): void {
+    this.grupoAberto.set(null);
+  }
+
+  /** Clique fora ou Escape fecha o grupo aberto. */
+  @HostListener('document:click', ['$event'])
+  protected aoClicarFora(evento: Event): void {
+    if (!(evento.target as Element).closest('.grupo')) this.fecharGrupo();
+  }
+
+  @HostListener('document:keydown.escape')
+  protected aoEscape(): void {
+    this.fecharGrupo();
+    this.fecharMenu();
+  }
+
+  protected alternarMenu(): void {
+    this.menuAberto.update((aberto) => !aberto);
+  }
+
+  protected fecharMenu(): void {
+    this.menuAberto.set(false);
+  }
+
+  protected async sairDoSistema(emTodos = false): Promise<void> {
+    this.fecharMenu();
     try {
-      await this.sair.executar();
+      await this.sair.executar(emTodos);
     } finally {
       await this.router.navigate(['/login']);
     }

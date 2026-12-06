@@ -1,10 +1,60 @@
 # praxis.rh: handoff (passagem de bastão, estado em 2026-12-04: R1, R2, MinIO, busca de admissões, front do analista e front do candidato mergeados na develop, local, sem push)
 
+## Preparação para publicação (2026-12-06)
+
+O dono solicitou integrar as branches em `develop`, atualizar README e handoff e criar tags, antes de publicar na VPS. As branches `master` e `feature/r0-base` já são ancestrais de `develop`. A branch `fix/front-fiel-a-inicio-pessoas` contém os demais commits e alterações locais ainda em validação. O arquivo `.env.example` possui alteração local com senha preenchida e deve permanecer fora dos commits. Não houve deploy do praxis.rh nem criação de túnel. A VPS possui Docker e cloudflared; o dono aceitou um túnel temporário sem domínio próprio. O compose atual e as senhas de banco incluídas nele servem somente para desenvolvimento; falta configuração segura de produção e imagens por tags. O túnel temporário não fornece endereço estável. O build do front passou com avisos de orçamento CSS e os 588 testes unitários do front passaram; o build e o lint do backend passaram, assim como 942 testes unitários. O lint do front também passou.
+
 Este documento é para quem continuar o projeto sem ter visto a conversa. Leia inteiro antes de mexer.
+
+## Fidelidade: Admissões (2026-12-05, em `fix/front-fiel-a-inicio-pessoas`, ainda sem commit)
+
+**Correção do estado vazio (2026-12-06):** após o dono apontar divergência, a lista passou a colocar mensagem editorial grande e botão dentro do mesmo cartão branco, conforme `Admissão · Painel.dc.html`. Os indicadores no desktop ficaram alinhados em linha e o segundo ganhou destaque azul; no celular a contagem fica sob o título antes do botão. Spec da lista 12/12, lint e build passaram; build mantém avisos de orçamento CSS. Navegador real: cartão e link conferidos em 390 e 1440 px, ordem da contagem e link novamente conferidos após último ajuste em 390 px. Pilha temporária encerrada. A revisão anterior que classificava a tela inteira como fiel foi insuficiente; continuar a auditoria dos demais estados antes de declarar identidade com o ZIP.
+
+**Subtítulo da lista:** seguindo o protótipo, vazio, carregamento e erro exibem “Admissões de todas as empresas-clientes.”; com resultados, mantém a contagem disponível na API. Spec da lista 12/12, lint, Prettier e build passaram; o build continua com avisos de orçamento CSS. Não há contagem de empresas na resposta atual; não inventar esse número.
+
+**Abas vazias e busca (2026-12-06):** a pedido explícito do dono, todas as abas sem resultados exibem o mesmo cartão “Nenhuma admissão ainda. Crie a primeira.” e o link de nova admissão; a busca foi removida da lista, mas a API de busca continua existente. Atenção: o texto escolhido também aparece se houver admissões em outros status. Testes da lista 11/11, lint, Prettier, diff check e build passaram; o build ainda alerta orçamento CSS de Ponto e Ausências. O E2E foi atualizado, mas não executado nesta rodada.
+
+**Escopo concluído e verificado:** Lista de admissões, Nova admissão e Detalhe foram redesenhados pela referência `frontend/design/ref-dashboard/praxis.rh Admissão · Painel.dc.html`, conforme `docs/CONTRATO-ADMISSOES-FIDELIDADE.md`. O contrato preserva rotas, chamadas HTTP, textos funcionais e fluxos; os arquivos tocados ficam apenas em `frontend/src/app/funcionalidades/admissoes/apresentacao/` (lista, nova e detalhe).
+
+**Conferido:** `ng build` sem aviso de orçamento; ESLint e Prettier das telas; `git diff --check`; fluxo Playwright real de criar empresa, configurar modelo, criar admissão, copiar link e enviar os três documentos pelo candidato: 4/4 desktop. Capturas manuais autenticadas da Lista, Nova e Detalhe em 1440×900 e 390×844 foram comparadas ao protótipo. A pilha de teste foi descartada ao fim.
+
+**Auditoria pelo ZIP original (2026-12-05):** `praxis.rh Admissão · Painel.dc.html`, `Candidato.dc.html` e `Guia.dc.html` dentro de `/mnt/c/Users/johnm/Downloads/Praxis dashboard referência (2).zip` são SHA-256 idênticos à cópia local. Nova revisão não encontrou diferença visual adicional nas telas de Lista, Nova e Detalhe; capturas reais foram comparadas ao Painel. O principal repetiu build, ESLint, Prettier, `git diff --check` e as três specs: Lista 12/12, Nova 6/6, Detalhe 12/12. O E2E desktop da revisão passou 10/11; a única ausência é ANALISTA sem credencial na pilha. O arquivo de fluxo do analista pula intencionalmente o projeto celular.
+
+**Ambiente de testes verificado:** `jsdom` 31 exige Node 22.19+, enquanto o `node` padrão desta máquina é 20.20 e falha em `undici/decompress.js` antes de coletar specs. Rodar os unitários com Node 22 resolve o ambiente: `npx --yes node@22.20.0 node_modules/@angular/cli/bin/ng.js test --watch=false`. Em 2026-12-05: 109 arquivos e 571 testes verdes; a spec da moldura passou 7/7.
+
+**Navegação móvel decidida pelo dono (2026-12-05):** a barra inferior ficou com quatro abas fixas — Início, Pessoas, Ponto e Ausências — como na referência. Admissões, Empresas, Lembretes e Sair continuam acessíveis pelo menu do avatar. O fluxo Playwright real específico da navegação móvel passou (1/1) na pilha descartável, além de build, ESLint e Prettier. A captura manual em 390×844 confirmou a barra sem rolagem e o menu aberto. Ainda não há leitura por leitor de tela nem teste em aparelho físico.
+
+**Revisado contra o ZIP original (2026-12-05):** Início, Pessoas e moldura foram corrigidos pelas seis capturas do ZIP. A pílula agora expõe só Início, Pessoas, Ponto e Ausências; extras ficam no avatar. Em 390×844, Início usa hero denso e pedidos em linhas; Pessoas não exibe o CTA alto e usa linhas/status compactos. Acessibilidade preservada: frases e botões móveis têm alvo mínimo de 44 px. E2E real pós-correção: `fluxo-inicio-pessoas` 10/10 desktop e 10/10 celular (cenário ANALISTA não rodado por falta da credencial na pilha temporária). As screenshots do ZIP são miniaturas dentro de moldura de aparelho, portanto a inspeção visual comparou composição, densidade e tokens; não existe diff de pixel bruto devido à escala e aos dados dinâmicos.
+
+**Correção de acesso (2026-12-06):** a revisão identificou que o link “Adicionar pessoa” estava oculto no celular. Ele voltou a aparecer ao lado da busca, com quebra flexível e alvo mínimo de 44 px. Build, Prettier, diff check e spec de Pessoas 7/7 passaram; o clique e a disposição em navegador real ainda precisam ser verificados. Build mantém avisos de orçamento CSS de Ponto e Ausências.
+
+## Fidelidade: Grupo B — Ponto, Ausências e Lembretes (2026-12-05, ainda sem commit)
+
+**Acesso e ajuste de batidas (2026-12-06):** nomes em “Hoje” e no banco levam ao ponto individual; E2E agora usa esse caminho pela interface. Na aba Mês, a coluna de situação foi ampliada junto ao cabeçalho para conter o botão “Ajustar”; no diálogo, os rótulos usam altura comum para alinhar os quatro horários. Navegador desktop mediu os quatro campos na mesma altura e o botão dentro da linha. E2E real de ponto individual passou 1/1 desktop e 1/1 celular; spec do diálogo 3/3. Spec geral de Ponto teve 9/10 em duas rodadas por timeout de 5 s no teste de desfazer; não tratar como suíte verde. Build compila com avisos de orçamento CSS; pilha descartável encerrada.
+
+**Retomada em andamento:** build atual compila, mas ainda alerta orçamento de CSS em Ponto (488 bytes acima) e Ausências (235 bytes acima; medido antes da restauração abaixo). A regra mobile que escondia “Novo pedido” foi removida para preservar a criação de pedido no celular; spec de Ausências passou 14/14 em Node 22 e Prettier/diff check passaram. Falta reduzir os estilos sem elevar o orçamento, verificar a composição visual com o botão acessível e executar E2E/capturas desktop e celular. Há alterações locais em Empresas e outros arquivos; preservá-las.
+
+**Cartões de pedidos mobile (2026-12-05):** Ausências recebeu fundo branco, cantos arredondados e período/tipo alinhados nos pedidos, preservando o botão “Novo pedido”. Build compila com avisos de orçamento (Ausências 425 bytes e Ponto 488 bytes acima); spec de Ausências passou 14/14 na segunda execução, após um timeout no teste de desfazer na primeira. Prettier e diff check passaram. A captura pós-ajuste e o E2E ainda não foram feitos; não afirmar fidelidade final antes deles.
+
+**Posição do botão mobile:** em 390 px, “Novo pedido” fica ao lado do título; abaixo de 360 px, passa para outra linha para evitar sobreposição. Verificado em navegador real a 320 e 390 px: sem sobreposição ou rolagem horizontal, e o formulário abriu. Build, Prettier e diff check passaram; o build ainda avisa orçamento CSS de Ausências e Ponto. Pilha de teste encerrada.
+
+**Ponto mobile (2026-12-06):** as ações das pendências passam a ocupar duas colunas abaixo do avatar e dos dados, aproximando a composição da captura do ZIP. Spec de Ponto 10/10; E2E real celular de lembrar, ajustar e desfazer 1/1; captura em 390×844 inspecionada. O build compila com avisos de orçamento CSS (Ponto 516 bytes e Ausências 734 bytes acima). A comparação visual foi de composição, não pixel a pixel; pilha descartável encerrada.
+
+**Revisão adicional de Ponto (2026-12-06):** títulos editoriais com peso 900 e, no celular, número alinhado ao título. Banco de horas usa nome, barra e saldo na mesma linha em larguras menores; nomes longos têm reticências. Em “Hoje”, o status permanece acessível a leitores de tela sem ocupar coluna visual no celular. Capturas e medidas do banco em 320, 390 e 1440 px, com saldo positivo, não mostraram rolagem horizontal. Saldo de −2h simulado na resposta do navegador foi conferido em 390 e 1440 px: barra azul à esquerda do eixo e valor negativo. E2E real de resumo celular 1/1, spec de Ponto 10/10 antes do ajuste final da tabela; build e Prettier passaram após ele. Avisos de orçamento CSS permanecem. Pilha de teste encerrada.
+
+**Ajuste fino posterior de Ponto:** espaçamento das seções, divisórias, títulos e nomes das pendências foram ajustados pelas medidas do HTML mobile/desktop do ZIP. Build e Prettier passaram e a spec de Ponto passou 10/10; o build continua emitindo avisos de orçamento CSS. Ainda falta captura e E2E pós-ajuste fino para comprovar a aparência final.
+
+**Escopo e referência:** contrato em `docs/CONTRATO-GRUPO-B-FIDELIDADE.md`; referência `frontend/design/ref-dashboard/praxis.rh Rodada 3.dc.html`. A revisão confirmou que Ausências e Lembretes já estavam alinhados. Ponto recebeu o ajuste objetivo de hero, escala do título, subtítulo, números e cabeçalhos editoriais em `frontend/src/app/funcionalidades/ponto/apresentacao/tela-ponto/tela-ponto.scss`.
+
+**Correção ligada ao Grupo A:** o helper E2E `frontend/e2e/comum.ts` agora abre o menu “Mais” para alcançar Empresas no celular, pois Empresas não fica mais na barra inferior.
+
+**Conferido pelo principal:** build, ESLint dos módulos, Prettier, `git diff --check` e unitários do front em Node 22: 109 arquivos/571 testes verdes. Integração real contra Postgres descartável: `fluxo-ponto-ausencias` 8/8 desktop e 8/8 celular. Pilha encerrada; portas 3200, 3210 e 5438 livres. Não verificado: leitor de tela, Safari/Firefox e aparelho físico.
+
+**Reaberto por comparação com o ZIP original (2026-12-05):** `/mnt/c/Users/johnm/Downloads/Praxis dashboard referência (2).zip` tem 188 arquivos idênticos à cópia local usada; os 13 ausentes são anexos/editoriais sem uso pela aplicação. As capturas reais de Ponto e Ausências revelaram diferenças visuais ainda abertas contra as screenshots originais, sobretudo no mobile: pendências e pedidos estão altos/empilhados em vez de compactos e alinhados; o hero de Ausências usa data e CTA, enquanto a referência traz subtítulo editorial e três estatísticas. No desktop a direção editorial está próxima, mas a estrutura do hero e os módulos extras ainda diferem da captura-base. Lembretes não tem tela no ZIP original, portanto não há comparação direta. Não chamar o Grupo B de fiel até corrigir e recapturar esses pontos.
 
 ## Front alinhado ao design (2026-12-05)
 
-Branch de trabalho: `feat/front-alinhamento`, tipo feat, base `develop`, só local (sem push). Contrato da fatia: `docs/CONTRATO-FRONT-ALINHAMENTO.md` (seção "Pedidos ao backend" no fim). Textos novos que dependem da aprovação do dono: `docs/TEXTOS-A-VALIDAR.md`.
+Branch de trabalho: `fix/front-fiel-a-inicio-pessoas`, tipo fix, base `develop`, só local (sem push). Há mudanças locais não commitadas em `.env.example` e `frontend/e2e/fluxo-inicio-pessoas.e2e.ts` que pertencem à tarefa anterior; preservá-las. Contrato da fatia geral: `docs/CONTRATO-FRONT-ALINHAMENTO.md` (seção "Pedidos ao backend" no fim). Textos novos que dependem da aprovação do dono: `docs/TEXTOS-A-VALIDAR.md`.
 
 **Estrutura.** Cada tela fica em pasta própria: `src/app/funcionalidades/<func>/apresentacao/<tela>/` com `<tela>.html`, `.scss`, `.ts`, `.service.ts` e `.spec.ts`. Subcomponentes ficam em subpasta da própria tela. Camadas: `dominio/` (regras puras), `aplicacao/` (use-cases e portas), `infra/` (HttpClient), `apresentacao/`. O service da tela chama use-cases, nunca HttpClient.
 
@@ -20,7 +70,7 @@ Branch de trabalho: `feat/front-alinhamento`, tipo feat, base `develop`, só loc
 5. Playwright (pinado em 1.65.2, um worker): `E2E_ADMIN_EMAIL`, `E2E_ADMIN_SENHA` e `E2E_URL_API` no ambiente; `npx playwright test e2e/<arquivo>.e2e.ts --project=desktop --workers=1` e depois `--project=celular`.
 6. Derrubar só o que subiu, pelo PID (`ss -ltnp`), e `docker stop praxis-rh-front5`. Segredos gerados com `openssl rand`, nunca em arquivo nem no chat.
 
-**Números verdes (2026-12-05, Node 22).** Testes unitários do front: 86 arquivos e 452 testes, verdes em UTC, America/Sao_Paulo e Asia/Tokyo. Build: sem aviso, bundle inicial 484,14 kB (limite 500). ESLint e Prettier limpos. Grep de inline vazio. E2E `fluxo-ponto-ausencias`: desktop 7/7 e celular 7/7 (rodado nesta etapa, pilha nova). Os números de e2e das etapas 2 a 4 (`fluxo-inicio-pessoas`, `fluxo-telas-novas`, `fluxo-candidato`, `fluxo-analista`) são da etapa 4 e não foram refeitos nesta etapa.
+**Números verdes (2026-12-05, Node 22).** Testes unitários do front: 109 arquivos e 571 testes verdes com `npx --yes node@22.20.0 node_modules/@angular/cli/bin/ng.js test --watch=false`. Build: sem aviso, bundle inicial 484,14 kB (limite 500). ESLint e Prettier limpos. Grep de inline vazio. E2E `fluxo-ponto-ausencias`: desktop 7/7 e celular 7/7 (rodado nesta etapa, pilha nova). Os números de e2e das etapas 2 a 4 (`fluxo-inicio-pessoas`, `fluxo-telas-novas`, `fluxo-candidato`, `fluxo-analista`) são da etapa 4 e não foram refeitos nesta etapa.
 
 **Decisões tomadas.**
 - Teto de 500 vínculos: o `GET /inicio` e o `GET /pessoas/painel` respondem 422 acima disso; a tela mostra a mensagem do 422. Decisão ainda aberta com o dono no backend.
@@ -36,7 +86,7 @@ Branch de trabalho: `feat/front-alinhamento`, tipo feat, base `develop`, só loc
 
 **O que falta (ordem sugerida).**
 1. Trocar o tom de erro do aviso nas telas Início, Ponto, Lembretes e Pessoa detalhe (mesmo padrão de Ausências).
-2. Admissões: redesenho do painel conforme `Admissão · Painel.dc.html` (lista, nova, detalhe). Na etapa 4 só os indicadores mudaram.
+2. ~~Admissões: redesenho do painel conforme `Admissão · Painel.dc.html` (lista, nova, detalhe).~~ Feito localmente, ainda sem commit; ver a seção “Fidelidade: Admissões”.
 3. Dono aprovar os textos de `docs/TEXTOS-A-VALIDAR.md`.
 4. Decisões abertas listadas nos contratos (desfazer do ajuste de ponto que apaga a marcação inteira, Lembretes sem visual no design).
 5. Revisão de acessibilidade medida e contraste de borda de campo do candidato (AA 1.4.11 não medido).
