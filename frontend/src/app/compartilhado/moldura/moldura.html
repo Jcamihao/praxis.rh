@@ -12,15 +12,106 @@
       >
         <prax-icone nome="inicio" /><span>Início</span>
       </a>
+    }
+    @if (sessao.temModulo('PESSOAS') || sessao.temModulo('ADMISSAO')) {
+      <div class="grupo" routerLinkActive="ativa">
+        <button
+          type="button"
+          aria-controls="grupo-cadastros"
+          [attr.aria-expanded]="grupoAberto() === 'cadastros'"
+          (click)="alternarGrupo('cadastros')"
+        >
+          <prax-icone nome="pessoas" /><span>Cadastros</span
+          ><prax-icone class="seta" nome="seta-baixo" />
+        </button>
+        <div
+          id="grupo-cadastros"
+          class="painel"
+          [class.aberto]="grupoAberto() === 'cadastros'"
+        >
+          @if (sessao.temModulo('PESSOAS')) {
+            <a
+              routerLink="/pessoas"
+              routerLinkActive="ativa"
+              (click)="fecharGrupo()"
+              ><prax-icone nome="pessoas" />Pessoas</a
+            >
+          }
+          @if (sessao.temModulo('ADMISSAO')) {
+            <a
+              routerLink="/admissoes"
+              routerLinkActive="ativa"
+              (click)="fecharGrupo()"
+              ><prax-icone nome="admissoes" />Admissões</a
+            >
+            <a
+              routerLink="/empresas"
+              routerLinkActive="ativa"
+              (click)="fecharGrupo()"
+              ><prax-icone nome="empresas" />Empresas</a
+            >
+          }
+        </div>
+      </div>
+    }
+    @if (sessao.temModulo('PONTO') || sessao.temModulo('FERIAS')) {
+      <div class="grupo" routerLinkActive="ativa">
+        <button
+          type="button"
+          aria-controls="grupo-tempo"
+          [attr.aria-expanded]="grupoAberto() === 'tempo'"
+          (click)="alternarGrupo('tempo')"
+        >
+          <prax-icone nome="ponto" /><span>Tempo</span
+          ><prax-icone class="seta" nome="seta-baixo" />
+        </button>
+        <div
+          id="grupo-tempo"
+          class="painel"
+          [class.aberto]="grupoAberto() === 'tempo'"
+        >
+          @if (sessao.temModulo('PONTO')) {
+            <a
+              routerLink="/ponto"
+              routerLinkActive="ativa"
+              (click)="fecharGrupo()"
+              ><prax-icone nome="ponto" />Ponto</a
+            >
+          }
+          @if (sessao.temModulo('FERIAS')) {
+            <a
+              routerLink="/ausencias"
+              routerLinkActive="ativa"
+              (click)="fecharGrupo()"
+              ><prax-icone nome="ausencias" />Ausências</a
+            >
+          }
+        </div>
+      </div>
+    }
+    <a routerLink="/lembretes" routerLinkActive="ativa">
+      <prax-icone nome="lembretes" /><span>Lembretes</span>
+    </a>
+  </nav>
+
+  <nav class="barra" aria-label="Navegação principal">
+    @if (sessao.temModulo('PESSOAS')) {
+      <a
+        routerLink="/"
+        [routerLinkActiveOptions]="{ exact: true }"
+        routerLinkActive="ativa"
+      >
+        <prax-icone nome="inicio" /><span>Início</span>
+      </a>
       <a routerLink="/pessoas" routerLinkActive="ativa">
         <prax-icone nome="pessoas" /><span>Pessoas</span>
       </a>
     }
     @if (sessao.temModulo('ADMISSAO')) {
-      <a routerLink="/admissoes" routerLinkActive="ativa">
+      <a class="extra" routerLink="/admissoes" routerLinkActive="ativa">
         <prax-icone nome="admissoes" /><span>Admissões</span>
       </a>
-      <a routerLink="/empresas" routerLinkActive="ativa">
+      <a class="extra" routerLink="/empresas" routerLinkActive="ativa">
         <prax-icone nome="empresas" /><span>Empresas</span>
       </a>
     }
@@ -34,7 +125,7 @@
         <prax-icone nome="ausencias" /><span>Ausências</span>
       </a>
     }
-    <a routerLink="/lembretes" routerLinkActive="ativa">
+    <a class="extra" routerLink="/lembretes" routerLinkActive="ativa">
       <prax-icone nome="lembretes" /><span>Lembretes</span>
     </a>
   </nav>
@@ -43,14 +134,64 @@
     <span class="sino" aria-hidden="true">
       <prax-icone nome="sino" /><span class="aviso"></span>
     </span>
-    <div class="perfil">
+    <button
+      type="button"
+      class="perfil"
+      aria-haspopup="menu"
+      aria-controls="menu-conta"
+      [attr.aria-expanded]="menuAberto()"
+      (click)="alternarMenu()"
+    >
       <span class="avatar" aria-hidden="true">{{ iniciais() }}</span>
       <span class="identidade">
         <span class="nome">{{ nome() }}</span>
         <span class="papel">{{ papel() }}</span>
       </span>
-    </div>
-    <button type="button" class="sair" (click)="sairDoSistema()">Sair</button>
+      <prax-icone class="seta" nome="chevron-baixo" />
+    </button>
+    @if (menuAberto()) {
+      <div class="fundo" (click)="fecharMenu()" aria-hidden="true"></div>
+      <div id="menu-conta" class="menu-conta" role="menu" aria-label="Conta">
+        <span class="resumo">
+          <span class="nome">{{ nome() }}</span>
+          <span class="email"
+            ><span class="so-celular">{{ papel() }} · </span>{{ email() }}</span
+          >
+        </span>
+        @if (sessao.temModulo('ADMISSAO')) {
+          <a
+            class="so-celular"
+            routerLink="/admissoes"
+            role="menuitem"
+            (click)="fecharMenu()"
+            ><prax-icone nome="admissoes" />Admissões</a
+          >
+        }
+        <a
+          class="so-celular"
+          routerLink="/lembretes"
+          role="menuitem"
+          (click)="fecharMenu()"
+          ><prax-icone nome="lembretes" />Lembretes</a
+        >
+        @if (sessao.ehAdmin() && sessao.temModulo('ADMISSAO')) {
+          <a routerLink="/empresas" role="menuitem" (click)="fecharMenu()"
+            ><prax-icone nome="empresas" />Empresas e modelos</a
+          >
+        }
+        <button
+          type="button"
+          role="menuitem"
+          class="separada"
+          (click)="sairDoSistema()"
+        >
+          <prax-icone nome="sair" />Sair
+        </button>
+        <button type="button" role="menuitem" (click)="sairDoSistema(true)">
+          <prax-icone nome="monitor" />Sair de todos os dispositivos
+        </button>
+      </div>
+    }
   </div>
 </header>
 <main class="conteudo">

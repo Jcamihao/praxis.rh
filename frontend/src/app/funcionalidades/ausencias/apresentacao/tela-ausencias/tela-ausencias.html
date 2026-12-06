@@ -4,7 +4,9 @@
       <h1 id="titulo-ausencias">
         Ausências<span class="ponto" aria-hidden="true">.</span>
       </h1>
-      <p class="subtitulo">{{ subtituloHoje() }}</p>
+      <p class="subtitulo">
+        Pedidos, férias e atestados de dezembro e janeiro.
+      </p>
     </div>
     <button type="button" class="acao-hero" (click)="servico.abrirDialogo()">
       <prax-icone nome="mais" />Novo pedido
@@ -20,6 +22,10 @@
     <li>
       <strong>{{ servico.painel()?.resumo?.emFeriasAgora ?? '—' }}</strong>
       em férias agora
+    </li>
+    <li>
+      <strong>{{ servico.painel()?.resumo?.comAtestadoAgora ?? '—' }}</strong>
+      com atestado
     </li>
   </ul>
 </section>

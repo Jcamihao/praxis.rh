@@ -9,7 +9,7 @@
     font-weight: 900;
     margin: 0;
     color: var(--prax-branco);
-    font-size: 44px;
+    font-size: clamp(40px, 5.6vw, 72px);
     line-height: 0.92;
     letter-spacing: -0.05em;
     text-wrap: pretty;
@@ -34,6 +34,19 @@
     gap: 10px;
     min-width: 0;
   }
+}
+
+.hero h1,
+.numeros strong,
+.titulo h2,
+.lista .periodo,
+.lista .nome,
+.saldos .numero-grande {
+  font-family: var(--prax-fonte-titulo);
+}
+
+.lista li {
+  border-bottom: 1px solid var(--prax-apoio-2);
 }
 
 @media (min-width: 721px) {
@@ -95,9 +108,8 @@
   }
 
   strong {
-    font-family: var(--prax-fonte-titulo);
     font-weight: 900;
-    font-size: 40px;
+    font-size: clamp(30px, 2.8vw, 40px);
     line-height: 1;
     letter-spacing: -0.045em;
     font-variant-numeric: tabular-nums;
@@ -139,7 +151,7 @@
   h2 {
     margin: 6px 0;
     font-weight: 900;
-    font-size: 36px;
+    font-size: clamp(30px, 2.5vw, 36px);
     line-height: 1;
     letter-spacing: -0.045em;
   }
@@ -171,8 +183,7 @@
 
   .periodo {
     display: block;
-    font-family: var(--prax-fonte-titulo);
-    font-size: 22px;
+    font-size: clamp(20px, 1.6vw, 22px);
     font-weight: 800;
   }
 
@@ -185,7 +196,6 @@
 
   .nome {
     display: block;
-    font-family: var(--prax-fonte-titulo);
     font-size: 20px;
     font-weight: 700;
   }
@@ -255,7 +265,6 @@
   }
 
   .numero-grande {
-    font-family: var(--prax-fonte-titulo);
     font-size: 48px;
     font-weight: 900;
     line-height: 1;
@@ -278,5 +287,105 @@
 
   .saldos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .hero .topo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 8px;
+  }
+
+  .hero .texto {
+    display: contents;
+  }
+
+  .subtitulo {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .acao-hero {
+    grid-column: 2;
+    grid-row: 1;
+    height: 44px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .subtitulo {
+    font-size: 14px;
+  }
+
+  .numeros {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 14px;
+    padding: 14px 0 8px;
+  }
+
+  .numeros li {
+    display: grid;
+    gap: 2px;
+    font-size: 11px;
+  }
+
+  .secao {
+    gap: 20px;
+    padding: 28px 0;
+  }
+
+  .lista {
+    display: grid;
+    gap: 12px;
+  }
+
+  .lista li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 16px;
+    border: 0;
+    border-radius: var(--prax-raio-cartao);
+    background: var(--prax-branco);
+  }
+
+  .lista .quando {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .lista .detalhe {
+    text-align: right;
+    font-size: 12px;
+  }
+
+  .lista .quem {
+    grid-column: 1 / -1;
+  }
+
+  .lista .nome {
+    font-size: 16px;
+  }
+
+  .lista .acoes {
+    grid-column: 1 / -1;
+    gap: 6px;
+  }
+
+  .lista button {
+    flex: 1 1 0;
+  }
+}
+
+@media (max-width: 359px) {
+  .acao-hero {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-self: start;
   }
 }

@@ -10,7 +10,6 @@ import {
   Injector,
 } from '@angular/core';
 import { Icone } from '../../../../compartilhado/icone/icone';
-import { dataPorExtenso } from '../../../lembretes/dominio/lembrete';
 import { RouterLink } from '@angular/router';
 import { contar } from '../../../../compartilhado/contar';
 import { formatarPeriodoIso } from '../../../../compartilhado/data-iso';
@@ -52,10 +51,6 @@ export class TelaAusencias {
   protected readonly marcas = computed(() => marcasDoEixo(this.servico.de()));
   protected readonly hojePct = computed(() =>
     posicaoHoje(this.servico.de(), this.servico.hoje()),
-  );
-
-  protected readonly subtituloHoje = computed(() =>
-    this.servico.hoje() ? dataPorExtenso(this.servico.hoje()) : '',
   );
 
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);

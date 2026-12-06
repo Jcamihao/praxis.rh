@@ -1,16 +1,24 @@
 <section class="hero" aria-label="Admissões">
   <div class="cabeca">
-    <h1>Admissões<span class="ponto" aria-hidden="true">.</span></h1>
+    <div>
+      <h1>Admissões<span class="ponto" aria-hidden="true">.</span></h1>
+      <p class="subtitulo">
+        {{
+          carregando() || erro() || total() === 0
+            ? 'Admissões de todas as empresas-clientes.'
+            : pluralizar(total(), 'admissão', 'admissões')
+        }}
+      </p>
+    </div>
     <a class="acao" routerLink="/admissoes/nova">Nova admissão</a>
   </div>
-  <p class="subtitulo">{{ pluralizar(total(), 'admissão', 'admissões') }}</p>
 
   <div class="indicadores" role="status">
     <p>
       <strong>{{ abertas() }}</strong> abertas
     </p>
     <p>
-      <strong>{{ vencendo() }}</strong> começam em até 7 dias
+      <strong class="destaque">{{ vencendo() }}</strong> começam em até 7 dias
     </p>
     <p>
       <strong>{{ paraConferir() }}</strong> para conferir
@@ -39,27 +47,15 @@
       </button>
     }
   </div>
-
-  <label class="busca">
-    <span class="rotulo-vazio">Buscar por nome da pessoa ou da empresa</span>
-    <input
-      type="search"
-      placeholder="Nome da pessoa ou da empresa"
-      aria-label="Buscar por nome da pessoa ou da empresa"
-      (input)="aoDigitar($event)"
-    />
-  </label>
 </section>
 
 <section class="painel">
-  @if (limitado()) {
-    <p class="aviso" role="status">Muitos resultados: refine a busca.</p>
-  }
-
   @if (erro(); as mensagem) {
     <div class="erro">
       <prax-aviso-erro [texto]="mensagem" />
-      <button type="button" (click)="procurar()">Tentar de novo</button>
+      <button type="button" class="acao" (click)="procurar()">
+        Tentar de novo
+      </button>
     </div>
   } @else if (carregando()) {
     <ul class="esqueleto" aria-label="Carregando">
@@ -68,14 +64,10 @@
       }
     </ul>
   } @else if (itens().length === 0) {
-    @if (temBusca() || filtro() !== null) {
-      <p class="vazio" data-testid="vazio-busca">
-        Nenhuma admissão encontrada. Ajuste a busca ou o filtro.
-      </p>
-    } @else {
-      <p class="vazio">Nenhuma admissão ainda. Crie a primeira.</p>
+    <div class="vazio-principal">
+      <p>Nenhuma admissão ainda. Crie a primeira.</p>
       <a class="acao" routerLink="/admissoes/nova">Nova admissão</a>
-    }
+    </div>
   } @else {
     <table>
       <thead>
@@ -91,14 +83,14 @@
       <tbody>
         @for (admissao of itens(); track admissao.id) {
           <tr>
-            <td>
+            <td data-label="Pessoa e cargo">
               <a [routerLink]="linkAdmissao(admissao)">{{
                 admissao.pessoaNome
               }}</a>
               <span class="cargo">{{ admissao.cargo }}</span>
             </td>
-            <td>{{ admissao.empresaNome }}</td>
-            <td>
+            <td data-label="Empresa">{{ admissao.empresaNome }}</td>
+            <td data-label="Início">
               {{ formatarData(admissao.dataInicio) }}
               @if (admissao.diasAteInicio >= 0 && admissao.diasAteInicio <= 7) {
                 <span class="alerta-dias"
@@ -107,7 +99,7 @@
                 >
               }
             </td>
-            <td>
+            <td data-label="Status">
               <span class="pill-status" [class]="admissao.status">
                 <span
                   class="bolinha"
@@ -117,8 +109,8 @@
                 {{ rotuloStatus(admissao.status) }}
               </span>
             </td>
-            <td>{{ admissao.pendentes }}</td>
-            <td>
+            <td data-label="Pendentes">{{ admissao.pendentes }}</td>
+            <td data-label="Para conferir">
               <span
                 class="conferir"
                 [class.destaque]="admissao.paraConferir > 0"

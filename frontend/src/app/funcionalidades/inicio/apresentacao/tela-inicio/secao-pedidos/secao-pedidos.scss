@@ -125,27 +125,24 @@
   cursor: pointer;
 }
 
-/* Celular (kit Mobile): cada pedido vira um cartão com os botões em duas colunas. */
+/* Celular: linhas compactas, como no material-base. */
 @media (max-width: 720px) {
   .lista {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+    gap: 0;
   }
 
   .pedido {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    gap: 12px;
-    padding: 16px;
-    border-top: 0;
-    border-radius: var(--prax-raio-cartao);
-    background: var(--prax-branco);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 6px;
+    padding: 12px 0;
+    border-top: 1px solid var(--prax-apoio-2);
+    background: transparent;
   }
 
   .quando {
-    flex: none;
+    grid-column: 1 / -1;
     flex-direction: row;
     justify-content: space-between;
     align-items: baseline;
@@ -153,7 +150,7 @@
   }
 
   .periodo {
-    font-size: 24px;
+    font-size: 22px;
   }
 
   .tipo {
@@ -162,7 +159,7 @@
   }
 
   .quem {
-    flex: none;
+    grid-column: 1 / -1;
   }
 
   .nome {
@@ -170,6 +167,7 @@
   }
 
   .acoes {
+    grid-column: 1 / -1;
     margin-left: 0;
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -184,7 +182,8 @@
 
   .recusar,
   .aceitar {
-    font-size: 15px;
+    min-height: var(--prax-alvo-toque);
+    font-size: 14px;
   }
 
   .recusar {

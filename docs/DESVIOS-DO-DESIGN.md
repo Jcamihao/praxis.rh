@@ -177,3 +177,17 @@ Portado de `praxis.rh Admissão · Painel.dc.html` (seção LOGIN): painel preto
 | `cqw` no título usa o contêiner da tela (`container-type: inline-size`). | Mesmo valor do protótipo, sem depender do tamanho da janela. |
 | Texto "Admissão digital para escritórios de contabilidade." mantido como no design. | Decisão aberta do dono: o produto agora é RH para empresas em geral. |
 | Removida a lista de 4 passos do painel antigo. | Não existe no protótipo. |
+
+## Menu da conta (avatar)
+
+| O que o design mostra | O que o app faz | Por quê |
+|---|---|---|
+| Para administrador: "Empresas e modelos" e "Configurações". | Só "Empresas e modelos". | A tela de Configurações ainda não existe. |
+| Celular: folha inferior só com os itens da conta; a barra de baixo tem Início, Admissões, Avisos e Conta. | A folha também traz Admissões e Lembretes, que não cabem na barra de baixo do app. | Sem isso essas telas ficam sem acesso no celular. |
+| Botão "Sair" solto no topo (versão anterior do app). | Removido; "Sair" e "Sair de todos os dispositivos" ficam dentro do menu. | Segue o design. |
+
+## Navegação do desktop (moldura)
+
+| O que o design mostra | O que o app faz | Por quê |
+|---|---|---|
+| Pílula plana com um item por área. | Início, dois menus (Cadastros: Pessoas, Admissões, Empresas; Tempo: Ponto, Ausências) e Lembretes. | Pedido do dono (2026-12-06): com todos os módulos a pílula plana fica larga demais. O celular mantém a barra inferior plana. |

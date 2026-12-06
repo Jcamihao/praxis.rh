@@ -171,20 +171,19 @@ test('ADMIN cancela outra admissão em duas etapas', async ({ page }) => {
   ).toHaveCount(2);
 });
 
-test('busca com acento encontra a admissão e busca sem resultado mostra o vazio', async ({
+test('lista permite filtrar por status sem campo de busca', async ({
   page,
 }) => {
   await entrar(page, ADMIN);
   await page.goto('admissoes');
-  const busca = page.getByRole('searchbox', {
-    name: 'Buscar por nome da pessoa ou da empresa',
-  });
-
-  await busca.fill('José');
+  await expect(page.getByRole('searchbox')).toHaveCount(0);
   await expect(page.getByRole('link', { name: PESSOA_A })).toBeVisible();
-
-  await busca.fill('zzz-sem-resultado');
-  await expect(page.getByTestId('vazio-busca')).toBeVisible();
+  await page.getByRole('button', { name: 'Em conferência' }).click();
+  const vazio = page.locator('.vazio-principal');
+  await expect(vazio).toContainText('Nenhuma admissão ainda. Crie a primeira.');
+  await expect(
+    vazio.getByRole('link', { name: 'Nova admissão' }),
+  ).toBeVisible();
 });
 
 test('sessão com cookie de acesso apagado renova sozinha', async ({

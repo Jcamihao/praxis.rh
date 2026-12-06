@@ -27,16 +27,18 @@ describe('Moldura', () => {
     modulos: ['PESSOAS', 'ADMISSAO'],
   };
   const sair = vi.fn<() => Promise<void>>();
+  const sairDeTodos = vi.fn<() => Promise<void>>();
   let irPara: MockInstance<Router['navigate']>;
 
   beforeEach(() => {
     sair.mockReset();
+    sairDeTodos.mockReset();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: RepositorioSessao, useValue: { sair } },
+        { provide: RepositorioSessao, useValue: { sair, sairDeTodos } },
       ],
     });
     irPara = vi
@@ -48,12 +50,12 @@ describe('Moldura', () => {
     TestBed.inject(SessaoStore).definir(perfil);
     const fixture = TestBed.createComponent(Moldura);
     fixture.detectChanges();
-    return fixture.nativeElement as HTMLElement;
+    return fixture;
   };
 
   it('mostra Admissões e Empresas com o módulo ativo', () => {
-    const painel = montar(base);
-    const links = [...painel.querySelectorAll('.pill a')].map((a) =>
+    const painel = montar(base).nativeElement as HTMLElement;
+    const links = [...painel.querySelectorAll('.barra a')].map((a) =>
       a.textContent?.trim(),
     );
 
@@ -71,16 +73,43 @@ describe('Moldura', () => {
   });
 
   it('sem módulo, esconde as áreas e mantém só Lembretes (não depende de módulo)', () => {
-    const painel = montar({ ...base, modulos: [] });
-    const links = [...painel.querySelectorAll('.pill a')].map((a) =>
+    const painel = montar({ ...base, modulos: [] })
+      .nativeElement as HTMLElement;
+    const links = [...painel.querySelectorAll('.barra a')].map((a) =>
       a.textContent?.trim(),
     );
 
     expect(links).toEqual(['Lembretes']);
   });
 
+  it('agrupa a navegação do desktop em menus e abre/fecha o grupo', () => {
+    const fixture = montar({
+      ...base,
+      modulos: ['PESSOAS', 'ADMISSAO', 'PONTO'],
+    });
+    const painel = fixture.nativeElement as HTMLElement;
+    const botoes = [...painel.querySelectorAll('.pill .grupo > button')];
+    expect(botoes.map((b) => b.textContent?.trim())).toEqual([
+      'Cadastros',
+      'Tempo',
+    ]);
+
+    const cadastros = botoes[0] as HTMLButtonElement;
+    cadastros.click();
+    fixture.detectChanges();
+    expect(cadastros.getAttribute('aria-expanded')).toBe('true');
+    expect(painel.querySelector('#grupo-cadastros')?.textContent).toContain(
+      'Empresas',
+    );
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(cadastros.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('mostra o papel de administrador', () => {
-    const painel = montar({ ...base, papel: 'ADMIN' });
+    const painel = montar({ ...base, papel: 'ADMIN' })
+      .nativeElement as HTMLElement;
 
     expect(painel.querySelector('.papel')?.textContent?.trim()).toBe(
       'Administrador',
@@ -88,13 +117,64 @@ describe('Moldura', () => {
   });
 
   it('sair chama o servidor, limpa a sessão e vai ao login', async () => {
-    const painel = montar(base);
+    const fixture = montar(base);
+    const painel = fixture.nativeElement as HTMLElement;
 
-    (painel.querySelector('.sair') as HTMLButtonElement).click();
+    (painel.querySelector('.perfil') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (
+      painel.querySelector('#menu-conta .separada') as HTMLButtonElement
+    ).click();
     await new Promise((resolver) => setTimeout(resolver, 0));
 
     expect(sair).toHaveBeenCalledTimes(1);
     expect(TestBed.inject(SessaoStore).autenticado()).toBe(false);
+    expect(irPara).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('abre o menu da conta com nome, e-mail e as saídas', () => {
+    const fixture = montar(base);
+    const painel = fixture.nativeElement as HTMLElement;
+    const botao = painel.querySelector('.perfil') as HTMLButtonElement;
+
+    botao.click();
+    fixture.detectChanges();
+    const menu = painel.querySelector('#menu-conta') as HTMLElement;
+    expect(botao.getAttribute('aria-expanded')).toBe('true');
+    expect(menu.textContent).toContain('ana@escritorio.com');
+    expect(menu.textContent).toContain('Sair de todos os dispositivos');
+    expect(menu.textContent).not.toContain('Empresas e modelos');
+  });
+
+  it('Empresas e modelos aparece só para administrador', () => {
+    const fixture = montar({ ...base, papel: 'ADMIN' });
+    const painel = fixture.nativeElement as HTMLElement;
+
+    (painel.querySelector('.perfil') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(painel.querySelector('#menu-conta')?.textContent).toContain(
+      'Empresas e modelos',
+    );
+  });
+
+  it('Sair de todos os dispositivos chama o servidor e vai ao login', async () => {
+    sairDeTodos.mockResolvedValue(undefined);
+    const fixture = montar(base);
+    const painel = fixture.nativeElement as HTMLElement;
+
+    (painel.querySelector('.perfil') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const itens = [...painel.querySelectorAll('#menu-conta [role="menuitem"]')];
+    (
+      itens.find((i) =>
+        i.textContent?.includes('todos os dispositivos'),
+      ) as HTMLButtonElement
+    ).click();
+    await new Promise((resolver) => setTimeout(resolver, 0));
+
+    expect(sairDeTodos).toHaveBeenCalledTimes(1);
+    expect(sair).not.toHaveBeenCalled();
     expect(irPara).toHaveBeenCalledWith(['/login']);
   });
 
@@ -105,7 +185,7 @@ describe('Moldura', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: RepositorioSessao, useValue: { sair } },
+        { provide: RepositorioSessao, useValue: { sair, sairDeTodos } },
         {
           provide: ActivatedRoute,
           useValue: {

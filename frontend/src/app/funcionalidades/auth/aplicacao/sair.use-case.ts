@@ -7,9 +7,11 @@ export class SairUseCase {
   private readonly repositorio = inject(RepositorioSessao);
   private readonly sessao = inject(SessaoStore);
 
-  async executar(): Promise<void> {
+  async executar(emTodosOsDispositivos = false): Promise<void> {
     try {
-      await this.repositorio.sair();
+      await (emTodosOsDispositivos
+        ? this.repositorio.sairDeTodos()
+        : this.repositorio.sair());
     } finally {
       // Sem isso, um /auth/sair fora do ar prenderia a pessoa no painel.
       this.sessao.limpar();

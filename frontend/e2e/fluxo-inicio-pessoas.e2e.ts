@@ -34,15 +34,6 @@ test('Início: frases, linha do tempo, pedidos e ponto pendente', async ({
     /2 pedidos para você\./,
   ]);
 
-  await expect(
-    page.getByRole('heading', { level: 2, name: /^Chegadas/ }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { level: 2, name: /^Pedidos/ }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { level: 2, name: /^Ponto/ }),
-  ).toBeVisible();
   // O celular troca a ordem: Pedidos 01, Chegadas 02, Pendências 03 (kit Mobile).
   await expect(page.locator('.numero')).toHaveText(['01', '02', '03']);
   await expect(page.locator('prax-secao-painel h2')).toHaveText(
@@ -258,11 +249,22 @@ test('navegação: barra inferior no celular, pílula no topo no desktop', async
   if (isMobile) {
     expect(Math.round(caixa.y + caixa.height)).toBe(tela.height);
     expect(caixa.width).toBe(tela.width);
-    for (const alvo of await nav.locator('a').all()) {
+    await expect(nav.locator('a:visible')).toHaveText([
+      'Início',
+      'Pessoas',
+      'Ponto',
+      'Ausências',
+    ]);
+    for (const alvo of await nav.locator('a:visible').all()) {
       const medida = await alvo.boundingBox();
       expect(medida?.width).toBeGreaterThanOrEqual(44);
       expect(medida?.height).toBeGreaterThanOrEqual(44);
     }
+    await page.getByRole('button', { name: 'Abrir mais opções' }).click();
+    const mais = page.getByRole('menu', { name: 'Mais opções' });
+    await expect(mais).toContainText('Admissões');
+    await expect(mais).toContainText('Empresas');
+    await expect(mais).toContainText('Lembretes');
   } else {
     expect(caixa.y).toBeLessThan(100);
   }

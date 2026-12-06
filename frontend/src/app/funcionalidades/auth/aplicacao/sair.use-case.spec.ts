@@ -6,12 +6,16 @@ import { SessaoStore } from './sessao.store';
 
 describe('SairUseCase', () => {
   const sair = vi.fn<() => Promise<void>>();
+  const sairDeTodos = vi.fn<() => Promise<void>>();
   const store = () => TestBed.inject(SessaoStore);
 
   beforeEach(() => {
     sair.mockReset();
+    sairDeTodos.mockReset();
     TestBed.configureTestingModule({
-      providers: [{ provide: RepositorioSessao, useValue: { sair } }],
+      providers: [
+        { provide: RepositorioSessao, useValue: { sair, sairDeTodos } },
+      ],
     });
     store().definir({
       id: 'u1',
@@ -29,6 +33,16 @@ describe('SairUseCase', () => {
     await TestBed.inject(SairUseCase).executar();
 
     expect(sair).toHaveBeenCalledTimes(1);
+    expect(store().autenticado()).toBe(false);
+  });
+
+  it('em todos os dispositivos chama sairDeTodos e limpa o store', async () => {
+    sairDeTodos.mockResolvedValue(undefined);
+
+    await TestBed.inject(SairUseCase).executar(true);
+
+    expect(sairDeTodos).toHaveBeenCalledTimes(1);
+    expect(sair).not.toHaveBeenCalled();
     expect(store().autenticado()).toBe(false);
   });
 

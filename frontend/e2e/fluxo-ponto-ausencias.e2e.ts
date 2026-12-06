@@ -218,7 +218,12 @@ test('Ponto da pessoa: mês, jornada, ajuste de banco com confirmação e feriad
   expect(vinculo).toBeDefined();
 
   await entrar(page, ADMIN);
-  await page.goto(`ponto/${vinculo?.vinculoId}`);
+  await irPara(page, 'Ponto');
+  await page
+    .getByRole('link', { name: 'Ver ponto de Otávio Lima' })
+    .first()
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/ponto/${vinculo?.vinculoId}$`));
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'Otávio Lima',
   );

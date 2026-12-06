@@ -92,10 +92,10 @@
 /* Celular (kit Mobile): saudação em duas linhas, frases de 36 px, sem o texto de pedidos à direita. */
 @media (max-width: 720px) {
   .hero {
-    gap: 16px;
+    gap: 8px;
     margin-bottom: 8px;
-    padding-top: 24px;
-    padding-bottom: 32px;
+    padding-top: 8px;
+    padding-bottom: 16px;
   }
 
   .cabeca {
@@ -108,7 +108,7 @@
   }
 
   .saudacao {
-    font-size: 22px;
+    font-size: 20px;
   }
 
   .data {
@@ -120,7 +120,12 @@
   }
 
   .frases {
-    font-size: 36px;
+    font-size: 28px;
+  }
+
+  .frase {
+    min-height: var(--prax-alvo-toque);
+    line-height: 1;
   }
 
   .secoes {

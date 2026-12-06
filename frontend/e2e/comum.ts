@@ -49,7 +49,16 @@ export async function cadastrarEmpresa(
   nome: string,
   cnpj: string,
 ): Promise<string> {
-  await pagina.getByRole('link', { name: 'Empresas' }).click();
+  const empresas = pagina.getByRole('link', { name: 'Empresas' });
+  if (await empresas.isVisible()) {
+    await empresas.click();
+  } else {
+    await pagina.getByRole('button', { name: 'Abrir mais opções' }).click();
+    await pagina
+      .getByRole('menu', { name: 'Mais opções' })
+      .getByRole('menuitem', { name: 'Empresas' })
+      .click();
+  }
   // Com a lista vazia o botão aparece também no estado vazio: vale o do topo.
   await botao(pagina, 'Nova empresa').first().click();
   await pagina.getByLabel('Nome da empresa').fill(nome);

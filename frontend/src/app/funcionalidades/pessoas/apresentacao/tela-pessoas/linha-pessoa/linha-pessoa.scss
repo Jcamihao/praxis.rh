@@ -57,36 +57,48 @@
   align-items: center;
 }
 
-/* Etiqueta de situação do kit: pastel com texto preto; Ausente é pílula tracejada (a forma também diz o estado). */
+/* Material-base: texto com marcador de status, sem pílulas coloridas. */
 .etiqueta {
   display: inline-flex;
   align-items: center;
-  padding: 3px 8px;
-  border: 1px dashed transparent;
-  border-radius: var(--prax-raio-xs);
-  color: var(--prax-preto);
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--prax-cinza);
   font-size: 14px;
   font-weight: 500;
   line-height: 1.15;
   white-space: nowrap;
 
-  &.presente {
-    background: var(--pastel-blue);
+  &::before {
+    content: '';
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--prax-preto);
   }
 
   &.atrasado {
-    background: var(--pastel-yellow);
+    &::before {
+      background: var(--prax-azul);
+    }
   }
 
   &.ferias {
-    background: var(--pastel-periwinkle);
+    &::before {
+      background: var(--prax-apoio-4);
+    }
   }
 
   &.ausente,
   &.sem {
-    border-color: var(--prax-cinza);
-    border-radius: var(--prax-raio-pill);
-    color: var(--prax-cinza);
+    &::before {
+      box-sizing: border-box;
+      border: 1.5px solid var(--prax-cinza);
+      background: transparent;
+    }
   }
 }
 
@@ -153,7 +165,7 @@
   }
 
   .nome {
-    font-size: 20px;
+    font-size: 16px;
   }
 
   .situacao {
@@ -165,7 +177,12 @@
   }
 
   .etiqueta {
-    font-size: 13px;
+    font-size: 12px;
+
+    &::before {
+      width: 7px;
+      height: 7px;
+    }
   }
 
   .detalhe {
