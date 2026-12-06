@@ -43,7 +43,9 @@ describe('TelaLogin', () => {
     };
     const alerta = () =>
       (elemento.querySelector('[role="alert"]')?.textContent ?? '').trim();
-    return { fixture, preencher, submeter, alerta };
+    const botaoEntrar = () =>
+      elemento.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    return { fixture, elemento, preencher, submeter, alerta, botaoEntrar };
   };
 
   beforeEach(() => {
@@ -94,13 +96,40 @@ describe('TelaLogin', () => {
       mensagem: 'Muitas tentativas. Tente mais tarde.',
       retryAfterSegundos: 42,
     });
-    const { preencher, submeter, alerta } = montar();
+    const { preencher, submeter, alerta, botaoEntrar } = montar();
 
     preencher('input[type=email]', 'ana@escritorio.com');
     preencher('input[type=password]', 'senha-123');
     await submeter();
 
     expect(alerta()).toContain('42 segundos');
+    expect(botaoEntrar().disabled).toBe(true);
+  });
+
+  it('429 acima de 60 segundos mostra a espera em minutos', async () => {
+    entrar.mockRejectedValue({ status: 429, retryAfterSegundos: 720 });
+    const { preencher, submeter, alerta } = montar();
+
+    preencher('input[type=email]', 'ana@escritorio.com');
+    preencher('input[type=password]', 'senha-123');
+    await submeter();
+
+    expect(alerta()).toBe('Muitas tentativas. Tente de novo em 12 minutos.');
+  });
+
+  it('sessão vencida mostra o aviso de entrar de novo', async () => {
+    await TestBed.inject(Router).navigateByUrl('/?sessao=vencida');
+    const { elemento } = montar();
+
+    expect(elemento.querySelector('[role="status"]')?.textContent).toContain(
+      'Sua sessão acabou. Entre de novo.',
+    );
+  });
+
+  it('sem o parâmetro não mostra o aviso de sessão', () => {
+    const { elemento } = montar();
+
+    expect(elemento.querySelector('[role="status"]')).toBeNull();
   });
 
   it('campos vazios não chamam o servidor', async () => {

@@ -162,3 +162,18 @@ Ligado à API existente (nenhuma rota nova): `GET /empresas` paginada, `POST /em
 | Esqueleto do modelo (4 linhas) criado por analogia com o da lista. | O protótipo não tem estado de carregamento para o Modelo. |
 
 Verificado em 2026-12-05: captura em 1440 e 390 px da lista, do formulário com erros e do modelo, comparadas ao protótipo por inspeção; e2e `fluxo-analista` 11/11 desktop, `fluxo-candidato` 19/19 desktop e 19/19 celular, `fluxo-telas-novas` 5/5 desktop e 5/5 celular. Não verificado: comparação pixel a pixel, leitor de tela, Firefox e Safari, `fluxo-analista` no celular (o próprio arquivo pula esse projeto).
+
+## Login (Painel · tela de login)
+
+Portado de `praxis.rh Admissão · Painel.dc.html` (seção LOGIN): painel preto com o lockup e a frase grande à esquerda, formulário à direita, aviso de sessão vencida, erro e bloqueio.
+
+| Diferença | Motivo |
+| --- | --- |
+| Erro de credencial usa o aviso rosa com borda de 2 px e ícone (`prax-aviso-erro`), não o texto simples em negrito do protótipo. | Brandbook v3: erro sem vermelho, em pastel rosa com borda e ícone. |
+| Texto do erro: "E-mail ou senha não conferem. Tente de novo." (o protótipo traz sem o "Tente de novo."). | Brandbook: erro diz o que fazer. |
+| Borda dos campos em `--prax-cinza` (#55555A), não #D6D6D2. | Acessibilidade: contraste de 3:1 para componentes de interface. |
+| Bloqueio por excesso de tentativas só aparece quando a API responde 429; o tempo vem do `Retry-After` (segundos até 59, depois em minutos), e o botão volta sozinho ao fim da espera. | O protótipo fixa "12 minutos"; aqui o valor é o real. |
+| Sessão vencida aparece com `?sessao=vencida`, que o interceptor passou a enviar quando a renovação falha. | O protótipo só simula o estado; aqui ele precisa de gatilho real. |
+| `cqw` no título usa o contêiner da tela (`container-type: inline-size`). | Mesmo valor do protótipo, sem depender do tamanho da janela. |
+| Texto "Admissão digital para escritórios de contabilidade." mantido como no design. | Decisão aberta do dono: o produto agora é RH para empresas em geral. |
+| Removida a lista de 4 passos do painel antigo. | Não existe no protótipo. |
