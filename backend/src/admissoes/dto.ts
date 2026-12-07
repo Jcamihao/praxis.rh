@@ -36,7 +36,19 @@ export class CriarAdmissaoDto {
   dataInicio!: string;
 }
 
+export const FILTROS_INICIO = [
+  'abertas',
+  'em7',
+  'conferir',
+  'atrasadas',
+] as const;
+export type FiltroInicio = (typeof FILTROS_INICIO)[number];
+
 export class ListarAdmissoesDto extends PaginacaoDto {
+  @IsOptional()
+  @IsIn(FILTROS_INICIO)
+  filtro?: FiltroInicio;
+
   @IsOptional()
   @IsIn(STATUS_ADMISSAO)
   status?: StatusAdmissao;

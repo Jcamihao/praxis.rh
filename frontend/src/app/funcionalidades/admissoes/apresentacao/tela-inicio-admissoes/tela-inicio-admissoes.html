@@ -1,0 +1,175 @@
+<section class="hero">
+  <h1>Início<span>.</span></h1>
+  <p>
+    <strong>{{ saudacao }}, {{ nome() }}.</strong> {{ data }}.
+  </p>
+</section>
+@if (carregando()) {
+  <div class="esqueleto" aria-busy="true" aria-label="Carregando o Início">
+    <div class="esqueleto-indicadores" aria-hidden="true">
+      @for (item of [1, 2, 3, 4]; track item) {
+        <div class="esqueleto-cartao"><i></i><i></i></div>
+      }
+    </div>
+    <div aria-hidden="true">
+      @for (item of [1, 2, 3, 4]; track item) {
+        <div class="esqueleto-linha"><i></i><i></i><i></i></div>
+      }
+    </div>
+  </div>
+} @else if (erro()) {
+  <div class="cartao erro" role="alert">
+    <h2>
+      <svg
+        aria-hidden="true"
+        width="28"
+        height="28"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 8v4M12 16h.01" /></svg
+      >Não foi possível carregar o Início.
+    </h2>
+    <button class="secundario" type="button" (click)="carregar()">
+      Tentar de novo
+    </button>
+  </div>
+} @else if (dados(); as inicio) {
+  @if (inicio.total === 0) {
+    <section class="cartao vazio">
+      <h2>Nenhuma admissão por aqui ainda.</h2>
+      <p>
+        Cadastre a primeira e mande o link para o candidato. O Início se
+        organiza sozinho a partir daí.
+      </p>
+      <a class="acao" routerLink="/admissoes/nova">+ Nova admissão</a>
+    </section>
+  } @else {
+    <section class="secao">
+      <div class="descricao">
+        <span>01</span>
+        <h2>Hoje<span>.</span></h2>
+        <p>Toque num número para ver a lista.</p>
+      </div>
+      <div class="kpis">
+        <a routerLink="/admissoes" [queryParams]="{ filtro: 'abertas' }"
+          ><strong>{{ inicio.indicadores.abertas }}</strong
+          ><span>Admissões abertas ↗</span></a
+        >
+        <a routerLink="/admissoes" [queryParams]="{ filtro: 'em7' }"
+          ><strong>{{ inicio.indicadores.comecamEm7Dias }}</strong
+          ><span>Começam em até 7 dias ↗</span></a
+        >
+        <a routerLink="/admissoes" [queryParams]="{ filtro: 'conferir' }"
+          ><strong>{{ inicio.indicadores.comDocumentoParaConferir }}</strong
+          ><span>Com documento para conferir ↗</span></a
+        >
+        <a routerLink="/admissoes" [queryParams]="{ filtro: 'atrasadas' }"
+          ><strong [class.sem-atrasos]="inicio.indicadores.atrasadas === 0">{{
+            inicio.indicadores.atrasadas
+          }}</strong
+          ><span
+            >{{
+              inicio.indicadores.atrasadas === 0
+                ? 'Nada atrasado.'
+                : 'Atrasadas'
+            }}
+            ↗</span
+          ></a
+        >
+      </div>
+    </section>
+    <section class="secao">
+      <div class="descricao">
+        <span>02</span>
+        <h2>Precisa de você<span>.</span></h2>
+        <p>Das mais urgentes para as menos.</p>
+      </div>
+      <div class="linhas">
+        @for (item of inicio.fila; track item.id) {
+          <a class="linha" [routerLink]="['/admissoes', item.id]"
+            ><span
+              ><strong>{{ item.pessoaNome }}</strong
+              ><small>{{ item.cargo }} · {{ item.empresaNome }}</small></span
+            ><span
+              class="etiqueta"
+              [class.atrasada]="item.diasAteInicio < 0"
+              [class.proxima]="
+                item.diasAteInicio >= 0 && item.diasAteInicio <= 7
+              "
+              >{{ prazo(item.diasAteInicio) }}</span
+            ><span
+              >{{ item.pendentes }}
+              {{ item.pendentes === 1 ? 'pendente' : 'pendentes' }} ·
+              {{ item.paraConferir }} para conferir</span
+            ><span class="abrir">Abrir</span></a
+          >
+        } @empty {
+          <p>Nenhuma admissão aberta.</p>
+        }
+        <a class="ver-todas" routerLink="/admissoes"
+          >Ver todas as admissões →</a
+        >
+      </div>
+    </section>
+    <section class="secao">
+      <div class="descricao">
+        <span>03</span>
+        <h2>Andamento<span>.</span></h2>
+        <p>Admissões por etapa, este mês.</p>
+      </div>
+      <div class="linhas">
+        @for (etapa of status; track etapa[0]) {
+          <div class="etapa">
+            <div class="etapa-cabeca">
+              <span
+                class="etapa-rotulo"
+                [class.azul]="
+                  etapa[0] === 'COMPLETA' || etapa[0] === 'EXPORTADA'
+                "
+                >{{ etapa[1] }}</span><strong>{{
+                quantidade(etapa[0])
+              }}</strong>
+            </div>
+            <div class="trilho" aria-hidden="true">
+              <span [style.width.%]="proporcao(etapa[0])"></span>
+            </div>
+          </div>
+        }
+        <div class="exportadas">
+          <strong>{{ inicio.exportadasSemana }}</strong>
+          {{ inicio.exportadasSemana === 1 ? 'exportada' : 'exportadas' }} nesta
+          semana
+        </div>
+      </div>
+    </section>
+    <section class="secao">
+      <div class="descricao">
+        <span>04</span>
+        <h2>Por empresa<span>.</span></h2>
+        <p>Só as que têm admissão aberta.</p>
+      </div>
+      <div class="linhas">
+        @for (empresa of inicio.empresas; track empresa.id) {
+          <div class="linha">
+            <strong>{{ empresa.nome }}</strong><span
+              >{{ empresa.abertas }}
+              {{ empresa.abertas === 1 ? 'aberta' : 'abertas' }}</span
+            ><span>{{
+              empresa.atrasadas
+                ? empresa.atrasadas +
+                  (empresa.atrasadas === 1 ? ' atrasada' : ' atrasadas')
+                : 'Nenhuma atrasada'
+            }}</span>
+          </div>
+        } @empty {
+          <p>Nenhuma admissão aberta.</p>
+        }
+      </div>
+    </section>
+  }
+}

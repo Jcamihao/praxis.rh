@@ -30,8 +30,7 @@ Depois entre em http://localhost:4200/app/ com o e-mail e a senha do administrad
 ## Tudo em containers
 
 Esta configuração é exclusiva para desenvolvimento local. A implantação na VPS,
-as imagens versionadas e o túnel público ainda precisam ser preparados e validados;
-não utilize as credenciais do ambiente local em produção.
+as imagens versionadas e o túnel de teste são geridos no repositório de infraestrutura. A instalação de teste utiliza endereço temporário e ainda precisa de autenticação no registro de imagens, backups e validação para dados reais; não utilize as credenciais do ambiente local em produção. Consulte `apps/praxis-rh/README.md` no repositório `infra-vps`.
 
 Para subir banco, migrations, backend e front sem instalar nada além do Docker:
 
@@ -40,6 +39,12 @@ npm run docker:up
 ```
 
 O app abre em **http://localhost:8080/** (troque a porta com `PRAXIS_RH_PORTA_APP` no `.env`). O front e a API ficam na mesma origem, porque os cookies de sessão são `SameSite=Strict`. Para criar o primeiro escritório use o mesmo `npm run escritorio:criar`, que fala com o banco pela porta 5437. Para derrubar: `npm run docker:down`. Para ver os logs: `npm run docker:logs`.
+
+## Início e configurações de admissões
+
+O painel de admissões inclui uma página de início com indicadores, filtros, fila, andamento mensal, exportações da semana e resumo por empresa. O menu da conta dá acesso às configurações de lembretes e ao histórico, exclusivos para administradores do escritório com o módulo de Admissão ativo. O histórico mostra os últimos 30 dias.
+
+As regras de lembretes são armazenadas, mas **o envio automático e o envio de teste ainda não foram implementados**. A tela informa essa limitação; ativar uma regra não envia mensagens. As imagens em `infra-vps` são identificadas por tags; a VPS de teste ainda precisa de acesso ao registro privado antes de poder atualizar dessa forma.
 
 ## Comandos da raiz
 

@@ -84,6 +84,12 @@ export class AdmissoesController {
     return this.admissoes.indicadores(usuario.escritorioId);
   }
 
+  @Get('inicio')
+  @SEM_CACHE()
+  inicio(@UsuarioAtual() usuario: UsuarioAutenticado) {
+    return this.admissoes.inicio(usuario.escritorioId);
+  }
+
   @Get(':id')
   @SEM_CACHE()
   obter(
