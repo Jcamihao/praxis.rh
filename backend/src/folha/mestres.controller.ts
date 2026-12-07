@@ -1,0 +1,50 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Param,
+  ParseUUIDPipe,
+  Put,
+} from '@nestjs/common';
+import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
+import { RequerModulo } from '../modulos/requer-modulo';
+import { GravarMestreDto } from './mestre-dto';
+import { MestresService } from './mestres.service';
+
+// Mestre de folha por vinculo. Dado salarial cifrado e nao cacheavel; modulo desligado = 403.
+const SEM_CACHE = () => Header('Cache-Control', 'no-store');
+
+@RequerModulo('FOLHA')
+@Controller('folha/mestres')
+export class MestresController {
+  constructor(private readonly mestres: MestresService) {}
+
+  @Get(':vinculoId')
+  @SEM_CACHE()
+  obter(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('vinculoId', ParseUUIDPipe) vinculoId: string,
+  ) {
+    return this.mestres.obter(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      vinculoId,
+    );
+  }
+
+  @Put(':vinculoId')
+  @SEM_CACHE()
+  gravar(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('vinculoId', ParseUUIDPipe) vinculoId: string,
+    @Body() dto: GravarMestreDto,
+  ) {
+    return this.mestres.gravar(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      vinculoId,
+      dto,
+    );
+  }
+}
