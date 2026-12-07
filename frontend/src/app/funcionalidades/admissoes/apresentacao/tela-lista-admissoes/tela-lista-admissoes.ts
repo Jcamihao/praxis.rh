@@ -7,7 +7,7 @@ import {
   DestroyRef,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
 import type { Pagina } from '../../../../compartilhado/pagina';
 import { ListarAdmissoesUseCase } from '../../aplicacao/listar-admissoes.use-case';
@@ -42,6 +42,10 @@ export class TelaListaAdmissoes {
     CarregarIndicadoresAdmissoesUseCase,
   );
   private readonly destruir = inject(DestroyRef);
+  private readonly rota = inject(ActivatedRoute);
+  protected readonly filtroInicio = signal<
+    'abertas' | 'em7' | 'conferir' | 'atrasadas' | null
+  >(null);
 
   protected readonly limite = 20;
   protected readonly statusOpcoes = opcoesStatus();
@@ -83,6 +87,14 @@ export class TelaListaAdmissoes {
   private readonly recarregar = new Subject<void>();
 
   constructor() {
+    const filtro = this.rota.snapshot.queryParamMap.get('filtro');
+    if (
+      filtro === 'abertas' ||
+      filtro === 'em7' ||
+      filtro === 'conferir' ||
+      filtro === 'atrasadas'
+    )
+      this.filtroInicio.set(filtro);
     this.recarregar.pipe(takeUntilDestroyed(this.destruir)).subscribe(() => {
       void this.procurar();
     });
@@ -107,6 +119,7 @@ export class TelaListaAdmissoes {
       const pagina = await this.listar.executar(
         {
           status: this.filtro() ?? undefined,
+          filtro: this.filtroInicio() ?? undefined,
           pagina: this.pagina(),
           limite: this.limite,
         },
@@ -127,7 +140,8 @@ export class TelaListaAdmissoes {
   }
 
   protected mudarStatus(status: StatusAdmissao | null): void {
-    if (this.filtro() === status) return;
+    if (this.filtro() === status && !this.filtroInicio()) return;
+    this.filtroInicio.set(null);
     this.filtro.set(status);
     this.pagina.set(1); // trocar o filtro volta para a página 1
     this.recarregar.next();

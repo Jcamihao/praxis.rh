@@ -122,6 +122,7 @@ export class RepositorioAdmissoesHttp extends RepositorioAdmissoes {
       limite: String(filtro.limite),
     };
     if (filtro.status) parametros['status'] = filtro.status;
+    if (filtro.filtro) parametros['filtro'] = filtro.filtro;
     return parametros;
   }
 }

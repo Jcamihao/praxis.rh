@@ -39,6 +39,12 @@
           }
           @if (sessao.temModulo('ADMISSAO')) {
             <a
+              routerLink="/admissoes/inicio"
+              routerLinkActive="ativa"
+              (click)="fecharGrupo()"
+              ><prax-icone nome="inicio" />Início de admissões</a
+            >
+            <a
               routerLink="/admissoes"
               routerLinkActive="ativa"
               (click)="fecharGrupo()"
@@ -161,6 +167,13 @@
         @if (sessao.temModulo('ADMISSAO')) {
           <a
             class="so-celular"
+            routerLink="/admissoes/inicio"
+            role="menuitem"
+            (click)="fecharMenu()"
+            ><prax-icone nome="inicio" />Início de admissões</a
+          >
+          <a
+            class="so-celular"
             routerLink="/admissoes"
             role="menuitem"
             (click)="fecharMenu()"
@@ -177,6 +190,9 @@
         @if (sessao.ehAdmin() && sessao.temModulo('ADMISSAO')) {
           <a routerLink="/empresas" role="menuitem" (click)="fecharMenu()"
             ><prax-icone nome="empresas" />Empresas e modelos</a
+          >
+          <a routerLink="/configuracoes" role="menuitem" (click)="fecharMenu()"
+            >Configurações</a
           >
         }
         <button
