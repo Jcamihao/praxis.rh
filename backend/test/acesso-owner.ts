@@ -60,6 +60,8 @@ export async function apagarEscritorios(ids: string[]): Promise<void> {
       await tx.dependenteFolha.deleteMany({ where: { escritorioId: id } });
       await tx.salarioVigencia.deleteMany({ where: { escritorioId: id } });
       await tx.mestreFolha.deleteMany({ where: { escritorioId: id } });
+      await tx.consolidacaoVinculo.deleteMany({ where: { escritorioId: id } });
+      await tx.competenciaFolha.deleteMany({ where: { escritorioId: id } });
       await tx.vinculo.deleteMany({ where: { escritorioId: id } });
       await tx.lembrete.deleteMany({ where: { escritorioId: id } });
       await tx.linkCandidato.deleteMany({ where: { escritorioId: id } });

@@ -26,6 +26,11 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
   // Leitura para o painel de pessoas e o inicio (reuso, sem repetir a regra de calculo).
-  exports: [PainelHojeService, BancoHorasService, PendenciasService],
+  exports: [
+    PontoLeitura,
+    PainelHojeService,
+    BancoHorasService,
+    PendenciasService,
+  ],
 })
 export class PontoModule {}
