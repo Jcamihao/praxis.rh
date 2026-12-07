@@ -1,0 +1,44 @@
+# Contrato de Folha de pagamento (backend)
+
+Design aprovado pelo dono em 2026-12-07 (`docs/superpowers/specs/2026-12-07-folha-backend-design.md`), executado pelo plano da fase A (`docs/superpowers/plans/2026-12-07-folha-fase-a.md`). **Só backend**: telas são projeto próprio do dono depois. Praxis.rh é um sistema de DP para empresas: **a folha nunca movimenta dinheiro** (sem PIX, boleto, banco nem ordem de pagamento) — o app calcula, fecha e exporta; quem paga é a empresa/contador, fora do app.
+
+## 1. Módulo
+
+Chave `FOLHA` em `MODULOS`, com CHECK ampliado por migration; exige `PESSOAS` ligado (409 ao ligar sem ele e ao desligar `PESSOAS` com `FOLHA` ligado), no desenho de `FERIAS`/`PONTO`. Toda rota com `@RequerModulo('FOLHA')` e `Cache-Control: no-store` (dado salarial). `criar-escritorio` não liga `FOLHA`.
+
+## 2. Valores: centavos inteiros, sempre
+
+Toda verba na API e no domínio é **inteiro em centavos** (`valorCentavos`). Nada de float, nada de `Decimal` na superfície. Arredondamento acontece **uma vez por verba** (`Math.round`, meio para cima) em `src/folha/regras/valores.ts`. Datas de vigência são dia civil ISO (`YYYY-MM-DD`) no domínio e `@db.Date` no banco.
+
+## 3. Tabelas legais (nacionais, leitura para todos)
+
+`TabelaLegal`/`FaixaTabela` com `escritorioId` **nulo** (nacionais): leitura liberada a qualquer escritório pela policy; escrita **só** de migração (`GRANT` apenas a `praxis_rh_app` é SELECT; UPDATE/INSERT/DELETE só do dono). Vigências com `de`/`ate` fechados (seed 2026 termina `2026-12-31` — ano novo exige migration nova, fail-closed: `sem tabela para a competencia` bloqueia o lote). Resolução em `src/folha/regras/tabelas.ts` (puras): `inssDe`, `irrfDe({ rendimentoTributavel, deducoesLegais }, t)` (redutor da Lei 15.270/2025 conta sobre o **rendimento**; comparação desconto legal × simplificado dentro do resolver), `salarioFamiliaDe`. Fontes citadas no header da migration de seed.
+
+## 4. Mestre de folha (por vínculo)
+
+- **`MestreFolha`**: um por vínculo (`@@unique([vinculoId, escritorioId])`). Campo obrigatório: `cbo` (6 dígitos). Parâmetros de cálculo com defaults CLT: `minutosMensais` (13200), `adicionalHe50Bps` (5000), `adicionalHe100Bps` (10000), `adicionalNoturnoBps` (2000), `horaNoturnaMinutos` (53), `noturnoDas` (`22:00`), `noturnoAte` (`05:00`), opcionais `limiteHeMensalMinutos`, `insalubridadeBps`, `periculosidadeBps`, `sindicato`. Sensíveis **cifrados** (JSON, AAD `MestreFolha|<coluna>|<id>|<escritorioId>`): `pencao` (`{ tipo: 'PERCENTUAL', percentualBps }` xor `{ tipo: 'FIXO', valorCentavos }`, percentual 1..10000 bps) e `dadosBancarios` (informativo de destino do pagamento — quem paga é a empresa, fora do app). `criadoPorId` nunca muda.
+- **`SalarioVigencia`**: histórico por vigência, **nunca sobrescreve** (`@@unique([mestreId, desde])`). `valorCifrado` (centavos como string, AAD `SalarioVigencia|valorCifrado|<id>|<escritorioId>`). PUT com `salario.desde` fecha a vigência aberta no dia anterior; PUT repetido com o mesmo `desde` **corrige o valor e reabre** (idempotência); retroagir antes da vigência aberta = 422; `desde` antes da `dataAdmissao` = 422.
+- **`DependenteFolha`**: `nomeCifrado`/`cpfCifrado` (AAD por linha), flags `paraIrrf` (padrão true) e `paraSalarioFamilia` (padrão false), vigência `desde`/`ate`. A lista do PUT **substitui o conjunto ativo**: quem sai ganha `ate = hoje` (dia civil, relógio injetável), nunca DELETE.
+
+**DELETE não existe** em nenhuma das três: tudo se encerra com `ate` (histórico auditável). Grants: UPDATE só por coluna editável; chaves, `criadoPorId` e `desde` de salário são imutáveis para `praxis_rh_app`.
+
+## 5. Rotas (ADMIN e ANALISTA; `no-store`)
+
+| Rota | Corpo / query | Resposta |
+|---|---|---|
+| `GET /folha/mestres/:vinculoId` | — | 200 mestre completo decifrado (`salarios[]`, `dependentes[]` ativos, penção e bancário) ou 404 `mestre nao encontrado` / 404 vínculo inexistente; audita LEU |
+| `PUT /folha/mestres/:vinculoId` | `GravarMestreDto`: `cbo` obrigatório; opcionais `sindicato`, parâmetros, `salario { valorCentavos≥1, desde }`, `pencao`/`dadosBancarios` (ausente = não toca, `null` = limpa), `dependentes[]` (com `id` = atualiza; sem = novo; ausentes da lista saem do conjunto) | 200 mestre completo; 400 validação; 404 vínculo; 422 regras (`pencao invalida`, `salario desde anterior a admissao`, `salario nao pode retroagir antes da vigencia aberta`, `dependente nao encontrado`); audita CRIOU/ALTEROU |
+
+Erros com mensagem fixa (sem eco de dados). Isolamento entre escritórios é 404 (igual PONTO), sem módulo ligado é 403.
+
+## 6. Porta do motor
+
+`MestresService.salariosDaCompetencia(tx, escritorioId, vinculoId, { ano, mes })` roda **dentro da transação do consumidor**: devolve as vigências que tocaram a competência (datas civis + `valorCentavos` decifrados, ordem crescente); sem mestre = 404; sem vigência tocando = 422 (`vinculo sem salario na competencia` — lote bloqueia). O cálculo de reajuste retroativo (teto = salário anterior) é do consumidor, com os períodos em mãos.
+
+## 7. Auditoria
+
+Ação `LEU` em GET de mestre; `CRIOU`/`ALTEROU` no PUT. Recurso `MestreFolha` (lista fechada de `auditoria.service.ts`). O alvo é sempre `MestreFolha:<uuid>` — nada sensível na trilha.
+
+## 8. Próximas tarefas da fase A (este arquivo cresce com elas)
+
+Convenções coletivas por escritório (task 4), competência e consolidação (5), motor de proventos/deduções/férias/13º/rescisão (6–9), fechamento (11), holerite em PDF (12), exportações (14) — cada uma documenta suas rotas aqui.
