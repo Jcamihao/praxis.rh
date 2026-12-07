@@ -26,7 +26,11 @@
 </section>
 
 @if (servico.aviso(); as texto) {
-  <p class="aviso-acao" role="status">{{ texto }}</p>
+  @if (servico.avisoErro()) {
+    <prax-aviso-erro [texto]="texto" />
+  } @else {
+    <p class="aviso-acao" role="status">{{ texto }}</p>
+  }
 }
 
 @if (servico.erro(); as texto) {

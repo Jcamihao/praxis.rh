@@ -235,10 +235,22 @@ describe('TelaInicio', () => {
       pedidosPendentes: [pedido(somarDias(hoje, 10))],
     });
     await clicar('Aceitar pedido de Camila Duarte');
-    expect(elemento.querySelector('[role="status"]')?.textContent).toContain(
+    expect(elemento.querySelector('prax-aviso-erro')?.textContent).toContain(
       'Já existe uma decisão oposta. Desfaça antes.',
     );
     expect(elemento.querySelector('.estado')).toBeNull();
+  });
+
+  it('falha de ação mostra o aviso com tom de erro, não de sucesso', async () => {
+    decidir.mockRejectedValue({ status: 409, mensagem: 'Desfaça antes.' });
+    const { elemento, clicar } = await montarCom({
+      pedidosPendentes: [pedido(somarDias(hoje, 10))],
+    });
+    await clicar('Aceitar pedido de Camila Duarte');
+    const aviso = elemento.querySelector('prax-aviso-erro');
+    expect(aviso?.getAttribute('role')).toBe('alert');
+    expect(aviso?.querySelector('prax-icone')).not.toBeNull();
+    expect(elemento.querySelector('prax-toast')).toBeNull();
   });
 
   it('mostra a mensagem de 403 de módulo ao decidir', async () => {

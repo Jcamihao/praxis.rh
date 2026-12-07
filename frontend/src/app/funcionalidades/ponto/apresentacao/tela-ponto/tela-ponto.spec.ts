@@ -163,6 +163,21 @@ describe('TelaPonto', () => {
     expect(lembrar).toHaveBeenCalledWith('v2', '2026-12-02');
   });
 
+  it('falha ao lembrar mostra o aviso com tom de erro, não de sucesso', async () => {
+    carregar.mockResolvedValue(painel());
+    lembrar.mockRejectedValue({ status: 429, retryAfterSegundos: 12 });
+    const { botao, fixture, elemento } = await montar();
+    botao('Lembrar Caio Lima')?.click();
+    // Sem whenStable: ele espera o temporizador do aviso (2,4 s) e o aviso some antes da checagem.
+    await new Promise((r) => setTimeout(r, 20));
+    fixture.detectChanges();
+    const aviso = elemento.querySelector('prax-aviso-erro');
+    expect(aviso?.getAttribute('role')).toBe('alert');
+    expect(aviso?.querySelector('prax-icone')).not.toBeNull();
+    expect(aviso?.textContent).toContain('Tente de novo em 12 segundos.');
+    expect(elemento.querySelector('.aviso-acao')).toBeNull();
+  });
+
   it('ajustar com entrada vazia não envia; com batidas válidas grava e mostra Ajustado', async () => {
     carregar.mockResolvedValue(painel());
     gravar.mockResolvedValue({});

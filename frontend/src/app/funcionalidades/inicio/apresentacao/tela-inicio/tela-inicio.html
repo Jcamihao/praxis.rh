@@ -92,5 +92,9 @@
 }
 
 @if (servico.aviso(); as texto) {
-  <prax-toast [texto]="texto" />
+  @if (servico.avisoErro()) {
+    <prax-aviso-erro [texto]="texto" />
+  } @else {
+    <prax-toast [texto]="texto" />
+  }
 }
