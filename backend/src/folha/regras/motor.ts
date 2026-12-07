@@ -1,0 +1,264 @@
+import {
+  confrontar,
+  validarParametros,
+  type ConvencaoSnapshot,
+} from './convencao';
+import {
+  snapshotPronto,
+  snapshotValido,
+  type Competencia,
+  type PeriodoCompetencia,
+  type SnapshotConsolidacao,
+  type SnapshotConsolidado,
+} from './entrada';
+import type { TabelasResolvidas } from './tabelas';
+import { arredondarFracao, inteiroNaFaixa, type Centavos } from './valores';
+import type { VerbaCalculada } from './verbas';
+import {
+  contemDia,
+  periodoDaCompetencia,
+  periodoValido,
+  prepararCalendario,
+  remuneracaoEm,
+  salarioDasHoras,
+  salarioProporcional,
+  type CalendarioDaLinha,
+  type VigenciaSalarial,
+} from './vigencias-salariais';
+
+export type { VerbaCalculada } from './verbas';
+
+export type MestreParametros = {
+  minutosMensais: number;
+  adicionalHe50Bps: number;
+  adicionalHe100Bps: number;
+  adicionalNoturnoBps: number;
+  horaNoturnaMinutos: number;
+  insalubridadeBps: number | null;
+  periculosidadeBps: number | null;
+};
+
+export type EntradaLinha = {
+  competencia: Competencia;
+  consolidado: SnapshotConsolidado;
+  calendario: CalendarioDaLinha;
+  salarioVigente: VigenciaSalarial[];
+  mestre: MestreParametros;
+  tabelas: TabelasResolvidas;
+  convenio: ConvencaoSnapshot | null;
+  adiantamentosCentavos: Centavos;
+  dependentes: { tipo: 'IRRF' | 'SALARIO_FAMILIA' }[];
+};
+
+export type LinhaCalculada = {
+  verbas: VerbaCalculada[];
+  baseInss: Centavos;
+  baseIrrf: Centavos;
+  baseFgts: Centavos;
+  proventos: Centavos;
+  deducoes: Centavos;
+  liquido: Centavos;
+  avisos: string[];
+};
+
+export type EntradaProventos = Pick<
+  EntradaLinha,
+  'competencia' | 'calendario' | 'salarioVigente' | 'mestre' | 'convenio'
+> & {
+  consolidado: SnapshotConsolidado | SnapshotConsolidacao;
+  tabelas: Pick<TabelasResolvidas, 'salarioMinimo'>;
+};
+
+function exigirSnapshotPronto(
+  consolidado: EntradaProventos['consolidado'],
+  periodo: PeriodoCompetencia,
+): SnapshotConsolidado {
+  const snapshot =
+    'pendencias' in consolidado
+      ? consolidado
+      : { ...consolidado, pendencias: [] };
+  if (!Array.isArray(snapshot.pendencias)) {
+    throw new Error('snapshot de folha invalido');
+  }
+  if (!snapshotPronto(snapshot)) {
+    throw new Error('snapshot de folha com pendencias');
+  }
+  if (
+    typeof snapshot.vinculoId !== 'string' ||
+    !snapshotValido(snapshot, snapshot.vinculoId, periodo)
+  ) {
+    throw new Error('snapshot de folha invalido');
+  }
+  return snapshot;
+}
+
+function validarMestre(mestre: MestreParametros): void {
+  const adicionais = [
+    mestre.adicionalHe50Bps,
+    mestre.adicionalHe100Bps,
+    mestre.adicionalNoturnoBps,
+  ];
+  const insalubridade = mestre.insalubridadeBps ?? 0;
+  const periculosidade = mestre.periculosidadeBps ?? 0;
+  if (
+    !inteiroNaFaixa(mestre.minutosMensais, 60, 20_000) ||
+    !inteiroNaFaixa(mestre.horaNoturnaMinutos, 20, 60) ||
+    adicionais.some((bps) => !inteiroNaFaixa(bps, 0, 20_000)) ||
+    !inteiroNaFaixa(insalubridade, 0, 10_000) ||
+    !inteiroNaFaixa(periculosidade, 0, 10_000)
+  ) {
+    throw new Error('parametros do mestre invalidos');
+  }
+  if (insalubridade > 0 && periculosidade > 0) {
+    throw new Error('regra de adicionais simultaneos pendente');
+  }
+}
+
+function convencaoValidada(
+  convencao: ConvencaoSnapshot | null,
+): ConvencaoSnapshot | null {
+  if (!convencao) return null;
+  if (!periodoValido(convencao.de, convencao.ate)) {
+    throw new Error('periodo da convencao invalido');
+  }
+  return { ...convencao, parametros: validarParametros(convencao.parametros) };
+}
+
+function taxaNoturna(
+  mestreBps: number,
+  convencao: ConvencaoSnapshot | null,
+  { de, ate }: PeriodoCompetencia,
+) {
+  if (
+    !convencao ||
+    convencao.de > ate ||
+    (convencao.ate !== null && convencao.ate < de)
+  ) {
+    return mestreBps;
+  }
+  const taxa = confrontar(mestreBps, convencao.parametros.adicionalNoturnoBps);
+  if (
+    taxa !== mestreBps &&
+    (!contemDia(convencao.de, convencao.ate, de) ||
+      !contemDia(convencao.de, convencao.ate, ate))
+  ) {
+    throw new Error('minutos sem rateio por vigencia da convencao');
+  }
+  return taxa;
+}
+
+function validarHoras(consolidado: SnapshotConsolidado): void {
+  const {
+    minutosHe50,
+    minutosHe100,
+    minutosNoturnos,
+    horasTrabalhadasMinutos,
+  } = consolidado;
+  if (
+    minutosHe50 + minutosHe100 > horasTrabalhadasMinutos ||
+    minutosNoturnos > horasTrabalhadasMinutos
+  ) {
+    throw new Error('minutos de proventos invalidos');
+  }
+  if (minutosHe50 > 0 || minutosHe100 > 0) {
+    throw new Error('regra de dsr sobre horas extras pendente');
+  }
+}
+
+export function calcularProventos(e: EntradaProventos): VerbaCalculada[] {
+  const periodo = periodoDaCompetencia(e.competencia);
+  validarMestre(e.mestre);
+  const { periodoAplicavel, diasUteisAplicaveis } = prepararCalendario(
+    e.calendario,
+    periodo,
+    e.consolidado.diasUteisMes,
+  );
+  const consolidado = exigirSnapshotPronto(e.consolidado, periodo);
+  const convencao = convencaoValidada(e.convenio);
+  const salario = salarioProporcional(
+    e.salarioVigente,
+    diasUteisAplicaveis,
+    consolidado.diasUteisMes,
+  );
+  validarHoras(consolidado);
+  const verbas: VerbaCalculada[] = [
+    {
+      codigo: 'SALARIO_BASE',
+      evento: 'PROVENTO',
+      valor: arredondarFracao(salario.numerador, salario.denominador),
+    },
+  ];
+
+  if (consolidado.minutosNoturnos > 0) {
+    const nominal = salarioDasHoras(e.salarioVigente, periodoAplicavel);
+    const adicional = taxaNoturna(
+      e.mestre.adicionalNoturnoBps,
+      convencao,
+      periodoAplicavel,
+    );
+    verbas.push({
+      codigo: 'ADICIONAL_NOTURNO',
+      evento: 'PROVENTO',
+      valor: arredondarFracao(
+        BigInt(nominal) *
+          BigInt(consolidado.minutosNoturnos) *
+          60n *
+          BigInt(adicional),
+        BigInt(e.mestre.minutosMensais) *
+          BigInt(e.mestre.horaNoturnaMinutos) *
+          10_000n,
+      ),
+    });
+  }
+
+  const insalubridade = e.mestre.insalubridadeBps ?? 0;
+  if (insalubridade > 0) {
+    if (!inteiroNaFaixa(e.tabelas.salarioMinimo, 1, Number.MAX_SAFE_INTEGER)) {
+      throw new Error('salario minimo invalido');
+    }
+    verbas.push({
+      codigo: 'INSALUBRIDADE',
+      evento: 'PROVENTO',
+      valor: arredondarFracao(
+        BigInt(e.tabelas.salarioMinimo) * BigInt(insalubridade),
+        10_000n,
+      ),
+    });
+  }
+
+  const periculosidade = e.mestre.periculosidadeBps ?? 0;
+  if (periculosidade > 0) {
+    verbas.push({
+      codigo: 'PERICULOSIDADE',
+      evento: 'PROVENTO',
+      valor: arredondarFracao(
+        salario.numerador * BigInt(periculosidade),
+        salario.denominador * 10_000n,
+      ),
+    });
+  }
+  return verbas;
+}
+
+export function avisosProventos(
+  e: Pick<
+    EntradaProventos,
+    'competencia' | 'calendario' | 'consolidado' | 'salarioVigente' | 'convenio'
+  >,
+): string[] {
+  const convencao = convencaoValidada(e.convenio);
+  const piso = convencao?.parametros.pisoSalarialCentavos;
+  if (!convencao || piso === undefined) return [];
+  const { diasUteisAplicaveis } = prepararCalendario(
+    e.calendario,
+    periodoDaCompetencia(e.competencia),
+    e.consolidado.diasUteisMes,
+  );
+  return diasUteisAplicaveis.some(
+    (dia) =>
+      contemDia(convencao.de, convencao.ate, dia) &&
+      remuneracaoEm(e.salarioVigente, dia).valor < piso,
+  )
+    ? ['salario abaixo do piso da convencao']
+    : [];
+}

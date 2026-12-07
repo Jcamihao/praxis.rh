@@ -52,6 +52,13 @@ describe('validarParametros (fechado: chave desconhecida = 422)', () => {
     ).toThrow(ErroParametros);
   });
 
+  it('chaves herdadas do protótipo não são parâmetros da convenção', () => {
+    expect(() => validarParametros({ constructor: 1 })).toThrow(ErroParametros);
+    expect(() => validarParametros({ ['__proto__']: 1 })).toThrow(
+      ErroParametros,
+    );
+  });
+
   it('valores fora da faixa ou nao-inteiros: 422', () => {
     expect(() => validarParametros({ adicionalHe50Bps: 5000.5 })).toThrow(
       ErroParametros,
