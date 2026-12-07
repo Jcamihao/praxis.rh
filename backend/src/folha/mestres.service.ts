@@ -64,6 +64,7 @@ export type MestrePublico = {
     valorCentavos?: number;
   } | null;
   dadosBancarios: { banco: string; agencia: string; conta: string } | null;
+  convencaoFolhaId: string | null;
   salarios: VigenciaSalarial[];
   dependentes: DependentePublico[];
 };
@@ -139,9 +140,22 @@ export class MestresService {
       async (tx) => {
         const vinculo = await tx.vinculo.findFirst({
           where: { id: vinculoId, escritorioId },
-          select: { id: true, dataAdmissao: true },
+          select: { id: true, dataAdmissao: true, empresaClienteId: true },
         });
         if (!vinculo) throw new NotFoundException();
+
+        if (typeof dto.convencaoFolhaId === 'string') {
+          const convenio = await tx.convencaoFolha.findFirst({
+            where: {
+              id: dto.convencaoFolhaId,
+              escritorioId,
+              empresaClienteId: vinculo.empresaClienteId,
+            },
+            select: { id: true },
+          });
+          if (!convenio)
+            throw new UnprocessableEntityException('convencao invalida');
+        }
 
         const existente = await tx.mestreFolha.findUnique({
           where: { vinculoId_escritorioId: { vinculoId, escritorioId } },
@@ -162,6 +176,7 @@ export class MestresService {
           limiteHeMensalMinutos: dto.limiteHeMensalMinutos,
           insalubridadeBps: dto.insalubridadeBps,
           periculosidadeBps: dto.periculosidadeBps,
+          convencaoFolhaId: dto.convencaoFolhaId,
         };
 
         let pencao: string | null | undefined;
@@ -477,6 +492,7 @@ export class MestresService {
         mestre.id,
         mestre.dadosBancarios,
       ),
+      convencaoFolhaId: mestre.convencaoFolhaId,
       salarios: mestre.salarios.map((s) => ({
         id: s.id,
         desde: diaCivil(s.desde),

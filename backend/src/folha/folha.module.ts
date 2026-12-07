@@ -4,6 +4,8 @@ import { CriptografiaModule } from '../criptografia/criptografia.module';
 import { PontoModule } from '../ponto/ponto.module';
 import { CompetenciasController } from './competencias.controller';
 import { CompetenciasService } from './competencias.service';
+import { ConvencoesController } from './convencoes.controller';
+import { ConvencoesService } from './convencoes.service';
 import { FolhaController } from './folha.controller';
 import { MestresController } from './mestres.controller';
 import { MestresService } from './mestres.service';
@@ -15,13 +17,24 @@ import { TabelasFolhaService } from './tabelas-folha.service';
 // fase A em docs/superpowers/plans/2026-12-07-folha-fase-a.md.
 @Module({
   imports: [AuditoriaModule, CriptografiaModule, PontoModule],
-  controllers: [FolhaController, MestresController, CompetenciasController],
+  controllers: [
+    FolhaController,
+    MestresController,
+    CompetenciasController,
+    ConvencoesController,
+  ],
   providers: [
     TabelasFolhaService,
     MestresService,
     CompetenciasService,
+    ConvencoesService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
-  exports: [TabelasFolhaService, MestresService, CompetenciasService],
+  exports: [
+    TabelasFolhaService,
+    MestresService,
+    CompetenciasService,
+    ConvencoesService,
+  ],
 })
 export class FolhaModule {}

@@ -2,6 +2,15 @@
 
 Data 2026-12-07. Implementação por Codex GPT-6.2 Sol, esforço medium, no lugar do Haiku indisponível. Revisão independente e correções por outro agente Codex GPT-6.2 Sol, esforço medium, no lugar do Sonnet indisponível. Branch `feat/folha-competencia`, base `develop` em `bb5fbe3`.
 
+## Integração da task 4 na branch da task 5
+
+- Em 2026-12-07, Codex GPT-6.2 Sol resolveu cinco conflitos entre `feat/folha-competencia` (`3d7f51e`) e `origin/develop` (`7ccab34`). O schema, os registros do módulo Folha, os recursos auditados, a limpeza de testes e o contrato preservam as duas entregas. As duas migrações preservam o SQL original, incluindo RLS, grants e chaves estrangeiras.
+- Prisma Client gerado. Build, lint dos arquivos TypeScript resolvidos e `git diff --cached --check` passaram.
+- Duas instâncias novas de PostgreSQL 16 aplicaram as 28 migrações. As suítes rodaram com o papel da aplicação em UTC, America/Sao_Paulo e Asia/Tokyo. Mestres e convenções passaram 13/13 por fuso. Competência e consolidação passaram 4/4 por fuso.
+- Cada contêiner descartável foi removido. A porta 55439 ficou sem listener após cada lote.
+- Dois mutantes da integração removiam, separadamente, o registro de `ConvencoesController` e de `CompetenciasController`. Os testes HTTP mataram ambos ao receberem 404 no lugar dos status previstos. Zero sobreviventes e zero equivalentes. O módulo foi restaurado após cada mutação.
+- O `graphify update .` após a resolução atualizou o grafo AST sem LLM. O grafo passou a ter 5.935 nós e 14.559 arestas.
+
 ## Correções da revisão independente
 
 - Vínculos sem jornada e marcação preservam ajustes mensais do Ponto ligado. Afastamentos precedem férias em dias sobrepostos, inclusive no caminho sem marcações. A leitura busca apenas ausências que ocupam o vínculo e tocam a competência.
@@ -56,4 +65,4 @@ Quatro mortos, zero sobreviventes e zero equivalentes. Arquivos originais restau
 - DSR apurado, abono e espécie previdenciária. A task 8 resolve as fontes e a task 10 bloqueia cálculo com pendências por vínculo.
 - Extração AST de SQL no graphify: incompleta por ausência de tree-sitter-sql. Grafo atualizado em 2026-12-07 pelo Codex na worktree isolada.
 
-- Conferência independente do principal (Codex), 2026-12-07: 11/11 testes de competência aprovados; integração com a task 4 ainda pendente.
+- Conferência independente do principal (Codex), em 2026-12-07 antes da resolução dos conflitos, confirmou 11/11 testes de competência.

@@ -45,6 +45,7 @@ type FalsoTx = {
     create: Mock;
     updateMany: Mock;
   };
+  convencaoFolha: { findFirst: Mock };
 };
 
 function linhaMestre(overrides: Reg = {}): Reg {
@@ -65,6 +66,7 @@ function linhaMestre(overrides: Reg = {}): Reg {
     periculosidadeBps: null,
     pencao: null,
     dadosBancarios: null,
+    convencaoFolhaId: null,
     salarios: [],
     dependentes: [],
     ...overrides,
@@ -90,10 +92,12 @@ function txFalso(): FalsoTx {
       create: mock(),
       updateMany: mock(),
     },
+    convencaoFolha: { findFirst: mock() },
   };
   tx.vinculo.findFirst.mockResolvedValue({
     id: 'vinc-1',
     dataAdmissao: new Date('2026-01-10'),
+    empresaClienteId: 'emp-1',
   });
   tx.mestreFolha.findUnique.mockResolvedValue(null);
   tx.mestreFolha.upsert.mockImplementation((a) =>
@@ -109,6 +113,7 @@ function txFalso(): FalsoTx {
   tx.dependenteFolha.update.mockResolvedValue(null);
   tx.dependenteFolha.create.mockResolvedValue(null);
   tx.dependenteFolha.updateMany.mockResolvedValue({ count: 0 });
+  tx.convencaoFolha.findFirst.mockResolvedValue(null);
   return tx;
 }
 
@@ -175,6 +180,41 @@ describe('MestresService', () => {
       expect(atualizado.escritorioId).toBeUndefined();
       expect(atualizado.vinculoId).toBeUndefined();
       expect(atualizado.criadoPorId).toBeUndefined();
+    });
+
+    it('convencao do mestre: so vale se existir e for da empresa do vinculo; null limpa', async () => {
+      const tx = txFalso();
+      const { service } = criarServico(tx);
+      // convenio inexistente (ou de outra empresa — a query filtra os dois): 422, nada gravado.
+      await expect(
+        service.gravar('esc-1', 'usr-1', 'vinc-1', {
+          ...BASE,
+          convencaoFolhaId: '00000000-0000-4000-8000-000000000000',
+        }),
+      ).rejects.toThrow('convencao invalida');
+      expect(tx.mestreFolha.upsert).not.toHaveBeenCalled();
+      // a query amarra empresa do vinculo + escritorio:
+      const where = arg0(tx.convencaoFolha.findFirst).where;
+      expect(where).toMatchObject({
+        escritorioId: 'esc-1',
+        empresaClienteId: 'emp-1',
+      });
+
+      // convenio valido: entra no create; null depois limpa.
+      tx.convencaoFolha.findFirst.mockResolvedValue({ id: 'conv-1' });
+      await service.gravar('esc-1', 'usr-1', 'vinc-1', {
+        ...BASE,
+        convencaoFolhaId: '00000000-0000-4000-8000-000000000000',
+      });
+      expect(reg(arg0(tx.mestreFolha.upsert).create).convencaoFolhaId).toBe(
+        '00000000-0000-4000-8000-000000000000',
+      );
+      tx.mestreFolha.upsert.mockClear();
+      await service.gravar('esc-1', 'usr-1', 'vinc-1', {
+        ...BASE,
+        convencaoFolhaId: null,
+      });
+      expect(arg0(tx.mestreFolha.upsert).update.convencaoFolhaId).toBeNull();
     });
 
     it('vínculo inexistente é 404 sem gravar nada', async () => {
