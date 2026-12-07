@@ -16,7 +16,7 @@ Resposta 200:
 
 - Só vínculos **ativos** hoje. `situacaoDia`: `PRESENTE | ATRASADO | AUSENTE | EM_FERIAS` (a mesma regra do `PainelHojeService`; `NAO_UTIL` do Ponto aparece como `AUSENTE`? **não**: dia não útil devolve `situacaoDia: null` e não conta em ausentes). `entrada` em `HH:MM` ou nulo. `saldoFeriasDias` e `bancoHorasMin` nulos quando o módulo `FERIAS` ou `PONTO` do escritório estiver desligado (campos continuam presentes, valor nulo).
 - Áreas em ordem alfabética, "Sem área" por último; itens por nome. Contadores calculados **antes** do filtro de situação e busca (a barra de filtros mostra os totais fixos), mas com o filtro de `empresaClienteId`.
-- Decifra só nome (e o nome do gestor) e só depois de limitar a 500 vínculos ativos (acima disso 422 pedindo `empresaClienteId`). Leitura em lote, **sem N+1** (teste de contagem de consultas). Nunca CPF, RG, telefone, endereço.
+- Decifra só nome (e o nome do gestor) e só depois de limitar a 2000 vínculos ativos (acima disso 422 pedindo `empresaClienteId`). Leitura em lote, **sem N+1** (teste de contagem de consultas). Nunca CPF, RG, telefone, endereço.
 - Auditoria: lista não grava `LEU` (não decifra dado sensível além do nome).
 
 ## 3. `GET /inicio` (módulo `PESSOAS`; ADMIN e ANALISTA; `no-store`)
@@ -25,11 +25,11 @@ Resposta 200 `{ data, naEmpresa: { presentes, total } | null, atrasos | null, au
 
 - `naEmpresa`, `atrasos`, `ausentes` e `chegadas` vêm do Ponto; ficam `null`/`[]` se `PONTO` estiver desligado. `pedidos` e `pedidosPendentes` (até 10, mais próximos primeiro) vêm de Férias; `null`/`[]` se `FERIAS` desligado. `pendenciasPonto` (até 10) vêm do Ponto. `lembretes` é o resumo de `GET /lembretes/resumo` (sempre presente).
 - `total` = vínculos ativos; `presentes` = PRESENTE + ATRASADO. `chegadas` = quem tem entrada hoje, ordenadas por `entrada`. `nome` decifrado, `iniciais` (até duas letras maiúsculas); `motivo` = a observação decifrada do pedido (pode conter dado de saúde: devolver só aqui e só para ADMIN/ANALISTA) ou nulo. `descricao` de pendência é texto fixo ("Entrada sem saída" ou "Sem registro"); a saudação e a data por extenso ficam no front.
-- Um único `GET /inicio` com leitura em lote (sem N+1, teste de contagem de consultas). Teto de 500 vínculos como no painel.
+- Um único `GET /inicio` com leitura em lote (sem N+1, teste de contagem de consultas). Teto de 2000 vínculos como no painel.
 
 ## 4. Erros e segurança
 
-- 401 sem sessão, 403 módulo `PESSOAS` desligado, 422 acima de 500 vínculos ativos sem filtro, 400 filtro inválido (texto fixo, sem ecoar). 404 genérico para `empresaClienteId` de outro escritório.
+- 401 sem sessão, 403 módulo `PESSOAS` desligado, 422 acima de 2000 vínculos ativos sem filtro, 400 filtro inválido (texto fixo, sem ecoar). 404 genérico para `empresaClienteId` de outro escritório.
 - Nome e motivo nunca em log, erro ou auditoria. Isolamento por escritório provado por e2e e teste unitário de `escritorioId` em cada consulta.
 
 ## 5. Decisões minhas para o dono revisar
@@ -59,5 +59,5 @@ Registro dos desvios e das escolhas que o contrato deixou em aberto. Tudo que na
 
 - Decisao 4 corrigida: o inicio agora pede so 10 pedidos ao `PedidosAusenciaService.listar` (parametro `limite`, corte no banco antes de decifrar). O LEU de `Ausencia` so e gravado quando algum motivo e devolvido, sem dado pessoal na linha.
 - Decisao 8 reforcada: alem do 422 do app, um gatilho no banco (`Vinculo_gestor_mesma_empresa_trg`) barra gestor de outra empresa-cliente. `empresaClienteId` do vinculo nao tem grant de UPDATE (testado).
-- Decisao do dono pendente (decisao 7): o inicio herda o 422 acima de 500 vinculos ativos e nao tem filtro de empresa; escritorio grande nao abre o inicio. Opcoes: aceitar, ou o inicio passa a agregar com filtro de empresa, ou o teto do inicio sobe com contagem no banco.
+- Decisao do dono (decisao 7) executada em 2026-12-07 por pedido do proprio dono: o teto subiu de 500 para 2000 vinculos ativos (`LIMITE_VINCULOS`, constante unica do painel, do inicio e do Ponto). O 422 "muitos vinculos: filtre por empresa" continua acima do teto; nao ha filtro de empresa no inicio. Reverter e mudar a constante.
 - Ciclo de gestor: so de dois niveis (A<->B). Ciclo A->B->C->A passa; o contrato pede so dois niveis.

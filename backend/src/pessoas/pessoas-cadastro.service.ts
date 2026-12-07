@@ -4,13 +4,17 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { diaCivil, hojeEmSaoPaulo } from '../comum/datas';
 import { normalizarParaBusca } from '../comum/normalizar-busca';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
-import { CAMPOS_CIFRADOS, type CampoCifrado } from './campos';
+import { CAMPOS_CIFRADOS } from './campos';
 import {
   AtualizarPessoaDto,
   ListarPessoasDto,
   type SituacaoPessoa,
 } from './dto';
-import { PessoasService, type PessoaResumo } from './pessoas.service';
+import {
+  type CamposPessoa,
+  PessoasService,
+  type PessoaResumo,
+} from './pessoas.service';
 import { diaComoData } from './regras';
 import {
   SELECAO_VINCULO,
@@ -79,11 +83,11 @@ export function filtroSituacao(
   return empresaClienteId ? { vinculos: { some: naEmpresa } } : {};
 }
 
-// Campos de texto enviados no PATCH. Ausente = nao mexe; so os presentes entram.
-function camposEnviados(dto: AtualizarPessoaDto) {
-  const campos: Partial<Record<CampoCifrado, string>> = {};
+// Campos de texto enviados no PATCH. Ausente = nao mexe; null explicito limpa; texto troca.
+function camposEnviados(dto: AtualizarPessoaDto): CamposPessoa {
+  const campos: CamposPessoa = {};
   for (const campo of CAMPOS_CIFRADOS) {
-    if (dto[campo] !== undefined) campos[campo] = dto[campo];
+    if (dto[campo] !== undefined) campos[campo] = dto[campo] ?? null;
   }
   return campos;
 }

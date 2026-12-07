@@ -37,6 +37,11 @@ export type DadosPessoais = {
   telefone: string | null;
 };
 
+/** Corpo do PATCH de dados: só os campos que mudaram; null explicito limpa o valor salvo (menos nome). */
+export type EdicaoDadosPessoa = Partial<
+  Record<keyof DadosPessoais, string | null>
+>;
+
 export type DetalhePessoa = DadosPessoais & {
   id: string;
   vinculos: VinculoPessoa[];

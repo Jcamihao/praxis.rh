@@ -23,6 +23,13 @@ const DATA_FORMATO = /^\d{4}-\d{2}-\d{2}$/;
 const Enviado = (campo: string) =>
   ValidateIf((o: Record<string, unknown>) => o[campo] !== undefined);
 
+// PATCH de dados da pessoa: null explicito limpa o campo (passa sem validar e chega cru ao service);
+// texto valida como antes; ausente nao mexe. Nome nunca usa isto: obrigatorio, null e recusado.
+const EnviadoOuNulo = (campo: string) =>
+  ValidateIf(
+    (o: Record<string, unknown>) => o[campo] !== undefined && o[campo] !== null,
+  );
+
 export class CriarPessoaDto {
   @Transform(aparado)
   @IsString()
@@ -91,30 +98,30 @@ export class AtualizarPessoaDto {
   @IsString({ message: 'nome invalido' })
   nome?: string;
 
-  @Enviado('cpf')
+  @EnviadoOuNulo('cpf')
   @Transform(aparado)
   @IsString({ message: 'cpf invalido' })
-  cpf?: string;
+  cpf?: string | null;
 
-  @Enviado('rg')
+  @EnviadoOuNulo('rg')
   @Transform(aparado)
   @IsString({ message: 'rg invalido' })
-  rg?: string;
+  rg?: string | null;
 
-  @Enviado('nascimento')
+  @EnviadoOuNulo('nascimento')
   @Transform(aparado)
   @IsString({ message: 'nascimento invalido' })
-  nascimento?: string;
+  nascimento?: string | null;
 
-  @Enviado('endereco')
+  @EnviadoOuNulo('endereco')
   @Transform(aparado)
   @IsString({ message: 'endereco invalido' })
-  endereco?: string;
+  endereco?: string | null;
 
-  @Enviado('telefone')
+  @EnviadoOuNulo('telefone')
   @Transform(aparado)
   @IsString({ message: 'telefone invalido' })
-  telefone?: string;
+  telefone?: string | null;
 }
 
 export class CriarVinculoDto {
