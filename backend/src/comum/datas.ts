@@ -23,3 +23,41 @@ export function diaCivil(data: Date): string {
 export function hojeEmSaoPaulo(agora: Date = new Date()): string {
   return FORMATO_DIA.format(agora);
 }
+
+// Converte uma data civil de São Paulo para o instante correspondente à meia-noite.
+function meiaNoiteSaoPaulo(data: Date): Date {
+  const ano = data.getUTCFullYear();
+  const mes = data.getUTCMonth();
+  const dia = data.getUTCDate();
+  const meioDia = new Date(Date.UTC(ano, mes, dia, 12));
+  const deslocamento = new Intl.DateTimeFormat('en-US', {
+    timeZone: FUSO_ESCRITORIO,
+    timeZoneName: 'shortOffset',
+  })
+    .formatToParts(meioDia)
+    .find((parte) => parte.type === 'timeZoneName')?.value;
+  const partes = /^GMT([+-])(\d{1,2})(?::(\d{2}))?$/.exec(deslocamento ?? '');
+  if (!partes) throw new Error('fuso horario indisponivel');
+  const minutos =
+    (Number(partes[2]) * 60 + Number(partes[3] ?? 0)) *
+    (partes[1] === '-' ? -1 : 1);
+  return new Date(Date.UTC(ano, mes, dia) - minutos * 60000);
+}
+
+export function mesEmSaoPaulo(agora: Date): { inicio: Date; fim: Date } {
+  const [ano, mes] = hojeEmSaoPaulo(agora).split('-').map(Number);
+  return {
+    inicio: meiaNoiteSaoPaulo(new Date(Date.UTC(ano, mes - 1, 1))),
+    fim: meiaNoiteSaoPaulo(new Date(Date.UTC(ano, mes, 1))),
+  };
+}
+
+// Semana civil de segunda a domingo, no fuso do escritorio.
+export function semanaEmSaoPaulo(agora: Date): { inicio: Date; fim: Date } {
+  const dia = new Date(numeroDoDia(hojeEmSaoPaulo(agora)) * MS_POR_DIA);
+  const segunda = dia.getTime() - ((dia.getUTCDay() + 6) % 7) * MS_POR_DIA;
+  return {
+    inicio: meiaNoiteSaoPaulo(new Date(segunda)),
+    fim: meiaNoiteSaoPaulo(new Date(segunda + 7 * MS_POR_DIA)),
+  };
+}

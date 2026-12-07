@@ -25,12 +25,27 @@
     </p>
   </div>
 
+  @if (filtroInicio(); as especial) {
+    <p class="subtitulo">
+      Filtro:
+      {{
+        especial === 'abertas'
+          ? 'Abertas'
+          : especial === 'em7'
+            ? 'Começam em até 7 dias'
+            : especial === 'conferir'
+              ? 'Com documento para conferir'
+              : 'Atrasadas'
+      }}
+      <button type="button" (click)="mudarStatus(null)">Limpar filtro</button>
+    </p>
+  }
   <div class="filtros">
     <button
       type="button"
       class="filtro"
-      [class.ativo]="filtro() === null"
-      [attr.aria-pressed]="filtro() === null"
+      [class.ativo]="filtro() === null && !filtroInicio()"
+      [attr.aria-pressed]="filtro() === null && !filtroInicio()"
       (click)="mudarStatus(null)"
     >
       Todas

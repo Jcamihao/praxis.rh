@@ -1,3 +1,4 @@
+import { mesEmSaoPaulo, semanaEmSaoPaulo } from '../comum/datas';
 import {
   ConflictException,
   Injectable,
@@ -262,7 +263,22 @@ export class AdmissoesService {
     escritorioId: string,
     consulta: ListarAdmissoesDto,
   ): Promise<{ itens: AdmissaoPainelDto[]; total: number }> {
-    const filtro = filtroPorStatus(escritorioId, consulta.status);
+    const { inicio, fim } = faixaComecaAte(new Date(), DIAS_VENCIMENTO);
+    const base = filtroPorStatus(escritorioId, consulta.status);
+    const abertas = { in: [...ESTADOS_ABERTOS] };
+    const especial: Prisma.AdmissaoWhereInput =
+      consulta.filtro === 'abertas'
+        ? { status: abertas }
+        : consulta.filtro === 'em7'
+          ? { status: abertas, dataInicio: { gte: inicio, lte: fim } }
+          : consulta.filtro === 'conferir'
+            ? { status: abertas, documentos: { some: { status: 'ENVIADO' } } }
+            : consulta.filtro === 'atrasadas'
+              ? { status: abertas, dataInicio: { lt: inicio } }
+              : {};
+    const filtro: Prisma.AdmissaoWhereInput = consulta.filtro
+      ? { ...base, AND: especial }
+      : base;
     return this.tenant.run(escritorioId, async (tx) => {
       const linhas = await tx.admissao.findMany({
         where: filtro,
@@ -327,6 +343,121 @@ export class AdmissoesService {
     return this.tenant.run(escritorioId, (tx) =>
       this.lerDetalhe(tx, escritorioId, id),
     );
+  }
+
+  // Inicio de admissoes: contagens no banco e no maximo oito nomes decifrados.
+  inicio(escritorioId: string, agora: Date = new Date()) {
+    const { inicio, fim } = faixaComecaAte(agora, DIAS_VENCIMENTO);
+    const abertas = { escritorioId, status: { in: [...ESTADOS_ABERTOS] } };
+    const mes = mesEmSaoPaulo(agora);
+    const semana = semanaEmSaoPaulo(agora);
+    return this.tenant.run(escritorioId, async (tx) => {
+      const [
+        total,
+        qtdAbertas,
+        emSeteDias,
+        conferir,
+        atrasadas,
+        fila,
+        estados,
+        porEmpresa,
+        atrasadasPorEmpresa,
+        exportadasSemana,
+      ] = await Promise.all([
+        tx.admissao.count({ where: { escritorioId } }),
+        tx.admissao.count({ where: abertas }),
+        tx.admissao.count({
+          where: { ...abertas, dataInicio: { gte: inicio, lte: fim } },
+        }),
+        tx.admissao.count({
+          where: { ...abertas, documentos: { some: { status: 'ENVIADO' } } },
+        }),
+        tx.admissao.count({
+          where: { ...abertas, dataInicio: { lt: inicio } },
+        }),
+        tx.admissao.findMany({
+          where: abertas,
+          orderBy: [{ dataInicio: 'asc' }, { id: 'asc' }],
+          take: 8,
+          select: SELECAO_PAINEL,
+        }),
+        tx.admissao.groupBy({
+          by: ['status'],
+          where: { escritorioId, criadoEm: { gte: mes.inicio, lt: mes.fim } },
+          _count: { _all: true },
+        }),
+        tx.admissao.groupBy({
+          by: ['empresaClienteId'],
+          where: abertas,
+          _count: { _all: true },
+        }),
+        tx.admissao.groupBy({
+          by: ['empresaClienteId'],
+          where: { ...abertas, dataInicio: { lt: inicio } },
+          _count: { _all: true },
+        }),
+        tx.admissao.count({
+          where: {
+            escritorioId,
+            status: 'EXPORTADA',
+            exportadoEm: { gte: semana.inicio, lt: semana.fim },
+          },
+        }),
+      ]);
+      const nomes = await this.pessoas.lerNomes(
+        tx,
+        escritorioId,
+        fila.map((item) => item.pessoaId),
+      );
+      const empresas = await tx.empresaCliente.findMany({
+        where: {
+          escritorioId,
+          id: { in: porEmpresa.map((item) => item.empresaClienteId) },
+        },
+        select: { id: true, nome: true },
+      });
+      const nomesEmpresa = new Map(
+        empresas.map((item) => [item.id, item.nome]),
+      );
+      const atrasos = new Map(
+        atrasadasPorEmpresa.map((item) => [
+          item.empresaClienteId,
+          item._count._all,
+        ]),
+      );
+      return {
+        total,
+        exportadasSemana,
+        indicadores: {
+          abertas: qtdAbertas,
+          comecamEm7Dias: emSeteDias,
+          comDocumentoParaConferir: conferir,
+          atrasadas,
+        },
+        fila: fila.map((item) => {
+          const nome = nomes.get(item.pessoaId);
+          if (nome === undefined) throw new NotFoundException('nao encontrado');
+          return paraItemPainel(item, nome, agora);
+        }),
+        estados: estados.map((item) => ({
+          status: item.status,
+          total: item._count._all,
+        })),
+        empresas: porEmpresa
+          .map((item) => ({
+            id: item.empresaClienteId,
+            nome: nomesEmpresa.get(item.empresaClienteId) ?? '',
+            abertas: item._count._all,
+            atrasadas: atrasos.get(item.empresaClienteId) ?? 0,
+          }))
+          .sort(
+            (a, b) =>
+              b.atrasadas - a.atrasadas ||
+              b.abertas - a.abertas ||
+              a.nome.localeCompare(b.nome),
+          ),
+      };
+    });
   }
 
   // Indicadores do topo do painel, sobre todas as linhas do escritorio (docs/CONTRATO-INDICADORES.md).

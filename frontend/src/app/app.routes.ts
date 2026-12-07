@@ -7,6 +7,7 @@ import { TelaListaEmpresas } from './funcionalidades/empresas/apresentacao/tela-
 import { TelaModeloEmpresa } from './funcionalidades/empresas/apresentacao/tela-modelo-empresa/tela-modelo-empresa';
 import {
   exigeModulo,
+  exigeAdmin,
   exigeSessao,
   rotaInicial,
 } from './funcionalidades/auth/apresentacao/guardas';
@@ -94,6 +95,13 @@ export const routes: Routes = [
         children: [
           { path: '', component: TelaListaAdmissoes },
           { path: 'nova', component: TelaNovaAdmissao },
+          {
+            path: 'inicio',
+            loadComponent: () =>
+              import('./funcionalidades/admissoes/apresentacao/tela-inicio-admissoes/tela-inicio-admissoes').then(
+                (m) => m.TelaInicioAdmissoes,
+              ),
+          },
           { path: ':id', component: TelaDetalheAdmissao },
         ],
       },
@@ -109,6 +117,14 @@ export const routes: Routes = [
         path: 'ausencias',
         canActivate: [exigeModulo('FERIAS')],
         loadComponent: carregarTelaAusencias,
+      },
+      {
+        path: 'configuracoes',
+        canActivate: [exigeModulo('ADMISSAO'), exigeAdmin],
+        loadComponent: () =>
+          import('./funcionalidades/admissoes/apresentacao/tela-configuracoes/tela-configuracoes').then(
+            (m) => m.TelaConfiguracoes,
+          ),
       },
       // Lembretes não depende de módulo: vale para qualquer escritório.
       { path: 'lembretes', loadComponent: carregarTelaLembretes },

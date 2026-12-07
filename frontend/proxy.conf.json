@@ -4,6 +4,16 @@
     "changeOrigin": false,
     "secure": false
   },
+  "/configuracao-lembretes": {
+    "target": "http://127.0.0.1:3000",
+    "changeOrigin": false,
+    "secure": false
+  },
+  "/lembretes-enviados": {
+    "target": "http://127.0.0.1:3000",
+    "changeOrigin": false,
+    "secure": false
+  },
   "/admissoes": {
     "target": "http://127.0.0.1:3000",
     "changeOrigin": false,

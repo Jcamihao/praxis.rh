@@ -1,0 +1,305 @@
+<section class="hero">
+  <h1>Configurações<span>.</span></h1>
+  <p>{{ escritorio() }} · só administradores veem esta área.</p>
+  <div class="abas" role="tablist" aria-label="Configurações">
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="aba() === 'regras'"
+      [class.ativa]="aba() === 'regras'"
+      (click)="mudarAba('regras')"
+    >
+      Lembretes
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="aba() === 'historico'"
+      [class.ativa]="aba() === 'historico'"
+      (click)="mudarAba('historico')"
+    >
+      Histórico de lembretes
+    </button>
+  </div>
+</section>
+@if (aba() === 'regras') {
+  @if (carregando()) {
+    <p aria-busy="true">Carregando configurações…</p>
+  } @else if (!carregada()) {
+    <div class="aviso" role="alert">
+      {{ erro() }}
+      <button type="button" (click)="carregar()">Tentar de novo</button>
+    </div>
+  } @else {
+    @if (erro()) {
+      <div class="aviso" role="alert">
+        {{ erro() }}
+      </div>
+    }
+    <p class="aviso" role="status">
+      O envio automático de lembretes ainda não está disponível. As regras são
+      salvas para uso futuro.
+    </p>
+    <section class="secao">
+      <div class="descricao">
+        <span>01</span>
+        <h2>Lembretes<span>.</span></h2>
+        <p>Vale para todas as admissões do escritório.</p>
+      </div>
+      <div class="conteudo">
+        <button
+          class="interruptor"
+          type="button"
+          role="switch"
+          [attr.aria-checked]="config().ativo"
+          (click)="atualizar({ ativo: !config().ativo })"
+        >
+          <span class="trilho" [class.ligado]="config().ativo"><i></i></span
+          ><span
+            ><strong>{{
+              config().ativo ? 'Lembretes ligados' : 'Lembretes desligados'
+            }}</strong
+            ><small>{{
+              config().ativo
+                ? 'Regra ativada para uso futuro.'
+                : 'Ninguém recebe aviso automático.'
+            }}</small></span
+          >
+        </button>
+      </div>
+    </section>
+    <div class="ajustes" [class.desligados]="!config().ativo">
+      <section class="secao">
+        <div class="descricao">
+          <span>02</span>
+          <h2>Canal<span>.</span></h2>
+          <p class="revisar">REVISAR · o dono ainda escolhe o canal</p>
+        </div>
+        <div
+          class="conteudo canais"
+          role="radiogroup"
+          aria-label="Canal de envio"
+        >
+          <button
+            type="button"
+            class="canal"
+            role="radio"
+            [attr.aria-checked]="config().canal === 'EMAIL'"
+            [class.selecionado]="config().canal === 'EMAIL'"
+            (click)="atualizar({ canal: 'EMAIL' })"
+          >
+            <span class="simbolo">✉</span><strong>E-mail</strong
+            ><span class="tag">Não configurado</span
+            ><small>Mais simples de auditar.</small>
+          </button>
+          <button
+            type="button"
+            class="canal"
+            role="radio"
+            [attr.aria-checked]="config().canal === 'WHATSAPP'"
+            [class.selecionado]="config().canal === 'WHATSAPP'"
+            (click)="atualizar({ canal: 'WHATSAPP' })"
+          >
+            <span class="simbolo">☏</span><strong>WhatsApp</strong
+            ><span class="tag">Não configurado</span
+            ><small>Precisa de uma conta comercial verificada.</small>
+          </button>
+          <button
+            type="button"
+            class="canal"
+            role="radio"
+            aria-checked="false"
+            disabled
+          >
+            <span class="simbolo">✉</span><strong>SMS</strong
+            ><span class="tag">Indisponível</span
+            ><small>Ainda não está disponível no praxis.rh.</small>
+          </button>
+        </div>
+      </section>
+      <section class="secao">
+        <div class="descricao">
+          <span>03</span>
+          <h2>Regras<span>.</span></h2>
+          <p>Só avisa quem ainda tem pendência.</p>
+        </div>
+        <div class="conteudo regras">
+          <div class="regra">
+            <span>Avisar quando faltar</span>
+            <div class="prazos">
+              @for (dia of config().dias; track dia) {
+                <span class="prazo"
+                  >{{ dia }} {{ dia === 1 ? 'dia' : 'dias'
+                  }}<button
+                    type="button"
+                    [attr.aria-label]="
+                      'Remover ' + dia + (dia === 1 ? ' dia' : ' dias')
+                    "
+                    (click)="removerDia(dia)"
+                  >
+                    ×
+                  </button></span
+                >
+              }
+              <form (ngSubmit)="adicionarDia()">
+                <label class="sr-only" for="novo-dia"
+                  >Adicionar prazo em dias</label
+                ><input
+                  id="novo-dia"
+                  name="novoDia"
+                  type="number"
+                  min="1"
+                  max="30"
+                  [(ngModel)]="novoDia"
+                  placeholder="Dias"
+                /><button type="submit" class="adicionar">+ Adicionar</button>
+              </form>
+            </div>
+            <span>para o início e ainda houver pendência.</span>
+            @if (erroDia()) {
+              <p role="alert">{{ erroDia() }}</p>
+            }
+          </div>
+          <label class="regra inline"
+            >Repetir a cada
+            <input
+              type="number"
+              min="1"
+              max="30"
+              [ngModel]="config().repetirACadaDias"
+              (ngModelChange)="atualizar({ repetirACadaDias: $event })"
+            />
+            dias depois do primeiro aviso.</label
+          >
+          <label class="regra inline"
+            >Enviar às
+            <select
+              [ngModel]="config().hora"
+              (ngModelChange)="atualizar({ hora: $event })"
+            >
+              @for (hora of horas; track hora) {
+                <option [value]="hora">{{ hora }}</option>
+              }</select
+            >, horário de Brasília.</label
+          >
+        </div>
+      </section>
+      <section class="secao previa">
+        <div class="descricao">
+          <span>04</span>
+          <h2>Prévia<span>.</span></h2>
+          <p>
+            O que o candidato recebe. Nunca leva CPF nem a palavra “aprovado”.
+          </p>
+          <p class="revisar">REVISAR · texto final</p>
+        </div>
+        <div class="conteudo">
+          <div class="mensagem">
+            <strong>{{
+              config().canal === 'EMAIL' ? 'E-mail' : 'WhatsApp'
+            }}</strong>
+            <p>
+              Olá, <b>nome</b>! Para sua admissão na <b>empresa</b> ainda falta:
+              <b>o que falta</b>. Envie por aqui: <b>link</b>
+            </p>
+            <small>Campo variável · nome · empresa · o que falta · link</small>
+          </div>
+          <button class="secundario" type="button" disabled>
+            Enviar um teste para mim
+          </button>
+          <p class="observacao">O envio de teste ainda não está disponível.</p>
+        </div>
+      </section>
+    </div>
+    <div class="rodape">
+      <button
+        class="principal"
+        type="button"
+        [disabled]="salvando()"
+        (click)="salvar()"
+      >
+        {{ salvando() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      @if (sucesso()) {
+        <span role="status">Configurações salvas.</span>
+      }
+    </div>
+  }
+} @else {
+  <section class="secao">
+    <div class="descricao">
+      <span>01</span>
+      <h2>Enviados<span>.</span></h2>
+      <p>Últimos 30 dias, de todas as admissões.</p>
+    </div>
+    <div class="conteudo historico">
+      @if (carregandoHistorico()) {
+        <p aria-busy="true">Carregando histórico…</p>
+      } @else if (erroHistorico()) {
+        <p role="alert">Não foi possível carregar o histórico.</p>
+        <button
+          type="button"
+          class="secundario"
+          (click)="carregarHistorico(pagina())"
+        >
+          Tentar de novo
+        </button>
+      } @else if (historico(); as lista) {
+        @for (item of lista.itens; track item.id) {
+          <div class="linha-historico">
+            <span class="hist-data">{{ dataEnvio(item.enviadoEm) }}</span>
+            <span class="hist-pessoa"
+              ><strong>{{ item.pessoaNome }}</strong
+              ><small>{{ item.descricao }}</small></span
+            >
+            <span class="hist-canal"
+              ><svg
+                aria-hidden="true"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m3 7 9 6 9-6" /></svg
+              >{{ canal(item.canal) }}</span
+            >
+            <span class="hist-resultado"
+              ><span
+                class="hist-tag"
+                [class.falhou]="item.resultado === 'FALHOU'"
+                [class.pulado]="item.resultado === 'PULADO'"
+                >{{ resultado(item.resultado) }}</span
+              >
+              @if (item.motivo) {
+                <small>{{ item.motivo }}</small>
+              }
+            </span>
+          </div>
+        } @empty {
+          <p>Nenhum lembrete enviado ainda.</p>
+        }
+        @if (lista.total > 20) {
+          <div class="paginacao">
+            <button
+              type="button"
+              [disabled]="pagina() <= 1"
+              (click)="carregarHistorico(pagina() - 1)"
+            >
+              Anterior</button
+            ><span>Página {{ pagina() }}</span
+            ><button
+              type="button"
+              [disabled]="pagina() * 20 >= lista.total"
+              (click)="carregarHistorico(pagina() + 1)"
+            >
+              Próxima
+            </button>
+          </div>
+        }
+      }
+    </div>
+  </section>
+}

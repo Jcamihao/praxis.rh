@@ -13,6 +13,8 @@ const RAIZ = resolve(
 const PREFIXOS_API = [
   '/auth',
   '/admissoes',
+  '/configuracao-lembretes',
+  '/lembretes-enviados',
   '/empresas',
   '/pessoas',
   '/vinculos',

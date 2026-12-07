@@ -10,6 +10,7 @@ import type { IndicadoresAdmissao } from '../dominio/indicadores-admissao';
 
 export type FiltroLista = {
   status?: StatusAdmissao;
+  filtro?: 'abertas' | 'em7' | 'conferir' | 'atrasadas';
   pagina: number;
   limite: number;
 };
