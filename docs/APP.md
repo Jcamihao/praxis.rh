@@ -4,7 +4,7 @@ Este documento descreve como o app é feito. Para rodar, veja o `README.md` da r
 
 ## 1. O que é
 
-Um sistema de RH para empresas. O **cliente que paga é o escritório**; o usuário é o DP do escritório; a empresa-cliente e o candidato recebem links. Hoje o recorte é de admissão digital, pessoas, ponto, ausências e lembretes. Folha e DP completo vêm depois, como módulos separados.
+Um sistema de RH **geral** para empresas (posicionamento corrigido pelo dono em 2026-12-07; antes a hipótese era "o cliente que paga é o escritório contábil"). A empresa assina o produto e usa o seu DP; perfis que gerenciam várias empresas (contabilidade, consultoria, grupo) são um caso de uso do multi-tenant, não o centro do produto. Hoje o recorte é de admissão digital, pessoas, ponto, ausências e lembretes (Starter Pack). Folha e DP completo vêm depois, como módulos opcionais assináveis.
 
 ## 2. Arquitetura
 
