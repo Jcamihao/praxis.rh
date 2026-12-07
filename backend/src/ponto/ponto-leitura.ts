@@ -14,7 +14,7 @@ import {
 type Tx = Prisma.TransactionClient;
 
 // Teto de vinculos numa leitura. Acima disso a resposta seria grande demais: pede filtro por empresa.
-export const LIMITE_VINCULOS = 500;
+export const LIMITE_VINCULOS = 2000;
 
 export type VinculoLinha = {
   id: string;

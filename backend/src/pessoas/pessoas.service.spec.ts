@@ -569,3 +569,54 @@ describe('PessoasService.lerNomes', () => {
     await expect(m.service.lerNomes(m.tx, ESC, [b])).rejects.toThrow();
   });
 });
+
+describe('PessoasService.atualizarCampos', () => {
+  const original = process.env.PRAXIS_RH_MASTER_KEY;
+  beforeAll(() => {
+    process.env.PRAXIS_RH_MASTER_KEY = CHAVE;
+  });
+  afterAll(() => {
+    if (original === undefined) delete process.env.PRAXIS_RH_MASTER_KEY;
+    else process.env.PRAXIS_RH_MASTER_KEY = original;
+  });
+
+  it('null explicito limpa a coluna cifrada; os outros campos ficam intactos', async () => {
+    const m = montar();
+    const { id } = await m.service.criar(ESC, randomUUID(), 'Pessoa Teste');
+    await m.service.salvarDados(m.tx, ESC, id, DADOS);
+    await m.service.atualizarCampos(m.tx, ESC, id, {
+      cpf: null,
+      telefone: null,
+    });
+    const dados = await m.service.ler(m.tx, ESC, id);
+    expect(dados.cpf).toBeUndefined();
+    expect(dados.telefone).toBeUndefined();
+    expect(dados.rg).toBe('12.345.678-9');
+    expect(dados.nascimento).toBe('1990-05-17');
+    expect(dados.endereco).toBe('Rua Exemplo, 100, Centro');
+  });
+
+  it('null no nome lanca 400 antes de gravar: nome nao se limpa', async () => {
+    const m = montar();
+    const { id } = await m.service.criar(ESC, randomUUID(), 'Pessoa Teste');
+    await expect(
+      m.service.atualizarCampos(m.tx, ESC, id, { nome: null }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(m.updateMany).not.toHaveBeenCalled();
+    const dados = await m.service.ler(m.tx, ESC, id);
+    expect(dados.nome).toBe('Pessoa Teste');
+  });
+
+  it('texto troca e null limpa no mesmo chamado', async () => {
+    const m = montar();
+    const { id } = await m.service.criar(ESC, randomUUID(), 'Pessoa Teste');
+    await m.service.salvarDados(m.tx, ESC, id, DADOS);
+    await m.service.atualizarCampos(m.tx, ESC, id, {
+      telefone: null,
+      rg: '98.765.432-1',
+    });
+    const dados = await m.service.ler(m.tx, ESC, id);
+    expect(dados.telefone).toBeUndefined();
+    expect(dados.rg).toBe('98.765.432-1');
+  });
+});

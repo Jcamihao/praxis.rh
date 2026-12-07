@@ -41,10 +41,27 @@ describe('ListarPessoasDto', () => {
 });
 
 describe('AtualizarPessoaDto', () => {
-  it('campo null e recusado (so ausente pode ficar de fora)', async () => {
-    expect((await erros(AtualizarPessoaDto, { telefone: null })).length).toBe(
-      1,
-    );
+  it('null explicito passa nos campos limpaveis (o service limpa a coluna)', async () => {
+    expect(
+      await erros(AtualizarPessoaDto, {
+        cpf: null,
+        rg: null,
+        nascimento: null,
+        endereco: null,
+        telefone: null,
+      }),
+    ).toEqual([]);
+  });
+
+  it('null no nome e recusado: nome nao se limpa', async () => {
+    const falhas = await erros(AtualizarPessoaDto, { nome: null });
+    expect(falhas.length).toBe(1);
+    expect(falhas[0].constraints).toMatchObject({ isString: 'nome invalido' });
+  });
+
+  it('texto ainda valida: numero no telefone = erro, texto vazio passa no DTO (o service recusa)', async () => {
+    expect((await erros(AtualizarPessoaDto, { telefone: 123 })).length).toBe(1);
+    expect(await erros(AtualizarPessoaDto, { endereco: '' })).toEqual([]);
   });
 
   it('um campo valido passa', async () => {

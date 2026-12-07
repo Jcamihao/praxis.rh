@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { DadosPessoais } from './cadastro';
 import {
   digitosDe,
   haErros,
@@ -103,14 +102,6 @@ describe('validarVinculoForm', () => {
 });
 
 describe('validarEdicaoDados', () => {
-  const atual: DadosPessoais = {
-    nome: 'Lucas',
-    cpf: '52998224725',
-    rg: null,
-    nascimento: null,
-    endereco: null,
-    telefone: '11984123307',
-  };
   const novo = {
     nome: 'Lucas',
     cpf: '529.982.247-25',
@@ -120,19 +111,22 @@ describe('validarEdicaoDados', () => {
     endereco: '',
   };
 
-  it('sem mudança não tem erro (campo que nunca teve valor pode ficar vazio)', () => {
-    expect(validarEdicaoDados(atual, novo)).toEqual({});
+  it('formulário preenchido, com campos que nunca tiveram valor vazios, não tem erro', () => {
+    expect(validarEdicaoDados(novo)).toEqual({});
   });
 
-  it('dado já salvo não pode ficar vazio', () => {
-    const e = validarEdicaoDados(atual, { ...novo, telefone: '' });
-    expect(e['telefone']).toBe(
-      'Este dado já foi salvo e não pode ficar vazio.',
+  it('campo já salvo pode ser esvaziado (a API limpa com null)', () => {
+    expect(validarEdicaoDados({ ...novo, cpf: '', telefone: '' })).toEqual({});
+  });
+
+  it('nome não pode ficar vazio', () => {
+    expect(validarEdicaoDados({ ...novo, nome: '   ' })['nome']).toBe(
+      'O nome não pode ficar vazio.',
     );
   });
 
   it('confere CPF, telefone e nascimento preenchidos', () => {
-    const e = validarEdicaoDados(atual, {
+    const e = validarEdicaoDados({
       ...novo,
       cpf: '123',
       telefone: '123',

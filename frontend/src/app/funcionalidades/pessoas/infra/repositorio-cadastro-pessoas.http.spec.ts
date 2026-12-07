@@ -69,4 +69,12 @@ describe('RepositorioCadastroPessoasHttp', () => {
     req.flush({});
     await atualizar;
   });
+
+  it('null no corpo do PATCH passa cru: é o pedido de limpar o campo', async () => {
+    const atualizar = repositorio.atualizarPessoa('p1', { cpf: null });
+    const req = http.expectOne('/pessoas/p1');
+    expect(req.request.body).toEqual({ cpf: null });
+    req.flush({});
+    await atualizar;
+  });
 });

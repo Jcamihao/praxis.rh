@@ -14,7 +14,7 @@ Fatia pedida pelo dono em 2026-12-05. Só backend. Hoje `Pessoa` é só o candid
 |---|---|---|
 | `GET /pessoas` | `busca?` (nome, sem acento e sem caixa, mesmo teto de 500 varridos da busca atual), `situacao?=ATIVO\|DESLIGADO\|TODOS` (padrão TODOS), `empresaClienteId?`, `pagina?` | 200 `{ itens, total, pagina }`, 50 por página, ordem por nome |
 | `GET /pessoas/:id` | — | 200 detalhe: dados decifrados, `vinculos[]`, `admissoes[]` (id, cargo, status, dataInicio) |
-| `PATCH /pessoas/:id` | `{ nome?, cpf?, rg?, nascimento?, endereco?, telefone? }` (ao menos um) | 200 detalhe; reaproveitar a validação dos campos que a rota pública do candidato já usa |
+| `PATCH /pessoas/:id` | `{ nome?, cpf?, rg?, nascimento?, endereco?, telefone? }` (ao menos um; `null` explicito limpa o campo salvo, menos em `nome`, que e 400) | 200 detalhe; reaproveitar a validação dos campos que a rota pública do candidato já usa |
 | `POST /pessoas/:id/vinculos` | `{ empresaClienteId, cargo, dataAdmissao, admissaoId? }` | 201 vínculo; `admissaoId` tem de ser do escritório, da mesma pessoa e da mesma empresa |
 | `PATCH /vinculos/:id` | `{ cargo?, dataDesligamento?: "AAAA-MM-DD"\|null }` | 200 vínculo |
 
@@ -47,6 +47,7 @@ Registro do que foi decidido ao implementar (backend, fatia PESSOAS). Onde o tex
 6. **Detalhe e PATCH.** `GET /pessoas/:id` grava `LEU`. O PATCH devolve o mesmo detalhe (com dados decifrados) e grava so `ALTEROU`, sem `LEU`. O PATCH repetido com o mesmo corpo devolve o mesmo resultado (testado).
 7. **Indice parcial fora do Prisma.** O indice unico parcial de vinculo ativo (`WHERE dataDesligamento IS NULL`) e o CHECK de datas existem so na migration. Um `prisma migrate dev` futuro pode tentar remover o indice como drift: nao aceitar essa remocao.
 8. **Limpeza de teste.** `test/acesso-owner.ts` apaga `Vinculo` antes de admissao, usuario, pessoa e empresa.
+9. **`null` limpa dado pessoal (2026-12-07, pedido do front atendido).** No `PATCH /pessoas/:id`, `null` explicito em `cpf`, `rg`, `nascimento`, `endereco` ou `telefone` grava `null` na coluna cifrada (campo fica "Não informado"). String vazia continua 400: limpar e so com `null`. `nome` nunca limpa: `nome: null` e 400 (o DTO recusa, e o service reconfere antes de gravar). O PUT do candidato nao manda `null`, contracto dele inalterado. O front passou a enviar `null` quando o usuario esvazia um campo (specs em `pessoas`).
 
 ## Decisao aberta do dono (achada na revisao, 2026-12-05)
 

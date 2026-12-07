@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { AuditoriaService } from '../auditoria/auditoria.service';
@@ -21,8 +25,9 @@ export type DadosPessoa = {
   nome: string;
 } & Partial<DadosCandidato>;
 export type PessoaResumo = { id: string; nome: string };
-// Campos enviados num PATCH: so os presentes entram. Cada um e validado e cifrado.
-export type CamposPessoa = Partial<Record<CampoCifrado, string>>;
+// Campos enviados num PATCH: so os presentes entram. Texto troca, null explicito limpa (menos nome).
+// Cada texto e validado e cifrado; o service nunca deixa null no nome.
+export type CamposPessoa = Partial<Record<CampoCifrado, string | null>>;
 
 const LIMITE_LIDAS = 500;
 const LIMITE_RESULTADOS = 50;
@@ -87,17 +92,23 @@ export class PessoasService {
   }
 
   // Corrige so os campos enviados (PATCH do cadastro e o PUT do candidato usam este caminho).
+  // null explicito limpa a coluna cifrada. Nome nao limpa: null aqui e 400 (o DTO ja recusa; defesa extra).
   async atualizarCampos(
     tx: Tx,
     escritorioId: string,
     pessoaId: string,
     campos: CamposPessoa,
   ): Promise<void> {
-    const cifrados: CamposPessoa = {};
+    const novos: CamposPessoa = {};
     for (const campo of Object.keys(campos) as CampoCifrado[]) {
       const valor = campos[campo];
       if (valor === undefined) continue;
-      cifrados[campo] = this.cifrar(
+      if (valor === null) {
+        if (campo === 'nome') throw new BadRequestException('nome invalido');
+        novos[campo] = null;
+        continue;
+      }
+      novos[campo] = this.cifrar(
         escritorioId,
         pessoaId,
         campo,
@@ -106,7 +117,8 @@ export class PessoasService {
     }
     const { count } = await tx.pessoa.updateMany({
       where: { id: pessoaId, escritorioId },
-      data: cifrados,
+      // O cast vale porque o guard acima garante que nome nunca chega null aqui.
+      data: novos as Prisma.PessoaUpdateManyMutationInput,
     });
     if (count !== 1) throw new NotFoundException('nao encontrado');
   }

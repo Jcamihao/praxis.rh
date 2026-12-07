@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { RepositorioCadastroPessoas } from '../aplicacao/repositorio-cadastro-pessoas';
 import type {
   AlteracaoVinculo,
-  DadosPessoais,
+  EdicaoDadosPessoa,
   DetalhePessoa,
   NovoVinculo,
   VinculoPessoa,
@@ -25,7 +25,7 @@ export class RepositorioCadastroPessoasHttp extends RepositorioCadastroPessoas {
 
   atualizarPessoa(
     id: string,
-    campos: Partial<DadosPessoais>,
+    campos: EdicaoDadosPessoa,
   ): Promise<DetalhePessoa> {
     return firstValueFrom(
       this.http.patch<DetalhePessoa>(`/pessoas/${id}`, campos),

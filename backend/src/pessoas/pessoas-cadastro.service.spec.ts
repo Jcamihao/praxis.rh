@@ -102,6 +102,43 @@ describe('PessoasCadastroService.atualizar', () => {
     );
     expect(findMany).not.toHaveBeenCalled();
   });
+
+  function montarGrava() {
+    const atualizarCampos = jest.fn(() => Promise.resolve());
+    const tx = {
+      vinculo: { findMany: jest.fn(() => []) },
+      admissao: { findMany: jest.fn(() => []) },
+    };
+    const tenant = {
+      run: jest.fn((_e: string, fn: (t: unknown) => unknown) => fn(tx)),
+    };
+    const auditoria = { registrar: jest.fn(() => undefined) };
+    const pessoas = {
+      atualizarCampos,
+      ler: jest.fn(() => Promise.resolve({ id: 'p1', nome: 'Ana' })),
+    } as unknown as PessoasService;
+    const servico = new PessoasCadastroService(
+      tenant as unknown as TenantPrismaService,
+      auditoria as unknown as AuditoriaService,
+      pessoas,
+    );
+    return { servico, atualizarCampos };
+  }
+
+  it('null explicito chega ao atualizarCampos (corpo so com null nao e "nada para alterar")', async () => {
+    const { servico, atualizarCampos } = montarGrava();
+    await servico.atualizar(ESC, USR, 'p1', { cpf: null, telefone: null });
+    expect(atualizarCampos.mock.calls[0][3]).toEqual({
+      cpf: null,
+      telefone: null,
+    });
+  });
+
+  it('texto entra como texto, ausente fica de fora', async () => {
+    const { servico, atualizarCampos } = montarGrava();
+    await servico.atualizar(ESC, USR, 'p1', { nome: 'Ana', rg: null });
+    expect(atualizarCampos.mock.calls[0][3]).toEqual({ nome: 'Ana', rg: null });
+  });
 });
 
 describe('PessoasCadastroService: escritorioId em toda consulta', () => {

@@ -1,6 +1,6 @@
 import type {
   AlteracaoVinculo,
-  DadosPessoais,
+  EdicaoDadosPessoa,
   DetalhePessoa,
   NovoVinculo,
   VinculoPessoa,
@@ -12,7 +12,7 @@ export abstract class RepositorioCadastroPessoas {
   abstract obter(id: string): Promise<DetalhePessoa>;
   abstract atualizarPessoa(
     id: string,
-    campos: Partial<DadosPessoais>,
+    campos: EdicaoDadosPessoa,
   ): Promise<DetalhePessoa>;
   abstract criarVinculo(
     pessoaId: string,

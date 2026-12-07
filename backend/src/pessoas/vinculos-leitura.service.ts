@@ -16,7 +16,7 @@ export type VinculoAtivo = {
   gestorVinculoId: string | null;
 };
 
-// Leitura de vinculos para o painel e o inicio. Nomes so depois do teto (nunca decifra acima de 500).
+// Leitura de vinculos para o painel e o inicio. Nomes so depois do teto (nunca decifra acima de LIMITE_VINCULOS).
 @Injectable()
 export class VinculosLeituraService {
   constructor(private readonly pessoas: PessoasService) {}

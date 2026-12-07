@@ -95,7 +95,7 @@ Os segredos de desenvolvimento são gerados por `npm run setup` no `.env` (fora 
 
 - O ponto é registro interno e manual, não é REP homologado. O banco de horas é gerencial: sem hora extra com percentual, adicional noturno nem DSR.
 - Não há aviso ao colaborador (nem e-mail, nem push). "Lembrar" só registra.
-- `GET /pessoas/painel` e `GET /inicio` aceitam até 500 vínculos ativos; acima disso respondem 422.
+- `GET /pessoas/painel` e `GET /inicio` aceitam até 2000 vínculos ativos; acima disso respondem 422.
 - Atrás de um proxy, o limite de tentativas enxerga o IP do proxy; configure a confiança no proxy antes de produção. **Não verificado**.
 - O modo MinIO existe, mas não sobe pelo compose da raiz. Veja a seção de armazenamento em `docs/HANDOFF.md`.
 - As imagens Docker são para desenvolvimento local. Produção pede endurecimento (usuário sem privilégio, TLS, segredos em cofre) e decisão do dono.
