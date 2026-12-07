@@ -6,7 +6,7 @@
 
 ## 1. Intento e porquê
 
-O praxis.rh é modular: o Starter Pack (Início, Admissões, Empresas, Pessoas, Ponto, Ausências e Lembretes) é o produto; Folha e DP são pacotes opcionais assináveis, ativados por flag, todos dentro do produto no subdomínio `rh.praxis…`. A validação (SPEC, seção de riscos) apontou como falha fatal que "o dado pode não entrar no sistema de folha sem redigitar"; a Folha resolve isso por dentro: o escritório calcula a folha no mesmo lugar onde fez a admissão, lançou o ponto e geriu as pessoas, sem redigitar nada.
+O praxis.rh é um **sistema geral de RH para empresas** (correção de posicionamento do dono, 2026-12-07 — não um sistema de escritório contábil): modular, o Starter Pack (Início, Admissões, Empresas, Pessoas, Ponto, Ausências e Lembretes) é o produto; Folha e DP são pacotes opcionais assináveis pela empresa, ativados por flag, tudo dentro do produto no subdomínio `rh.praxis…`. O multi-tenant que já existe (um "Escritório" com várias "Empresas-Cliente") continua como capacidade estrutural — a empresa direta é o caso de uma empresa com uma única empresa registrada, e perfis que gerenciam várias (consultoria, contabilidade, grupo de empresas) ganham isso de graça sem serem a hipótese do produto. A Folha resolve a falha fatal da validação ("o dado não chega ao sistema de folha sem redigitar"): a empresa calcula a folha no mesmo lugar onde fez a admissão, lançou o ponto e geriu as pessoas — e exporta para onde precisar (ERP, sistema do contador externo, planilha).
 
 A praxis **não movimenta dinheiro em nenhum ponto**. Ele calcula e emite documentos (holerite, arquivo de exportação e, na fase final, eventos do eSocial que geram guias pagas fora, no banco). Nada de integração bancária, PIX, débito em conta ou custódia de valor.
 
@@ -81,7 +81,7 @@ Cada verba carrega **tratamento tributário declarado** (tributável INSS, tribu
 
 Sem convenção o cálculo está errado para quase qualquer sindicato, e manter milhares de cláusulas não é viável no início. Modelo v1: a **convenção é um conjunto nomeado de parâmetros por empresa-cliente/sindicato** (piso, % HE com o que passou dos limites legais, adicionais, prazo de aviso maior, licenças extras), com vigência, texto de origem anexado (upload comum do app) e edição pelo analista; o vínculo referencia a convenção, e o cálculo usa os parâmetros dela sobrepondo os legais quando mais benéficos (regra de confrontação mínima registrada, sem "parser" de cláusula).
 
-**Em aberto com o dono**: como populamos as convenções (digitação do escritório? importação de um modelo pago de tabelas? começar pelas categorias do escritório piloto?). Decisão não bloqueia o plano: o modelo de dados comporta as três. A fase B generaliza isto no **catálogo de rubricas configurável** (item 11: rubrica com fórmula parametrizada por empresa/convenção), mesma mecânica das tabelas como dado.
+**Em aberto com o dono**: como populamos as convenções (digitação da empresa/contador? importação de um modelo pago de tabelas? começar pelas categorias das empresas piloto?). Decisão não bloqueia o plano: o modelo de dados comporta as três. A fase B generaliza isto no **catálogo de rubricas configurável** (item 11: rubrica com fórmula parametrizada por empresa/convenção), mesma mecânica das tabelas como dado.
 
 ## 9. API (esboço — contrato completo nasce no plano da fase A)
 
@@ -91,7 +91,7 @@ Sem convenção o cálculo está errado para quase qualquer sindicato, e manter 
 - `POST /folha/rescisoes/simular` e registro da rescisão (ligada à Pessoa/Vínculo; o desligamento em si continua em Pessoas, a FOLHA só calcula).
 - `GET /folha/decimo-terceiro/progressao?empresaClienteId` e eventos de parcela.
 - `GET /folha/empresas/:id/custos?ano` (verbas + empresariais).
-- `POST /folha/exportacao` — JSON canônico + CSV (mesmo regime de limite por usuário e auditoria da exportação da admissão). Formato-alvo (Domínio JIT? planilha do escritório piloto?) é decisão aberta do dono.
+- `POST /folha/exportacao` — JSON canônico + CSV (mesmo regime de limite por usuário e auditoria da exportação da admissão). Formato-alvo (ERP da empresa, sistema do contador, planilha?) é decisão aberta do dono.
 - Área do colaborador (fase B): rotas `/folha/area/...` com token de curta duração no padrão dos links do candidato — telas depois.
 - Erros no padrão do projeto: 400 formato, 422 regra de negócio, 404 genérico entre escritórios, texto fixo sem eco de dado, módulo desligado 403, tudo com `escritorioId` em toda consulta.
 
@@ -117,7 +117,7 @@ Sem convenção o cálculo está errado para quase qualquer sindicato, e manter 
 
 ## 13. Decisões em aberto com o dono
 
-1. Formato da exportação (Domínio JIT, planilha do escritório piloto, ou outro) — muda o adaptador da fase A.
+1. Formato da exportação (ERP da empresa, sistema do contador — ex. Domínio JIT —, ou planilha) — muda o adaptador da fase A.
 2. Como popular convenções coletivas (digitação, importação, categoria piloto).
 3. eSocial na fase C: transmite com certificado do cliente (operadora técnica) ou só gera arquivos prontos?
 4. Área do colaborador: autenticação por link (padrão do candidato) ou conta própria depois.
