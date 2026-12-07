@@ -8,7 +8,7 @@ Chave `FOLHA` em `MODULOS`, com CHECK ampliado por migration; exige `PESSOAS` li
 
 ## 2. Valores: centavos inteiros, sempre
 
-Toda verba na API e no domínio é **inteiro em centavos** (`valorCentavos`). Nada de float, nada de `Decimal` na superfície. Arredondamento acontece **uma vez por verba** (`Math.round`, meio para cima) em `src/folha/regras/valores.ts`. Datas de vigência são dia civil ISO (`YYYY-MM-DD`) no domínio e `@db.Date` no banco.
+Toda verba na API e no domínio é **inteiro em centavos** (`valorCentavos`). Nada de float, nada de `Decimal` na superfície. Arredondamento acontece **uma vez por verba**, meio para cima, em `src/folha/regras/valores.ts`. Os proventos usam frações inteiras para preservar meios centavos e rejeitam valores fora da faixa segura de inteiros. Datas de vigência são dia civil ISO (`YYYY-MM-DD`) no domínio e `@db.Date` no banco.
 
 ## 3. Tabelas legais (nacionais, leitura para todos)
 
@@ -68,6 +68,16 @@ Com Ponto desligado ou vínculo sem jornada cadastrada e sem marcação, a conso
 
 `dados.pendencias` registra por vínculo o que exige confirmação. Campos pendentes ficam ausentes de `dados`: `dsrMinutos` quando há dados de Ponto sem DSR apurado, `ferias` quando há férias sem informação de abono, e `afastamentos` quando há licença ou atestado sem espécie previdenciária. A task 8 define as fontes e regras desses campos. O PATCH permite informar o campo completo e remove sua pendência após validação. A task 10 deve bloquear cálculo enquanto qualquer linha tiver pendências.
 
-## 10. Próximas tarefas da fase A (este arquivo cresce com elas)
+## 10. Motor de proventos
 
-Motor de proventos/deduções/férias/13º/rescisão (6–9), fechamento (11), holerite em PDF (12), exportações (14) — cada uma documenta suas rotas aqui.
+`calcularProventos` recebe o snapshot individual, as vigências salariais, os parâmetros do mestre, o salário mínimo da tabela resolvida e a convenção. A regra é pura e devolve verbas em centavos. `avisosProventos` sinaliza salário nominal abaixo do piso da convenção sem mudar valores.
+
+O salário-base soma o valor mensal de cada vigência proporcionalmente aos dias úteis que ela cobre. A task 10 fornece `calendario` com `diasUteisDaCompetencia`, `admissao` e `desligamento` (dia civil ISO), além de `desde`, `ate` e `diasComVigor` em cada vigência salarial. As datas úteis saem da escala e dos feriados e devem coincidir em quantidade com `consolidado.diasUteisMes`, o denominador. O motor recorta essas datas pela vigência do vínculo e exige que cada dia aplicável pertença a exatamente uma vigência salarial. A contagem de cada vigência tem de coincidir com os dias comprovados. Calendário ausente, contraditório ou sem denominador confirmável bloqueia a folha.
+
+As HE usam o valor por minuto da jornada mensal e o maior adicional entre mestre e convenção. A apuração isolada recebe minutos já classificados em HE50/HE100. O adicional noturno usa a duração reduzida da hora noturna. Como os minutos noturnos chegam agregados, o motor exige um salário nominal único em todos os dias civis aplicáveis e bloqueia quando uma convenção altera o adicional em apenas parte desse período. O aviso de piso considera apenas os dias úteis em que coexistem vínculo, vigência salarial e convenção. A insalubridade usa o salário mínimo da tabela e a periculosidade usa o salário-base. Configurar as duas simultaneamente bloqueia a linha até definição da regra.
+
+O motor bloqueia qualquer snapshot com pendências e rejeita HE ou noturno acima do total trabalhado. A fórmula de DSR sobre HE segue pendente de definição. Quando há HE, o cálculo completo bloqueia antes de monetizar os minutos, inclusive com `dsrMinutos` informado. O catálogo reconhece os códigos planejados e bloqueia tratamento de rubricas com incidência ainda em definição. `FALTA` e `DSR_FALTA` sinalizam as bases remuneratórias que sofrem o desconto. A task 7 usa o evento da verba para aplicar o sinal. A classificação fiscal deve acompanhar a natureza de cada verba. [Tabelas do eSocial](https://www.gov.br/esocial/pt-br/documentacao-tecnica/leiautes-esocial-versao-s-1-3-nt-07-2026-rev-20-10-2026/tabelas.html)
+
+## 11. Próximas tarefas da fase A (este arquivo cresce com elas)
+
+Motor de deduções/férias/13º/rescisão (7–9), fechamento (11), holerite em PDF (12), exportações (14) — cada uma documenta suas rotas aqui.

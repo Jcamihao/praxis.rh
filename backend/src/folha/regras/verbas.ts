@@ -1,0 +1,67 @@
+import type { Centavos } from './valores';
+
+export type Tratamento = {
+  readonly tributavelInss: boolean;
+  readonly tributavelIrrf: boolean;
+  readonly baseFgts: boolean;
+  readonly indenizavel: boolean;
+};
+
+const REMUNERATORIA: Tratamento = Object.freeze({
+  tributavelInss: true,
+  tributavelIrrf: true,
+  baseFgts: true,
+  indenizavel: false,
+});
+const SEM_INCIDENCIA: Tratamento = Object.freeze({
+  tributavelInss: false,
+  tributavelIrrf: false,
+  baseFgts: false,
+  indenizavel: false,
+});
+const INDENIZAVEL: Tratamento = Object.freeze({
+  ...SEM_INCIDENCIA,
+  indenizavel: true,
+});
+
+const CATALOGO = {
+  SALARIO_BASE: REMUNERATORIA,
+  HE50: REMUNERATORIA,
+  HE100: REMUNERATORIA,
+  ADICIONAL_NOTURNO: REMUNERATORIA,
+  INSALUBRIDADE: REMUNERATORIA,
+  PERICULOSIDADE: REMUNERATORIA,
+  DSR_HE: REMUNERATORIA,
+  FERIAS: REMUNERATORIA,
+  TERCO_FERIAS: REMUNERATORIA,
+  ABONO_FERIAS: null,
+  SALARIO_FAMILIA: INDENIZAVEL,
+  AFASTAMENTO_EMPRESA: null,
+  INDENIZADO: null,
+  INSS: SEM_INCIDENCIA,
+  IRRF: SEM_INCIDENCIA,
+  PENSAO: SEM_INCIDENCIA,
+  FALTA: REMUNERATORIA,
+  DSR_FALTA: REMUNERATORIA,
+  VT: SEM_INCIDENCIA,
+  BENEFICIO: SEM_INCIDENCIA,
+  ADIANTAMENTO: SEM_INCIDENCIA,
+  ESTORNO_FOLHA: null,
+} satisfies Record<string, Tratamento | null>;
+
+export type CodigoVerba = keyof typeof CATALOGO;
+
+export type VerbaCalculada = {
+  codigo: CodigoVerba;
+  evento: 'PROVENTO' | 'DEDUCAO';
+  valor: Centavos;
+  base?: Centavos;
+};
+
+export function tratamentoDe(codigo: CodigoVerba): Tratamento {
+  if (!Object.hasOwn(CATALOGO, codigo))
+    throw new Error('codigo de verba invalido');
+  const tratamento = CATALOGO[codigo];
+  if (!tratamento) throw new Error('tratamento da verba pendente');
+  return tratamento;
+}

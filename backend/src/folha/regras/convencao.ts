@@ -45,11 +45,9 @@ export function validarParametros(bruto: unknown): ParametrosConvencao {
   }
   const saida: Record<string, number> = {};
   for (const [chave, valor] of Object.entries(bruto)) {
-    const faixa = (FAIXAS as Record<string, [number, number] | undefined>)[
-      chave
-    ];
+    if (!Object.hasOwn(FAIXAS, chave)) throw new ErroParametros();
+    const faixa = FAIXAS[chave as keyof ParametrosConvencao];
     if (
-      !faixa ||
       typeof valor !== 'number' ||
       !Number.isInteger(valor) ||
       valor < faixa[0] ||

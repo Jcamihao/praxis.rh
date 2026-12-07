@@ -3,8 +3,30 @@
 // na verba final. Golden tests dependem dessa regra ser exatamente esta.
 export type Centavos = number;
 
+export function inteiroNaFaixa(
+  valor: number,
+  min: number,
+  max: number,
+): boolean {
+  return Number.isSafeInteger(valor) && valor >= min && valor <= max;
+}
+
 // Half-up em valores positivos (o domínio nunca produz negativos aqui; se produzir, é bug e
 // os testes de "nenhuma verba negativa fora de dedução" pegam).
 export function arredondar(valorEmCentavosComFração: number): Centavos {
   return Math.round(valorEmCentavosComFração);
+}
+
+// Calcula a fração inteira antes de converter para number para preservar meio centavo.
+export function arredondarFracao(
+  numerador: bigint,
+  denominador: bigint,
+): Centavos {
+  if (numerador < 0n || denominador <= 0n) {
+    throw new Error('fracao monetaria invalida');
+  }
+  const valor = Number((2n * numerador + denominador) / (2n * denominador));
+  if (!Number.isSafeInteger(valor))
+    throw new Error('valor em centavos fora da faixa');
+  return valor;
 }

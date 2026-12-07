@@ -84,7 +84,7 @@ const inteiro = (valor: unknown, min: number, max: number): valor is number =>
   valor >= min &&
   valor <= max;
 
-function diaCivilValido(valor: unknown): valor is string {
+export function diaCivilValido(valor: unknown): valor is string {
   if (typeof valor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
     return false;
   }
