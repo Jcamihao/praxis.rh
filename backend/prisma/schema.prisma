@@ -461,3 +461,38 @@ model LembreteAdmissaoEnviado {
 
   @@index([escritorioId, enviadoEm])
 }
+
+// Tabelas legais como dado versionado (design da folha, seção 7): tabela nova do ano é migration
+// nova, o motor nunca decide alíquota. Rows nacionais (escritorioId NULL); escritorioId fica o
+// gancho para futuro override por empresa-mãe. O papel do runtime só LÊ (sem grant de escrita):
+// mudar tabela é migration do dono. Seed 2026 na migration 20261211010000_tabelas_legais, com as
+// fontes oficiais citadas lá. `parametros` guarda os extras tipados por tipo (teto do INSS,
+// redutor do IRRF, cota do salário-família, valor do mínimo).
+model TabelaLegal {
+  id           String        @id
+  escritorioId String?
+  tipo         String
+  de           DateTime      @db.Date
+  ate          DateTime?     @db.Date
+  parametros   Json?
+  criadoEm     DateTime      @default(now())
+  faixas       FaixaTabela[]
+
+  // Uma linha por tipo e data de início: retificação do ano entra com vigência nova, não edita a antiga.
+  @@unique([tipo, de])
+  @@index([escritorioId, tipo])
+}
+
+// Faixa progressiva: "até `ateCentavos` (null = sem teto), aplica `aliquotaBps` sobre a base em
+// centavos e deduz `deducaoCentavos`" — o formato que o motor resolve sem conhecer nenhuma lei.
+model FaixaTabela {
+  id              String       @id
+  tabelaId        String
+  tabela          TabelaLegal  @relation(fields: [tabelaId], references: [id], onDelete: Cascade)
+  ordem           Int
+  ateCentavos     Int?
+  aliquotaBps     Int
+  deducaoCentavos Int          @default(0)
+
+  @@unique([tabelaId, ordem])
+}
