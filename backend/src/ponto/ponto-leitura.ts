@@ -1,6 +1,7 @@
 import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { diaCivil } from '../comum/datas';
+import { SITUACOES_QUE_OCUPAM } from '../ferias/regras';
 import { ModulosService } from '../modulos/modulos.service';
 import { diaParaData } from './regras/datas-banco';
 import { Ausencia, ContextoDias } from './regras/calendario';
@@ -173,12 +174,11 @@ export function paraLinhaMarcacao(row: {
 export class PontoLeitura {
   constructor(private readonly modulos: ModulosService) {}
 
-  async carregar(
+  async carregarVinculos(
     tx: Tx,
     escritorioId: string,
     vinculoWhere: Prisma.VinculoWhereInput,
-    hoje: string,
-  ): Promise<Leitura> {
+  ): Promise<VinculoLinha[]> {
     const brutos = await tx.vinculo.findMany({
       where: { ...vinculoWhere, escritorioId },
       orderBy: [{ dataAdmissao: 'asc' }, { id: 'asc' }],
@@ -195,7 +195,7 @@ export class PontoLeitura {
         'muitos vinculos: filtre por empresa',
       );
     }
-    const vinculos: VinculoLinha[] = brutos.map((v) => ({
+    return brutos.map((v) => ({
       id: v.id,
       empresaClienteId: v.empresaClienteId,
       dataAdmissao: diaCivil(v.dataAdmissao),
@@ -203,8 +203,27 @@ export class PontoLeitura {
         ? diaCivil(v.dataDesligamento)
         : null,
     }));
+  }
+
+  async carregar(
+    tx: Tx,
+    escritorioId: string,
+    vinculoWhere: Prisma.VinculoWhereInput,
+    hoje: string,
+    de?: string,
+  ): Promise<Leitura> {
+    const vinculos = await this.carregarVinculos(
+      tx,
+      escritorioId,
+      vinculoWhere,
+    );
     const feriados = await tx.diaNaoUtil.findMany({
-      where: { escritorioId },
+      where: {
+        escritorioId,
+        ...(de === undefined
+          ? {}
+          : { dia: { gte: diaParaData(de), lte: diaParaData(hoje) } }),
+      },
       select: { dia: true },
     });
     const leitura: Leitura = {
@@ -233,7 +252,10 @@ export class PontoLeitura {
       where: {
         escritorioId,
         vinculoId: { in: ids },
-        dia: { lte: diaParaData(hoje) },
+        dia: {
+          gte: de === undefined ? undefined : diaParaData(de),
+          lte: diaParaData(hoje),
+        },
       },
       select: {
         id: true,
@@ -259,32 +281,64 @@ export class PontoLeitura {
 
     const ajustes = await tx.ajusteBancoHoras.groupBy({
       by: ['vinculoId'],
-      where: { escritorioId, vinculoId: { in: ids } },
+      where: {
+        escritorioId,
+        vinculoId: { in: ids },
+        ...(de === undefined
+          ? {}
+          : { dia: { gte: diaParaData(de), lte: diaParaData(hoje) } }),
+      },
       _sum: { minutos: true },
     });
     for (const a of ajustes) {
       leitura.ajustes.set(a.vinculoId, a._sum.minutos ?? 0);
     }
 
-    if (await this.modulos.estaAtivo(tx, escritorioId, 'FERIAS')) {
-      const ausencias = await tx.ausencia.findMany({
-        where: {
-          escritorioId,
-          vinculoId: { in: ids },
-          situacao: { not: 'CANCELADA' },
-        },
-        select: { vinculoId: true, tipo: true, inicio: true, fim: true },
-      });
-      for (const a of ausencias) {
-        const lista = leitura.ausencias.get(a.vinculoId) ?? [];
-        lista.push({
-          tipo: a.tipo,
-          inicio: diaCivil(a.inicio),
-          fim: diaCivil(a.fim),
-        });
-        leitura.ausencias.set(a.vinculoId, lista);
-      }
-    }
+    leitura.ausencias = await this.carregarAusencias(
+      tx,
+      escritorioId,
+      ids,
+      de === undefined ? undefined : { de, ate: hoje },
+    );
     return leitura;
+  }
+
+  async carregarAusencias(
+    tx: Tx,
+    escritorioId: string,
+    ids: string[],
+    periodo?: { de: string; ate: string },
+  ): Promise<Map<string, Ausencia[]>> {
+    const porVinculo = new Map<string, Ausencia[]>();
+    if (
+      !ids.length ||
+      !(await this.modulos.estaAtivo(tx, escritorioId, 'FERIAS'))
+    ) {
+      return porVinculo;
+    }
+    const ausencias = await tx.ausencia.findMany({
+      where: {
+        escritorioId,
+        vinculoId: { in: ids },
+        ...(periodo === undefined
+          ? { situacao: { not: 'CANCELADA' } }
+          : {
+              situacao: { in: SITUACOES_QUE_OCUPAM },
+              inicio: { lte: diaParaData(periodo.ate) },
+              fim: { gte: diaParaData(periodo.de) },
+            }),
+      },
+      select: { vinculoId: true, tipo: true, inicio: true, fim: true },
+    });
+    for (const ausencia of ausencias) {
+      const lista = porVinculo.get(ausencia.vinculoId) ?? [];
+      lista.push({
+        tipo: ausencia.tipo,
+        inicio: diaCivil(ausencia.inicio),
+        fim: diaCivil(ausencia.fim),
+      });
+      porVinculo.set(ausencia.vinculoId, lista);
+    }
+    return porVinculo;
   }
 }

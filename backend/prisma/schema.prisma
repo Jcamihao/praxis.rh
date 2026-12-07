@@ -41,6 +41,7 @@ model Escritorio {
   configLembreteAdmissao    ConfigLembreteAdmissao?
   lembretesAdmissaoEnviados LembreteAdmissaoEnviado[]
   mestresFolha              MestreFolha[]
+  competenciasFolha         CompetenciaFolha[]
   convencoesFolha           ConvencaoFolha[]
 }
 
@@ -148,9 +149,10 @@ model EmpresaCliente {
   criadoEm     DateTime           @default(now())
   modelos      ModeloDocumentos[]
 
-  admissoes  Admissao[]
-  vinculos   Vinculo[]
-  convencoes ConvencaoFolha[]
+  admissoes         Admissao[]
+  vinculos          Vinculo[]
+  competenciasFolha CompetenciaFolha[]
+  convencoes        ConvencaoFolha[]
 
   @@unique([escritorioId, cnpj])
   @@unique([id, escritorioId])
@@ -317,6 +319,7 @@ model Vinculo {
   ausencias        Ausencia[]
   jornada          JornadaVinculo?
   mestreFolha      MestreFolha?
+  consolidacoesFolha ConsolidacaoVinculo[]
   marcacoes        MarcacaoPonto[]
   ajustesBanco     AjusteBancoHoras[]
   lembretesPonto   LembretePonto[]
@@ -327,6 +330,7 @@ model Vinculo {
   // Uma admissao gera no maximo um vinculo (NULL nao conta: vinculo manual fica sem admissao).
   @@unique([id, escritorioId])
   @@unique([admissaoId, escritorioId])
+  @@unique([id, escritorioId, empresaClienteId])
   @@index([escritorioId, pessoaId])
   @@index([escritorioId, empresaClienteId])
 }
@@ -580,6 +584,46 @@ model DependenteFolha {
 
   @@unique([id, escritorioId])
   @@index([escritorioId, mestreId])
+}
+
+enum EstadoCompetencia {
+  ABERTA
+  CONSOLIDADA
+  CALCULADA
+  FECHADA
+}
+
+model CompetenciaFolha {
+  id               String            @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio        @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId String
+  empresa          EmpresaCliente    @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  ano              Int
+  mes              Int
+  estado           EstadoCompetencia @default(ABERTA)
+  consolidadaEm    DateTime?
+  fechadaEm        DateTime?
+  motivoReabertura String?
+  consolidacoes    ConsolidacaoVinculo[]
+
+  @@unique([empresaClienteId, ano, mes, escritorioId])
+  @@unique([id, escritorioId, empresaClienteId])
+}
+
+model ConsolidacaoVinculo {
+  id               String           @id @default(uuid())
+  escritorioId     String
+  empresaClienteId String
+  competenciaId    String
+  competencia      CompetenciaFolha @relation(fields: [competenciaId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId        String
+  vinculo          Vinculo          @relation(fields: [vinculoId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  dados            Json
+  corrigidoEm      DateTime?
+
+  @@unique([competenciaId, vinculoId])
+  @@index([vinculoId, escritorioId, empresaClienteId])
 }
 
 // Convencao coletiva do escritorio para uma empresa cliente (task 4): parametros NOMEADOS que o

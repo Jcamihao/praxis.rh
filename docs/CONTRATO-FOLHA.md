@@ -49,6 +49,25 @@ Erros com mensagem fixa (sem eco de dados). Isolamento entre escritórios é 404
 
 Ação `LEU` em GET de mestre; `CRIOU`/`ALTEROU` no PUT. Recurso `MestreFolha` (lista fechada de `auditoria.service.ts`). O alvo é sempre `MestreFolha:<uuid>` — nada sensível na trilha.
 
-## 9. Próximas tarefas da fase A (este arquivo cresce com elas)
+## 9. Competência e consolidação do Ponto
 
-Convenções coletivas por escritório (task 4), competência e consolidação (5), motor de proventos/deduções/férias/13º/rescisão (6–9), fechamento (11), holerite em PDF (12), exportações (14) — cada uma documenta suas rotas aqui.
+| Rota | Corpo / query | Resposta |
+|---|---|---|
+| `GET /folha/competencias` | `empresaClienteId` UUID, `ano` de 4 dígitos | 200 `{ itens }` em ordem de mês; audita LEU |
+| `POST /folha/competencias` | `{ empresaClienteId, ano, mes }`, mês de 1 a 12 | 201 competência ABERTA; duplicata 409 `competencia ja existe`; audita CRIOU |
+| `POST /folha/competencias/:id/consolidar` | — | 201 `{ competenciaId, estado, consolidadaEm, consolidacoes, avisos }`; audita REGISTROU |
+| `PATCH /folha/consolidacoes/:id` | Campos editáveis de `dados`. `ferias` e `afastamentos` mudam por inteiro. Dias e minutos respeitam a extensão do mês. Cada afastamento deve tocar o mês. | 200 `{ id, vinculoId, dados, corrigidoEm }`; entrada inválida 400; audita ALTEROU |
+
+As rotas de competência aceitam ADMIN e ANALISTA. Consolidação aceita ABERTA ou CONSOLIDADA e grava CONSOLIDADA. Reconsolidar substitui todas as linhas, inclusive correções e identificadores anteriores. Correções são aceitas só em CONSOLIDADA. Estado incompatível dá 409 `transicao invalida`. Empresa, competência e linha de outro escritório dão 404. Os recibos de escrita vêm dos registros gravados na mesma transação da auditoria.
+
+Uma falha de infraestrutura antes de confirmar a transação retorna 500 `gravacao nao realizada`. Se a aplicação concluiu a operação e o banco não confirmou o resultado, retorna 500 `resultado da gravacao desconhecido. confira na tela`. Nesse caso, confira o estado antes de enviar outra gravação.
+
+Entram os vínculos com vigência em qualquer dia do mês, inclusive desligados durante o mês. A leitura agrupa jornadas, marcações, ajustes, ausências, feriados e parâmetros do mestre. O snapshot usa marcações completas no período ativo do vínculo, separa HE50 até o limite mensal do mestre e HE100 no excedente. Sem limite, toda HE é HE50. Os minutos noturnos usam a janela do mestre, descontando intervalos. O Ponto guarda batidas por dia civil, então uma janela que cruza a meia-noite é aplicada à faixa da madrugada e à faixa da noite de cada dia. Faltas vêm das ausências explícitas nos dias úteis. Marcações incompletas ou faltantes ficam para conferência no Ponto. O banco de horas do snapshot soma os deltas e ajustes da janela mensal.
+
+Com Ponto desligado ou vínculo sem jornada cadastrada e sem marcação, a consolidação aceita campos de Ponto zerados e emite aviso. Os zeros são valores iniciais para conferência. Com Ponto ligado, ajustes do mês entram no banco de horas mesmo sem jornada e marcações. Ausências vigentes que ocupam o vínculo continuam disponíveis se FERIAS estiver ativo.
+
+`dados.pendencias` registra por vínculo o que exige confirmação. Campos pendentes ficam ausentes de `dados`: `dsrMinutos` quando há dados de Ponto sem DSR apurado, `ferias` quando há férias sem informação de abono, e `afastamentos` quando há licença ou atestado sem espécie previdenciária. A task 8 define as fontes e regras desses campos. O PATCH permite informar o campo completo e remove sua pendência após validação. A task 10 deve bloquear cálculo enquanto qualquer linha tiver pendências.
+
+## 10. Próximas tarefas da fase A (este arquivo cresce com elas)
+
+Motor de proventos/deduções/férias/13º/rescisão (6–9), fechamento (11), holerite em PDF (12), exportações (14) — cada uma documenta suas rotas aqui.
