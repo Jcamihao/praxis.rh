@@ -44,6 +44,7 @@ export const RECURSOS = [
   'LembretePonto',
   'ConfigLembreteAdmissao',
   'MestreFolha',
+  'ConvencaoFolha',
 ] as const;
 export type AcaoAuditoria = (typeof ACOES)[number];
 export type RecursoAuditado = (typeof RECURSOS)[number];

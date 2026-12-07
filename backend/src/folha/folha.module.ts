@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { AuditoriaModule } from '../auditoria/auditoria.module';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
+import { ConvencoesController } from './convencoes.controller';
+import { ConvencoesService } from './convencoes.service';
 import { FolhaController } from './folha.controller';
 import { MestresController } from './mestres.controller';
 import { MestresService } from './mestres.service';
@@ -12,12 +14,13 @@ import { TabelasFolhaService } from './tabelas-folha.service';
 // fase A em docs/superpowers/plans/2026-12-07-folha-fase-a.md.
 @Module({
   imports: [AuditoriaModule, CriptografiaModule],
-  controllers: [FolhaController, MestresController],
+  controllers: [FolhaController, MestresController, ConvencoesController],
   providers: [
     TabelasFolhaService,
     MestresService,
+    ConvencoesService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
-  exports: [TabelasFolhaService, MestresService],
+  exports: [TabelasFolhaService, MestresService, ConvencoesService],
 })
 export class FolhaModule {}

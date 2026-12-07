@@ -22,23 +22,33 @@ Toda verba na API e no domínio é **inteiro em centavos** (`valorCentavos`). Na
 
 **DELETE não existe** em nenhuma das três: tudo se encerra com `ate` (histórico auditável). Grants: UPDATE só por coluna editável; chaves, `criadoPorId` e `desde` de salário são imutáveis para `praxis_rh_app`.
 
-## 5. Rotas (ADMIN e ANALISTA; `no-store`)
+## 5. Convenções coletivas (parâmetros nomeados por empresa)
+
+`ConvencaoFolha` por empresa cliente: `nome`, vigência `de`/`ate` (dia civil; `ate` nulo = aberta), `parametros` **JSONB validado fechado** — só as chaves `adicionalHe50Bps`/`adicionalHe100Bps`/`adicionalNoturnoBps` (0..20000), `pisoSalarialCentavos` (1..100M), `limiteHeMensalMinutos` (1..20000), `diasAvisoPrevio` (1..90); **chave desconhecida = 422**. Sobreposição de período na mesma empresa = 422 (o resolver precisa de resposta única). `arquivoId` opcional (upload do texto, FK composta). Sem DELETE por rota: vigência se encerra com `ate`.
+
+O motor confronta com a lei via `confrontar(legal, convencao)` — **o mais benéfico ao empregado vence** (maior %, maior limite); `pisoSalarialCentavos` não altera cadastro: vira aviso na linha do motor (task 6+). O mestre escolhe a convenção do cálculo (`convencaoFolhaId`, conferido no service: existe e é da empresa do vínculo, senão 422); sem escolha, o `ConvencoesService.resolver(tx, escritorioId, mestreId, competencia)` pega a única da empresa que toca a competência (0 → `null`; >1 → 422 fail-closed; explícita fora da competência → 422).
+
+## 6. Rotas (ADMIN e ANALISTA; `no-store`)
 
 | Rota | Corpo / query | Resposta |
 |---|---|---|
-| `GET /folha/mestres/:vinculoId` | — | 200 mestre completo decifrado (`salarios[]`, `dependentes[]` ativos, penção e bancário) ou 404 `mestre nao encontrado` / 404 vínculo inexistente; audita LEU |
-| `PUT /folha/mestres/:vinculoId` | `GravarMestreDto`: `cbo` obrigatório; opcionais `sindicato`, parâmetros, `salario { valorCentavos≥1, desde }`, `pencao`/`dadosBancarios` (ausente = não toca, `null` = limpa), `dependentes[]` (com `id` = atualiza; sem = novo; ausentes da lista saem do conjunto) | 200 mestre completo; 400 validação; 404 vínculo; 422 regras (`pencao invalida`, `salario desde anterior a admissao`, `salario nao pode retroagir antes da vigencia aberta`, `dependente nao encontrado`); audita CRIOU/ALTEROU |
+| `GET /folha/mestres/:vinculoId` | — | 200 mestre completo decifrado (`salarios[]`, `dependentes[]` ativos, penção e bancário, `convencaoFolhaId`) ou 404 `mestre nao encontrado` / 404 vínculo inexistente; audita LEU |
+| `PUT /folha/mestres/:vinculoId` | `GravarMestreDto`: `cbo` obrigatório; opcionais `sindicato`, parâmetros, `salario { valorCentavos≥1, desde }`, `pencao`/`dadosBancarios` (ausente = não toca, `null` = limpa), `dependentes[]` (com `id` = atualiza; sem = novo; ausentes da lista saem do conjunto), `convencaoFolhaId` (`null` limpa) | 200 mestre completo; 400 validação; 404 vínculo; 422 regras (`pencao invalida`, `salario desde anterior a admissao`, `salario nao pode retroagir antes da vigencia aberta`, `dependente nao encontrado`, `convencao invalida`); audita CRIOU/ALTEROU |
+| `GET /folha/convencoes` | `empresaClienteId?` | 200 `{ id, nome, de, ate, parametros, empresaClienteId, arquivoId }[]`, mais recente primeiro |
+| `GET /folha/convencoes/:id` | — | 200 detalhe ou 404 `convencao nao encontrada`; audita LEU |
+| `POST /folha/convencoes` | `{ empresaClienteId, nome, de, ate?, parametros, arquivoId? }` | 201 convenção; 404 empresa; 422 (`parametros da convencao invalidos`, `periodo invalido`, `convencoes com periodo sobreposto`); audita CRIOU |
+| `PUT /folha/convencoes/:id` | `{ nome, de, ate?, parametros, arquivoId? }` (empresa não muda) | 200; mesmos erros do POST (sobreposição ignora a própria linha); audita ALTEROU |
 
 Erros com mensagem fixa (sem eco de dados). Isolamento entre escritórios é 404 (igual PONTO), sem módulo ligado é 403.
 
-## 6. Porta do motor
+## 7. Porta do motor
 
 `MestresService.salariosDaCompetencia(tx, escritorioId, vinculoId, { ano, mes })` roda **dentro da transação do consumidor**: devolve as vigências que tocaram a competência (datas civis + `valorCentavos` decifrados, ordem crescente); sem mestre = 404; sem vigência tocando = 422 (`vinculo sem salario na competencia` — lote bloqueia). O cálculo de reajuste retroativo (teto = salário anterior) é do consumidor, com os períodos em mãos.
 
-## 7. Auditoria
+## 8. Auditoria
 
 Ação `LEU` em GET de mestre; `CRIOU`/`ALTEROU` no PUT. Recurso `MestreFolha` (lista fechada de `auditoria.service.ts`). O alvo é sempre `MestreFolha:<uuid>` — nada sensível na trilha.
 
-## 8. Próximas tarefas da fase A (este arquivo cresce com elas)
+## 9. Próximas tarefas da fase A (este arquivo cresce com elas)
 
 Convenções coletivas por escritório (task 4), competência e consolidação (5), motor de proventos/deduções/férias/13º/rescisão (6–9), fechamento (11), holerite em PDF (12), exportações (14) — cada uma documenta suas rotas aqui.
