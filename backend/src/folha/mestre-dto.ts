@@ -200,4 +200,10 @@ export class GravarMestreDto {
   @ValidateNested({ each: true })
   @Type(() => DependenteDto)
   dependentes?: DependenteDto[];
+
+  // Convencao escolhida para o calculo (null = seguir so a lei da empresa). O service confere que
+  // a convenio existe, e da mesma empresa do vinculo.
+  @IsOptional()
+  @IsUUID('all', { message: 'convencaoFolhaId invalido' })
+  convencaoFolhaId?: string | null;
 }

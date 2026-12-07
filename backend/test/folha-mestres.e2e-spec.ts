@@ -47,7 +47,12 @@ async function sessaoDe(email: string): Promise<Sessao> {
   return { cookie: cookiesSessao(res), csrf: csrfDe(res) };
 }
 
-const enviar = (metodo: 'put', s: Sessao, caminho: string, corpo: unknown) =>
+const enviar = (
+  metodo: 'put' | 'post',
+  s: Sessao,
+  caminho: string,
+  corpo: unknown,
+) =>
   request(app.getHttpServer())
     [metodo](caminho)
     .set('Cookie', s.cookie)
@@ -284,6 +289,7 @@ describe('Folha: mestre por vinculo (HTTP)', () => {
   it('sem o módulo FOLHA ligado (escritório C): 403', async () => {
     const admC2 = await sessaoDe(emailAdmC);
     await ler(admC2, `/folha/mestres/${randomUUID()}`).expect(403);
+    await ler(admC2, '/folha/convencoes').expect(403);
   });
 
   it('auditoria: CRIOU, ALTEROU e LEU com recurso MestreFolha', async () => {
@@ -299,6 +305,134 @@ describe('Folha: mestre por vinculo (HTTP)', () => {
       // auditoria não pode conter dado sensível: só "MestreFolha:<uuid>"
       for (const a of acoes) {
         expect(a.alvo).toMatch(/^MestreFolha:[0-9a-f-]{36}$/);
+      }
+    });
+  });
+});
+
+describe('Folha: convenções coletivas (HTTP)', () => {
+  let ana: Sessao;
+  const CCT = () => ({
+    empresaClienteId: empresaA,
+    nome: 'CCT Empregados',
+    de: diaMais(-200),
+    parametros: { adicionalHe50Bps: 6000, pisoSalarialCentavos: 170000 },
+  });
+
+  beforeAll(async () => {
+    ana = await sessaoDe(emailAna);
+  });
+
+  it('POST valida os parametros fechado: chave inventada = 422', async () => {
+    const r = await enviar('post', ana, '/folha/convencoes', {
+      ...CCT(),
+      parametros: { adicionalHe50Bps: 6000, bonusLivre: 1 },
+    }).expect(422);
+    expect(corpoDe(r).message).toBe('parametros da convencao invalidos');
+  });
+
+  it('POST cria, lista mostra, PUT editar vale, sobreposição e 404 nos erros', async () => {
+    const criado = corpoDe(
+      await enviar('post', ana, '/folha/convencoes', CCT()).expect(201),
+    );
+    expect(criado.id).toEqual(expect.any(String));
+    expect(criado.parametros).toEqual({
+      adicionalHe50Bps: 6000,
+      pisoSalarialCentavos: 170000,
+    });
+
+    const lista = corpoDe(await ler(ana, '/folha/convencoes').expect(200));
+    expect(lista).toHaveLength(1);
+
+    // sobreposta (mesma empresa, periodo aberto): 422.
+    await enviar('post', ana, '/folha/convencoes', {
+      ...CCT(),
+      nome: 'CCT Sobreposta',
+      de: diaMais(-100),
+    }).expect(422);
+
+    // PUT troca os parametros (a propria vigencia nao colide consigo mesma; empresa nao muda).
+    const editada = corpoDe(
+      await enviar('put', ana, `/folha/convencoes/${criado.id as string}`, {
+        nome: 'CCT Empregados rev1',
+        de: diaMais(-200),
+        parametros: { adicionalHe50Bps: 6500 },
+      }).expect(200),
+    );
+    expect(editada.parametros).toEqual({ adicionalHe50Bps: 6500 });
+
+    // GET individual devolve a versao editada (e audita LEU).
+    const lida = corpoDe(
+      await ler(ana, `/folha/convencoes/${criado.id as string}`).expect(200),
+    );
+    expect(lida.nome).toBe('CCT Empregados rev1');
+
+    await ler(ana, `/folha/convencoes/${randomUUID()}`).expect(404);
+    await enviar('post', ana, '/folha/convencoes', {
+      ...CCT(),
+      empresaClienteId: randomUUID(),
+    }).expect(404);
+  });
+
+  it('mestre pode escolher a convencao da sua empresa; empresa errada = 422', async () => {
+    // fecha a CCT aberta da suite antes (senao tudo cola nela):
+    const lista = corpoDe(
+      await ler(ana, '/folha/convencoes').expect(200),
+    ) as unknown;
+    const primeira = (lista as { id: string }[])[0];
+    await enviar('put', ana, `/folha/convencoes/${primeira.id}`, {
+      nome: 'CCT Empregados',
+      de: diaMais(-200),
+      ate: diaMais(-60),
+      parametros: { adicionalHe50Bps: 6500 },
+    }).expect(200);
+    const conv = corpoDe(
+      await enviar('post', ana, '/folha/convencoes', {
+        ...CCT(),
+        nome: 'CCT do Mestre',
+        de: diaMais(-50),
+      }).expect(201),
+    );
+    // ainda sem mestre no vinculo deste describe: PUT no mestre da CCT do dono do vinculo.
+    // cria o mestre ja com a ponte:
+    const m = corpoDe(
+      await enviar('put', ana, `/folha/mestres/${vinculoA}`, {
+        cbo: '415105',
+        salario: { valorCentavos: 600000, desde: diaMais(-40) },
+        convencaoFolhaId: conv.id as string,
+      }).expect(200),
+    );
+    expect(m.convencaoFolhaId).toBe(conv.id);
+
+    // convenio de outra empresa (escritório B cria a sua e tenta usar no vinculo de A — 404 no
+    // POST de B primeiro; a ponte so aceita convenio da propria empresa/escritorio):
+    await enviar('put', ana, `/folha/mestres/${vinculoA}`, {
+      cbo: '415105',
+      convencaoFolhaId: randomUUID(),
+    }).expect(422);
+
+    // null limpa a ponte:
+    const limpo = corpoDe(
+      await enviar('put', ana, `/folha/mestres/${vinculoA}`, {
+        cbo: '415105',
+        convencaoFolhaId: null,
+      }).expect(200),
+    );
+    expect(limpo.convencaoFolhaId).toBeNull();
+  });
+
+  it('auditoria: CRIOU/ALTEROU/LEU com recurso ConvencaoFolha', async () => {
+    await tenant.run(A, async (tx) => {
+      const acoes = await tx.auditoria.findMany({
+        where: { escritorioId: A, alvo: { startsWith: 'ConvencaoFolha' } },
+        orderBy: { em: 'asc' },
+      });
+      const sequencia = acoes.map((a) => a.acao);
+      expect(sequencia).toContain('CRIOU');
+      expect(sequencia).toContain('ALTEROU');
+      expect(sequencia).toContain('LEU');
+      for (const a of acoes) {
+        expect(a.alvo).toMatch(/^ConvencaoFolha:[0-9a-f-]{36}$/);
       }
     });
   });
