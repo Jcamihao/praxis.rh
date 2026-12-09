@@ -14,7 +14,12 @@ import {
   type Centavos,
 } from './valores';
 import { avisosDeAusencias, diasSemSalarioBase } from './proventos-ausencias';
-import { tratamentoDe, type CodigoVerba, type VerbaCalculada } from './verbas';
+import {
+  exigirSaldoSemSalarioBase,
+  tratamentoDe,
+  type CodigoVerba,
+  type VerbaCalculada,
+} from './verbas';
 import {
   periodoDaCompetencia,
   prepararCalendario,
@@ -51,8 +56,8 @@ function adicionarDeducao(
   if (valor > 0) verbas.push({ codigo, evento: 'DEDUCAO', valor });
 }
 
-function contarDependentes(
-  e: EntradaLinha,
+export function contarDependentes(
+  e: Pick<EntradaLinha, 'dependentes'>,
   tipo: EntradaLinha['dependentes'][number]['tipo'],
 ): number {
   return e.dependentes.filter((dependente) => dependente.tipo === tipo).length;
@@ -69,7 +74,7 @@ function salarioBaseDe(proventos: VerbaCalculada[]): Centavos {
   return salarios[0].valor;
 }
 
-function basesDe(verbas: VerbaCalculada[]): Bases {
+export function basesDe(verbas: VerbaCalculada[]): Bases {
   let inss = 0n;
   let irrf = 0n;
   let fgts = 0n;
@@ -279,6 +284,7 @@ function somarVerbas(verbas: VerbaCalculada[]): Centavos {
 
 export function comporLinha(e: EntradaLinha): LinhaCalculada {
   const { verbas: proventos, avisos: avisosDoMes } = apurarProventos(e);
+  exigirSaldoSemSalarioBase(proventos.map((verba) => verba.codigo));
   const apuracao = apurarDeducoes(proventos, e);
   if (apuracao.salarioFamilia > 0) {
     proventos.push({
