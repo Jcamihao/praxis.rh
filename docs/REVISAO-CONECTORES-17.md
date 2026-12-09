@@ -72,3 +72,26 @@ Testes novos feitos para sobreviventes: troca de convenção é mudança; null l
 - Frontend: nada alterado nesta entrega.
 - `npm audit`: não tocado.
 - Postgres de dev em outras portas (5432, 5437 e 5463): não tocados.
+
+
+## Rodada 2 (2026-12-09): correções da revisão sonnet
+
+Revisão sonnet: sem BLOQUEIA e sem ALTO; código de produção ok; testes fracos. Ajustes:
+
+- **M1 concorrência.** Service passou a gravar só o diff lido sob lock (`camposAlterados`). Novo teste: 10 pares com campos disjuntos (`grauRisco` e `fap`), ambos gravados em todos. Novo teste: 10 pares com o mesmo valor, só um audita. Mutante S1 (sem `FOR NO KEY UPDATE`) morto no e2e em 3 de 3 execuções (1 ou 2 testes falharam em cada). Obs.: com UPDATE de diff, campos disjuntos não se perdem mesmo sem lock; o lock é o que garante o par de mesmo valor e a checagem de convenção.
+- **M2 RLS direto.** Papel app no escritório B, sem filtro de escritório: UPDATE da empresa do A retorna 0 linhas; SELECT ... FOR NO KEY UPDATE retorna []. Passou.
+- **M3 guarda de convenção.** Grants: `ConvencaoFolha` sem UPDATE em `empresaClienteId` nem `escritorioId`. Passou (grants 39/39).
+- **B1 whitelist.** Asserção exata `['nome']`.
+- **B2 fap invalido.** Lançado como `Error` na regra pura, inalcançável pela API: o DTO usa o mesmo `normalizarFap`. Teste de invariante no spec de DTO: todo fap aceito normaliza sem erro. Não virou BadRequest para não pôr framework na regra.
+- **B3 contrato.** `01.5` e `00.5` aceitos e normalizados (teste unit e contrato).
+- **B5 contrato.** Rollback manual escrito e testado em banco descartável: colunas, constraints e linha de migration removidas (`DELETE 1`), colunas restantes 0.
+- **Auditoria** segue sem valores (decisão do dono pendente).
+
+Números da rodada 2 (dev, 2026-12-09):
+- Unit nos 3 fusos (UTC, America/Sao_Paulo, Asia/Tokyo), iguais: regras 49, dto 18, service 10, empresas.service 4.
+- E2E novo: 29/29. Grants: 39/39.
+- Mutantes da rodada: S1 morto (e2e, 3/3); S6 morto (unit, 1 falha de 10).
+- eslint, prettier, `nest build`: limpos.
+- Contêiner descartável com porta livre; derrubado ao fim.
+
+NÃO verificado nesta rodada: mutantes de CHECK e GRANT da migration; e2e nos fusos (sem lógica de data); conferência independente do agente principal.
