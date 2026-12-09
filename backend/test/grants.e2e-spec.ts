@@ -106,9 +106,10 @@ describe('grants do papel praxis_rh_app (R1: pessoa)', () => {
       expect(await temPrivilegioDeTabela('Pessoa', 'INSERT')).toBe(true);
     });
 
-    it('UPDATE so em nome, cpf, rg, nascimento, endereco e telefone (conferido em todas as colunas)', async () => {
+    it('UPDATE so em nome, cpf, rg, nascimento, endereco, telefone e email (conferido em todas as colunas)', async () => {
       expect(await colunasComUpdate('Pessoa')).toEqual([
         'cpf',
+        'email',
         'endereco',
         'nascimento',
         'nome',
