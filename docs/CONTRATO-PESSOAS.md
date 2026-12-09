@@ -68,14 +68,15 @@ Registro do que foi decidido ao implementar (backend, fatia PESSOAS). Onde o tex
   - Futura: 400 `vigenteDesde no futuro`.
   - Anterior à `dataAdmissao`: 400 `vigenteDesde anterior a dataAdmissao`.
   - Anterior à última `vigenteDesde` do **mesmo campo**: 422 `vigencia anterior a ultima alteracao`.
+  - Posterior ao `dataDesligamento`: 400 `vigencia posterior ao desligamento`.
   - Sem inserção retroativa nesta versão.
 - Atomicidade: UPDATE do vínculo, eventos e auditoria na mesma transação. Falha em qualquer parte desfaz tudo.
-- Concorrência: o vínculo é travado com `SELECT ... FOR NO KEY UPDATE` antes da leitura. O `criadoEm` do evento sai depois do lock.
+- Concorrência: o vínculo é travado com `SELECT ... FOR NO KEY UPDATE` antes da leitura. A ordem dos eventos (`sequencia`, identidade do banco) é atribuída dentro do lock.
 
 **Recibo do PATCH:** o vínculo relido e, em `alteracoes`, os eventos gravados nesta chamada (`[]` se nada mudou). Campo novo e aditivo: os campos antigos continuam iguais.
 
 **Leitura:**
-- `GET /vinculos/:id/historico`: lista ordenada por `vigenteDesde`, `criadoEm`, `id`. Campos: `id`, `campo`, `valorAnterior`, `valorNovo`, `vigenteDesde`, `criadoEm` (ISO).
+- `GET /vinculos/:id/historico`: lista ordenada por `vigenteDesde` e `sequencia`, com no máximo 500 eventos (ver limitações). Campos: `id`, `campo`, `valorAnterior`, `valorNovo`, `vigenteDesde`, `criadoEm` (ISO).
 - `GET /vinculos/:id/na-data?data=AAAA-MM-DD`: `{ data, cargo, area, gestorVinculoId }` naquela data.
   - Data inválida: 400 `data invalido`.
   - Data anterior à admissão: 400 `data anterior a admissao`. Escolhido 400, não 404.
@@ -84,6 +85,7 @@ Registro do que foi decidido ao implementar (backend, fatia PESSOAS). Onde o tex
 - Cada rota de leitura roda em `tenant.run`; a regra de valor na data fica em `src/comum/vigencia.ts` (`valorNaData`, campo-agnóstica).
 
 **Banco (migration `20261214110000_vinculo_alteracao`):**
+- `sequencia` BIGINT `GENERATED ALWAYS AS IDENTITY` (ordem de gravação, única); `criadoEm` TIMESTAMP(3), como o resto do repo.
 - RLS ENABLE + FORCE e policy `tenant_isolation`.
 - FK composta `(vinculoId, escritorioId)` para `Vinculo` e `(criadoPorId, escritorioId)` para `Usuario`.
 - CHECK de `campo` em CARGO, AREA, GESTOR.
@@ -93,3 +95,8 @@ Registro do que foi decidido ao implementar (backend, fatia PESSOAS). Onde o tex
 - Jornada (`JornadaVinculo`): entra depois, reusando `valorNaData`.
 - Retroatividade (evento no passado com recálculo): não.
 - Backfill de vínculos existentes: não.
+
+**Limitações aceitas (não corrigir sem pedido):**
+- Ciclo de gestor concorrente: duas alterações de gestor simultâneas, em vínculos diferentes, podem fechar um ciclo de gestores. Risco pré-existente, não introduzido por este item. Aceito e registrado.
+- `cargo` e `area` são comparados exatamente: `analista` e `Analista` geram evento. Espaços nas pontas são aparados antes (DTO), então não geram evento. Comportamento aceito.
+- Histórico (`GET /historico`) devolve no máximo 500 eventos por vínculo. O `na-data` lê o histórico inteiro, sem limite, porque um corte mudaria o valor da data.

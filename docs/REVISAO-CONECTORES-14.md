@@ -86,3 +86,47 @@ Resumo: 27 mutantes reais, 26 mortos, 1 sobrevivente no e2e que é morto pelo un
 - Frontend: não ajustado. O recibo ganhou o campo `alteracoes`, que é aditivo.
 - Jornada da empresa: fora deste item.
 - Sem `graphify query`/`explain` de validação; só `graphify update .`.
+
+
+## Rodada 2 (2026-12-09)
+
+Feedback do revisor sonnet (sem BLOQUEIA). Itens resolvidos:
+- Merge da develop (`8a43376`), conflitos em `schema.prisma` e `HANDOFF.md` mantendo os dois lados. `acesso-owner.ts`: `vinculoAlteracao` apagado antes de `vinculo`.
+- `prisma validate` e `prisma generate` OK. Migration aplicada do zero em contêiner novo: sem diferença nas tabelas novas. `20261214110000` é posterior a todas as migrations da develop.
+- M1: desempate por `sequencia BIGINT GENERATED ALWAYS AS IDENTITY` (migration editada in place). `valorNaData` desempata por sequência. Leitura com `orderBy` explícito em todas as consultas. Teste com `criadoEm` igual e invertido. Papel app sem USAGE na sequência (`has_sequence_privilege` = f|f) e o INSERT passa no e2e: não precisou de GRANT.
+- M2: fuso com relógio fixo: 2026-12-09T02:00Z → 2026-12-08; 03:00Z → 2026-12-09.
+- M3: asserção exata do SQL do lock (`FOR NO KEY UPDATE` com `escritorioId`) no unitário. E2e: segunda transação com `FOR NO KEY UPDATE NOWAIT` falha com a primeira aberta. Não foram feitos os 10 pares concorrentes encadeados.
+- M4: ciclo de gestor concorrente documentado como risco aceito (contrato, seção 5, limitações).
+- M5: testes de DTO (`NaDataVinculoDto`: ausente, formato, 2026-02-30 → 400) e de `AtualizarVinculoDto` (trim do cargo).
+- Baixos: comentário órfão reposicionado; `criadoEm` TIMESTAMP(3) (desvio TIMESTAMPTZ da rodada 1 saiu); cargo/área case-sensitive documentado e testado; `take` 500 com teste; e2e ANALISTA (PATCH 200), AREA e GESTOR via HTTP (historico e na-data), 422 de vigência para GESTOR; vigência posterior ao desligamento → 400 com teste; `VinculoNaData.cargo` string; docs atualizados.
+
+### Testes (2026-12-09, conferido pelo agente principal)
+- Unitários nos 3 fusos (UTC, America/Sao_Paulo, Asia/Tokyo): vigencia 8, hoje 2, regras 15, DTO 5, leitura 15, service 32. Todos verdes nos 3 fusos.
+- E2e novo: 29/29, repetido 15x em lotes de 5 com pausa de 5 s e portão de load (`free -m` e `uptime`). Todas as 15 verdes.
+- Grants: 42/42. `pessoas.e2e-spec.ts` 10/10, `pessoas-cadastro` 27/27. RLS serial: `pessoas-rls` 12/12, `pessoas-vinculos-rls` 18/18.
+- Build (`tsc` do projeto), eslint e prettier nos arquivos alterados: limpos.
+
+### Mutantes (rodada 2, um por vez, arquivo original restaurado e conferido)
+| Mutante | Resultado |
+|---|---|
+| hojeEmSaoPaulo trocado por toISOString | morto |
+| FOR NO KEY UPDATE → FOR UPDATE | morto |
+| lock sem filtro escritorioId | morto |
+| lock removido | morto |
+| desempate por sequência invertido | morto |
+| ultimaVigencia = null (422 some) | morto |
+| na-data sem orderBy | morto |
+| histórico só CARGO (AREA e GESTOR somem) | morto |
+| trim do cargo removido | sobreviveu, morto após teste novo no DTO |
+
+Total: 9 mutantes, 9 mortos. Equivalentes: nenhum nesta rodada.
+
+### Desvios
+- TDD quebrado aceito (dono e revisor): parte dos specs de service e leitura foi escrita depois do código. A regra pura (vigencia, regras) foi vermelha antes. Registrado.
+- Drift herdado da develop, fora do escopo, não corrigido: FKs de `AdiantamentoFolha`, `FolhaLinha`, `FolhaVerba` e os índices `Vinculo_escritorioId_gestorVinculoId_idx` e `LembretePonto_escritorioId_dia_idx` existem no banco e não no `schema.prisma`.
+
+### NÃO verificado
+- E2e em fusos diferentes de UTC (só unitários nos 3 fusos).
+- 10 pares concorrentes encadeados (só o NOWAIT entre duas transações).
+- Ciclo de gestor concorrente: aceito, não testado.
+- Conferência independente do agente principal sobre o diff final: pendente.
