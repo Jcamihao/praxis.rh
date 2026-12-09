@@ -9,13 +9,17 @@ export function holeriteComVerbas(verbas: VerbaHolerite[]): HoleriteJson {
     empresa: { nome: 'Praxis Exemplo Ltda', cnpj: '12.345.678/0001-90' },
     empregado: {
       nome: 'Maria da Conceicao',
-      cpfMascarado: '***.***.***-09',
+      cpfMascarado: '***.123.456-**',
       cargo: 'Analista',
       matricula: '000123',
     },
     verbas,
     resumo: { proventos, deducoes, liquido: proventos - deducoes },
-    bases: { inss: proventos, irrf: proventos - deducoes, fgts: proventos },
+    bases: {
+      inss: proventos,
+      irrf: Math.max(0, proventos - deducoes),
+      fgts: proventos,
+    },
     mensagem: 'Demonstrativo de pagamento.',
   };
 }

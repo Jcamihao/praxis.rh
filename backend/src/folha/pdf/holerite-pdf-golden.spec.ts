@@ -35,13 +35,13 @@ const LIQUIDO_NEGATIVO_40 = holeriteComVerbas([
 describe('holerite PDF golden', () => {
   it('holerite simples', () => {
     expect(sha256(holeriteBase())).toBe(
-      'ddc0c72fac2faff05d1be6f745510d3038fdaf539d7eac0802723c6a46b495cd',
+      '5fb6cf081a231ccd274106bf90608091f014f060919ea6e86fddca914f9e493a',
     );
   });
 
   it('so proventos', () => {
     expect(sha256(SO_PROVENTOS)).toBe(
-      'afc0c7feee7cea3b271baeb0895ad7a267974dc786911b545a14b93db484d129',
+      '22e6f4b915f07116ec01ba8840faad92790e58a3eadc36c8d50b6031d6691bbf',
     );
   });
 
@@ -50,7 +50,7 @@ describe('holerite PDF golden', () => {
       2,
     );
     expect(sha256(LIQUIDO_NEGATIVO_40)).toBe(
-      'c0b69186ddc4ec642990b4c184bfdf21593d82421a646776e20a3863f0044dcc',
+      '9b2c15bbfca05c11995161d13dee0f97a019a58126e58b1c23bc299cf958c654',
     );
   });
 });

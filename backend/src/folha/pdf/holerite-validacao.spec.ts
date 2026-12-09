@@ -1,14 +1,26 @@
+import {
+  HoleriteInvalidoError,
+  validarHolerite,
+  LIMITE_VERBAS,
+} from './holerite-validacao';
 import { HoleriteJson } from './holerite-tipos';
-import { validarHolerite } from './holerite-validacao';
-import { holeriteBase, holeriteComVerbas } from './holerite-fixtura-teste';
+import {
+  holeriteBase,
+  holeriteComVerbas,
+  verbasAlternadas,
+} from './holerite-fixtura-teste';
 
-function mensagemDeFalha(h: HoleriteJson): string {
+function falhaDe(h: unknown): unknown {
   try {
-    validarHolerite(h);
+    validarHolerite(h as HoleriteJson);
   } catch (erro) {
-    return (erro as Error).message;
+    return erro;
   }
   throw new Error('esperava falha');
+}
+
+function mensagemDeFalha(h: unknown): string {
+  return (falhaDe(h) as Error).message;
 }
 
 describe('validarHolerite', () => {
@@ -26,7 +38,7 @@ describe('validarHolerite', () => {
   });
 
   it.each(['proventos', 'deducoes', 'liquido'] as const)(
-    'rejeita resumo.%s que nao bate com as verbas',
+    'rejeita resumo.%s que nao bate',
     (campo) => {
       const h = holeriteBase();
       h.resumo = { ...h.resumo, [campo]: h.resumo[campo] + 1 };
@@ -43,34 +55,67 @@ describe('validarHolerite', () => {
     },
   );
 
-  it('rejeita valor fracionario no resumo e nas bases', () => {
-    const resumo = holeriteBase();
-    resumo.resumo = { ...resumo.resumo, proventos: 100000.5 };
-    const bases = holeriteBase();
-    bases.bases = { ...bases.bases, inss: 1.5 };
-    expect(mensagemDeFalha(resumo)).toBe('holerite invalido');
-    expect(mensagemDeFalha(bases)).toBe('holerite invalido');
+  it('rejeita valor fracionario no resumo', () => {
+    const h = holeriteBase();
+    h.resumo = { ...h.resumo, proventos: 100000.5 };
+    expect(mensagemDeFalha(h)).toBe('holerite invalido');
+  });
+
+  it.each(['inss', 'irrf', 'fgts'] as const)(
+    'rejeita base %s fracionaria',
+    (campo) => {
+      const h = holeriteBase();
+      h.bases = { ...h.bases, [campo]: 1.5 };
+      expect(mensagemDeFalha(h)).toBe('holerite invalido');
+    },
+  );
+
+  it.each(['inss', 'irrf', 'fgts'] as const)(
+    'rejeita base %s negativa',
+    (campo) => {
+      const h = holeriteBase();
+      h.bases = { ...h.bases, [campo]: -1 };
+      expect(mensagemDeFalha(h)).toBe('holerite invalido');
+    },
+  );
+
+  it('aceita base zero', () => {
+    const h = holeriteBase();
+    h.bases = { inss: 0, irrf: 0, fgts: 0 };
+    expect(() => validarHolerite(h)).not.toThrow();
+  });
+
+  it('rejeita evento fora de PROVENTO e DEDUCAO', () => {
+    const h = holeriteBase();
+    h.verbas[0] = { ...h.verbas[0], evento: 'OUTRO' as 'PROVENTO' };
+    expect(mensagemDeFalha(h)).toBe('holerite invalido');
   });
 
   it.each(['2026-13', '2026-00', '2026-5', '26-05', '2026/05', ''])(
     'rejeita competencia %j',
     (competencia) => {
-      const h = { ...holeriteBase(), competencia };
-      expect(mensagemDeFalha(h)).toBe('holerite invalido');
+      expect(mensagemDeFalha({ ...holeriteBase(), competencia })).toBe(
+        'holerite invalido',
+      );
     },
   );
 
-  it.each(['12345678909', '123.456.789-09'])(
-    'rejeita CPF com 11 digitos: %s',
-    (cpfMascarado) => {
-      const h = holeriteBase();
-      h.empregado = { ...h.empregado, cpfMascarado };
-      expect(mensagemDeFalha(h)).toBe('holerite invalido');
-    },
-  );
-
-  it('aceita CPF mascarado com dois digitos', () => {
+  it('aceita CPF mascarado no formato do projeto (***.123.456-**)', () => {
     expect(() => validarHolerite(holeriteBase())).not.toThrow();
+  });
+
+  it.each([
+    ['9 digitos sem mascara', '123.456.789'],
+    ['10 digitos sem mascara', '1234567890'],
+    ['11 digitos sem mascara', '12345678909'],
+    ['CPF formatado completo', '123.456.789-09'],
+    ['mascara com 10 digitos', '***.123.456-*'],
+    ['mascara com 9 digitos', '***.123.45-**'],
+    ['mascara sem asteriscos do meio', '***.***.***-09'],
+  ])('rejeita CPF (%s)', (_nome, cpfMascarado) => {
+    const h = holeriteBase();
+    h.empregado = { ...h.empregado, cpfMascarado };
+    expect(mensagemDeFalha(h)).toBe('holerite invalido');
   });
 
   const camposObrigatorios: [
@@ -107,13 +152,102 @@ describe('validarHolerite', () => {
     },
   );
 
-  it('rejeita matricula vazia e aceita matricula ausente', () => {
-    const vazia = holeriteBase();
-    vazia.empregado = { ...vazia.empregado, matricula: '  ' };
+  it.each([
+    [
+      'codigo',
+      12,
+      13,
+      (h: HoleriteJson, t: string) =>
+        (h.verbas[0] = { ...h.verbas[0], codigo: t }),
+    ],
+    [
+      'empresa.nome',
+      120,
+      121,
+      (h: HoleriteJson, t: string) => (h.empresa = { ...h.empresa, nome: t }),
+    ],
+    [
+      'empregado.nome',
+      120,
+      121,
+      (h: HoleriteJson, t: string) =>
+        (h.empregado = { ...h.empregado, nome: t }),
+    ],
+    [
+      'cargo',
+      80,
+      81,
+      (h: HoleriteJson, t: string) =>
+        (h.empregado = { ...h.empregado, cargo: t }),
+    ],
+    [
+      'matricula',
+      20,
+      21,
+      (h: HoleriteJson, t: string) =>
+        (h.empregado = { ...h.empregado, matricula: t }),
+    ],
+    [
+      'cnpj',
+      18,
+      19,
+      (h: HoleriteJson, t: string) => (h.empresa = { ...h.empresa, cnpj: t }),
+    ],
+  ])('limite de %s: %i aceito, %i recusado', (_campo, ok, excesso, alterar) => {
+    const aceito = holeriteBase();
+    alterar(aceito, 'a'.repeat(ok));
+    expect(() => validarHolerite(aceito)).not.toThrow();
+    const recusado = holeriteBase();
+    alterar(recusado, 'a'.repeat(excesso));
+    expect(mensagemDeFalha(recusado)).toBe('holerite invalido');
+  });
+
+  it('rejeita matricula null e aceita matricula ausente', () => {
+    const nulo = holeriteBase();
+    nulo.empregado = {
+      ...nulo.empregado,
+      matricula: null as unknown as string,
+    };
     const ausente = holeriteBase();
     delete ausente.empregado.matricula;
-    expect(mensagemDeFalha(vazia)).toBe('holerite invalido');
+    expect(mensagemDeFalha(nulo)).toBe('holerite invalido');
     expect(() => validarHolerite(ausente)).not.toThrow();
+  });
+
+  it('rejeita matricula vazia', () => {
+    const h = holeriteBase();
+    h.empregado = { ...h.empregado, matricula: '  ' };
+    expect(mensagemDeFalha(h)).toBe('holerite invalido');
+  });
+
+  it.each([
+    ['holerite nulo', null],
+    ['empresa ausente', { ...holeriteBase(), empresa: undefined }],
+    ['empregado ausente', { ...holeriteBase(), empregado: undefined }],
+    ['verbas nao e lista', { ...holeriteBase(), verbas: 'x' }],
+    ['verba nula', { ...holeriteBase(), verbas: [null] }],
+    [
+      'resumo.proventos texto',
+      {
+        ...holeriteBase(),
+        resumo: { ...holeriteBase().resumo, proventos: '1000' },
+      },
+    ],
+    ['bases ausentes', { ...holeriteBase(), bases: undefined }],
+    ['mensagem numero', { ...holeriteBase(), mensagem: 5 }],
+  ])('recusa estrutura errada com erro estavel (%s)', (_nome, h) => {
+    const erro = falhaDe(h);
+    expect(erro).toBeInstanceOf(HoleriteInvalidoError);
+    expect((erro as Error).message).toBe('holerite invalido');
+  });
+
+  it(`aceita ate ${LIMITE_VERBAS} verbas e recusa ${LIMITE_VERBAS + 1}`, () => {
+    expect(() =>
+      validarHolerite(holeriteComVerbas(verbasAlternadas(LIMITE_VERBAS))),
+    ).not.toThrow();
+    expect(
+      mensagemDeFalha(holeriteComVerbas(verbasAlternadas(LIMITE_VERBAS + 1))),
+    ).toBe('holerite invalido');
   });
 
   it('erro nao ecoa dado pessoal', () => {

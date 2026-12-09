@@ -118,7 +118,7 @@ describe('pdfHolerite', () => {
 
   it('mostra CPF apenas mascarado e nao gera data ou hora', () => {
     const texto = pdfHolerite(holeriteBase()).toString('latin1');
-    expect(texto).toContain('***.***.***-09');
+    expect(texto).toContain('***.123.456-**');
     expect(texto).not.toMatch(
       /D:\d{8}|CreationDate|ModDate|\b\d{2}:\d{2}:\d{2}\b/,
     );
