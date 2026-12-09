@@ -5,6 +5,7 @@ import { ExportacaoModule } from '../exportacao/exportacao.module';
 import { AuditoriaModule } from '../auditoria/auditoria.module';
 import { LimiteTentativasModule } from '../limite-tentativas/limite-tentativas.module';
 import { LinksModule } from '../links/links.module';
+import { MensageriaModule } from '../mensageria/mensageria.module';
 import { ModelosService } from '../modelos/modelos.service';
 import { PessoasModule } from '../pessoas/pessoas.module';
 import { AdmissoesController } from './admissoes.controller';
@@ -21,6 +22,7 @@ import { ConfiguracaoLembretesService } from './configuracao-lembretes.service';
     PessoasModule,
     LinksModule,
     LimiteTentativasModule,
+    MensageriaModule,
   ],
   controllers: [
     AdmissoesController,

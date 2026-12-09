@@ -1,4 +1,9 @@
-import { mesEmSaoPaulo, semanaEmSaoPaulo } from '../comum/datas';
+import {
+  hojeEmSaoPaulo,
+  mesEmSaoPaulo,
+  numeroDoDia,
+  semanaEmSaoPaulo,
+} from '../comum/datas';
 import {
   ConflictException,
   Injectable,
@@ -10,6 +15,13 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { ModelosService } from '../modelos/modelos.service';
 import { type DadosPessoa, PessoasService } from '../pessoas/pessoas.service';
 import { LinkCandidatoService } from '../links/link-candidato.service';
+import { MensagensService } from '../mensageria/mensagens.service';
+import {
+  ASSUNTO_LEMBRETE,
+  ASSUNTO_LINK,
+  corpoLembrete,
+  corpoLink,
+} from './email-admissao';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import {
   type AdmissaoDetalheDto,
@@ -18,12 +30,14 @@ import {
   type CriadaDto,
   type CriarAdmissaoDto,
   type DocumentoDetalheDto,
+  type EstadoEmailLink,
   type IndicadoresAdmissoesDto,
   type IndicadoresTempoDto,
   type LinkDto,
   type ListarAdmissoesDto,
   type PessoaDetalheDto,
   type ResultadoBuscaAdmissoesDto,
+  type ResultadoLembreteEmail,
 } from './dto';
 import {
   ESTADOS_ABERTOS,
@@ -44,6 +58,16 @@ import {
 import { travarAdmissao } from './trava-admissao';
 
 type Tx = Prisma.TransactionClient;
+
+// O que o e-mail do link/lembrete precisa saber sobre o candidato (saida da transacao; o envio
+// acontece depois do commit porque MensagensService abre a propria transacao).
+type CandidatoEmail = {
+  email: string;
+  nome: string;
+  cargo: string;
+  token: string;
+  expiraEm: Date;
+};
 
 const SELECAO_PAINEL = {
   id: true,
@@ -184,16 +208,19 @@ export class AdmissoesService {
     private readonly modelos: ModelosService,
     private readonly pessoas: PessoasService,
     private readonly links: LinkCandidatoService,
+    private readonly mensagens: MensagensService,
   ) {}
 
   // Admissao, documentos (um PENDENTE por item do modelo), link e auditoria: uma transacao.
+  // Com `email`, salva o e-mail na Pessoa e enfileira o link (sem esperar o envio: o request
+  // nao depende do Resend; emailLink informa o que aconteceu na fila).
   async criar(
     escritorioId: string,
     usuarioId: string,
     dto: CriarAdmissaoDto,
   ): Promise<CriadaDto> {
     const dataInicio = dataInicioValida(dto.dataInicio);
-    return this.tenant.run(
+    const criada = await this.tenant.run(
       escritorioId,
       async (tx) => {
         await conferirVinculos(tx, escritorioId, dto);
@@ -232,23 +259,67 @@ export class AdmissoesService {
           'Admissao',
           admissao.id,
         );
+        let candidato: CandidatoEmail | null = null;
+        if (dto.email) {
+          const emailNormalizado = dto.email.trim().toLowerCase();
+          const atualizada = await tx.pessoa.update({
+            where: { id: dto.pessoaId },
+            data: { email: emailNormalizado },
+            select: { nome: true },
+          });
+          candidato = {
+            email: emailNormalizado,
+            nome: this.pessoas.decifrarNome(
+              escritorioId,
+              dto.pessoaId,
+              atualizada.nome,
+            ),
+            cargo: dto.cargo,
+            token: link.token,
+            expiraEm: link.expiraEm,
+          };
+        }
         return {
           id: admissao.id,
           token: link.token,
           linkExpiraEm: link.expiraEm.toISOString(),
+          candidato,
         };
       },
       { usuarioId },
     );
+    if (!criada.candidato) {
+      return {
+        id: criada.id,
+        token: criada.token,
+        linkExpiraEm: criada.linkExpiraEm,
+        emailLink: 'SEM_EMAIL',
+      };
+    }
+    const emailLink = await this.enviarLink(
+      escritorioId,
+      usuarioId,
+      criada.candidato,
+      false,
+    );
+    return {
+      id: criada.id,
+      token: criada.token,
+      linkExpiraEm: criada.linkExpiraEm,
+      emailLink,
+    };
   }
 
   // Link novo revoga o anterior. Admissao em estado final (ESTADOS_FINAIS) nao recebe link (409).
-  novoLink(
+  // enviarEmail: true manda o link NOVO por e-mail e espera a tentativa (o link anterior foi
+  // revogado, entao o e-mail antigo enviado hoje nao vale: SEM dedupe aqui).
+  async novoLink(
     escritorioId: string,
     usuarioId: string,
     admissaoId: string,
+    opcoes?: { enviarEmail?: boolean },
   ): Promise<LinkDto> {
-    return this.tenant.run(
+    const r = await this.tenant.run(
       escritorioId,
       async (tx) => {
         const status = await travarAdmissao(tx, escritorioId, admissaoId);
@@ -261,10 +332,192 @@ export class AdmissoesService {
           admissaoId,
           new Date(),
         );
-        return { token: link.token, linkExpiraEm: link.expiraEm.toISOString() };
+        let candidato: CandidatoEmail | null = null;
+        if (opcoes?.enviarEmail) {
+          const ad = await tx.admissao.findUnique({
+            where: { id: admissaoId },
+            select: {
+              cargo: true,
+              pessoa: { select: { id: true, nome: true, email: true } },
+            },
+          });
+          if (ad?.pessoa.email) {
+            candidato = {
+              email: ad.pessoa.email,
+              nome: this.pessoas.decifrarNome(
+                escritorioId,
+                ad.pessoa.id,
+                ad.pessoa.nome,
+              ),
+              cargo: ad.cargo,
+              token: link.token,
+              expiraEm: link.expiraEm,
+            };
+          }
+        }
+        return {
+          base: {
+            token: link.token,
+            linkExpiraEm: link.expiraEm.toISOString(),
+          },
+          pediuEmail: opcoes?.enviarEmail === true,
+          candidato,
+        };
       },
       { usuarioId },
     );
+    if (!r.pediuEmail) return r.base;
+    if (!r.candidato) return { ...r.base, emailLink: 'SEM_EMAIL' };
+    const emailLink = await this.enviarLink(
+      escritorioId,
+      usuarioId,
+      r.candidato,
+      true,
+    );
+    return { ...r.base, emailLink };
+  }
+
+  // POST /admissoes/:id/lembrar: cobra documentos pendentes por e-mail ao candidato.
+  // Regras: config ativa (422 se nao); um lembrete por dia (dedupe pela fila); intervalo
+  // repetirACadaDias entre tentativas reais (422); admissao finalizada 409. Gera link novo
+  // (o token anterior so existe em hash: nao da para reusar o link vigente) e grava a
+  // tentativa em LembreteAdmissaoEnviado (canal EMAIL) seja qual for o resultado.
+  async lembrar(
+    escritorioId: string,
+    usuarioId: string,
+    admissaoId: string,
+  ): Promise<{ email: ResultadoLembreteEmail }> {
+    const hoje = hojeEmSaoPaulo();
+    type Plano =
+      | { sai: ResultadoLembreteEmail; envia?: undefined }
+      | { sai?: undefined; envia: CandidatoEmail & { pendentes: number } };
+    const plano = await this.tenant.run<Plano>(
+      escritorioId,
+      async (tx) => {
+        const status = await travarAdmissao(tx, escritorioId, admissaoId);
+        if (ESTADOS_FINAIS.includes(status)) {
+          throw new ConflictException('admissao fechada');
+        }
+        const config = await tx.configLembreteAdmissao.findUnique({
+          where: { escritorioId },
+          select: { ativo: true, repetirACadaDias: true },
+        });
+        if (!config || !config.ativo) {
+          throw new UnprocessableEntityException(
+            'lembretes desativados para este escritorio',
+          );
+        }
+        const jaHoje = await tx.mensagemEmail.findFirst({
+          where: {
+            escritorioId,
+            origem: 'LEMBRETE_ADMISSAO',
+            referenciaId: admissaoId,
+            diaChave: hoje,
+          },
+          select: { id: true },
+        });
+        if (jaHoje) return { sai: 'JA_ENVIADO_HOJE' as const };
+        const ultimo = await tx.lembreteAdmissaoEnviado.findFirst({
+          where: {
+            escritorioId,
+            admissaoId,
+            canal: 'EMAIL',
+            resultado: { in: ['ENVIADO', 'FALHA', 'PENDENTE'] },
+          },
+          orderBy: { enviadoEm: 'desc' },
+          select: { enviadoEm: true },
+        });
+        if (ultimo) {
+          const diasDesde =
+            numeroDoDia(hoje) - numeroDoDia(hojeEmSaoPaulo(ultimo.enviadoEm));
+          if (diasDesde < config.repetirACadaDias) {
+            throw new UnprocessableEntityException('intervalo entre lembretes');
+          }
+        }
+        const ad = await tx.admissao.findUnique({
+          where: { id: admissaoId },
+          select: {
+            cargo: true,
+            pessoa: { select: { id: true, nome: true, email: true } },
+          },
+        });
+        if (!ad?.pessoa.email) return { sai: 'SEM_EMAIL' as const };
+        const pendentes = await tx.documentoEnviado.count({
+          where: { admissaoId, escritorioId, status: 'PENDENTE' },
+        });
+        const link = await this.links.criar(
+          tx,
+          { escritorioId, usuarioId },
+          admissaoId,
+          new Date(),
+        );
+        return {
+          envia: {
+            email: ad.pessoa.email,
+            nome: this.pessoas.decifrarNome(
+              escritorioId,
+              ad.pessoa.id,
+              ad.pessoa.nome,
+            ),
+            cargo: ad.cargo,
+            token: link.token,
+            expiraEm: link.expiraEm,
+            pendentes,
+          },
+        };
+      },
+      { usuarioId },
+    );
+    if (plano.sai !== undefined) return { email: plano.sai };
+    const envio = await this.mensagens
+      .encaminhar(escritorioId, usuarioId, {
+        origem: 'LEMBRETE_ADMISSAO',
+        destinatario: plano.envia.email,
+        assunto: ASSUNTO_LEMBRETE,
+        corpo: corpoLembrete(plano.envia),
+        referenciaId: admissaoId,
+        diaChave: hoje,
+        aguardar: true,
+      })
+      .catch(() => ({ id: '', estado: 'FALHA' as const }));
+    const email: ResultadoLembreteEmail =
+      envio.estado === 'ENVIADA' ? 'ENVIADO' : envio.estado;
+    await this.tenant.run(
+      escritorioId,
+      (tx) =>
+        tx.lembreteAdmissaoEnviado.create({
+          data: {
+            escritorioId,
+            admissaoId,
+            descricao: 'lembrete de documentos pendentes',
+            canal: 'EMAIL',
+            resultado: email,
+          },
+        }),
+      { usuarioId },
+    );
+    return { email };
+  }
+
+  // Encaminha o link pela fila sem deixar a falha do e-mail derrubar a acao de negocio.
+  private async enviarLink(
+    escritorioId: string,
+    usuarioId: string,
+    candidato: CandidatoEmail,
+    aguardar: boolean,
+  ): Promise<EstadoEmailLink> {
+    try {
+      const r = await this.mensagens.encaminhar(escritorioId, usuarioId, {
+        origem: 'ADMISSAO_LINK',
+        destinatario: candidato.email,
+        assunto: ASSUNTO_LINK,
+        corpo: corpoLink(candidato),
+        aguardar,
+      });
+      return r.estado === 'ENVIADA' ? 'ENVIADO' : r.estado;
+    } catch {
+      return 'FALHA';
+    }
   }
 
   listar(

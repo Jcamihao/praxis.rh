@@ -198,6 +198,7 @@ model Pessoa {
   nascimento   String?
   endereco     String?
   telefone     String?
+  email        String?
   criadoEm     DateTime   @default(now())
   admissoes    Admissao[]
   vinculos     Vinculo[]

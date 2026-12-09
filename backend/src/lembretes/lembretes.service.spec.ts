@@ -138,10 +138,42 @@ function montarTx() {
       return Promise.resolve({});
     },
   };
+  // Usuarios e a fila de saida entram so para o aviso de vencidos (mensageria M3).
+  const usuarios: {
+    id: string;
+    escritorioId: string;
+    nome: string;
+    email: string | null;
+  }[] = [];
+  const usuario = {
+    findMany: ({ where }: { where: Record<string, unknown> }) => {
+      const ids = (where.id as { in: string[] } | undefined)?.in ?? [];
+      return Promise.resolve(
+        usuarios.filter(
+          (u) => u.escritorioId === where.escritorioId && ids.includes(u.id),
+        ),
+      );
+    },
+  };
+  const outbox: Record<string, unknown>[] = [];
+  const mensagemEmail = {
+    findFirst: ({ where }: { where: Record<string, unknown> }) =>
+      Promise.resolve(
+        outbox.find(
+          (m) =>
+            m.escritorioId === where.escritorioId &&
+            m.origem === where.origem &&
+            m.referenciaId === where.referenciaId &&
+            m.diaChave === where.diaChave,
+        ) ?? null,
+      ),
+  };
   return {
-    tx: { lembrete, admissao, auditoria } as never,
+    tx: { lembrete, admissao, auditoria, usuario, mensagemEmail } as never,
     lembretes,
     admissoes,
+    usuarios,
+    outbox,
     auditorias,
   };
 }
@@ -149,11 +181,27 @@ function montarTx() {
 let agora: Date;
 let montado: ReturnType<typeof montarTx>;
 let service: LembretesService;
+let mensagens: {
+  encaminhar: jest.Mock<
+    Promise<{ id: string; estado: 'FILA' | 'ENVIADA' | 'FALHA' }>,
+    [string, string | null, Record<string, unknown>]
+  >;
+};
 
 beforeEach(() => {
   process.env.PRAXIS_RH_MASTER_KEY = CHAVE;
   agora = new Date('2026-12-04T15:00:00Z'); // 12:00 em Sao Paulo, dia 2026-12-04
   montado = montarTx();
+  mensagens = {
+    encaminhar: jest.fn((esc, usr, msg) => {
+      montado.outbox.push({
+        ...msg,
+        escritorioId: esc,
+        referenciaId: msg.referenciaId,
+      });
+      return Promise.resolve({ id: 'msg-1', estado: 'FILA' as const });
+    }),
+  };
   const tenant = {
     run: (_escritorioId: string, fn: (tx: never) => Promise<unknown>) =>
       fn(montado.tx),
@@ -163,6 +211,7 @@ beforeEach(() => {
     new AuditoriaService(),
     new CriptografiaService(),
     () => agora,
+    mensagens as never,
   );
 });
 
@@ -430,5 +479,95 @@ describe('excluir', () => {
     await expect(
       service.excluir({ ...ADMIN, escritorioId: OUTRO }, a.id),
     ).rejects.toThrow(NotFoundException);
+  });
+});
+
+describe('avisarVencidos (mensageria M3)', () => {
+  function usuarioComEmail(id = randomUUID(), email = 'dono@escritorio.com') {
+    montado.usuarios.push({ id, escritorioId: ESC, nome: 'Dono', email });
+    return id;
+  }
+
+  it('agrega os vencidos de um usuario em um unico e-mail, com os titulos decifrados', async () => {
+    const dono = usuarioComEmail();
+    await service.criar(ESC, dono, {
+      titulo: 'RG da Ana',
+      venceEm: '2026-12-02',
+    });
+    await service.criar(ESC, dono, {
+      titulo: 'Atestado do Bob',
+      venceEm: '2026-12-04',
+    });
+    await service.criar(ESC, dono, {
+      titulo: 'faro do futuro',
+      venceEm: '2026-12-05',
+    });
+
+    const saida = await service.avisarVencidos(ESC, ADMIN.usuarioId);
+    expect(saida).toEqual({ avisados: 1, jaAvisados: 0, semEmail: 0 });
+    expect(mensagens.encaminhar).toHaveBeenCalledTimes(1);
+    const [esc, ator, msg] = mensagens.encaminhar.mock.calls[0];
+    expect(esc).toBe(ESC);
+    expect(ator).toBe(ADMIN.usuarioId);
+    expect(msg).toMatchObject({
+      origem: 'LEMBRETE',
+      destinatario: 'dono@escritorio.com',
+      assunto: 'Lembretes vencendo (2)',
+      referenciaId: dono,
+      diaChave: '2026-12-04',
+      aguardar: false,
+    });
+    const corpo = String(msg.corpo);
+    expect(corpo).toContain('RG da Ana (vence 02/12/2026)');
+    expect(corpo).toContain('Atestado do Bob (vence 04/12/2026)');
+    expect(corpo).not.toContain('faro do futuro');
+  });
+
+  it('concluido nao entra no aviso', async () => {
+    const dono = usuarioComEmail();
+    const a = await service.criar(ESC, dono, {
+      titulo: 'velho',
+      venceEm: '2026-12-01',
+    });
+    const linha = montado.lembretes.find((l) => l.id === a.id);
+    if (linha) linha.concluidoEm = new Date('2026-12-02T10:00:00Z');
+    const saida = await service.avisarVencidos(ESC, ADMIN.usuarioId);
+    expect(saida).toEqual({ avisados: 0, jaAvisados: 0, semEmail: 0 });
+    expect(mensagens.encaminhar).not.toHaveBeenCalled();
+  });
+
+  it('criador sem e-mail conta semEmail e nao trava os demais', async () => {
+    const semEmail = usuarioComEmail(undefined, null);
+    const comEmail = usuarioComEmail();
+    await service.criar(ESC, semEmail, {
+      titulo: 'sem caixa',
+      venceEm: '2026-12-03',
+    });
+    await service.criar(ESC, comEmail, {
+      titulo: 'com caixa',
+      venceEm: '2026-12-03',
+    });
+    const saida = await service.avisarVencidos(ESC, ADMIN.usuarioId);
+    expect(saida).toEqual({ avisados: 1, jaAvisados: 0, semEmail: 1 });
+  });
+
+  it('mesmo dia nao reavisa: a fila ja tem a linha de hoje', async () => {
+    const dono = usuarioComEmail();
+    await service.criar(ESC, dono, { titulo: 'coisa', venceEm: '2026-12-03' });
+    await service.avisarVencidos(ESC, ADMIN.usuarioId);
+    const saida = await service.avisarVencidos(ESC, ADMIN.usuarioId);
+    expect(saida).toEqual({ avisados: 0, jaAvisados: 1, semEmail: 0 });
+    expect(mensagens.encaminhar).toHaveBeenCalledTimes(1);
+  });
+
+  it('nada vencido: zeros e nenhum e-mail', async () => {
+    usuarioComEmail();
+    await service.criar(ESC, ADMIN.usuarioId, {
+      titulo: 'amanha',
+      venceEm: '2026-12-05',
+    });
+    const saida = await service.avisarVencidos(ESC, ADMIN.usuarioId);
+    expect(saida).toEqual({ avisados: 0, jaAvisados: 0, semEmail: 0 });
+    expect(mensagens.encaminhar).not.toHaveBeenCalled();
   });
 });

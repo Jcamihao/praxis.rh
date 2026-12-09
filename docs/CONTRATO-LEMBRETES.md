@@ -4,7 +4,7 @@ Fatia pedida pelo dono em 2026-12-05 (roteiro: Indicadores, **Lembretes**, Pesso
 
 ## 1. O que é
 
-Lembrete é uma tarefa curta com data, criada pela equipe do escritório ("cobrar RG da Ana", "ligar para a empresa X"), opcionalmente ligada a uma admissão. Não há disparo automático (sem e-mail, push ou job): o lembrete aparece na lista e no resumo. Isso é decisão de produto minha, a revisar pelo dono (seção 6).
+Lembrete é uma tarefa curta com data, criada pela equipe do escritório ("cobrar RG da Ana", "ligar para a empresa X"), opcionalmente ligada a uma admissão. Não há disparo automático por cron (sem job): o lembrete aparece na lista e no resumo. Isso é decisão de produto minha, a revisar pelo dono (seção 6). Mudança de 2026-12-09 (mensageria M3): `POST /lembretes/avisar-vencidos` passou a enviar e-mail manual, agregado por usuário, sobre os vencidos — continuo sem cron.
 
 ## 2. Modelo (tabela `Lembrete`)
 
@@ -23,12 +23,13 @@ Lembrete é uma tarefa curta com data, criada pela equipe do escritório ("cobra
 | `POST /lembretes` | `{ titulo, venceEm: "AAAA-MM-DD", admissaoId?: uuid }` | 201 DTO |
 | `GET /lembretes` | `situacao=ABERTOS\|CONCLUIDOS\|TODOS` (padrão ABERTOS), `admissaoId?`, `ate?: AAAA-MM-DD` | 200 `{ itens: DTO[] }`, até 200, ordem `venceEm` asc e `criadoEm` asc (concluídos: `concluidoEm` desc) |
 | `GET /lembretes/resumo` | nada | 200 `{ atrasados, hoje, proximos7Dias }` (só abertos; atrasados = venceEm antes de hoje; hoje; de amanhã a hoje+7; dias civis de São Paulo) |
+| `POST /lembretes/avisar-vencidos` | vazio | 200 `{ avisados, jaAvisados, semEmail }` — **somente ADMIN** (ANALISTA recebe 403). Um e-mail **por usuário** agregando seus lembretes abertos com `venceEm <= hoje` (assunto `Lembretes vencendo (N)`, corpo lista `- <titulo> (vence DD/MM/AAAA)`); dedupe por dia (`origem=LEMBRETE`, `referenciaId=usuarioId`, `diaChave=hoje`): no mesmo dia o usuário conta em `jaAvisados` e nada é reenviado; sem e-mail cadastrado conta em `semEmail` (nenhuma linha de outbox). Envio assíncrono: a resposta não espera o SMTP. |
 | `PATCH /lembretes/:id` | `{ titulo?, venceEm? }` (ao menos um) | 200 DTO |
 | `POST /lembretes/:id/concluir` | vazio | 200 DTO (idempotente: concluir de novo mantém o `concluidoEm` original) |
 | `POST /lembretes/:id/reabrir` | vazio | 200 DTO (idempotente) |
 | `DELETE /lembretes/:id` | — | 204; só ADMIN ou quem criou; outro ANALISTA recebe 403 |
 
-`GET /lembretes/resumo` declarado **antes** de `:id` (mesmo cuidado da rota de indicadores).
+`GET /lembretes/resumo` e `POST /lembretes/avisar-vencidos` declarados **antes** de `:id` (mesmo cuidado da rota de indicadores).
 
 DTO: `{ id, titulo, venceEm, admissaoId: string|null, situacao: "ABERTO"|"CONCLUIDO", atrasado: boolean, diasAteVencer: number, criadoEm, concluidoEm: string|null }`. `atrasado` só é verdadeiro para aberto com `venceEm` antes de hoje. `diasAteVencer`: hoje = 0, passado negativo (mesma regra de `diasAteInicio`). Nenhum nome de usuário nem dado da admissão no DTO.
 
