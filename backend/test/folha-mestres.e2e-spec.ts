@@ -549,6 +549,13 @@ describe('Descontos cadastrados no mestre (HTTP e PostgreSQL)', () => {
     });
   });
 
+  it('recusa campo desconhecido, como o antigo vtDescontoManual', async () => {
+    await enviar('put', ana, endereco, {
+      cbo: '415105',
+      vtDescontoManual: true,
+    }).expect(400);
+  });
+
   it('desfaz as cifras e a auditoria quando falha dentro da transação', async () => {
     const antes = await ler(ana, endereco).expect(200);
     const id = corpoDe(antes).id as string;

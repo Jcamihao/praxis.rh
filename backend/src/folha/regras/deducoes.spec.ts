@@ -246,36 +246,154 @@ it('bloqueia falta em mês com reajuste sem as datas das faltas', () => {
   );
 });
 
-it('proporciona o teto de VT ao salário do vínculo parcial', () => {
+it('aplica o teto de VT proporcional aos dias com benefício do vínculo parcial', () => {
   const e = entrada();
   e.calendario.admissao = '2026-03-16';
   e.salarioVigente[0].desde = '2026-03-16';
   e.salarioVigente[0].diasComVigor = 12;
-  e.mestre.vtValorCentavos = 5_000;
-  expect(comporLinha(e).verbas).toContainEqual(deducao('VT', 2_727));
+  e.consolidado.faltasInjustificadas = 2;
+  e.mestre.vtValorCentavos = 100_000;
+  expect(comporLinha(e).verbas).toContainEqual(deducao('VT', 13_636));
 });
 
-it('mantém líquido = proventos - deduções e resultado determinístico em cenários gerados', () => {
-  let semente = 42;
-  const sorteio = (max: number) => {
-    semente = (semente * 1_103_515_245 + 12_345) % 2_147_483_648;
-    return semente % (max + 1);
+it('rejeita VT que não é inteiro em centavos', () => {
+  const e = entrada();
+  e.mestre.vtValorCentavos = 1.5;
+  expect(() => comporLinha(e)).toThrow('valor de vt invalido');
+});
+
+it('vínculo desligado no meio do mês: salário, VT e falta usam só os dias até o desligamento', () => {
+  const e = entrada();
+  e.calendario.desligamento = '2026-03-20';
+  e.salarioVigente[0].diasComVigor = 15;
+  e.consolidado.faltasInjustificadas = 1;
+  e.mestre.vtValorCentavos = 100_000;
+  const verbas = comporLinha(e).verbas;
+  expect(verbas).toContainEqual({
+    codigo: 'SALARIO_BASE',
+    evento: 'PROVENTO',
+    valor: 340_909,
+  });
+  expect(verbas).toContainEqual(deducao('FALTA', 22_727));
+  expect(verbas).toContainEqual(deducao('VT', 19_091));
+});
+
+describe('falta que excede o salário', () => {
+  it.each([19, 20, 21, 22])(
+    'limita FALTA e DSR ao salário com %i faltas e avisa',
+    (faltas) => {
+      const e = entrada();
+      e.consolidado.faltasInjustificadas = faltas;
+      const linha = comporLinha(e);
+      expect(linha.avisos).toContain('falta excede salario');
+      expect(linha.baseInss).toBeGreaterThanOrEqual(0);
+      expect(linha.baseIrrf).toBeGreaterThanOrEqual(0);
+      expect(linha.baseFgts).toBeGreaterThanOrEqual(0);
+    },
+  );
+
+  it('com 19 faltas de 22 corta o DSR no que sobra do salário', () => {
+    const e = entrada();
+    e.consolidado.faltasInjustificadas = 19;
+    expect(comporLinha(e)).toMatchObject({
+      baseInss: 0,
+      baseIrrf: 0,
+      baseFgts: 0,
+      avisos: ['falta excede salario'],
+    });
+    expect(comporLinha(e).verbas).toEqual(
+      expect.arrayContaining([
+        deducao('FALTA', 431_818),
+        deducao('DSR_FALTA', 68_182),
+      ]),
+    );
+  });
+
+  it('com 22 de 22 faltas desconta o salário inteiro e não gera DSR', () => {
+    const e = entrada();
+    e.consolidado.faltasInjustificadas = 22;
+    const linha = comporLinha(e);
+    expect(linha.verbas).toContainEqual(deducao('FALTA', 500_000));
+    expect(linha.verbas.some(({ codigo }) => codigo === 'DSR_FALTA')).toBe(
+      false,
+    );
+    expect(linha).toMatchObject({
+      baseInss: 0,
+      avisos: ['falta excede salario'],
+    });
+  });
+
+  it('com 18 faltas não avisa', () => {
+    const e = entrada();
+    e.consolidado.faltasInjustificadas = 18;
+    expect(comporLinha(e).avisos).toEqual([]);
+  });
+
+  it('no vínculo parcial com 10 faltas de 12 aplicáveis limita o DSR ao salário proporcional', () => {
+    const e = entrada();
+    e.calendario.admissao = '2026-03-16';
+    e.salarioVigente[0].desde = '2026-03-16';
+    e.salarioVigente[0].diasComVigor = 12;
+    e.consolidado.faltasInjustificadas = 10;
+    const linha = comporLinha(e);
+    expect(linha.avisos).toContain('falta excede salario');
+    expect(linha.verbas).toContainEqual(deducao('DSR_FALTA', 45_454));
+    expect(linha.baseInss).toBeGreaterThanOrEqual(0);
+  });
+});
+
+const semeado = (semente: bigint) => {
+  let estado = semente;
+  return (max: number): number => {
+    estado = (estado * 1_103_515_245n + 12_345n) % 2_147_483_648n;
+    return Number((estado >> 8n) % BigInt(max + 1));
   };
+};
+
+function cenarioAleatorio(sorteio: (max: number) => number): EntradaLinha {
+  const e = entrada(100_000 + sorteio(900_000) * 10);
+  e.consolidado.faltasInjustificadas = sorteio(diasUteis.length);
+  e.mestre.vtValorCentavos = sorteio(200_000);
+  e.mestre.beneficioValorCentavos = sorteio(50_000);
+  e.dependentes = Array.from({ length: sorteio(3) }, () => ({
+    tipo: 'IRRF' as const,
+  }));
+  e.mestre.pencao =
+    sorteio(1) === 1
+      ? { tipo: 'FIXO', valorCentavos: sorteio(300_000) }
+      : { tipo: 'PERCENTUAL', percentualBps: 1 + sorteio(9_999) };
+  e.adiantamentosCentavos = sorteio(400_000);
+  return e;
+}
+
+const valorDe = (verbas: { codigo: string; valor: number }[], codigo: string) =>
+  verbas.find((verba) => verba.codigo === codigo)?.valor ?? 0;
+
+it('mantém invariantes de bases, VT, pensão e líquido em cenários gerados', () => {
+  const sorteio = semeado(42n);
   for (let i = 0; i < 300; i++) {
-    const e = entrada(100_000 + sorteio(900_000) * 10);
-    e.consolidado.faltasInjustificadas = sorteio(5);
-    e.mestre.vtValorCentavos = sorteio(200_000);
-    e.mestre.beneficioValorCentavos = sorteio(50_000);
-    e.dependentes = Array.from({ length: sorteio(3) }, () => ({
-      tipo: 'IRRF' as const,
-    }));
-    e.mestre.pencao =
-      sorteio(1) === 1
-        ? { tipo: 'FIXO', valorCentavos: sorteio(300_000) }
-        : { tipo: 'PERCENTUAL', percentualBps: sorteio(10_000) };
-    e.adiantamentosCentavos = sorteio(400_000);
+    const e = cenarioAleatorio(sorteio);
     const linha = comporLinha(e);
     expect(linha.liquido).toBe(linha.proventos - linha.deducoes);
+    expect(
+      Math.min(linha.baseInss, linha.baseIrrf, linha.baseFgts),
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      linha.verbas
+        .filter(({ evento }) => evento === 'DEDUCAO')
+        .every(({ valor }) => valor >= 0),
+    ).toBe(true);
+    const salario = valorDe(linha.verbas, 'SALARIO_BASE');
+    expect(valorDe(linha.verbas, 'VT')).toBeLessThanOrEqual(
+      Math.round(salario * 0.06),
+    );
+    const semPensao = comporLinha({
+      ...e,
+      mestre: { ...e.mestre, pencao: null },
+    });
+    expect(valorDe(linha.verbas, 'IRRF')).toBeLessThanOrEqual(
+      valorDe(semPensao.verbas, 'IRRF'),
+    );
     expect(comporLinha(e)).toEqual(linha);
   }
 });
