@@ -201,6 +201,18 @@ export class GravarMestreDto {
   @Type(() => DependenteDto)
   dependentes?: DependenteDto[];
 
+  @IsOptional()
+  @IsInt({ message: 'vtValorCentavos invalido' })
+  @Min(0, { message: 'vtValorCentavos invalido' })
+  @Max(Number.MAX_SAFE_INTEGER, { message: 'vtValorCentavos invalido' })
+  vtValorCentavos?: number | null;
+
+  @IsOptional()
+  @IsInt({ message: 'beneficioValorCentavos invalido' })
+  @Min(0, { message: 'beneficioValorCentavos invalido' })
+  @Max(Number.MAX_SAFE_INTEGER, { message: 'beneficioValorCentavos invalido' })
+  beneficioValorCentavos?: number | null;
+
   // Convencao escolhida para o calculo (null = seguir so a lei da empresa). O service confere que
   // a convenio existe, e da mesma empresa do vinculo.
   @IsOptional()

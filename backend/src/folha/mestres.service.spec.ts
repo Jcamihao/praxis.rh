@@ -36,7 +36,7 @@ type Mock = jest.Mock<[Reg], Promise<unknown>>;
 // jest.fn() vem any; ancoramos no tipo do teste (padrao dos specs do repo).
 const mock = (): Mock => jest.fn() as Mock;
 type FalsoTx = {
-  vinculo: { findFirst: Mock };
+  $queryRaw: jest.Mock<Promise<unknown>, [TemplateStringsArray, ...string[]]>;
   mestreFolha: { findUnique: Mock; upsert: Mock; findUniqueOrThrow: Mock };
   salarioVigencia: { findFirst: Mock; update: Mock; create: Mock };
   dependenteFolha: {
@@ -67,6 +67,8 @@ function linhaMestre(overrides: Reg = {}): Reg {
     pencao: null,
     dadosBancarios: null,
     convencaoFolhaId: null,
+    vtValorCentavos: null,
+    beneficioValorCentavos: null,
     salarios: [],
     dependentes: [],
     ...overrides,
@@ -75,7 +77,7 @@ function linhaMestre(overrides: Reg = {}): Reg {
 
 function txFalso(): FalsoTx {
   const tx: FalsoTx = {
-    vinculo: { findFirst: mock() },
+    $queryRaw: mock(),
     mestreFolha: {
       findUnique: mock(),
       upsert: mock(),
@@ -94,11 +96,12 @@ function txFalso(): FalsoTx {
     },
     convencaoFolha: { findFirst: mock() },
   };
-  tx.vinculo.findFirst.mockResolvedValue({
-    id: 'vinc-1',
-    dataAdmissao: new Date('2026-01-10'),
-    empresaClienteId: 'emp-1',
-  });
+  tx.$queryRaw.mockResolvedValue([
+    {
+      dataAdmissao: new Date('2026-01-10'),
+      empresaClienteId: 'emp-1',
+    },
+  ]);
   tx.mestreFolha.findUnique.mockResolvedValue(null);
   tx.mestreFolha.upsert.mockImplementation((a) =>
     Promise.resolve(reg(a.create)),
@@ -213,13 +216,15 @@ describe('MestresService', () => {
       await service.gravar('esc-1', 'usr-1', 'vinc-1', {
         ...BASE,
         convencaoFolhaId: null,
+        vtValorCentavos: null,
+        beneficioValorCentavos: null,
       });
       expect(arg0(tx.mestreFolha.upsert).update.convencaoFolhaId).toBeNull();
     });
 
     it('vínculo inexistente é 404 sem gravar nada', async () => {
       const tx = txFalso();
-      tx.vinculo.findFirst.mockResolvedValue(null);
+      tx.$queryRaw.mockResolvedValue([]);
       const { service } = criarServico(tx);
       await expect(
         service.gravar('esc-1', 'usr-1', 'vinc-x', BASE),

@@ -17,6 +17,15 @@ export function arredondar(valorEmCentavosComFração: number): Centavos {
   return Math.round(valorEmCentavosComFração);
 }
 
+// Valor já inteiro em BigInt (somas e frações arredondadas): precisa caber em centavos seguros.
+export function paraCentavos(valor: bigint): Centavos {
+  const centavos = Number(valor);
+  if (valor < 0n || !Number.isSafeInteger(centavos)) {
+    throw new Error('valor em centavos fora da faixa');
+  }
+  return centavos;
+}
+
 // Calcula a fração inteira antes de converter para number para preservar meio centavo.
 export function arredondarFracao(
   numerador: bigint,

@@ -42,7 +42,7 @@ function paramNumero(
     throw new Error(TABELA_LEGAL_MALFORMADA);
   }
   const valor = (parametros as Record<string, unknown>)[chave];
-  if (typeof valor !== 'number' || !Number.isInteger(valor) || valor < 0) {
+  if (typeof valor !== 'number' || !Number.isSafeInteger(valor) || valor < 0) {
     throw new Error(TABELA_LEGAL_MALFORMADA);
   }
   return valor;
