@@ -119,23 +119,42 @@ Registro do que foi decidido ao implementar (backend, fatia PESSOAS). Onde o tex
 - **Recibo:** a resposta é o detalhe da admissão relido na transação. Cada documento traz `validade` (AAAA-MM-DD ou null). Campo aditivo.
 - Mudança de comportamento aceita: as rotas `aprovar` e `ilegivel` passaram a aceitar corpo opcional. Sem corpo, a resposta não muda.
 
+**Rota propria de validade (rodada 2, decisao A do dono):** `PATCH /admissoes/:id/documentos/:docId/validade`
+- Corpo: `{ "validade": "AAAA-MM-DD" | null }`. A chave `validade` e obrigatoria (ausente = 400). `null` limpa. Campo extra = 400.
+- Papeis ADMIN e ANALISTA, modulo ADMISSAO. Resposta `no-store`. Rota declarada com PATCH, sem colisao com `:id`.
+- Vale em qualquer estado da admissao, exceto CANCELADA (409 `admissao cancelada`). COMPLETA e EXPORTADA aceitam.
+- O documento precisa estar APROVADO (422 `documento nao aprovado`) e ter arquivo (422 `documento sem arquivo`).
+- Regras puras de validade (400). Lock `FOR NO KEY UPDATE` na admissao, na mesma transacao do UPDATE.
+- Nao muda status do documento, estado da admissao, `conferidoPor` nem `conferidoEm`. Nao chama `recalcularEstado`.
+- Valor igual ao atual: sem UPDATE e sem auditoria. Devolve o recibo atual.
+- Auditoria `ALTEROU` em `Admissao` (sem valor de campo).
+- Recibo: `{ documentoId, tipo, validade, diasRestantes, situacao }`. Validade relida do banco; `null` quando nao ha validade.
+- 404 para documento de outra admissao ou de outro escritorio.
+
+**Reenvio zera a validade:** o reenvio do candidato (`PUT /publico/admissao/documentos/:tipo`, `DocumentosService.substituir`) grava `validade: null`. Quem confere de novo define a validade do arquivo novo.
+
+**So APROVADO entra:** lista e contagem do perfil consideram so `status = APROVADO`. ENVIADO, ILEGIVEL e PENDENTE ficam fora, mesmo com validade gravada.
+
+**Ordem das guardas:** a validade (400 de formato, data, prazo) vem antes do 409 de status. Documento APROVADO com validade invalida = 400, nao 409. Conferencia (aprovar/ilegivel) continua 409 em COMPLETA, EXPORTADA e CANCELADA; so a rota de validade aceita COMPLETA e EXPORTADA.
+
 **Lista:** `GET /pessoas/vencendo?dias=N`
 - `N` é inteiro de 1 a 365. Padrão 30. Fora disso, ou texto, decimal ou vazio: 400 `dias invalido`.
 - Papéis: ADMIN e ANALISTA, módulo PESSOAS. Resposta `no-store`.
 - Rota fixa, declarada antes de `:id` (senão `vencendo` cairia no ParseUUIDPipe).
-- Entra: documento com validade `<= hoje + N`, de vínculo ativo (`dataDesligamento` nula ou hoje/futura, regra de `src/pessoas/regras.ts`).
+- Entra: documento com validade `<= hoje + N`, de vínculo ativo (`dataDesligamento` nula ou hoje/futura, regra de `src/pessoas/regras.ts`) e com status APROVADO.
 - **Vencidos entram** (validade anterior a hoje). Decisão D2 registrada abaixo: a confirmar pelo dono.
 - Ordem: validade crescente, depois id. Teto de 200 itens. `total` é a contagem real e `truncado` diz se houve corte.
 - Resposta: `{ dias, total, truncado, itens }`. Cada item: `vinculoId`, `pessoaId`, `pessoaNome`, `empresaClienteId`, `empresaNome`, `documentoId`, `tipo`, `validade`, `diasRestantes`, `situacao` (`VENCIDO` se menor que 0, `VENCE_HOJE` se 0, `A_VENCER` se maior que 0).
+- Documento de admissao sem vinculo nao entra (intencional: so vinculo ativo conta).
 - **Sem CPF, e-mail nem telefone.** Só ids, nome, tipo e datas.
 - `diasRestantes` é calculado em America/Sao_Paulo, em dias civis.
 
 **Perfil:** `GET /pessoas/:id` ganha `documentosVencimento: { vencidos, aVencer30 }`. Campo aditivo, que muda a forma de resposta.
 - `vencidos`: validade anterior a hoje.
 - `aVencer30`: validade de hoje até hoje + 30 (inclui vence hoje).
-- Só documentos dos vínculos ativos da pessoa.
+- Só documentos dos vínculos ativos da pessoa e APROVADOS. A contagem de uma pessoa nao soma a de outra (teste e2e).
 
-**Erros (resumo):** `validade invalida`, `validade anterior ao envio`, `validade alem de 20 anos` (400); `documento sem arquivo` (422); `dias invalido` (400).
+**Erros (resumo):** `validade invalida`, `validade anterior ao envio`, `validade alem de 20 anos`, `dias invalido` (400); `documento sem arquivo`, `documento nao aprovado` (422); `admissao cancelada` (409, so na rota de validade).
 
 **Decisões para o dono (registradas, a confirmar):**
 - D2: vencidos entram na lista (são o mais urgente). Se o dono não quiser, a mudança é um filtro no service.
@@ -143,3 +162,8 @@ Registro do que foi decidido ao implementar (backend, fatia PESSOAS). Onde o tex
 - D4: documento ILEGIVEL também aceita validade (a rota é a mesma). Sem ação nova na auditoria.
 
 **Fora deste item:** documento avulso da pessoa; motor de pendências (item 18), que deve consumir `DocumentosVencendoService.listar`.
+
+**Limitações aceitas:**
+- Documento aprovado antes da migration fica sem validade. Preenche-se pela rota de validade (admissão COMPLETA ou EXPORTADA aceita).
+- Erro de digitação em validade: corrige-se pela rota de validade (documento APROVADO). Documento reenviado perde a validade e precisa de nova conferência.
+- Teto de 200 itens na lista; `total` mostra o real.

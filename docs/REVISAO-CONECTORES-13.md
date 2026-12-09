@@ -105,3 +105,62 @@ Sobrevivente inicial M24: o e2e de concorrência não distingue lock de guarda. 
 - **Remoto:** sem `git fetch` e sem push. Não sei o estado da branch no remoto.
 - **Limite do pedido de 30 repetições:** rodei 15 (e2e e unit com relógio).
 - **Máquina:** o Postgres de teste (`praxis-c13-e2e-5540`) segue de pé até o fim dos testes. Será removido no fechamento.
+
+
+## Rodada 2 (fixes da revisão sonnet + rota de validade)
+
+**Data:** 2026-12-09. **Executado por:** dev (haiku). **Decisão do dono:** opção A (rota própria de validade, ALTO 2). **Revisão sonnet da rodada 2 e conferência do agente principal: PENDENTES.**
+
+### O que mudou
+
+- **ALTO 1 (integridade):** o reenvio (`DocumentosService.substituir`) grava `validade: null`. A lista (`/pessoas/vencendo`) e a contagem do perfil consideram so `status = APROVADO`.
+- **ALTO 2 (rota nova, decisao do dono):** `PATCH /admissoes/:id/documentos/:docId/validade`, corpo `{ validade: 'AAAA-MM-DD' | null }`. Regras e lock descritos no contrato, secao 6.
+- **Medio:** indice parcial `DocumentoEnviado_validade_parcial_idx (escritorioId, validade) WHERE validade IS NOT NULL` na migration 20261214120000 (ainda nao mergeada; editada em vez de criar migration nova).
+- **Baixo:** `count` e `findMany` sequenciais em `DocumentosVencendoService.listar`; teto de 200 testado e2e; S5 (desligamento hoje = vinculo ativo) e S6 (duas pessoas) testados; `dias` com `1e2`, `' 30'`, `'007'` e array testados; metadata de papeis testada na rota de vencendo e na rota nova; M23 (`@Matches` da conferencia) morto pelo teste de formato; regras de guarda e limitacoes no contrato.
+
+### Mutantes da rodada 2
+
+Um por vez, so os arquivos afetados (e2e `documentos-validade` + unitarios). Cada mutante foi restaurado apos o teste (sem `git checkout`).
+
+| Id | Mutante | e2e (35) | Unitario | Resultado |
+|---|---|---|---|---|
+| R1 | sem bloqueio de CANCELADA | 1 falha | 1 falha (conferencia) | morto |
+| R2 | aceita documento nao APROVADO | 1 falha | - | morto |
+| R3 | chama `recalcularEstado` na rota | 35 verdes | 3 falhas (status nao muda) | morto pelo unitario; e2e nao distingue |
+| R4 | sem lock `FOR NO KEY UPDATE` (leitura simples) | 35 verdes | 1 falha (SQL do lock) | morto pelo unitario; e2e nao distingue (dois PATCH dao 200 mesmo sem lock) |
+| R5 | audita e grava mesmo valor | 1 falha (contagem de ALTEROU) | - | morto |
+| R6 | sem validacao de envio (`new Date(0)`) | 2 falhas | 1 falha | morto |
+| R7 | UPDATE da validade sem `escritorioId` | 35 verdes | 35 verdes na 1a rodada; 1 falha com o teste novo de escopo | morto apos teste novo (RLS protegia, mas o filtro e contrato) |
+| R8 | rota ausente / engolida (path trocado) | 11 falhas | - | morto |
+| R9 | sem `@Papeis` na rota | 35 verdes | 1 falha (metadata) | morto pelo unitario; e2e equivalente (enum so tem ADMIN e ANALISTA) |
+| R10 | DTO sem `ValidateIf` (null recusado) | 2 falhas | - | morto |
+| S1 | reenvio sem zerar validade | 1 falha | 1 falha (documentos.service.spec) | morto |
+| S2 | lista e contagem sem filtro de status | 1 falha | 2 falhas (vencendo.service.spec) | morto |
+
+**Sobreviventes no e2e, mortos no unitario:** R3, R4, R9 (ver tabela). **Equivalentes:** nenhum nesta rodada. R9 e equivalente no e2e porque o enum `Papel` so tem ADMIN e ANALISTA; o teste de metadata e que o mata.
+
+### Indice parcial (EXPLAIN)
+
+Base descartavel (Postgres 16, container `--memory 384m --cpus 0.5`), 2000 documentos sinteticos (1586 com validade), 400 admissoes. Query da lista (`escritorioId`, `status`, `validade <= hoje+30`, `ORDER BY validade, id LIMIT 200`):
+- Planner padrao: `Bitmap Index Scan on "DocumentoEnviado_validade_parcial_idx"`, 260 linhas, execucao 0,4 ms. **Indice usado.**
+- Com `enable_seqscan = off`: mesmo plano. Com 2000 linhas a diferenca nao e decisiva; a prova de uso e o plano padrao.
+- A contagem (`count`) do perfil usa o mesmo indice.
+- Volume de producao nao testado.
+
+### Numeros verdes (2026-12-09)
+
+- Unitarios nos 3 fusos (UTC, America/Sao_Paulo, Asia/Tokyo), um arquivo por vez: documentos.service 2/2, validade 17/17, vencendo 12/12, pessoas dto 17/17, pessoas.controller 1/1, admissoes dto 10/10, conferencia 45/45, admissoes.controller 11/11 em cada fuso.
+- e2e novo `documentos-validade`: 35/35 (TZ=UTC). **Repeticao 15x: 15/15 verdes**, lotes de 5 com pausa.
+- e2e nao-RLS (TZ=UTC): grants 42/42, conferencia 20/20, admissoes 18/18, pessoas 10/10, pessoas-cadastro 27/27, exportacao 25/25.
+- e2e RLS (config serial): admissoes-rls 17/17, pessoas-rls 12/12, pessoas-vinculos-rls 18/18, rls 13/13.
+- eslint nos arquivos tocados: limpo. prettier --check: limpo. `tsc --noEmit -p tsconfig.build.json`: limpo.
+- Contêiner descartavel removido; porta 5540 sem listener (confirmado com `ss -ltn`).
+
+### NAO verificado (rodada 2)
+
+- Revisao sonnet da rodada 2: pendente. Conferencia independente do agente principal: pendente.
+- Suite completa do backend: nao rodada. Rodaram os arquivos afetados, os e2e listados acima e a RLS serial.
+- `graphify update .`: nao rodado (regra do coordenador: so com checagem; `graphify-out/` nao foi criado nem commitado).
+- Remoto: nao verificado (sem `git fetch`, nada enviado).
+- Volume real de producao no EXPLAIN (so 2000 sinteticos).
+- Lock sem teste e2e que o distinga (R4 so morre pelo unitario de SQL). Concorrencia e2e (dois PATCH) passa tambem sem lock, porque o UPDATE e idempotente.
