@@ -41,10 +41,11 @@ describe('medianaDeDias', () => {
     expect(medianaDeDias([par(1.5)])).toBe(1.5);
   });
 
-  it('arredonda para 1 casa decimal (meio para cima)', () => {
+  it('arredonda para 1 casa decimal, meio para cima: 1,25 vira 1,3 e 1,15 vira 1,2 (comportamento aceito)', () => {
     expect(medianaDeDias([par(1 + 3 / 24)])).toBe(1.1);
     expect(medianaDeDias([par(1.25)])).toBe(1.3);
     expect(medianaDeDias([par(1 + 1 / 24)])).toBe(1);
+    expect(medianaDeDias([par(1.15)])).toBe(1.2);
   });
 });
 
