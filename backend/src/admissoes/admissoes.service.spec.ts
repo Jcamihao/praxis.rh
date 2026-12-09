@@ -9,6 +9,8 @@ import { ModelosService } from '../modelos/modelos.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { PessoasService } from '../pessoas/pessoas.service';
 import { LinkCandidatoService } from '../links/link-candidato.service';
+import type { MensagensService } from '../mensageria/mensagens.service';
+import { ASSUNTO_LEMBRETE, ASSUNTO_LINK } from './email-admissao';
 import type { Prisma } from '@prisma/client';
 import { AdmissoesService } from './admissoes.service';
 import { BuscarAdmissoesDto } from './dto';
@@ -35,6 +37,13 @@ type Opcoes = {
   empresa?: { id: string } | null;
   pessoa?: { id: string } | null;
   statusAtual?: string | null;
+  configLembrete?: { ativo: boolean; repetirACadaDias: number } | null;
+  mensagemDoDia?: unknown;
+  ultimoLembrete?: { enviadoEm: Date } | null;
+  admissaoLembrete?: {
+    cargo: string;
+    pessoa: { id: string; nome: string; email: string | null };
+  } | null;
 };
 
 // tx falso: cada delegate guarda o que o service gravou. tenant.run executa fn com esse tx.
@@ -54,18 +63,53 @@ function montar(opcoes: Opcoes = {}) {
     Promise.resolve({ count: ITENS.length }),
   );
   const auditoriaCreate = jest.fn(() => Promise.resolve({}));
+  const pessoaUpdate = jest.fn(() => Promise.resolve({ nome: 'Maria Teste' }));
+  const configLembrete =
+    opcoes.configLembrete === undefined
+      ? { ativo: true, repetirACadaDias: 3 }
+      : opcoes.configLembrete;
+  const admissaoLembrete =
+    opcoes.admissaoLembrete === undefined
+      ? {
+          cargo: 'Auxiliar administrativo',
+          pessoa: {
+            id: pessoaId,
+            nome: 'Maria Teste',
+            email: 'candidata@teste.com',
+          },
+        }
+      : opcoes.admissaoLembrete;
   const tx = {
     empresaCliente: {
       findFirst: jest.fn(() => Promise.resolve(empresaAchada)),
     },
-    pessoa: { findFirst: jest.fn(() => Promise.resolve(pessoaAchada)) },
+    pessoa: {
+      findFirst: jest.fn(() => Promise.resolve(pessoaAchada)),
+      update: pessoaUpdate,
+    },
     modeloDocumentos: {
       findFirst: jest.fn(() =>
         Promise.resolve({ id: randomUUID(), itens: ITENS }),
       ),
     },
-    admissao: { create: admissaoCreate },
-    documentoEnviado: { createMany: documentoCreateMany },
+    admissao: {
+      create: admissaoCreate,
+      findUnique: jest.fn(() => Promise.resolve(admissaoLembrete)),
+    },
+    documentoEnviado: {
+      createMany: documentoCreateMany,
+      count: jest.fn(() => Promise.resolve(2)),
+    },
+    configLembreteAdmissao: {
+      findUnique: jest.fn(() => Promise.resolve(configLembrete)),
+    },
+    mensagemEmail: {
+      findFirst: jest.fn(() => Promise.resolve(opcoes.mensagemDoDia ?? null)),
+    },
+    lembreteAdmissaoEnviado: {
+      findFirst: jest.fn(() => Promise.resolve(opcoes.ultimoLembrete ?? null)),
+      create: jest.fn(() => Promise.resolve({})),
+    },
     auditoria: { create: auditoriaCreate },
     $queryRaw: jest.fn(() =>
       Promise.resolve(statusAtual === null ? [] : [{ status: statusAtual }]),
@@ -82,12 +126,25 @@ function montar(opcoes: Opcoes = {}) {
     token: 'a'.repeat(43),
     expiraEm: new Date(AGORA.getTime() + SETE_DIAS_MS),
   });
+  type EstadoFila = 'FILA' | 'ENVIADA' | 'FALHA';
+  const mensagens = {
+    encaminhar: jest.fn<
+      Promise<{ id: string; estado: EstadoFila }>,
+      [string, string | null, Record<string, unknown>]
+    >(() => Promise.resolve({ id: 'msg-1', estado: 'FILA' })),
+  };
+  // nome cifrado e opaco no teste: o fake so passa o valor adiante (a cifra real e testada
+  // na suite de pessoas).
+  const pessoas = {
+    decifrarNome: (_e: string, _p: string, valor: string) => valor,
+  };
   const service = new AdmissoesService(
     tenant,
     auditoria,
     new ModelosService(tenant, auditoria),
-    {} as PessoasService,
+    pessoas as unknown as PessoasService,
     links,
+    mensagens as unknown as MensagensService,
   );
   return {
     service,
@@ -97,6 +154,8 @@ function montar(opcoes: Opcoes = {}) {
     documentoCreateMany,
     auditoriaCreate,
     linksCriar,
+    mensagens,
+    pessoaUpdate,
   };
 }
 
@@ -150,6 +209,7 @@ describe('AdmissoesService.criar', () => {
       id: admissaoId,
       token: 'a'.repeat(43),
       linkExpiraEm: new Date(AGORA.getTime() + SETE_DIAS_MS).toISOString(),
+      emailLink: 'SEM_EMAIL',
     });
   });
 
@@ -227,6 +287,225 @@ describe('AdmissoesService.novoLink', () => {
   });
 });
 
+type Encaminhada = {
+  escritorioId: string;
+  usuarioId: string | null;
+  msg: Record<string, unknown>;
+};
+function encaminhadas(mensagens: {
+  encaminhar: {
+    mock: {
+      calls: Array<[string, string | null, Record<string, unknown>]>;
+    };
+  };
+}): Encaminhada[] {
+  return mensagens.encaminhar.mock.calls.map(([esc, usr, msg]) => ({
+    escritorioId: esc,
+    usuarioId: usr,
+    msg,
+  }));
+}
+const URL_LINK = `http://localhost:4200/app/admissao/${'a'.repeat(43)}`;
+
+describe('AdmissoesService.criar com email do candidato', () => {
+  it('salva o email normalizado na Pessoa e enfileira o link sem esperar o envio', async () => {
+    const { service, mensagens, pessoaUpdate } = montar();
+    const criada = await service.criar(escritorioId, usuarioId, {
+      ...DTO,
+      email: ' Candidata@Teste.COM ',
+    });
+    expect(pessoaUpdate).toHaveBeenCalledWith({
+      where: { id: pessoaId },
+      data: { email: 'candidata@teste.com' },
+      select: { nome: true },
+    });
+    const enviadas = encaminhadas(mensagens);
+    expect(enviadas).toHaveLength(1);
+    expect(enviadas[0].escritorioId).toBe(escritorioId);
+    expect(enviadas[0].usuarioId).toBe(usuarioId);
+    expect(enviadas[0].msg).toMatchObject({
+      origem: 'ADMISSAO_LINK',
+      destinatario: 'candidata@teste.com',
+      assunto: ASSUNTO_LINK,
+      aguardar: false,
+    });
+    expect(String(enviadas[0].msg.corpo)).toContain(URL_LINK);
+    expect(String(enviadas[0].msg.corpo)).toContain('Maria Teste');
+    expect(criada.emailLink).toBe('FILA');
+  });
+
+  it('sem email: SEM_EMAIL e nada e enfileirado', async () => {
+    const { service, mensagens, pessoaUpdate } = montar();
+    const criada = await service.criar(escritorioId, usuarioId, DTO);
+    expect(criada.emailLink).toBe('SEM_EMAIL');
+    expect(pessoaUpdate).not.toHaveBeenCalled();
+    expect(mensagens.encaminhar).not.toHaveBeenCalled();
+  });
+
+  it('falha no encaminhamento nao quebra a criacao: emailLink FALHA', async () => {
+    const { service, mensagens } = montar();
+    mensagens.encaminhar.mockRejectedValue(new Error('outbox fora do ar'));
+    const criada = await service.criar(escritorioId, usuarioId, {
+      ...DTO,
+      email: 'candidata@teste.com',
+    });
+    expect(criada.emailLink).toBe('FALHA');
+  });
+});
+
+describe('AdmissoesService.novoLink com enviarEmail', () => {
+  it('enviarEmail: manda o link novo esperando o resultado (ENVIADO)', async () => {
+    const { service, mensagens } = montar({ statusAtual: 'EM_CONFERENCIA' });
+    mensagens.encaminhar.mockResolvedValue({
+      id: 'msg-1',
+      estado: 'ENVIADA' as const,
+    });
+    const link = await service.novoLink(escritorioId, usuarioId, admissaoId, {
+      enviarEmail: true,
+    });
+    const enviadas = encaminhadas(mensagens);
+    expect(enviadas).toHaveLength(1);
+    expect(enviadas[0].msg).toMatchObject({
+      origem: 'ADMISSAO_LINK',
+      destinatario: 'candidata@teste.com',
+      assunto: ASSUNTO_LINK,
+      aguardar: true,
+    });
+    expect(String(enviadas[0].msg.corpo)).toContain(URL_LINK);
+    expect(link.token).toHaveLength(43);
+    expect(link.emailLink).toBe('ENVIADO');
+  });
+
+  it('sem enviarEmail: nenhum email sai e emailLink fica ausente', async () => {
+    const { service, mensagens } = montar({ statusAtual: 'EM_CONFERENCIA' });
+    const link = await service.novoLink(escritorioId, usuarioId, admissaoId);
+    expect(mensagens.encaminhar).not.toHaveBeenCalled();
+    expect(link).not.toHaveProperty('emailLink');
+  });
+
+  it('enviarEmail sem email na pessoa: SEM_EMAIL', async () => {
+    const { service, mensagens } = montar({
+      statusAtual: 'EM_CONFERENCIA',
+      admissaoLembrete: {
+        cargo: 'Auxiliar',
+        pessoa: { id: pessoaId, nome: 'Maria Teste', email: null },
+      },
+    });
+    const link = await service.novoLink(escritorioId, usuarioId, admissaoId, {
+      enviarEmail: true,
+    });
+    expect(link.emailLink).toBe('SEM_EMAIL');
+    expect(mensagens.encaminhar).not.toHaveBeenCalled();
+  });
+});
+
+describe('AdmissoesService.lembrar', () => {
+  it('lembrete com pendencias: envia hoje, grava historico ENVIADO', async () => {
+    const { service, mensagens, linksCriar, tx } = montar();
+    mensagens.encaminhar.mockResolvedValue({
+      id: 'msg-1',
+      estado: 'ENVIADA' as const,
+    });
+    const saida = await service.lembrar(escritorioId, usuarioId, admissaoId);
+    expect(saida).toEqual({ email: 'ENVIADO' });
+    expect(linksCriar).toHaveBeenCalled();
+    const enviadas = encaminhadas(mensagens);
+    expect(enviadas).toHaveLength(1);
+    expect(enviadas[0].msg).toMatchObject({
+      origem: 'LEMBRETE_ADMISSAO',
+      destinatario: 'candidata@teste.com',
+      assunto: ASSUNTO_LEMBRETE,
+      referenciaId: admissaoId,
+      diaChave: '2026-12-01',
+      aguardar: true,
+    });
+    expect(String(enviadas[0].msg.corpo)).toContain('faltam 2 documento');
+    expect(String(enviadas[0].msg.corpo)).toContain(URL_LINK);
+    expect(tx.lembreteAdmissaoEnviado.create).toHaveBeenCalledWith({
+      data: {
+        escritorioId,
+        admissaoId,
+        descricao: 'lembrete de documentos pendentes',
+        canal: 'EMAIL',
+        resultado: 'ENVIADO',
+      },
+    });
+  });
+
+  it('transporte devolve FALHA: historico e resposta FALHA', async () => {
+    const { service, mensagens, tx } = montar();
+    mensagens.encaminhar.mockResolvedValue({
+      id: 'msg-1',
+      estado: 'FALHA' as const,
+    });
+    const saida = await service.lembrar(escritorioId, usuarioId, admissaoId);
+    expect(saida).toEqual({ email: 'FALHA' });
+    expect(tx.lembreteAdmissaoEnviado.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ resultado: 'FALHA' }) as unknown,
+    });
+  });
+
+  it.each([
+    ['ausente', null],
+    ['inativa', { ativo: false, repetirACadaDias: 3 }],
+  ])('config de lembrete %s: 422 e nada e enviado', async (_nome, config) => {
+    const { service, mensagens } = montar({ configLembrete: config });
+    await expect(
+      service.lembrar(escritorioId, usuarioId, admissaoId),
+    ).rejects.toThrow(/lembretes desativados/);
+    expect(mensagens.encaminhar).not.toHaveBeenCalled();
+  });
+
+  it('pessoa sem email: SEM_EMAIL, nada enviado, nenhum historico', async () => {
+    const { service, mensagens, tx } = montar({
+      admissaoLembrete: {
+        cargo: 'Auxiliar',
+        pessoa: { id: pessoaId, nome: 'Maria Teste', email: null },
+      },
+    });
+    const saida = await service.lembrar(escritorioId, usuarioId, admissaoId);
+    expect(saida).toEqual({ email: 'SEM_EMAIL' });
+    expect(mensagens.encaminhar).not.toHaveBeenCalled();
+    expect(tx.lembreteAdmissaoEnviado.create).not.toHaveBeenCalled();
+  });
+
+  it('lembrete ja enviado hoje: JA_ENVIADO_HOJE sem link novo nem reenvio', async () => {
+    const { service, mensagens, linksCriar } = montar({
+      mensagemDoDia: { id: 'msg-antiga' },
+    });
+    const saida = await service.lembrar(escritorioId, usuarioId, admissaoId);
+    expect(saida).toEqual({ email: 'JA_ENVIADO_HOJE' });
+    expect(mensagens.encaminhar).not.toHaveBeenCalled();
+    expect(linksCriar).not.toHaveBeenCalled();
+  });
+
+  it('intervalo repetirACadaDias nao cumprido: 422', async () => {
+    const { service, mensagens } = montar({
+      ultimoLembrete: { enviadoEm: new Date('2026-11-30T10:00:00.000Z') },
+    });
+    await expect(
+      service.lembrar(escritorioId, usuarioId, admissaoId),
+    ).rejects.toThrow(/intervalo entre lembretes/);
+    expect(mensagens.encaminhar).not.toHaveBeenCalled();
+  });
+
+  it('intervalo cumprido (ultimo lembrete ha 3 dias): deixa enviar', async () => {
+    const { service, mensagens } = montar({
+      ultimoLembrete: { enviadoEm: new Date('2026-11-28T10:00:00.000Z') },
+    });
+    const saida = await service.lembrar(escritorioId, usuarioId, admissaoId);
+    expect(saida).toEqual({ email: 'FILA' });
+    expect(mensagens.encaminhar).toHaveBeenCalled();
+  });
+
+  it('admissao finalizada: 409', async () => {
+    const { service } = montar({ statusAtual: 'COMPLETA' });
+    await expect(
+      service.lembrar(escritorioId, usuarioId, admissaoId),
+    ).rejects.toThrow(ConflictException);
+  });
+});
+
 describe('AdmissoesService.lerDetalhe: linksGerados e exportadoEm', () => {
   const LINHA = {
     id: admissaoId,
@@ -261,6 +540,7 @@ describe('AdmissoesService.lerDetalhe: linksGerados e exportadoEm', () => {
       {} as ModelosService,
       pessoas as unknown as PessoasService,
       {} as LinkCandidatoService,
+      {} as MensagensService,
     );
     return { service, tx };
   }

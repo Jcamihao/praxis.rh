@@ -1,5 +1,7 @@
 import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
+  IsEmail,
   IsIn,
   IsOptional,
   IsString,
@@ -34,6 +36,20 @@ export class CriarAdmissaoDto {
   // Formato AAAA-MM-DD (400). Data que nao existe, como 2026-02-30, e 422 no service.
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   dataInicio!: string;
+
+  // E-mail do candidato para o link de admissao (mensageria). Texto simples como `telefone`.
+  @Transform(aparado)
+  @IsOptional()
+  @IsEmail({}, { message: 'email invalido' })
+  @Length(3, 120)
+  email?: string;
+}
+
+// Body opcional de POST /admissoes/:id/link: { enviarEmail: true } manda o link por e-mail.
+export class EnviarEmailLinkDto {
+  @IsOptional()
+  @IsBoolean()
+  enviarEmail?: boolean;
 }
 
 export const FILTROS_INICIO = [
@@ -66,15 +82,21 @@ export class BuscarAdmissoesDto extends PaginacaoDto {
   status?: StatusAdmissao;
 }
 
+// Resultado aparente do envio de e-mail ao candidato (o estado real da fila fica em /mensagens).
+export type EstadoEmailLink = 'ENVIADO' | 'FILA' | 'FALHA' | 'SEM_EMAIL';
+export type ResultadoLembreteEmail = EstadoEmailLink | 'JA_ENVIADO_HOJE';
+
 export type CriadaDto = {
   id: string;
   token: string;
   linkExpiraEm: string;
+  emailLink: EstadoEmailLink;
 };
 
 export type LinkDto = {
   token: string;
   linkExpiraEm: string;
+  emailLink?: EstadoEmailLink;
 };
 
 export type AdmissaoPainelDto = {

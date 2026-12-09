@@ -225,7 +225,8 @@ Resumo (espelha a tabela "Rotas" do plano):
 | `POST /pessoas` | todos | PESSOAS | cria pessoa (nome) |
 | `POST /pessoas/buscar` | todos | PESSOAS | busca por nome |
 | `POST /admissoes` | todos | ADMISSAO | cria admissão, documentos e link |
-| `POST /admissoes/:id/link` | todos | ADMISSAO | revoga o link atual e gera outro |
+| `POST /admissoes/:id/link` | todos | ADMISSAO | revoga o link atual e gera outro (aceita `enviarEmail`) |
+| `POST /admissoes/:id/lembrar` | todos | ADMISSAO | cobra documentos pendentes por e-mail ao candidato |
 | `GET /admissoes` | todos | ADMISSAO | painel |
 | `GET /admissoes/:id` | todos | ADMISSAO | detalhe |
 | `POST /admissoes/:id/documentos/:docId/aprovar` | todos | ADMISSAO | aprova documento |
@@ -361,6 +362,7 @@ Só o nome. CPF, RG, nascimento, endereço e telefone são preenchidos pelo cand
 | `pessoaId` | UUID | sim | pessoa do escritório | `"00000000-0000-4000-8000-0000000000f1"` |
 | `cargo` | texto | sim | 1 a 80 caracteres | `"Auxiliar administrativo"` |
 | `dataInicio` | data `YYYY-MM-DD` | sim | data real | `"2026-12-15"` |
+| `email` | texto | não | e-mail do candidato (3 a 120, válido); salva em `Pessoa.email` (texto simples, como `telefone`) e dispara o e-mail do link | `"candidata@example.com"` |
 
 - Sucesso: 201. O token aparece só nesta resposta.
 
@@ -368,9 +370,12 @@ Só o nome. CPF, RG, nascimento, endereço e telefone são preenchidos pelo cand
 {
   "id": "00000000-0000-4000-8000-0000000000a1",
   "token": "<43 caracteres base64url, token de exemplo não real>",
-  "linkExpiraEm": "2026-12-08T12:00:00.000Z"
+  "linkExpiraEm": "2026-12-08T12:00:00.000Z",
+  "emailLink": "FILA"
 }
 ```
+
+- `emailLink` (campo aditivo, 2026-12-09 — mensageria): o que aconteceu com o e-mail do link — `SEM_EMAIL` (nenhum `email` no corpo), `FILA` (enfileirado; a tentativa de envio corre depois do request, nunca atrasa o 201), `ENVIADO`/`FALHA`. O estado vivo da fila fica em `GET /mensagens` (papel ADMIN). E-mail inválido no corpo é 400.
 
 - Efeito, numa transação: cria a admissão (AGUARDANDO_CANDIDATO); cria um documento PENDENTE por item do modelo da empresa (copia tipo e obrigatório); cria o link (validade de 7 dias a partir de agora; só o hash fica no banco); audita `CRIOU Admissao` e `GEROU_LINK`.
 - O frontend monta o endereço do candidato com o token: `/app/admissao/<token>` (ver TELAS-R1.md). Decisão técnica do coordenador (2026-12-04): o SPA vive sob `/app/`, e a rota `/app/admissao/...` não colide com a API pública (`/publico/...`).
@@ -379,15 +384,22 @@ Só o nome. CPF, RG, nascimento, endereço e telefone são preenchidos pelo cand
 ### 5.9 POST /admissoes/:id/link
 
 - Papel: todos. Módulo: ADMISSAO.
-- Corpo: vazio.
-- Sucesso: 201 (proposta; o plano não fixa). Mesmo formato de POST /admissoes.
+- Corpo: `{}` ou `{ "enviarEmail": true }` (aditivo, 2026-12-09). Qualquer outro campo: 400.
+- Sucesso: 201 (proposta; o plano não fixa). Mesmo formato de POST /admissoes, sem `id`; com `emailLink` apenas quando `enviarEmail: true` (e nesse caso `ENVIADO`/`FALHA`/`FILA`/`SEM_EMAIL` — a tentativa espera o transporte).
 
 ```json
 {"token": "<43 caracteres base64url, token de exemplo não real>", "linkExpiraEm": "2026-12-08T12:00:00.000Z"}
 ```
 
-- Efeito: revoga os links ativos da admissão (grava `revogadoEm`) e gera um novo. Quem tinha o link antigo perde o acesso na hora. Auditoria `GEROU_LINK` e `REVOGOU_LINK`.
+- Efeito: revoga os links ativos da admissão (grava `revogadoEm`) e gera um novo. Quem tinha o link antigo perde o acesso na hora. Auditoria `GEROU_LINK` e `REVOGOU_LINK`. Com `enviarEmail`, o e-mail leva o token NOVO e não passa pelo dedupe diário (o e-mail do dia anterior apontaria para link revogado).
 - Erros: 401, 403 (CSRF; módulo), 404 (admissão não existe no escritório), 409 (admissão COMPLETA ou CANCELADA; texto `admissao fechada` (proposta, ver 1.1 e seção 10)).
+
+### 5.9-bis POST /admissoes/:id/lembrar
+
+- Papel: todos. Módulo: ADMISSAO. Corpo: vazio. (Novo em 2026-12-09 — mensageria.)
+- Sucesso: 201 com `{ "email": "ENVIADO" }` — valores: `ENVIADO`, `FILA`, `FALHA`, `SEM_EMAIL` (pessoa sem e-mail; não é erro), `JA_ENVIADO_HOJE` (dedupe do dia).
+- Regras: exige a config de lembretes do escritório ativa; um lembrete por dia por admissão (dedupe pela fila de mensagens); intervalo mínimo entre tentativas = `repetirACadaDias` da config; gera link novo (o anterior é revogado; o corpo do lembrete traz a contagem de documentos PENDENTE). Cada tentativa real (exceto `SEM_EMAIL` e `JA_ENVIADO_HOJE`) grava `LembreteAdmissaoEnviado` com `canal: "EMAIL"` — o histórico deixa de ser decorativo. O e-mail é auditado como `CRIOU MensagemEmail`.
+- Erros: 401, 403 (CSRF; módulo), 404 (admissão não existe no escritório), 409 (`admissao fechada`), 422 (`lembretes desativados para este escritorio` | `intervalo entre lembretes`).
 
 ### 5.10 GET /admissoes
 

@@ -22,6 +22,7 @@ import { LimiteBusca } from './limite-busca';
 import {
   BuscarAdmissoesDto,
   CriarAdmissaoDto,
+  EnviarEmailLinkDto,
   ListarAdmissoesDto,
 } from './dto';
 
@@ -52,8 +53,23 @@ export class AdmissoesController {
   novoLink(
     @UsuarioAtual() usuario: UsuarioAutenticado,
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: EnviarEmailLinkDto,
   ) {
-    return this.admissoes.novoLink(usuario.escritorioId, usuario.usuarioId, id);
+    return this.admissoes.novoLink(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      id,
+      { enviarEmail: dto.enviarEmail },
+    );
+  }
+
+  @Post(':id/lembrar')
+  @SEM_CACHE()
+  lembrar(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.admissoes.lembrar(usuario.escritorioId, usuario.usuarioId, id);
   }
 
   @Get()
