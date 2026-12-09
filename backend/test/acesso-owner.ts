@@ -36,6 +36,7 @@ export async function apagarEscritorios(ids: string[]): Promise<void> {
     await comoOwner(async (tx) => {
       await tx.$queryRaw`SELECT set_config('app.limpeza_de_teste', '1', true)`;
       await tx.auditoria.deleteMany({ where: { escritorioId: id } });
+      await tx.mensagemEmail.deleteMany({ where: { escritorioId: id } });
       await tx.$queryRaw`SELECT set_config('app.limpeza_de_teste', '', true)`;
       // Admissao, documento e link (R1, Task 4): link -> documento -> admissao, antes de Arquivo
       // (documento aponta para arquivo), de Usuario (criadoPor) e de Pessoa e Empresa (FK RESTRICT).

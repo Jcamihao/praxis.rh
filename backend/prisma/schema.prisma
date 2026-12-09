@@ -43,6 +43,7 @@ model Escritorio {
   mestresFolha              MestreFolha[]
   competenciasFolha         CompetenciaFolha[]
   convencoesFolha           ConvencaoFolha[]
+  mensagemEmails            MensagemEmail[]
 }
 
 model Usuario {
@@ -300,32 +301,32 @@ model Lembrete {
 // Vinculo de trabalho (pessoas): a pessoa trabalha na empresa-cliente de dataAdmissao ate dataDesligamento.
 // A situacao (ATIVO/DESLIGADO) e derivada da data em src/pessoas/regras.ts. Cargo e texto puro.
 model Vinculo {
-  id               String             @id @default(uuid())
-  escritorioId     String
-  escritorio       Escritorio         @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  pessoaId         String
-  pessoa           Pessoa             @relation(fields: [pessoaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
-  empresaClienteId String
-  empresa          EmpresaCliente     @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
-  cargo            String
-  dataAdmissao     DateTime           @db.Date
-  dataDesligamento DateTime?          @db.Date
-  admissaoId       String?
-  admissao         Admissao?          @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
-  area             String?
-  gestorVinculoId  String?
-  gestor           Vinculo?           @relation("VinculoGestor", fields: [gestorVinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
-  subordinados     Vinculo[]          @relation("VinculoGestor")
-  ausencias        Ausencia[]
-  jornada          JornadaVinculo?
-  mestreFolha      MestreFolha?
+  id                 String                @id @default(uuid())
+  escritorioId       String
+  escritorio         Escritorio            @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  pessoaId           String
+  pessoa             Pessoa                @relation(fields: [pessoaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId   String
+  empresa            EmpresaCliente        @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  cargo              String
+  dataAdmissao       DateTime              @db.Date
+  dataDesligamento   DateTime?             @db.Date
+  admissaoId         String?
+  admissao           Admissao?             @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  area               String?
+  gestorVinculoId    String?
+  gestor             Vinculo?              @relation("VinculoGestor", fields: [gestorVinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  subordinados       Vinculo[]             @relation("VinculoGestor")
+  ausencias          Ausencia[]
+  jornada            JornadaVinculo?
+  mestreFolha        MestreFolha?
   consolidacoesFolha ConsolidacaoVinculo[]
-  marcacoes        MarcacaoPonto[]
-  ajustesBanco     AjusteBancoHoras[]
-  lembretesPonto   LembretePonto[]
-  criadoPorId      String
-  criadoPor        Usuario            @relation("VinculoCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
-  criadoEm         DateTime           @default(now())
+  marcacoes          MarcacaoPonto[]
+  ajustesBanco       AjusteBancoHoras[]
+  lembretesPonto     LembretePonto[]
+  criadoPorId        String
+  criadoPor          Usuario               @relation("VinculoCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm           DateTime              @default(now())
 
   // Uma admissao gera no maximo um vinculo (NULL nao conta: vinculo manual fica sem admissao).
   @@unique([id, escritorioId])
@@ -594,14 +595,14 @@ enum EstadoCompetencia {
 }
 
 model CompetenciaFolha {
-  id               String            @id @default(uuid())
+  id               String                @id @default(uuid())
   escritorioId     String
-  escritorio       Escritorio        @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  escritorio       Escritorio            @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   empresaClienteId String
-  empresa          EmpresaCliente    @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  empresa          EmpresaCliente        @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
   ano              Int
   mes              Int
-  estado           EstadoCompetencia @default(ABERTA)
+  estado           EstadoCompetencia     @default(ABERTA)
   consolidadaEm    DateTime?
   fechadaEm        DateTime?
   motivoReabertura String?
@@ -648,4 +649,30 @@ model ConvencaoFolha {
 
   @@unique([id, escritorioId])
   @@index([escritorioId, empresaClienteId, de])
+}
+
+// Outbox de e-mail transacional (mensageria). Conteudo cifrado por linha (AAD canonico); a API
+// so expoe a mascara. Envio tentado no request que enfileira + POST /mensagens/reenviar por
+// escritorio (sem cron na fase atual). DELETE nao existe por rota: historico de envio fica.
+model MensagemEmail {
+  id                  String     @id @default(uuid())
+  escritorioId        String
+  escritorio          Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  origem              String
+  referenciaId        String?
+  diaChave            String?    @db.VarChar(10)
+  destinatarioCifrado String
+  destinatarioMascara String
+  assuntoCifrado      String
+  corpoCifrado        String
+  estado              String     @default("FILA")
+  tentativas          Int        @default(0)
+  ultimoErro          String?
+  enviadoEm           DateTime?
+  criadoEm            DateTime   @default(now())
+  atualizadoEm        DateTime   @default(now())
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, estado])
+  @@index([escritorioId, criadoEm])
 }
