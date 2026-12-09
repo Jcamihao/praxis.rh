@@ -68,7 +68,7 @@ Entram os vínculos com vigência em qualquer dia do mês, inclusive desligados 
 
 Com Ponto desligado ou vínculo sem jornada cadastrada e sem marcação, a consolidação aceita campos de Ponto zerados e emite aviso. Os zeros são valores iniciais para conferência. Com Ponto ligado, ajustes do mês entram no banco de horas mesmo sem jornada e marcações. Ausências vigentes que ocupam o vínculo continuam disponíveis se FERIAS estiver ativo: férias, afastamento e falta entram no snapshot (ver 10-B).
 
-`dados.pendencias` registra por vínculo o que exige confirmação. Campos pendentes ficam ausentes de `dados`: `ferias` quando há férias que começam no mês sem `abonoDias` ou sem base de faltas do período aquisitivo, e `afastamentos` quando há atestado ou licença sem espécie. O PATCH permite informar o campo completo e remove sua pendência após validação. O cálculo bloqueia enquanto qualquer linha tiver pendências (implementado na task 10; ver 10-C).
+`dados.pendencias` registra por vínculo o que exige confirmação. Campos pendentes ficam ausentes de `dados`: `ferias` quando há férias que começam no mês sem `abonoDias` ou sem base de faltas do período aquisitivo, e `afastamentos` quando há atestado ou licença sem espécie. O PATCH permite informar o campo completo e remove sua pendência após validação. O cálculo bloqueia enquanto qualquer linha tiver pendências (implementado na task 10; ver 10-D).
 
 ## 10. Motor de proventos
 
@@ -231,4 +231,4 @@ Fórmulas (uma arredondagem por verba):
 **Desvios da task 10:** (a) o plano citava `MestresService.salarioNaCompetencia` — o service chama leituras diretas e decifradas por vínculo (mesmas AADs) para não consultar por campo solto; (b) `AdiantamentoFolha` entrou na lista fechada de recursos de auditoria (o plano só citava `FolhaLinha`) porque o POST cria registro próprio; (c) `FolhaVerba` não é recurso auditável separado — é parte da linha.
 ## 11. Próximas tarefas da fase A (este arquivo cresce com elas)
 
-Motor de 13º/rescisão (task 9), fechamento (task 11), holerite em PDF (12), exportações (14) — cada uma documenta suas rotas aqui. Orquestração do cálculo e adiantamentos (task 10) documentada em 10-C.
+Fechamento (task 11) precisa decidir o que fazer com linha de líquido negativo: as duas notas do contrato (10-A e 10-D) delegam a ela o bloqueio. Holerite em PDF (12), APIs do 13º/rescisão (13), exportações (14) — cada uma documenta suas rotas aqui. O motor de 13º/rescisão (task 9) está em 10-C; a orquestração do cálculo e adiantamentos (task 10), em 10-D.
