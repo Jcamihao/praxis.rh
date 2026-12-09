@@ -6,3 +6,6 @@ ALTER TABLE "DocumentoEnviado" ADD COLUMN "validade" DATE;
 
 -- Privilegio do runtime: UPDATE so nesta coluna. Os demais grants de DocumentoEnviado nao mudam.
 GRANT UPDATE ("validade") ON "DocumentoEnviado" TO praxis_rh_app;
+
+-- Lista e contagem de vencimento: so linhas com validade, por escritorio.
+CREATE INDEX "DocumentoEnviado_validade_parcial_idx" ON "DocumentoEnviado" ("escritorioId", "validade") WHERE "validade" IS NOT NULL;
