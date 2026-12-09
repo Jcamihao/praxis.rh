@@ -32,6 +32,12 @@ describe('alteracoesPrevistas', () => {
     ]);
   });
 
+  it('comparacao de cargo e sensivel a maiusculas: analista gera evento', () => {
+    expect(alteracoesPrevistas(atual, { cargo: 'analista' })).toEqual([
+      { campo: 'CARGO', valorAnterior: 'Analista', valorNovo: 'analista' },
+    ]);
+  });
+
   it('area e gestor limpos (null) geram evento com valor novo null', () => {
     expect(
       alteracoesPrevistas(atual, { area: null, gestorVinculoId: null }),
@@ -58,42 +64,54 @@ describe('alteracoesPrevistas', () => {
 });
 
 describe('exigirVigenciaDaAlteracao', () => {
-  const hoje = '2026-12-09';
-  const admissao = '2026-01-05';
+  type Entrada = Parameters<typeof exigirVigenciaDaAlteracao>[0];
+  const base: Entrada = {
+    vigenteDesde: '2026-12-09',
+    hoje: '2026-12-09',
+    dataAdmissao: '2026-01-05',
+    ultimaVigencia: null,
+    dataDesligamento: null,
+  };
+  const com = (extra: Partial<Entrada>) => () =>
+    exigirVigenciaDaAlteracao({ ...base, ...extra });
 
   it('vigencia igual a hoje passa', () => {
-    expect(() =>
-      exigirVigenciaDaAlteracao(hoje, hoje, admissao, null),
-    ).not.toThrow();
+    expect(com({})).not.toThrow();
   });
 
   it('vigencia igual a admissao passa', () => {
-    expect(() =>
-      exigirVigenciaDaAlteracao(admissao, hoje, admissao, null),
-    ).not.toThrow();
+    expect(com({ vigenteDesde: '2026-01-05' })).not.toThrow();
   });
 
   it('vigencia no futuro = 400', () => {
-    expect(() =>
-      exigirVigenciaDaAlteracao('2026-12-10', hoje, admissao, null),
-    ).toThrow(BadRequestException);
+    expect(com({ vigenteDesde: '2026-12-10' })).toThrow(BadRequestException);
   });
 
   it('vigencia anterior a admissao = 400', () => {
-    expect(() =>
-      exigirVigenciaDaAlteracao('2026-01-04', hoje, admissao, null),
-    ).toThrow(BadRequestException);
+    expect(com({ vigenteDesde: '2026-01-04' })).toThrow(BadRequestException);
   });
 
   it('vigencia anterior a ultima do mesmo campo = 422', () => {
-    expect(() =>
-      exigirVigenciaDaAlteracao('2026-05-31', hoje, admissao, '2026-06-01'),
+    expect(
+      com({ vigenteDesde: '2026-05-31', ultimaVigencia: '2026-06-01' }),
     ).toThrow(UnprocessableEntityException);
   });
 
   it('vigencia igual a ultima do mesmo campo passa', () => {
-    expect(() =>
-      exigirVigenciaDaAlteracao('2026-06-01', hoje, admissao, '2026-06-01'),
+    expect(
+      com({ vigenteDesde: '2026-06-01', ultimaVigencia: '2026-06-01' }),
+    ).not.toThrow();
+  });
+
+  it('vigencia posterior ao desligamento = 400', () => {
+    expect(
+      com({ vigenteDesde: '2026-07-02', dataDesligamento: '2026-07-01' }),
+    ).toThrow(new BadRequestException('vigencia posterior ao desligamento'));
+  });
+
+  it('vigencia igual ao desligamento passa', () => {
+    expect(
+      com({ vigenteDesde: '2026-07-01', dataDesligamento: '2026-07-01' }),
     ).not.toThrow();
   });
 });

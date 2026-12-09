@@ -30,10 +30,23 @@ export type VinculoAtivo = {
 
 export type VinculoNaData = {
   data: string;
-  cargo: string | null;
+  cargo: string;
   area: string | null;
   gestorVinculoId: string | null;
 };
+
+// Historico da tela: no maximo 500 eventos (vinculo com mais que isso e excecao; corte documentado).
+const LIMITE_HISTORICO = 500;
+const ORDEM_VIGENCIA = [
+  { vigenteDesde: 'asc' as const },
+  { sequencia: 'asc' as const },
+];
+
+// Cargo nunca fica sem valor: campo obrigatorio. Null no historico de CARGO = dado corrompido.
+function cargoGravado(valor: string | null): string {
+  if (valor === null) throw new Error('evento de cargo sem valor');
+  return valor;
+}
 
 type AtualDoVinculo = {
   cargo: string;
@@ -111,13 +124,15 @@ export class VinculosLeituraService {
     await this.atualDoVinculo(tx, escritorioId, vinculoId);
     const linhas = await tx.vinculoAlteracao.findMany({
       where: { escritorioId, vinculoId },
-      orderBy: [{ vigenteDesde: 'asc' }, { criadoEm: 'asc' }, { id: 'asc' }],
+      orderBy: ORDEM_VIGENCIA,
+      take: LIMITE_HISTORICO,
       select: SELECAO_ALTERACAO,
     });
     return linhas.map(alteracaoParaDto);
   }
 
   // Cargo, area e gestor como estavam na data (AAAA-MM-DD). Antes da admissao = 400.
+  // Le todo o historico do vinculo (sem limite): um corte mudaria o valor da data.
   async valoresNaData(
     tx: Tx,
     escritorioId: string,
@@ -130,24 +145,34 @@ export class VinculosLeituraService {
     }
     const linhas = await tx.vinculoAlteracao.findMany({
       where: { escritorioId, vinculoId },
+      orderBy: ORDEM_VIGENCIA,
       select: SELECAO_ALTERACAO,
     });
-    const doCampo = (campo: CampoAlterado): AlteracaoVigente<string | null>[] =>
-      linhas
-        .filter((l) => l.campo === campo)
-        .map((l) => ({
-          vigenteDesde: alteracaoParaDto(l).vigenteDesde,
-          valorAnterior: l.valorAnterior,
-          valorNovo: l.valorNovo,
-          criadoEm: l.criadoEm,
-        }));
+    const doCampo = (campo: CampoAlterado) =>
+      linhas.filter((l) => l.campo === campo);
+    const eventos = (campo: CampoAlterado): AlteracaoVigente<string | null>[] =>
+      doCampo(campo).map((l) => ({
+        vigenteDesde: diaCivil(l.vigenteDesde),
+        valorAnterior: l.valorAnterior,
+        valorNovo: l.valorNovo,
+        sequencia: Number(l.sequencia),
+      }));
     return {
       data,
-      cargo: valorNaData<string | null>(atual.cargo, doCampo('CARGO'), data),
-      area: valorNaData(atual.area, doCampo('AREA'), data),
+      cargo: valorNaData<string>(
+        atual.cargo,
+        doCampo('CARGO').map((l) => ({
+          vigenteDesde: diaCivil(l.vigenteDesde),
+          valorAnterior: cargoGravado(l.valorAnterior),
+          valorNovo: cargoGravado(l.valorNovo),
+          sequencia: Number(l.sequencia),
+        })),
+        data,
+      ),
+      area: valorNaData(atual.area, eventos('AREA'), data),
       gestorVinculoId: valorNaData(
         atual.gestorVinculoId,
-        doCampo('GESTOR'),
+        eventos('GESTOR'),
         data,
       ),
     };

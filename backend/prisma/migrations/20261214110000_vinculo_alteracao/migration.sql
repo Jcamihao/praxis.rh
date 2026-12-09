@@ -1,9 +1,11 @@
 -- Alteracao contratual como evento (item 14 dos conectores). Cada campo alterado vira uma linha.
+-- Ordem de desempate: "sequencia" (identidade do banco, dentro do lock do vinculo), nunca o relogio.
 -- Historico imutavel: o papel do app so le e grava (sem UPDATE nem DELETE). Sem backfill: vinculo antigo nao tem evento.
 
 -- CreateTable
 CREATE TABLE "VinculoAlteracao" (
     "id" TEXT NOT NULL,
+    "sequencia" BIGINT GENERATED ALWAYS AS IDENTITY,
     "escritorioId" TEXT NOT NULL,
     "vinculoId" TEXT NOT NULL,
     "campo" TEXT NOT NULL,
@@ -11,11 +13,14 @@ CREATE TABLE "VinculoAlteracao" (
     "valorNovo" TEXT,
     "vigenteDesde" DATE NOT NULL,
     "criadoPorId" TEXT NOT NULL,
-    "criadoEm" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "criadoEm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "VinculoAlteracao_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "VinculoAlteracao_campo_check" CHECK ("campo" IN ('CARGO', 'AREA', 'GESTOR'))
 );
+
+-- CreateIndex
+CREATE UNIQUE INDEX "VinculoAlteracao_sequencia_key" ON "VinculoAlteracao"("sequencia");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "VinculoAlteracao_id_escritorioId_key" ON "VinculoAlteracao"("id", "escritorioId");

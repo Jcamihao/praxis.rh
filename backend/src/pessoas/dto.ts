@@ -1,4 +1,5 @@
 import { Transform } from 'class-transformer';
+import { ehDiaCivil } from './regras';
 import { SITUACOES_PAINEL, type SituacaoPainel } from './painel-regras';
 import {
   IsIn,
@@ -10,6 +11,7 @@ import {
   Matches,
   MaxLength,
   Min,
+  ValidateBy,
   ValidateIf,
 } from 'class-validator';
 
@@ -152,9 +154,19 @@ export class CriarVinculoDto {
 }
 
 // Leitura na data (GET na-data): data AAAA-MM-DD obrigatoria; validade de calendario no service.
+// Calendario real: 2026-02-30 e recusado aqui, antes do service.
+const DIA_CIVIL_REAL = ValidateBy({
+  name: 'diaCivilReal',
+  validator: {
+    validate: (valor: unknown) => ehDiaCivil(valor),
+    defaultMessage: () => 'data invalido',
+  },
+});
+
 export class NaDataVinculoDto {
   @IsString({ message: 'data invalido' })
   @Matches(DATA_FORMATO, { message: 'data invalido' })
+  @DIA_CIVIL_REAL
   data!: string;
 }
 

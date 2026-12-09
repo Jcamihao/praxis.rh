@@ -40,21 +40,27 @@ export function alteracoesPrevistas(
   });
 }
 
-// Vigencia de uma alteracao: nunca no futuro, nunca antes da admissao, nunca antes da ultima do
-// mesmo campo (sem insercao retroativa nesta versao). Datas AAAA-MM-DD, comparadas como texto.
-export function exigirVigenciaDaAlteracao(
-  vigenteDesde: string,
-  hoje: string,
-  dataAdmissao: string,
-  ultimaVigencia: string | null,
-): void {
-  if (vigenteDesde > hoje) {
+// Vigencia de uma alteracao: nunca no futuro, nunca antes da admissao, nunca depois do desligamento,
+// nunca antes da ultima do mesmo campo (sem insercao retroativa nesta versao). Datas AAAA-MM-DD.
+export type VigenciaAVerificar = {
+  vigenteDesde: string;
+  hoje: string;
+  dataAdmissao: string;
+  ultimaVigencia: string | null;
+  dataDesligamento: string | null;
+};
+
+export function exigirVigenciaDaAlteracao(v: VigenciaAVerificar): void {
+  if (v.vigenteDesde > v.hoje) {
     throw new BadRequestException('vigenteDesde no futuro');
   }
-  if (vigenteDesde < dataAdmissao) {
+  if (v.vigenteDesde < v.dataAdmissao) {
     throw new BadRequestException('vigenteDesde anterior a dataAdmissao');
   }
-  if (ultimaVigencia !== null && vigenteDesde < ultimaVigencia) {
+  if (v.dataDesligamento !== null && v.vigenteDesde > v.dataDesligamento) {
+    throw new BadRequestException('vigencia posterior ao desligamento');
+  }
+  if (v.ultimaVigencia !== null && v.vigenteDesde < v.ultimaVigencia) {
     throw new UnprocessableEntityException(
       'vigencia anterior a ultima alteracao',
     );

@@ -217,7 +217,17 @@ export class VinculosService {
             tx,
             { escritorioId, vinculoId },
             previstas,
-            { vigencia, hoje, dataAdmissao: diaCivil(atual.dataAdmissao) },
+            {
+              vigencia,
+              hoje,
+              dataAdmissao: diaCivil(atual.dataAdmissao),
+              dataDesligamento:
+                desligamento === undefined
+                  ? atual.dataDesligamento === null
+                    ? null
+                    : diaCivil(atual.dataDesligamento)
+                  : desligamento,
+            },
           );
           const dados: Prisma.VinculoUncheckedUpdateManyInput = {};
           if (cargo !== undefined) dados.cargo = cargo;
@@ -278,31 +288,36 @@ export class VinculosService {
     tx: Tx,
     ancora: { escritorioId: string; vinculoId: string },
     previstas: AlteracaoPrevista[],
-    datas: { vigencia: string; hoje: string; dataAdmissao: string },
+    datas: {
+      vigencia: string;
+      hoje: string;
+      dataAdmissao: string;
+      dataDesligamento: string | null;
+    },
   ): Promise<void> {
     for (const previsao of previstas) {
       const ultima = await tx.vinculoAlteracao.findFirst({
         where: { ...ancora, campo: previsao.campo },
-        orderBy: [{ vigenteDesde: 'desc' }, { criadoEm: 'desc' }],
+        orderBy: [{ vigenteDesde: 'desc' }, { sequencia: 'desc' }],
         select: { vigenteDesde: true },
       });
-      exigirVigenciaDaAlteracao(
-        datas.vigencia,
-        datas.hoje,
-        datas.dataAdmissao,
-        ultima ? diaCivil(ultima.vigenteDesde) : null,
-      );
+      exigirVigenciaDaAlteracao({
+        vigenteDesde: datas.vigencia,
+        hoje: datas.hoje,
+        dataAdmissao: datas.dataAdmissao,
+        ultimaVigencia: ultima ? diaCivil(ultima.vigenteDesde) : null,
+        dataDesligamento: datas.dataDesligamento,
+      });
     }
   }
 
-  // Um evento por campo alterado. criadoEm sai depois do lock: a ordem segue a ordem de gravacao.
+  // Um evento por campo alterado. A ordem (sequencia) e atribuida pelo banco, dentro do lock.
   private async gravarAlteracoes(
     tx: Tx,
     ancora: { escritorioId: string; usuarioId: string; vinculoId: string },
     previstas: AlteracaoPrevista[],
     vigencia: string,
   ): Promise<LinhaAlteracao[]> {
-    const criadoEm = new Date();
     const gravadas: LinhaAlteracao[] = [];
     for (const previsao of previstas) {
       gravadas.push(
@@ -315,7 +330,6 @@ export class VinculosService {
             valorNovo: previsao.valorNovo,
             vigenteDesde: diaComoData(vigencia),
             criadoPorId: ancora.usuarioId,
-            criadoEm,
           },
           select: SELECAO_ALTERACAO,
         }),

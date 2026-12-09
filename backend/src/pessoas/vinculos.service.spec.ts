@@ -4,7 +4,6 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { hojeEmSaoPaulo } from '../comum/datas';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { VinculosService } from './vinculos.service';
@@ -37,6 +36,8 @@ function montar(achados: Partial<Record<string, unknown>> = {}) {
       findFirst: jest.fn(() => achados.ultimaAlteracao ?? null),
       create: jest.fn(({ data }: { data: { campo: string } }) => ({
         id: `alt-${data.campo}`,
+        sequencia: BigInt(1),
+        criadoEm: new Date('2026-12-09T12:00:00Z'),
         ...data,
       })),
     },
@@ -279,6 +280,15 @@ describe('VinculosService.atualizar: alteracoes como evento', () => {
       .map((c) => c.data);
   }
 
+  // SQL do lock como o banco recebe: textos do template com ? no lugar de cada valor.
+  function sqlDe(chamada: unknown[]): string {
+    return (chamada[0] as TemplateStringsArray).join('?');
+  }
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it('cargo alterado grava um evento CARGO com valor anterior, novo e vigencia', async () => {
     const { servico, tx } = montar({ vinculo: vinculoAtual });
     await servico.atualizar(ESC, USR, VIN, {
@@ -298,16 +308,14 @@ describe('VinculosService.atualizar: alteracoes como evento', () => {
     ]);
   });
 
-  it('criadoEm do evento e o instante da gravacao (desempate da ordem de vigencia)', async () => {
-    const antes = Date.now();
+  it('o INSERT nao manda criadoEm: o banco atribui a ordem (sequencia)', async () => {
     const { servico, tx } = montar({ vinculo: vinculoAtual });
     await servico.atualizar(ESC, USR, VIN, {
       cargo: 'Pleno',
       vigenteDesde: '2026-06-02',
     });
-    const criado = gravados(tx)[0].criadoEm as Date;
-    expect(criado).toBeInstanceOf(Date);
-    expect(criado.getTime()).toBeGreaterThanOrEqual(antes);
+    expect(gravados(tx)[0]).not.toHaveProperty('criadoEm');
+    expect(gravados(tx)[0]).not.toHaveProperty('sequencia');
   });
 
   it('tres campos alterados de uma vez geram tres eventos, na ordem CARGO, AREA, GESTOR', async () => {
@@ -341,6 +349,23 @@ describe('VinculosService.atualizar: alteracoes como evento', () => {
       'Vinculo',
       VIN,
     );
+  });
+
+  it('cargo com espacos nas pontas e igual ao atual: sem evento', async () => {
+    const { servico, tx } = montar({ vinculo: vinculoAtual });
+    await servico.atualizar(ESC, USR, VIN, { cargo: '  Analista  ' });
+    expect(gravados(tx)).toEqual([]);
+  });
+
+  it('cargo so com diferenca de maiuscula gera evento (comparacao exata)', async () => {
+    const { servico, tx } = montar({ vinculo: vinculoAtual });
+    await servico.atualizar(ESC, USR, VIN, {
+      cargo: 'analista',
+      vigenteDesde: '2026-06-02',
+    });
+    expect(gravados(tx)).toEqual([
+      expect.objectContaining({ campo: 'CARGO', valorNovo: 'analista' }),
+    ]);
   });
 
   it('vigencia no futuro = 400, nada gravado', async () => {
@@ -379,6 +404,33 @@ describe('VinculosService.atualizar: alteracoes como evento', () => {
     expect(tx.vinculo.updateMany).not.toHaveBeenCalled();
   });
 
+  it('GESTOR com vigencia anterior a ultima do gestor = 422', async () => {
+    const { servico, tx } = montar({
+      vinculo: vinculoAtual,
+      ultimaAlteracao: { vigenteDesde: dia('2026-06-10') },
+    });
+    await expect(
+      servico.atualizar(ESC, USR, VIN, {
+        gestorVinculoId: GESTOR,
+        vigenteDesde: '2026-06-05',
+      }),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect(tx.vinculo.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('vigencia posterior ao desligamento do vinculo = 400', async () => {
+    const { servico, tx } = montar({
+      vinculo: { ...vinculoAtual, dataDesligamento: dia('2026-07-01') },
+    });
+    await expect(
+      servico.atualizar(ESC, USR, VIN, {
+        cargo: 'Pleno',
+        vigenteDesde: '2026-07-02',
+      }),
+    ).rejects.toThrow('vigencia posterior ao desligamento');
+    expect(gravados(tx)).toEqual([]);
+  });
+
   it('vigenteDesde inexistente no calendario (2026-02-30) = 400', async () => {
     const { servico } = montar({ vinculo: vinculoAtual });
     await expect(
@@ -389,10 +441,24 @@ describe('VinculosService.atualizar: alteracoes como evento', () => {
     ).rejects.toThrow(BadRequestException);
   });
 
-  it('sem vigenteDesde, a vigencia e hoje em Sao Paulo', async () => {
+  it('sem vigenteDesde, o padrao e o dia de Sao Paulo: 02:00Z de 2026-12-09 = 2026-12-08', async () => {
+    jest.useFakeTimers({
+      now: new Date('2026-12-09T02:00:00Z'),
+      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+    });
     const { servico, tx } = montar({ vinculo: vinculoAtual });
     await servico.atualizar(ESC, USR, VIN, { cargo: 'Pleno' });
-    expect(gravados(tx)[0].vigenteDesde).toEqual(dia(hojeEmSaoPaulo()));
+    expect(gravados(tx)[0].vigenteDesde).toEqual(dia('2026-12-08'));
+  });
+
+  it('sem vigenteDesde, 03:00Z de 2026-12-09 ja e 2026-12-09 em Sao Paulo', async () => {
+    jest.useFakeTimers({
+      now: new Date('2026-12-09T03:00:00Z'),
+      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+    });
+    const { servico, tx } = montar({ vinculo: vinculoAtual });
+    await servico.atualizar(ESC, USR, VIN, { cargo: 'Pleno' });
+    expect(gravados(tx)[0].vigenteDesde).toEqual(dia('2026-12-09'));
   });
 
   it('falha ao gravar o evento propaga: sem auditoria e sem releitura', async () => {
@@ -410,11 +476,31 @@ describe('VinculosService.atualizar: alteracoes como evento', () => {
     expect(tx.vinculo.findFirstOrThrow).not.toHaveBeenCalled();
   });
 
-  it('o lock do vinculo roda antes da leitura do vinculo', async () => {
+  it('o lock e exatamente SELECT ... FOR NO KEY UPDATE filtrado por id e escritorio, antes da leitura', async () => {
     const { servico, tx } = montar({ vinculo: vinculoAtual });
-    await servico.atualizar(ESC, USR, VIN, { cargo: 'Pleno' });
+    await servico.atualizar(ESC, USR, VIN, {
+      cargo: 'Pleno',
+      vigenteDesde: '2026-06-02',
+    });
+    expect(tx.$queryRaw.mock.calls).toHaveLength(1);
+    expect(sqlDe(tx.$queryRaw.mock.calls[0] as unknown[])).toBe(
+      'SELECT "id" FROM "Vinculo" WHERE "id" = ? AND "escritorioId" = ? FOR NO KEY UPDATE',
+    );
     expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
       tx.vinculo.findFirst.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('a ultima vigencia do campo e lida em ordem (vigenteDesde, sequencia) decrescente', async () => {
+    const { servico, tx } = montar({ vinculo: vinculoAtual });
+    await servico.atualizar(ESC, USR, VIN, {
+      cargo: 'Pleno',
+      vigenteDesde: '2026-06-02',
+    });
+    expect(tx.vinculoAlteracao.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderBy: [{ vigenteDesde: 'desc' }, { sequencia: 'desc' }],
+      }),
     );
   });
 

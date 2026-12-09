@@ -53,6 +53,7 @@ export type VinculoAtualizadoDto = VinculoDto & { alteracoes: AlteracaoDto[] };
 
 export const SELECAO_ALTERACAO = {
   id: true,
+  sequencia: true,
   campo: true,
   valorAnterior: true,
   valorNovo: true,
@@ -62,6 +63,7 @@ export const SELECAO_ALTERACAO = {
 
 export type LinhaAlteracao = {
   id: string;
+  sequencia: bigint;
   campo: string;
   valorAnterior: string | null;
   valorNovo: string | null;

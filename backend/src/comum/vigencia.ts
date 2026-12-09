@@ -5,7 +5,8 @@ export type AlteracaoVigente<V> = {
   vigenteDesde: string;
   valorAnterior: V;
   valorNovo: V;
-  criadoEm: Date;
+  // Ordem de gravacao atribuida pelo banco (identidade). Desempata a mesma vigenteDesde.
+  sequencia: number;
 };
 
 // Valor na data (AAAA-MM-DD). Alteracao com vigencia depois da data ainda nao valia: vale o valor
@@ -21,7 +22,7 @@ export function valorNaData<V>(
   return maisAntiga.valorAnterior;
 }
 
-// Mesma vigenciaDesde: a alteracao gravada primeiro vem antes.
+// Mesma vigenciaDesde: a sequencia menor (gravada antes) vem antes.
 function compararVigencia<V>(
   a: AlteracaoVigente<V>,
   b: AlteracaoVigente<V>,
@@ -29,5 +30,5 @@ function compararVigencia<V>(
   if (a.vigenteDesde !== b.vigenteDesde) {
     return a.vigenteDesde < b.vigenteDesde ? -1 : 1;
   }
-  return a.criadoEm.getTime() - b.criadoEm.getTime();
+  return a.sequencia - b.sequencia;
 }

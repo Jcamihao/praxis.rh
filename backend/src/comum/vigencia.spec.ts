@@ -4,12 +4,12 @@ const alteracao = (
   vigenteDesde: string,
   valorAnterior: string | null,
   valorNovo: string | null,
-  criadoEm = '2026-06-01T10:00:00Z',
+  sequencia = 1,
 ): AlteracaoVigente<string | null> => ({
   vigenteDesde,
   valorAnterior,
   valorNovo,
-  criadoEm: new Date(criadoEm),
+  sequencia,
 });
 
 describe('valorNaData', () => {
@@ -35,8 +35,8 @@ describe('valorNaData', () => {
 
   it('duas alteracoes: antes das duas vale o anterior da mais antiga; entre elas, o anterior da segunda', () => {
     const lista = [
-      alteracao('2026-06-10', 'Pleno', 'Senior'),
-      alteracao('2026-06-01', 'Junior', 'Pleno'),
+      alteracao('2026-06-10', 'Pleno', 'Senior', 2),
+      alteracao('2026-06-01', 'Junior', 'Pleno', 1),
     ];
     expect(valorNaData<string | null>('Senior', lista, '2026-05-31')).toBe(
       'Junior',
@@ -49,15 +49,27 @@ describe('valorNaData', () => {
     );
   });
 
-  it('mesma vigenteDesde: vale o anterior da alteracao gravada primeiro, qualquer que seja a ordem da lista', () => {
-    const primeira = alteracao('2026-06-10', 'A', 'B', '2026-06-10T09:00:00Z');
-    const segunda = alteracao('2026-06-10', 'B', 'C', '2026-06-10T09:05:00Z');
+  it('mesma vigenteDesde: a menor sequencia vem antes, qualquer que seja a ordem da lista', () => {
+    const primeira = alteracao('2026-06-10', 'A', 'B', 1);
+    const segunda = alteracao('2026-06-10', 'B', 'C', 2);
     expect(
       valorNaData<string | null>('C', [segunda, primeira], '2026-06-09'),
     ).toBe('A');
     expect(
       valorNaData<string | null>('C', [primeira, segunda], '2026-06-09'),
     ).toBe('A');
+  });
+
+  it('mesma vigenteDesde: a sequencia decide, nao a ordem da lista (sequencia invertida)', () => {
+    const aDaSequencia2 = alteracao('2026-06-10', 'A', 'B', 2);
+    const bDaSequencia1 = alteracao('2026-06-10', 'B', 'C', 1);
+    expect(
+      valorNaData<string | null>(
+        'C',
+        [aDaSequencia2, bDaSequencia1],
+        '2026-06-09',
+      ),
+    ).toBe('B');
   });
 
   it('valor null: anterior null vale null, e sem valor atual vale null', () => {
@@ -68,8 +80,8 @@ describe('valorNaData', () => {
 
   it('nao altera a lista recebida', () => {
     const lista = [
-      alteracao('2026-06-10', 'A', 'B'),
-      alteracao('2026-06-01', 'X', 'A'),
+      alteracao('2026-06-10', 'A', 'B', 2),
+      alteracao('2026-06-01', 'X', 'A', 1),
     ];
     const antes = [...lista];
     valorNaData<string | null>('B', lista, '2026-05-01');
