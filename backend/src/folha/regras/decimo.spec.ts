@@ -171,8 +171,10 @@ describe('accruedDecimo: validacao', () => {
   });
 
   it('rejeita mes duplicado', () => {
-    const duplicados = [...meses(ANO_CHEIO), { ...meses(ANO_CHEIO)[0] }];
-    expect(() => apurar(duplicados)).toThrow('dados do decimo invalidos');
+    const lista = meses(ANO_CHEIO);
+    lista[11] = { ...lista[11], mes: 1 };
+    expect(lista).toHaveLength(12);
+    expect(() => apurar(lista)).toThrow('dados do decimo invalidos');
   });
 
   it('rejeita mais de 12 entradas', () => {
