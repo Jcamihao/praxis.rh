@@ -12,7 +12,7 @@ export type AvisoPrevio = 'TRABALHADO' | 'INDENIZADO' | 'NINGUEM';
 export type EntradaRescisao = {
   tipo: TipoRescisao;
   aviso: AvisoPrevio;
-  // Salario vigente no desligamento.
+  // Salario vigente na data do desligamento: vale para o saldo, o 13o e as ferias.
   salarioCentavos: Centavos;
   // Dias trabalhados no mes do desligamento (aviso trabalhado ja entra aqui).
   saldoSalariosDias: number;
@@ -21,6 +21,7 @@ export type EntradaRescisao = {
   feriasVencidasForaDoConcessivo: boolean;
   // Avos de ferias do periodo aquisitivo em curso (1 por mes com 15 dias ou mais).
   avosFeriasProporcionais: number;
+  // Saldo do FGTS informado pelo usuario (o sistema nao guarda depositos).
   saldoFgtsCentavos: Centavos;
   meses: MesDoAno[];
 };
@@ -34,6 +35,8 @@ export type ResultadoRescisao = {
   deducoes: Centavos;
   liquido: Centavos;
   baseFgts: Centavos;
+  // Informativo: depositado na conta do FGTS, fora de proventos e liquido.
+  multaFgts40: Centavos;
   avisos: string[];
 };
 
@@ -58,6 +61,8 @@ const MENSAGEM_DECIMO_SEM_DADO = 'decimo com meses sem dado de variaveis';
 const AVISO_PROJETADO =
   'aviso indenizado conta para o 13o e as ferias proporcionais';
 const AVISO_NAO_CUMPRIDO = 'aviso nao cumprido: 30 dias de salario descontados';
+const AVISO_MULTA_FGTS =
+  'multa depositada na conta do FGTS, nao paga na rescisao';
 const AVISO_LIQUIDO_NEGATIVO = 'liquido negativo';
 
 const MAXIMO_SEGURO = Number.MAX_SAFE_INTEGER;
@@ -68,8 +73,9 @@ const AVISO_DIAS_POR_ANO = 3;
 const AVISO_MAXIMO_DIAS = 90;
 const MESES_DO_ANO = 12;
 const MULTA_FGTS_PERCENTUAL = 40n;
+const FGTS_BASE_PERCENTUAL = 8n;
 
-// Tabela de regras: combinação de tipo e aviso define o que a rescisão inclui.
+// Combinação de tipo e aviso define o que a rescisão inclui.
 const REGRAS: Record<string, Regra> = {
   'SEM_JUSTA_CAUSA/TRABALHADO': {
     decimoEFeriasProporcionais: true,
@@ -113,7 +119,7 @@ function regraDe(tipo: TipoRescisao, aviso: AvisoPrevio): Regra {
 function exigirDados(e: EntradaRescisaoCompleta): void {
   const dadosValidos =
     inteiroNaFaixa(e.salarioCentavos, 0, MAXIMO_SEGURO) &&
-    inteiroNaFaixa(e.saldoSalariosDias, 0, 31) &&
+    inteiroNaFaixa(e.saldoSalariosDias, 0, DIAS_DO_MES) &&
     inteiroNaFaixa(e.anosCompletosDeVinculo, 0, 100) &&
     inteiroNaFaixa(e.feriasVencidasDias, 0, 365) &&
     inteiroNaFaixa(e.avosFeriasProporcionais, 0, MESES_DO_ANO) &&
@@ -173,7 +179,11 @@ function verbasDoDecimo(
   avosProjetados: number,
 ): Parte {
   if (!regra.decimoEFeriasProporcionais) return { proventos: [], deducoes: [] };
-  const apuracao = accruedDecimo(e.meses, avosProjetados);
+  const apuracao = accruedDecimo({
+    salarioCentavos: e.salarioCentavos,
+    meses: e.meses,
+    avosProjetados,
+  });
   if (apuracao.pendencias.length > 0) {
     throw new Error(MENSAGEM_DECIMO_SEM_DADO);
   }
@@ -238,20 +248,17 @@ function verbasDoAviso(
   };
 }
 
-// 40% sobre (saldo informado + base FGTS da rescisão). Fórmula a validar com contador.
-function verbasDeMulta(
+// Multa = 40% x (saldo FGTS informado + 8% x base FGTS da rescisão). Fórmula a validar.
+function multaDoFgts(
   e: EntradaRescisaoCompleta,
   regra: Regra,
   baseFgts: Centavos,
-): VerbaCalculada[] {
-  if (!regra.multaFgts) return [];
-  const numerador =
-    (BigInt(e.saldoFgtsCentavos) + BigInt(baseFgts)) * MULTA_FGTS_PERCENTUAL;
-  return comValor(
-    'MULTA_FGTS40',
-    'PROVENTO',
-    arredondarFracao(numerador, 100n),
-  );
+): Centavos {
+  if (!regra.multaFgts) return 0;
+  const saldoEmOitavos =
+    BigInt(e.saldoFgtsCentavos) * 100n +
+    FGTS_BASE_PERCENTUAL * BigInt(baseFgts);
+  return arredondarFracao(saldoEmOitavos * MULTA_FGTS_PERCENTUAL, 10_000n);
 }
 
 function somar(verbas: VerbaCalculada[]): Centavos {
@@ -261,11 +268,13 @@ function somar(verbas: VerbaCalculada[]): Centavos {
 function avisosDoResultado(
   regra: Regra,
   diasAviso: number,
+  multa: Centavos,
   liquido: Centavos,
 ): string[] {
   return [
     ...(diasAviso > 0 ? [AVISO_PROJETADO] : []),
     ...(regra.avisoDescontado ? [AVISO_NAO_CUMPRIDO] : []),
+    ...(multa > 0 ? [AVISO_MULTA_FGTS] : []),
     ...(liquido < 0 ? [AVISO_LIQUIDO_NEGATIVO] : []),
   ];
 }
@@ -284,14 +293,14 @@ export function calcularRescisao(
   const saldo = verbasDoSaldo(e);
   const decimo = verbasDoDecimo(e, regra, avosProjetados);
   const aviso = verbasDoAviso(e, regra, diasAviso);
-  const proventosAteAqui = [
+  const proventos = [
     ...saldo.proventos,
     ...decimo.proventos,
     ...verbasDeFerias(e, regra, avosProjetados),
     ...aviso.proventos,
   ];
-  const baseFgts = basesDe(proventosAteAqui).baseFgts;
-  const proventos = [...proventosAteAqui, ...verbasDeMulta(e, regra, baseFgts)];
+  const baseFgts = basesDe(proventos).baseFgts;
+  const multaFgts40 = multaDoFgts(e, regra, baseFgts);
   const deducoes = [...saldo.deducoes, ...decimo.deducoes, ...aviso.deducoes];
   const totalProventos = somar(proventos);
   const totalDeducoes = somar(deducoes);
@@ -302,6 +311,7 @@ export function calcularRescisao(
     deducoes: totalDeducoes,
     liquido,
     baseFgts,
-    avisos: avisosDoResultado(regra, diasAviso, liquido),
+    multaFgts40,
+    avisos: avisosDoResultado(regra, diasAviso, multaFgts40, liquido),
   };
 }

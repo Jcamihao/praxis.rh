@@ -2,15 +2,21 @@ import {
   descontosIsolados,
   type DescontosIsolados,
 } from './tributacao-isolada';
-import { arredondarFracao, inteiroNaFaixa, type Centavos } from './valores';
 import type { TabelasResolvidas } from './tabelas';
+import { arredondarFracao, inteiroNaFaixa, type Centavos } from './valores';
 
 export type MesDoAno = {
   mes: number;
   diasDeVinculo: number;
-  salarioCentavos: Centavos;
-  // HE e adicionais do mes. null = mes sem dado: vira pendencia, nunca e presumido.
+  // HE e adicionais do mes. null = mes sem dado: vira pendencia se o mes gera avo.
   variaveisCentavos: Centavos | null;
+};
+
+export type EntradaDecimo = {
+  // Salario vigente na data do calculo: vale para todos os avos.
+  salarioCentavos: Centavos;
+  meses: MesDoAno[];
+  avosProjetados?: number;
 };
 
 export type ApuracaoDecimo = {
@@ -36,60 +42,60 @@ function exigirMes(mes: MesDoAno): void {
   if (
     !inteiroNaFaixa(mes.mes, 1, MESES_DO_ANO) ||
     !inteiroNaFaixa(mes.diasDeVinculo, 0, MAXIMO_DIAS) ||
-    !inteiroNaFaixa(mes.salarioCentavos, 0, Number.MAX_SAFE_INTEGER) ||
     !variaveisValidas
   ) {
     throw new Error(MENSAGEM_DADOS);
   }
 }
 
-// 13o acumulado = soma, por mes com 15 dias ou mais, de (salario do mes + media mensal de variaveis) / 12.
-// A media divide as variaveis pelos meses com dado. Uma unica arredondagem no total.
-// avosProjetados entra com o salario do ultimo mes de vinculo (aviso indenizado).
-export function accruedDecimo(
-  meses: MesDoAno[],
-  avosProjetados = 0,
-): ApuracaoDecimo {
-  meses.forEach(exigirMes);
-  if (!inteiroNaFaixa(avosProjetados, 0, MESES_DO_ANO)) {
+function exigirEntrada(entrada: EntradaDecimo): void {
+  const meses = entrada.meses;
+  const mesesUnicos = new Set(meses.map((mes) => mes.mes)).size;
+  if (
+    !inteiroNaFaixa(entrada.salarioCentavos, 0, Number.MAX_SAFE_INTEGER) ||
+    !inteiroNaFaixa(entrada.avosProjetados ?? 0, 0, MESES_DO_ANO) ||
+    meses.length > MESES_DO_ANO ||
+    mesesUnicos !== meses.length
+  ) {
     throw new Error(MENSAGEM_DADOS);
   }
-  const comVinculo = meses.filter((mes) => mes.diasDeVinculo > 0);
-  if (comVinculo.length === 0) throw new Error('decimo sem vinculo no ano');
+  meses.forEach(exigirMes);
+}
 
-  const pendencias = comVinculo
-    .filter((mes) => mes.variaveisCentavos === null)
-    .map((mes) => mes.mes);
-  const comDado = comVinculo.filter((mes) => mes.variaveisCentavos !== null);
-  const avosDoAno = comVinculo.filter(
+// 13o acumulado = salario vigente + media mensal de variaveis, x avos / 12.
+// A media usa so os meses que geram avo (15 dias ou mais), na soma e no divisor.
+// Mes de avo sem dado nao entra no valor (pendencia). Uma arredondagem no total.
+export function accruedDecimo(entrada: EntradaDecimo): ApuracaoDecimo {
+  exigirEntrada(entrada);
+  const projetados = entrada.avosProjetados ?? 0;
+  if (!entrada.meses.some((mes) => mes.diasDeVinculo > 0)) {
+    throw new Error('decimo sem vinculo no ano');
+  }
+  const mesesComAvo = entrada.meses.filter(
     (mes) => mes.diasDeVinculo >= DIAS_PARA_AVO,
   );
-  const avos = Math.min(MESES_DO_ANO, avosDoAno.length + avosProjetados);
-  const projetados = avos - avosDoAno.length;
-  if (comDado.length === 0) return { valor: 0, avos, pendencias };
-
+  const pendencias = mesesComAvo
+    .filter((mes) => mes.variaveisCentavos === null)
+    .map((mes) => mes.mes);
+  const comDado = mesesComAvo.filter((mes) => mes.variaveisCentavos !== null);
+  const avos = Math.min(MESES_DO_ANO, comDado.length + projetados);
+  const salario = BigInt(entrada.salarioCentavos);
   const n = BigInt(comDado.length);
-  const somaVariaveis = comDado.reduce(
+  const valor =
+    n === 0n
+      ? arredondarFracao(salario * BigInt(avos), BigInt(MESES_DO_ANO))
+      : arredondarFracao(
+          (salario * n + somaDasVariaveis(comDado)) * BigInt(avos),
+          BigInt(MESES_DO_ANO) * n,
+        );
+  return { valor, avos, pendencias };
+}
+
+function somaDasVariaveis(meses: MesDoAno[]): bigint {
+  return meses.reduce(
     (total, mes) => total + BigInt(mes.variaveisCentavos ?? 0),
     0n,
   );
-  const salarioDoUltimoMes = BigInt(
-    comVinculo.reduce((ultimo, mes) => (mes.mes > ultimo.mes ? mes : ultimo))
-      .salarioCentavos,
-  );
-  const reais = avosDoAno
-    .filter((mes) => mes.variaveisCentavos !== null)
-    .reduce(
-      (total, mes) => total + BigInt(mes.salarioCentavos) * n + somaVariaveis,
-      0n,
-    );
-  const projecao =
-    BigInt(projetados) * (salarioDoUltimoMes * n + somaVariaveis);
-  return {
-    valor: arredondarFracao(reais + projecao, BigInt(MESES_DO_ANO) * n),
-    avos,
-    pendencias,
-  };
 }
 
 export function parcelasDecimo(

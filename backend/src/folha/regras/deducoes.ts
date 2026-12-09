@@ -14,7 +14,12 @@ import {
   type Centavos,
 } from './valores';
 import { avisosDeAusencias, diasSemSalarioBase } from './proventos-ausencias';
-import { tratamentoDe, type CodigoVerba, type VerbaCalculada } from './verbas';
+import {
+  exigirSaldoSemSalarioBase,
+  tratamentoDe,
+  type CodigoVerba,
+  type VerbaCalculada,
+} from './verbas';
 import {
   periodoDaCompetencia,
   prepararCalendario,
@@ -279,6 +284,7 @@ function somarVerbas(verbas: VerbaCalculada[]): Centavos {
 
 export function comporLinha(e: EntradaLinha): LinhaCalculada {
   const { verbas: proventos, avisos: avisosDoMes } = apurarProventos(e);
+  exigirSaldoSemSalarioBase(proventos.map((verba) => verba.codigo));
   const apuracao = apurarDeducoes(proventos, e);
   if (apuracao.salarioFamilia > 0) {
     proventos.push({

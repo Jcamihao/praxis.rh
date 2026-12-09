@@ -32,6 +32,12 @@ const COMPENSAVEL: Tratamento = Object.freeze({
   compensavel: true,
 });
 
+// Indenizatorio, mas incide FGTS (aviso indenizado, Sumula 305 TST: a validar).
+const INDENIZAVEL_COM_BASE_FGTS: Tratamento = Object.freeze({
+  ...INDENIZAVEL,
+  baseFgts: true,
+});
+
 // Só base do FGTS: 1a parcela do 13o (sem INSS nem IRRF).
 const SO_BASE_FGTS: Tratamento = Object.freeze({
   ...SEM_INCIDENCIA,
@@ -69,10 +75,9 @@ const CATALOGO = {
   DECIMO_IRRF: SEM_INCIDENCIA,
   FERIAS_VENCIDAS: INDENIZAVEL,
   FERIAS_PROPORCIONAIS: INDENIZAVEL,
-  AVISO_INDENIZADO: INDENIZAVEL,
+  AVISO_INDENIZADO: INDENIZAVEL_COM_BASE_FGTS,
   AVISO_DESCONTADO: SEM_INCIDENCIA,
   SALDO_SALARIO: REMUNERATORIA,
-  MULTA_FGTS40: INDENIZAVEL,
 } satisfies Record<string, Tratamento | null>;
 
 export type CodigoVerba = keyof typeof CATALOGO;
@@ -90,4 +95,15 @@ export function tratamentoDe(codigo: CodigoVerba): Tratamento {
   const tratamento = CATALOGO[codigo];
   if (!tratamento) throw new Error('tratamento da verba pendente');
   return tratamento;
+}
+
+const SALDO_E_SALARIO_BASE = ['SALARIO_BASE', 'SALDO_SALARIO'] as const;
+
+// Saldo de salario e salario base do mes sao composicoes diferentes: nunca na mesma linha.
+export function exigirSaldoSemSalarioBase(
+  codigos: readonly CodigoVerba[],
+): void {
+  if (SALDO_E_SALARIO_BASE.every((codigo) => codigos.includes(codigo))) {
+    throw new Error('saldo de salario nao soma ao salario base do mes');
+  }
 }
