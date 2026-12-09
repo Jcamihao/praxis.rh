@@ -343,3 +343,27 @@ describe('grants do papel praxis_rh_app (guarda: convencao padrao)', () => {
     ).toBe(false);
   });
 });
+
+describe('grants do papel praxis_rh_app: VinculoAlteracao (historico imutavel)', () => {
+  it('SELECT e INSERT na tabela inteira', async () => {
+    expect(await temPrivilegioDeTabela('VinculoAlteracao', 'SELECT')).toBe(
+      true,
+    );
+    expect(await temPrivilegioDeTabela('VinculoAlteracao', 'INSERT')).toBe(
+      true,
+    );
+  });
+
+  it('UPDATE negado na tabela inteira e em nenhuma coluna', async () => {
+    expect(await temPrivilegioDeTabela('VinculoAlteracao', 'UPDATE')).toBe(
+      false,
+    );
+    expect(await colunasComUpdate('VinculoAlteracao')).toEqual([]);
+  });
+
+  it('DELETE negado na tabela inteira', async () => {
+    expect(await temPrivilegioDeTabela('VinculoAlteracao', 'DELETE')).toBe(
+      false,
+    );
+  });
+});

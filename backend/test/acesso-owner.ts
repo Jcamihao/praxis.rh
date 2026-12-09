@@ -70,6 +70,8 @@ export async function apagarEscritorios(ids: string[]): Promise<void> {
         data: { convencaoPadraoId: null },
       });
       await tx.convencaoFolha.deleteMany({ where: { escritorioId: id } });
+      // VinculoAlteracao (item 14): historico do vinculo, apagado antes dele (FK RESTRICT).
+      await tx.vinculoAlteracao.deleteMany({ where: { escritorioId: id } });
       await tx.vinculo.deleteMany({ where: { escritorioId: id } });
       await tx.lembrete.deleteMany({ where: { escritorioId: id } });
       await tx.linkCandidato.deleteMany({ where: { escritorioId: id } });
