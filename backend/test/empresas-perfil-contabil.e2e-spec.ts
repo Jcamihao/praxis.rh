@@ -332,3 +332,37 @@ describe('papel app: coluna fora do grant', () => {
     ).rejects.toThrow(/permission denied/i);
   });
 });
+
+describe('CHECK do banco recusa valor fora do contrato', () => {
+  it.each([
+    [
+      'fap acima de 2',
+      (id: string) =>
+        tenant.run(
+          A,
+          (tx) =>
+            tx.$executeRaw`UPDATE "EmpresaCliente" SET "fap" = 2.0001 WHERE "id" = ${id}`,
+        ),
+    ],
+    [
+      'grauRisco 4',
+      (id: string) =>
+        tenant.run(
+          A,
+          (tx) =>
+            tx.$executeRaw`UPDATE "EmpresaCliente" SET "grauRisco" = 4 WHERE "id" = ${id}`,
+        ),
+    ],
+    [
+      'regime fora da lista',
+      (id: string) =>
+        tenant.run(
+          A,
+          (tx) =>
+            tx.$executeRaw`UPDATE "EmpresaCliente" SET "regimeTributario" = 'LUCRO' WHERE "id" = ${id}`,
+        ),
+    ],
+  ])('%s: CHECK viola', async (_nome, gravar) => {
+    await expect(gravar(empresaA)).rejects.toThrow(/check constraint/i);
+  });
+});

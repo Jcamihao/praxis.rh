@@ -29,6 +29,7 @@ describe('normalizarFap', () => {
   });
 
   it.each([
+    '1.00001',
     '0.4999',
     0.4999,
     '2.0001',
@@ -75,6 +76,13 @@ describe('aplicarAlteracao', () => {
     expect(aplicarAlteracao(ATUAL, { grauRisco: null }).grauRisco).toBeNull();
   });
 
+  it('null limpa fap e convencao padrao', () => {
+    const com = { ...ATUAL, fap: '1.0000', convencaoPadraoId: 'c1' };
+    expect(
+      aplicarAlteracao(com, { fap: null, convencaoPadraoId: null }),
+    ).toEqual({ ...com, fap: null, convencaoPadraoId: null });
+  });
+
   it('valor novo substitui o atual', () => {
     expect(
       aplicarAlteracao(ATUAL, { regimeTributario: 'OUTRO', fap: '0.5000' }),
@@ -97,6 +105,12 @@ describe('houveMudanca', () => {
     expect(
       houveMudanca(vazio, aplicarAlteracao(vazio, { grauRisco: null })),
     ).toBe(false);
+  });
+
+  it('troca de convencao padrao e mudanca', () => {
+    expect(
+      houveMudanca(ATUAL, aplicarAlteracao(ATUAL, { convencaoPadraoId: 'c1' })),
+    ).toBe(true);
   });
 
   it('um campo diferente e mudanca', () => {
