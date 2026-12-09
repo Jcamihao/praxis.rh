@@ -48,6 +48,8 @@ export const RECURSOS = [
   'ConsolidacaoVinculo',
   'ConvencaoFolha',
   'MensagemEmail',
+  'FolhaLinha',
+  'AdiantamentoFolha',
 ] as const;
 export type AcaoAuditoria = (typeof ACOES)[number];
 export type RecursoAuditado = (typeof RECURSOS)[number];
