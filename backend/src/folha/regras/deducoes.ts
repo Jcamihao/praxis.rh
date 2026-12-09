@@ -51,8 +51,8 @@ function adicionarDeducao(
   if (valor > 0) verbas.push({ codigo, evento: 'DEDUCAO', valor });
 }
 
-function contarDependentes(
-  e: EntradaLinha,
+export function contarDependentes(
+  e: Pick<EntradaLinha, 'dependentes'>,
   tipo: EntradaLinha['dependentes'][number]['tipo'],
 ): number {
   return e.dependentes.filter((dependente) => dependente.tipo === tipo).length;
@@ -69,7 +69,7 @@ function salarioBaseDe(proventos: VerbaCalculada[]): Centavos {
   return salarios[0].valor;
 }
 
-function basesDe(verbas: VerbaCalculada[]): Bases {
+export function basesDe(verbas: VerbaCalculada[]): Bases {
   let inss = 0n;
   let irrf = 0n;
   let fgts = 0n;
