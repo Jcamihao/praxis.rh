@@ -1,8 +1,9 @@
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
-  BadRequestException,
+  NotFoundException,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
@@ -19,6 +20,7 @@ import {
 import { AusenciaDto, SELECAO_AUSENCIA } from './ausencia-dto';
 import {
   auditarLeituraDeTexto,
+  cifrarEspecie,
   cifrarObservacao,
   exigirAusencia,
   ausenciasQueOcupam,
@@ -98,7 +100,15 @@ export class AusenciasService {
             fim: diaComoData(fim),
             situacao: situacaoInicial(dto.tipo),
             abonoDias: dto.abonoDias ?? null,
-            especie: dto.especie ?? null,
+            especie:
+              dto.especie == null
+                ? null
+                : cifrarEspecie(
+                    this.criptografia,
+                    escritorioId,
+                    id,
+                    dto.especie,
+                  ),
             observacao:
               observacao === null
                 ? null
@@ -310,6 +320,15 @@ export class AusenciasService {
           );
         }
         exigirCamposDaFolha(atual.tipo as TipoAusencia, dto);
+        if (dto.abonoDias !== undefined || dto.especie !== undefined) {
+          await this.exigirCompetenciaNaoFechada(
+            tx,
+            escritorioId,
+            atual.vinculoId,
+            diaCivil(atual.inicio),
+            diaCivil(atual.fim),
+          );
+        }
         const inicio = inicioNovo ?? diaCivil(atual.inicio);
         const fim = fimNovo ?? diaCivil(atual.fim);
         if (inicioNovo !== undefined || fimNovo !== undefined) {
@@ -324,7 +343,12 @@ export class AusenciasService {
         if (inicioNovo !== undefined) dados.inicio = diaComoData(inicioNovo);
         if (fimNovo !== undefined) dados.fim = diaComoData(fimNovo);
         if (dto.abonoDias !== undefined) dados.abonoDias = dto.abonoDias;
-        if (dto.especie !== undefined) dados.especie = dto.especie;
+        if (dto.especie !== undefined) {
+          dados.especie =
+            dto.especie === null
+              ? null
+              : cifrarEspecie(this.criptografia, escritorioId, id, dto.especie);
+        }
         if (observacao !== undefined) {
           dados.observacao =
             observacao === null
@@ -424,6 +448,44 @@ export class AusenciasService {
       },
       { usuarioId },
     );
+  }
+
+  // Competencia FECHADA que cubre o periodo bloqueia a troca de abono ou especie (reabrir antes).
+  // CONSOLIDADA ou CALCULADA: vale reconsolidar a competencia para o calculo usar o novo valor.
+  private async exigirCompetenciaNaoFechada(
+    tx: Prisma.TransactionClient,
+    escritorioId: string,
+    vinculoId: string,
+    inicio: string,
+    fim: string,
+  ): Promise<void> {
+    const vinculo = await tx.vinculo.findFirst({
+      where: { id: vinculoId, escritorioId },
+      select: { empresaClienteId: true },
+    });
+    if (!vinculo) throw new NotFoundException('nao encontrado');
+    const indiceDe = (dia: string) => {
+      const [ano, mes] = dia.split('-').map(Number);
+      return ano * 12 + mes - 1;
+    };
+    const fechadas = await tx.competenciaFolha.findMany({
+      where: {
+        escritorioId,
+        empresaClienteId: vinculo.empresaClienteId,
+        estado: 'FECHADA',
+        ano: { gte: Number(inicio.slice(0, 4)), lte: Number(fim.slice(0, 4)) },
+      },
+      select: { ano: true, mes: true },
+    });
+    const cruza = fechadas.some((c) => {
+      const indice = c.ano * 12 + c.mes - 1;
+      return indice >= indiceDe(inicio) && indice <= indiceDe(fim);
+    });
+    if (cruza) {
+      throw new ConflictException(
+        'competencia fechada: reabra a competencia antes de alterar a ausencia',
+      );
+    }
   }
 
   private async obter(
