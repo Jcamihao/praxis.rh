@@ -136,13 +136,16 @@ Decisões do dono de 2026-12-09. **Todas as regras abaixo são "a validar com co
 
 ## 10-C. 13º e rescisão (task 9)
 
-Decisões do dono de 2026-12-09. **Tudo a validar com contador** (texto legal e tratamento fiscal). Funções puras, sem Prisma: `regras/decimo.ts` (`accruedDecimo`, `parcelasDecimo`), `regras/tributacao-isolada.ts` (`descontosIsolados`), `regras/rescisao.ts` (`calcularRescisao`, `diasDoAvisoPrevio`). Tabelas entram já resolvidas (`tabelas.inss`, `tabelas.irrf`); nenhuma vigência nova.
+Decisões do dono de 2026-12-09, revisadas em 2026-12-09 (revisão sonnet). **Tudo a validar com contador** (texto legal e tratamento fiscal). Funções puras, sem Prisma: `regras/decimo.ts` (`accruedDecimo`, `parcelasDecimo`), `regras/tributacao-isolada.ts` (`descontosIsolados`), `regras/rescisao.ts` (`calcularRescisao`, `diasDoAvisoPrevio`), `regras/verbas.ts` (`exigirSaldoSemSalarioBase`). Tabelas entram já resolvidas (`tabelas.inss`, `tabelas.irrf`); nenhuma vigência nova.
 
-**Avos e base do 13º (`accruedDecimo`):**
-- 1 avo por mês com 15 dias ou mais de vínculo no ano (a validar). 14 dias não contam.
-- Média mensal: soma das HE e adicionais dos meses com dado ÷ meses com dado. Mês com vínculo e sem dado = pendência (`pendencias`), nunca presumido. Mês pendente não entra na média nem no valor.
-- Valor do 13º acumulado = soma, por mês com avo, de (salário do mês + média) ÷ 12. Uma arredondagem no total.
-- Projeção de aviso (`avosProjetados`): soma avos com o salário do último mês de vínculo. Limite de 12 avos.
+**13º (`accruedDecimo({ salarioCentavos, meses, avosProjetados })`):**
+- Salário vigente na data do cálculo (`salarioCentavos`) vale para **todos** os avos. Os meses carregam só dias de vínculo e variáveis. Não há salário por mês: aumento no ano não muda os avos anteriores (a validar).
+- 1 avo por mês com 15 dias ou mais de vínculo no ano. 14 dias não contam (a validar).
+- Média mensal de HE e adicionais: soma das variáveis dos meses que geram avo com dado ÷ quantidade desses meses. Mês de 14 dias com variável não entra na soma nem no divisor.
+- Valor = (salário vigente + média) × avos ÷ 12. Uma arredondagem no total.
+- Mês que gera avo sem dado de variáveis = pendência (`pendencias`); não entra no valor, não é presumido. A rescisão bloqueia.
+- Projeção do aviso (`avosProjetados`) usa o mesmo salário vigente. Limite de 12 avos.
+- Entrada validada: salário e dias dentro da faixa; no máximo 12 meses; mês não pode repetir; projeção de 0 a 12. Erro estável `dados do decimo invalidos`.
 
 **Parcelas (`parcelasDecimo`):**
 - 1ª parcela = 50% do acumulado, arredonda meio centavo para cima, sem descontos.
@@ -151,11 +154,11 @@ Decisões do dono de 2026-12-09. **Tudo a validar com contador** (texto legal e 
 - IRRF: `irrfDe` com dependentes IRRF (`deducaoPorDependente`) e redutor. Base própria.
 - Pensão não entra no IRRF do 13º (não modelada; a validar).
 
-**Rescisão (`calcularRescisao`), entradas:** tipo, aviso, salário no desligamento, dias do saldo (aviso trabalhado já entra aqui), anos completos de vínculo, férias vencidas (dias e flag de período concessivo vencido), avos de férias proporcionais do período em curso, saldo de FGTS informado (`saldoFgtsCentavos`), meses do ano.
+**Rescisão (`calcularRescisao`), entradas:** tipo, aviso, salário vigente no desligamento, dias do saldo (máximo 30; aviso trabalhado já entra aqui), anos completos de vínculo, férias vencidas (dias e flag de período concessivo vencido), avos de férias proporcionais do período em curso, saldo de FGTS informado (`saldoFgtsCentavos`), meses do ano.
 
 Combinações aceitas (outras dão `combinacao de aviso e rescisao invalida`):
 
-| Tipo | Aviso | 13º e férias proporcionais | Aviso indenizado | Multa FGTS | Desconto de aviso |
+| Tipo | Aviso | 13º e férias proporcionais | Aviso indenizado | Multa FGTS (informativa) | Desconto de aviso |
 |---|---|---|---|---|---|
 | SEM_JUSTA_CAUSA | TRABALHADO | sim | não | sim | não |
 | SEM_JUSTA_CAUSA | INDENIZADO | sim, com projeção | sim | sim | não |
@@ -165,12 +168,12 @@ Combinações aceitas (outras dão `combinacao de aviso e rescisao invalida`):
 | ACORDO | qualquer | bloqueado | | | |
 
 Fórmulas (uma arredondagem por verba):
-- Aviso indenizado: 30 dias + 3 por ano completo, máximo 90 (Lei 12.506). Valor = salário ÷ 30 × dias.
+- Aviso indenizado: 30 dias + 3 por ano completo, máximo 90 (Lei 12.506). Valor = salário ÷ 30 × dias. Exemplos: 5 anos = 45 dias; 10 anos = 60; 19 anos = 87; 20 anos ou mais = 90.
 - Projeção do aviso indenizado: `floor(dias ÷ 30)` avos a mais no 13º e nas férias proporcionais (fração arredonda para baixo). O fim fictício do aviso não cria meses extras (desvio, ver abaixo).
 - Férias vencidas: salário × dias × 4 ÷ 90 (terço embutido, indenizado).
 - Férias proporcionais: salário × avos × 4 ÷ 36 (terço embutido, indenizado).
-- Saldo de salário: salário × dias ÷ 30. INSS e IRRF próprios, separados do 13º. Quem paga o mês não deve somar este saldo ao SALARIO_BASE do mesmo mês.
-- Multa FGTS 40%: 40% × (saldo de FGTS informado + base FGTS da rescisão). Base FGTS = saldo de salário + 13º proporcional. **Fórmula a validar.**
+- Saldo de salário: salário × dias ÷ 30. INSS e IRRF próprios, separados do 13º.
+- **Multa FGTS 40% (informativa):** `multaFgts40` = 40% × (saldo de FGTS informado + 8% × base FGTS da rescisão). Base FGTS = saldo de salário + 13º proporcional + aviso indenizado. Exemplo: 40% × (5.000,00 + 8% × 4.000,00) = 40% × 5.320,00 = 2.128,00. **A multa não entra em proventos, deduções nem líquido.** Vem com o aviso `multa depositada na conta do FGTS, nao paga na rescisao`. Fórmula a validar.
 - Desconto de aviso (pedido sem cumprir): 30 dias de salário, DEDUCAO sem incidência (a validar).
 
 **Tributação (a validar):**
@@ -180,10 +183,15 @@ Fórmulas (uma arredondagem por verba):
 | SALDO_SALARIO | sim (base própria) | sim (isolado) | sim |
 | DECIMO_1A_PARCELA | não | não | sim |
 | DECIMO_2A_PARCELA e DECIMO_PROPORCIONAL | sim (base própria, teto no 13º) | sim (isolado) | sim |
-| FERIAS_VENCIDAS, FERIAS_PROPORCIONAIS, AVISO_INDENIZADO, MULTA_FGTS40 | não | não | não |
+| AVISO_INDENIZADO | não | não | **sim** (Súmula 305 TST) |
+| FERIAS_VENCIDAS, FERIAS_PROPORCIONAIS | não | não | não |
 | AVISO_DESCONTADO | não | não | não |
 
-**Verbas novas (`verbas.ts`):** DECIMO_1A_PARCELA, DECIMO_2A_PARCELA, DECIMO_PROPORCIONAL, DECIMO_INSS, DECIMO_IRRF, FERIAS_VENCIDAS, FERIAS_PROPORCIONAIS, AVISO_INDENIZADO, AVISO_DESCONTADO, SALDO_SALARIO, MULTA_FGTS40. INSS e IRRF da rescisão reaproveitam os códigos existentes. `INDENIZADO` e `ESTORNO_FOLHA` seguem bloqueados.
+**Divergência a validar com contador:** o plano e a primeira versão deste contrato diziam que aviso indenizado não tem incidência de FGTS. A decisão de 2026-12-09 (Súmula 305 TST) põe o aviso indenizado na base FGTS. INSS e IRRF continuam sem incidência.
+
+**Verbas novas (`verbas.ts`):** DECIMO_1A_PARCELA, DECIMO_2A_PARCELA, DECIMO_PROPORCIONAL, DECIMO_INSS, DECIMO_IRRF, FERIAS_VENCIDAS, FERIAS_PROPORCIONAIS, AVISO_INDENIZADO, AVISO_DESCONTADO, SALDO_SALARIO. **MULTA_FGTS40 não é verba** (campo informativo). INSS e IRRF da rescisão reaproveitam os códigos existentes. `INDENIZADO` e `ESTORNO_FOLHA` seguem bloqueados.
+
+**Guarda de composição (`exigirSaldoSemSalarioBase`, chamada em `comporLinha`):** linha com `SALDO_SALARIO` e `SALARIO_BASE` juntos lança `saldo de salario nao soma ao salario base do mes`.
 
 **Bloqueios (erro estável, sem dado pessoal):**
 - `rescisao por acordo depende de definicao do contador` (tipo ACORDO, fora desta task).
@@ -193,10 +201,12 @@ Fórmulas (uma arredondagem por verba):
 - `decimo com meses sem dado de variaveis`.
 - `combinacao de aviso e rescisao invalida`, `dados da rescisao invalidos`, `decimo sem vinculo no ano`, `dados do decimo invalidos`, `dados de tributacao invalidos`.
 
+**PENDÊNCIA OBRIGATÓRIA DA TASK 10 (fronteiras por data):** a Task 10 deve garantir que o saldo de salário cubra só os dias do mês do desligamento e que o SALARIO_BASE do mesmo mês não cubra esses dias. A guarda acima só pega composição por código na mesma linha, não por data. A Task 10 também fecha: avos do 13º por data de admissão e desligamento, e férias proporcionais por período aquisitivo real.
+
 **Desvios do plano (registrados):**
-1. Terço não é verba separada na rescisão: vem dentro de FERIAS_VENCIDAS e FERIAS_PROPORCIONAIS (uma verba, uma arredondagem, como ABONO_FERIAS). Motivo: o tratamento é fixo por código e TERCO_FERIAS tributa; reaproveitar o código colocaria o terço da rescisão na incidência errada.
-2. Multa FGTS é verba (MULTA_FGTS40), não campo separado.
-3. Pensão na rescisão é bloqueada, não modelada, por ser ambígua.
+1. Terço da rescisão embutido em FERIAS_VENCIDAS e FERIAS_PROPORCIONAIS (uma verba, uma arredondagem). TERCO_FERIAS tributa, e o tratamento é fixo por código.
+2. Multa FGTS é campo informativo, não verba.
+3. Pensão na rescisão é bloqueada, não modelada, e não entra no IRRF do 13º.
 4. Aviso indenizado projeta `floor(dias ÷ 30)` avos, sem recalcular meses pelo fim fictício do aviso.
 5. Rotas, migration e Prisma: nenhum nesta task (são da Task 13).
 
