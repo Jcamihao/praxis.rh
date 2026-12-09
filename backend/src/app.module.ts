@@ -9,6 +9,7 @@ import { InicioModule } from './inicio/inicio.module';
 import { LembretesModule } from './lembretes/lembretes.module';
 import { AuthModule } from './auth/auth.module';
 import { LimiteTentativasModule } from './limite-tentativas/limite-tentativas.module';
+import { MensageriaModule } from './mensageria/mensageria.module';
 import { PessoasModule } from './pessoas/pessoas.module';
 import { PontoModule } from './ponto/ponto.module';
 import { ModulosModule } from './modulos/modulos.module';
@@ -32,6 +33,7 @@ import { SaudeController } from './saude/saude.controller';
     FolhaModule,
     PontoModule,
     InicioModule,
+    MensageriaModule,
     PublicoModule,
   ],
   controllers: [SaudeController],
