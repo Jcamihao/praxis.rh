@@ -11,9 +11,14 @@ import {
   type ArmazenamentoDocumento,
 } from '../armazenamento/armazenamento-documento';
 import { AuditoriaService } from '../auditoria/auditoria.service';
-import { validadeValida } from '../documentos/validade';
+import {
+  classificarValidade,
+  validadeValida,
+  type SituacaoValidade,
+} from '../documentos/validade';
 import { LinkCandidatoService } from '../links/link-candidato.service';
 import { PessoasService } from '../pessoas/pessoas.service';
+import { diaCivil } from '../comum/datas';
 import { diaComoData } from '../pessoas/regras';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { AdmissoesService } from './admissoes.service';
@@ -63,10 +68,34 @@ async function lerDocumentoDaAdmissao(
       arquivoId: true,
       mime: true,
       enviadoEm: true,
+      tipo: true,
+      validade: true,
     },
   });
   if (!documento) throw new NotFoundException('nao encontrado');
   return documento;
+}
+
+// Trava a admissao; so recusa CANCELADA (a validade vale em qualquer outro estado).
+async function travarAdmissaoNaoCancelada(
+  tx: Tx,
+  escritorioId: string,
+  admissaoId: string,
+): Promise<void> {
+  const status = await travarAdmissao(tx, escritorioId, admissaoId);
+  if (status === 'CANCELADA') throw new ConflictException('admissao cancelada');
+}
+
+export type ReciboValidade = {
+  documentoId: string;
+  tipo: string;
+  validade: string | null;
+  diasRestantes: number | null;
+  situacao: SituacaoValidade | null;
+};
+
+function mesmoDia(atual: Date | null, novo: Date | null): boolean {
+  return (atual?.getTime() ?? null) === (novo?.getTime() ?? null);
 }
 
 function motivoRecusa(atual: string, destino: StatusDocumento): string {
@@ -198,6 +227,90 @@ export class ConferenciaService {
       },
       { usuarioId },
     );
+  }
+
+  // Corrige ou preenche a validade de documento APROVADO. Nao muda status, estado da admissao nem a
+  // conferencia (conferidoPor/conferidoEm). Valor igual ao atual: sem UPDATE e sem auditoria.
+  definirValidade(
+    escritorioId: string,
+    usuarioId: string,
+    admissaoId: string,
+    documentoId: string,
+    validade: string | null,
+  ): Promise<ReciboValidade> {
+    return this.tenant.run(
+      escritorioId,
+      async (tx) => {
+        await travarAdmissaoNaoCancelada(tx, escritorioId, admissaoId);
+        const documento = await lerDocumentoDaAdmissao(
+          tx,
+          escritorioId,
+          admissaoId,
+          documentoId,
+        );
+        if (documento.status !== 'APROVADO') {
+          throw new UnprocessableEntityException('documento nao aprovado');
+        }
+        const validadeNova = validadeDaConferencia(
+          documento,
+          validade,
+          new Date(),
+        );
+        if (!mesmoDia(documento.validade, validadeNova)) {
+          const { count } = await tx.documentoEnviado.updateMany({
+            where: {
+              id: documentoId,
+              escritorioId,
+              admissaoId,
+              status: 'APROVADO',
+            },
+            data: { validade: validadeNova },
+          });
+          if (count !== 1) {
+            throw new ConflictException('documento nao esta para conferir');
+          }
+          await this.auditoria.registrar(
+            tx,
+            { escritorioId, usuarioId },
+            'ALTEROU',
+            'Admissao',
+            admissaoId,
+          );
+        }
+        return this.reciboDaValidade(tx, escritorioId, admissaoId, documentoId);
+      },
+      { usuarioId },
+    );
+  }
+
+  // Recibo com a validade relida do banco na mesma transacao.
+  private async reciboDaValidade(
+    tx: Tx,
+    escritorioId: string,
+    admissaoId: string,
+    documentoId: string,
+  ): Promise<ReciboValidade> {
+    const linha = await lerDocumentoDaAdmissao(
+      tx,
+      escritorioId,
+      admissaoId,
+      documentoId,
+    );
+    const validade = linha.validade ? diaCivil(linha.validade) : null;
+    if (validade === null) {
+      return {
+        documentoId,
+        tipo: linha.tipo,
+        validade: null,
+        diasRestantes: null,
+        situacao: null,
+      };
+    }
+    const { diasRestantes, situacao } = classificarValidade(
+      validade,
+      new Date(),
+    );
+    return { documentoId, tipo: linha.tipo, validade, diasRestantes, situacao };
   }
 
   private conferirDocumento(

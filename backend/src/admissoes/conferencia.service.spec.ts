@@ -139,11 +139,13 @@ function montarConferencia(
           where,
           data,
         }: {
-          where: { id: string; status: { in: string[] } };
+          where: { id: string; status: string | { in: string[] } };
           data: Partial<DocEstado>;
         }) => {
           const alvo = estado.documentos.find((d) => d.id === where.id);
-          if (!alvo || !where.status.in.includes(alvo.status)) {
+          const origens =
+            typeof where.status === 'string' ? [where.status] : where.status.in;
+          if (!alvo || !origens.includes(alvo.status)) {
             return Promise.resolve({ count: 0 });
           }
           Object.assign(alvo, data);
@@ -747,5 +749,107 @@ describe('ConferenciaService: validade do documento', () => {
       }),
     );
     expect(JSON.stringify(gravados)).not.toContain('2027-06-30');
+  });
+});
+
+describe('ConferenciaService.definirValidade (rota propria)', () => {
+  const OBRIGATORIOS_APROVADOS: DocEstado[] = [
+    documento(DOC_CPF, 'CPF', 'APROVADO'),
+    documento(DOC_RG, 'RG_CNH', 'APROVADO'),
+    documento(randomUUID(), 'COMPROVANTE_RESIDENCIA', 'APROVADO'),
+    documento(randomUUID(), 'CTPS', 'APROVADO'),
+    documento(randomUUID(), 'CERTIDAO', 'APROVADO'),
+  ];
+
+  it('trava a admissao com FOR NO KEY UPDATE antes de ler o documento', async () => {
+    const { service, tx } = montarConferencia({
+      status: 'COMPLETA',
+      documentos: [documento(DOC_CPF, 'CPF', 'APROVADO')],
+    });
+    await service.definirValidade(
+      escritorioId,
+      usuarioId,
+      admissaoId,
+      DOC_CPF,
+      '2027-06-30',
+    );
+    const chamadas = tx.$queryRaw.mock.calls as unknown as Array<
+      [TemplateStringsArray]
+    >;
+    expect(chamadas[0][0].join(' ')).toContain('FOR NO KEY UPDATE');
+  });
+
+  it('admissao CANCELADA = 409 "admissao cancelada", sem gravar', async () => {
+    const { service, estado, auditoriaCreate } = montarConferencia({
+      status: 'CANCELADA',
+      documentos: [documento(DOC_CPF, 'CPF', 'APROVADO')],
+    });
+    await expect(
+      service.definirValidade(
+        escritorioId,
+        usuarioId,
+        admissaoId,
+        DOC_CPF,
+        '2027-06-30',
+      ),
+    ).rejects.toThrow(new ConflictException('admissao cancelada'));
+    expect(estado.documentos[0].validade).toBeNull();
+    expect(auditoriaCreate).not.toHaveBeenCalled();
+  });
+
+  it('nao muda o status da admissao, mesmo com todos os obrigatorios aprovados (sem recalcularEstado)', async () => {
+    const { service, estado } = montarConferencia({
+      status: 'EM_CONFERENCIA',
+      documentos: OBRIGATORIOS_APROVADOS,
+    });
+    await service.definirValidade(
+      escritorioId,
+      usuarioId,
+      admissaoId,
+      DOC_CPF,
+      '2027-06-30',
+    );
+    expect(estado.status).toBe('EM_CONFERENCIA');
+  });
+
+  it('nao altera conferidoPor nem conferidoEm do documento', async () => {
+    const doc = {
+      ...documento(DOC_CPF, 'CPF', 'APROVADO'),
+      conferidoPor: 'outro',
+      conferidoEm: ENVIO_PADRAO,
+    };
+    const { service, estado } = montarConferencia({
+      status: 'COMPLETA',
+      documentos: [doc],
+    });
+    await service.definirValidade(
+      escritorioId,
+      usuarioId,
+      admissaoId,
+      DOC_CPF,
+      '2027-06-30',
+    );
+    expect(estado.documentos[0].conferidoPor).toBe('outro');
+    expect(estado.documentos[0].conferidoEm).toEqual(ENVIO_PADRAO);
+  });
+});
+
+describe('ConferenciaService.definirValidade: escopo do UPDATE', () => {
+  it('o UPDATE da validade filtra por escritorioId (alem da RLS)', async () => {
+    const { service, tx } = montarConferencia({
+      status: 'COMPLETA',
+      documentos: [documento(DOC_CPF, 'CPF', 'APROVADO')],
+    });
+    await service.definirValidade(
+      escritorioId,
+      usuarioId,
+      admissaoId,
+      DOC_CPF,
+      '2027-06-30',
+    );
+    const args = tx.documentoEnviado.updateMany.mock.calls[0] as unknown as [
+      { where: { escritorioId: string } },
+    ];
+    expect(args[0].where.escritorioId).toBe(escritorioId);
   });
 });

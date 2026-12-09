@@ -170,3 +170,11 @@ export type AdmissaoDetalheDto = AdmissaoPainelDto & {
   pessoa: PessoaDetalheDto;
   documentos: DocumentoDetalheDto[];
 };
+
+// Corpo da rota de validade: a chave 'validade' e obrigatoria (ausente = 400). null limpa.
+export class DefinirValidadeDto {
+  @ValidateIf((o: DefinirValidadeDto) => o.validade !== null)
+  @IsString({ message: 'validade invalida' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'validade invalida' })
+  validade!: string | null;
+}

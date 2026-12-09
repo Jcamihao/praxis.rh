@@ -2,7 +2,12 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { BuscarAdmissoesDto, CriarAdmissaoDto } from './dto';
+import {
+  BuscarAdmissoesDto,
+  ConferirDocumentoDto,
+  CriarAdmissaoDto,
+  DefinirValidadeDto,
+} from './dto';
 
 async function errosDoTermo(termo: string): Promise<number> {
   const dto = plainToInstance(BuscarAdmissoesDto, { termo });
@@ -46,5 +51,35 @@ describe('BuscarAdmissoesDto.termo', () => {
 
   it('termo vazio e valido', async () => {
     expect(await errosDoTermo('')).toBe(0);
+  });
+});
+
+describe('ConferirDocumentoDto.validade', () => {
+  const erros = async (corpo: object) =>
+    (await validate(plainToInstance(ConferirDocumentoDto, corpo))).length;
+
+  it('AAAA-MM-DD, null e ausente passam', async () => {
+    expect(await erros({ validade: '2027-06-30' })).toBe(0);
+    expect(await erros({ validade: null })).toBe(0);
+    expect(await erros({})).toBe(0);
+  });
+
+  it('formato que nao e AAAA-MM-DD (dd/mm/aaaa) = erro no DTO, antes do servico', async () => {
+    expect(await erros({ validade: '30/06/2027' })).toBe(1);
+  });
+});
+
+describe('DefinirValidadeDto: chave validade obrigatoria', () => {
+  const erros = async (corpo: object) =>
+    (await validate(plainToInstance(DefinirValidadeDto, corpo))).length;
+
+  it('ausente = erro; null = ok (limpa); AAAA-MM-DD = ok', async () => {
+    expect(await erros({})).toBeGreaterThan(0);
+    expect(await erros({ validade: null })).toBe(0);
+    expect(await erros({ validade: '2027-06-30' })).toBe(0);
+  });
+
+  it('dd/mm/aaaa = erro', async () => {
+    expect(await erros({ validade: '30/06/2027' })).toBeGreaterThan(0);
   });
 });
