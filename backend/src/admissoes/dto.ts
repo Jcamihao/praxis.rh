@@ -116,6 +116,12 @@ export type IndicadoresAdmissoesDto = {
   paraConferir: number;
 };
 
+// Campos de tempo do inicio (docs/CONTRATO-INDICADORES-TEMPO.md): mediana de 30 dias e links sem abertura.
+export type IndicadoresTempoDto = {
+  tempoMedianoDias: number | null;
+  semAbrirLink: number;
+};
+
 export type ResultadoBuscaAdmissoesDto = {
   itens: AdmissaoPainelDto[];
   total: number;
