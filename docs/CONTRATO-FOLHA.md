@@ -58,7 +58,7 @@ Ação `LEU` em GET de mestre; `CRIOU`/`ALTEROU` no PUT. Recurso `MestreFolha` (
 | `GET /folha/competencias` | `empresaClienteId` UUID, `ano` de 4 dígitos | 200 `{ itens }` em ordem de mês; audita LEU |
 | `POST /folha/competencias` | `{ empresaClienteId, ano, mes }`, mês de 1 a 12 | 201 competência ABERTA; duplicata 409 `competencia ja existe`; audita CRIOU |
 | `POST /folha/competencias/:id/consolidar` | — | 201 `{ competenciaId, estado, consolidadaEm, consolidacoes, avisos }`; audita REGISTROU |
-| `PATCH /folha/consolidacoes/:id` | Campos editáveis de `dados`. `ferias` e `afastamentos` mudam por inteiro. Dias e minutos respeitam a extensão do mês. Cada afastamento deve tocar o mês. | 200 `{ id, vinculoId, dados, corrigidoEm }`; entrada inválida 400; audita ALTEROU |
+| `PATCH /folha/consolidacoes/:id` | Campos editáveis de `dados`. `ferias` (`abonoDias`, `ausenciasPeriodoAquisitivo`, `periodos`) e `afastamentos` mudam por inteiro. Dias e minutos respeitam a extensão do mês. Cada afastamento deve tocar o mês. | 200 `{ id, vinculoId, dados, corrigidoEm }`; entrada inválida 400; audita ALTEROU |
 
 As rotas de competência aceitam ADMIN e ANALISTA. Consolidação aceita ABERTA ou CONSOLIDADA e grava CONSOLIDADA. Reconsolidar substitui todas as linhas, inclusive correções e identificadores anteriores. Correções são aceitas só em CONSOLIDADA. Estado incompatível dá 409 `transicao invalida`. Empresa, competência e linha de outro escritório dão 404. Os recibos de escrita vêm dos registros gravados na mesma transação da auditoria.
 
@@ -66,9 +66,9 @@ Uma falha de infraestrutura antes de confirmar a transação retorna 500 `gravac
 
 Entram os vínculos com vigência em qualquer dia do mês, inclusive desligados durante o mês. A leitura agrupa jornadas, marcações, ajustes, ausências, feriados e parâmetros do mestre. O snapshot usa marcações completas no período ativo do vínculo, separa HE50 até o limite mensal do mestre e HE100 no excedente. Sem limite, toda HE é HE50. Os minutos noturnos usam a janela do mestre, descontando intervalos. O Ponto guarda batidas por dia civil, então uma janela que cruza a meia-noite é aplicada à faixa da madrugada e à faixa da noite de cada dia. Faltas vêm das ausências explícitas nos dias úteis. Marcações incompletas ou faltantes ficam para conferência no Ponto. O banco de horas do snapshot soma os deltas e ajustes da janela mensal.
 
-Com Ponto desligado ou vínculo sem jornada cadastrada e sem marcação, a consolidação aceita campos de Ponto zerados e emite aviso. Os zeros são valores iniciais para conferência. Com Ponto ligado, ajustes do mês entram no banco de horas mesmo sem jornada e marcações. Ausências vigentes que ocupam o vínculo continuam disponíveis se FERIAS estiver ativo.
+Com Ponto desligado ou vínculo sem jornada cadastrada e sem marcação, a consolidação aceita campos de Ponto zerados e emite aviso. Os zeros são valores iniciais para conferência. Com Ponto ligado, ajustes do mês entram no banco de horas mesmo sem jornada e marcações. Ausências vigentes que ocupam o vínculo continuam disponíveis se FERIAS estiver ativo: férias, afastamento e falta entram no snapshot (ver 10-B).
 
-`dados.pendencias` registra por vínculo o que exige confirmação. Campos pendentes ficam ausentes de `dados`: `dsrMinutos` quando há dados de Ponto sem DSR apurado, `ferias` quando há férias sem informação de abono, e `afastamentos` quando há licença ou atestado sem espécie previdenciária. A task 8 define as fontes e regras desses campos. O PATCH permite informar o campo completo e remove sua pendência após validação. A task 10 deve bloquear cálculo enquanto qualquer linha tiver pendências.
+`dados.pendencias` registra por vínculo o que exige confirmação. Campos pendentes ficam ausentes de `dados`: `ferias` quando há férias que começam no mês sem `abonoDias` ou sem base de faltas do período aquisitivo, e `afastamentos` quando há atestado ou licença sem espécie. O PATCH permite informar o campo completo e remove sua pendência após validação. A task 10 deve bloquear cálculo enquanto qualquer linha tiver pendências.
 
 ## 10. Motor de proventos
 
@@ -78,7 +78,7 @@ O salário-base soma o valor mensal de cada vigência proporcionalmente aos dias
 
 As HE usam o valor por minuto da jornada mensal e o maior adicional entre mestre e convenção. A apuração isolada recebe minutos já classificados em HE50/HE100. O adicional noturno usa a duração reduzida da hora noturna. Como os minutos noturnos chegam agregados, o motor exige um salário nominal único em todos os dias civis aplicáveis e bloqueia quando uma convenção altera o adicional em apenas parte desse período. O aviso de piso considera apenas os dias úteis em que coexistem vínculo, vigência salarial e convenção. A insalubridade usa o salário mínimo da tabela e a periculosidade usa o salário-base. Configurar as duas simultaneamente bloqueia a linha até definição da regra.
 
-O motor bloqueia qualquer snapshot com pendências e rejeita HE ou noturno acima do total trabalhado. A fórmula de DSR sobre HE segue pendente de definição. Quando há HE, o cálculo completo bloqueia antes de monetizar os minutos, inclusive com `dsrMinutos` informado. O catálogo reconhece os códigos planejados e bloqueia tratamento de rubricas com incidência ainda em definição. `FALTA` e `DSR_FALTA` sinalizam as bases remuneratórias que sofrem o desconto. A task 7 usa o evento da verba para aplicar o sinal. A classificação fiscal deve acompanhar a natureza de cada verba. [Tabelas do eSocial](https://www.gov.br/esocial/pt-br/documentacao-tecnica/leiautes-esocial-versao-s-1-3-nt-07-2026-rev-20-10-2026/tabelas.html)
+O motor bloqueia qualquer snapshot com pendências e rejeita HE ou noturno acima do total trabalhado. DSR sobre HE está implementado (10-B). Insalubridade e periculosidade simultâneas seguem bloqueadas por decisão anterior do dono. O catálogo bloqueia só `INDENIZADO` e `ESTORNO_FOLHA` (tasks 9 e 11). `FALTA` e `DSR_FALTA` sinalizam as bases remuneratórias que sofrem o desconto. A task 7 usa o evento da verba para aplicar o sinal. A classificação fiscal deve acompanhar a natureza de cada verba. [Tabelas do eSocial](https://www.gov.br/esocial/pt-br/documentacao-tecnica/leiautes-esocial-versao-s-1-3-nt-07-2026-rev-20-10-2026/tabelas.html)
 
 ## 10-A. Deduções (task 7)
 
@@ -91,6 +91,48 @@ Função pura `comporLinha(e)` em `src/folha/regras/deducoes.ts`, sem Prisma. Or
 - **Líquido negativo:** não lança erro. `comporLinha` devolve o valor real (negativo) e o aviso `liquido negativo`. **Task 10 deve impedir fechar competência com linha assim** (ainda não implementado).
 
 > **Pensão no IRRF: regra a validar com contador; não usar em folha real antes disso.**
+
+## 10-B. Férias, afastamento e DSR (task 8)
+
+Decisões do dono de 2026-12-09. **Todas as regras abaixo são "a validar com contador"** (texto legal e tratamento fiscal): não são validade jurídica ainda.
+
+**Fontes de dado (Ausencia, migration `20261213100000_ausencia_abono_especie`):**
+- `abonoDias` INTEGER NULL, 0 a 10, só para `FERIAS` (CHECK). Nulo em férias que começam no mês = pendência `ferias`.
+- `especie` TEXT NULL, só para `LICENCA` (CHECK): `AUXILIO_DOENCA`, `ACIDENTE_TRABALHO`, `MATERNIDADE`, `OUTRA`. Nulo em licença = pendência `afastamentos`.
+- `GRANT UPDATE` por coluna ao `praxis_rh_app`. DTO aceita e devolve os dois campos; 400 com texto fixo (`abono so vale para ferias`, `especie so vale para licenca`, `abonoDias invalido`, `especie invalida`), sem ecoar o valor. Audita como `ALTEROU`.
+- `ATESTADO` e licença sem espécie continuam pendência `afastamentos` (sem fonte definida).
+
+**Snapshot (dados do vínculo):**
+- `ferias`: `{ abonoDias, ausenciasPeriodoAquisitivo, periodos: [{inicio, fim}] }` ou `null`. `abonoDias` é a soma dos abonos das férias que **começam** no mês (abono entra na competência do início). `periodos` são as férias do mês, sem recorte, para o motor contar os dias.
+- `afastamentos`: `[{especie, inicio, fim}]` sem recorte (a contagem dos 15 dias é corrida, pela data de início).
+- `diasRepousoMes`: domingos e dias de `diasNaoUteis` do calendário do Ponto (feriados e pontes do escritório). Substitui `dsrMinutos` (removido).
+- `faltasDescartadas`: falta em dia de férias ou afastamento (dia útil). Gera aviso.
+- `ausenciasPeriodoAquisitivo`: FALTA do período aquisitivo das férias, contadas em **dias corridos** da Ausencia FALTA (a validar: CLT conta faltas, não dias corridos). Sem base (férias antes de 12 meses de vínculo) = pendência `ferias`.
+
+**Precedência:** afastamento > férias > falta. Dia de férias ou afastamento não conta falta. Falta nesses dias vira `faltasDescartadas` com aviso `falta descartada por ferias ou afastamento`.
+
+**Férias (CLT art. 130 e 143):**
+- Direito por faltas: até 5 = 30 dias; 6 a 14 = 24; 15 a 23 = 18; 24 a 32 = 12; acima de 32 = perde o direito (sem verba; aviso `direito a ferias perdido...`).
+- Dias de gozo pagos = dias das férias no mês, sem os dias de afastamento. Acima do direito, rejeita (`dias de ferias acima do direito`). O total de férias entre meses não é conferido aqui (a validar na marcação).
+- `FERIAS` = salário ÷ 30 × dias (uma arredondagem). `TERCO_FERIAS` = salário × dias ÷ 90 (uma arredondagem, da fração exata).
+- Abono: no máximo `min(10, floor(direito ÷ 3))`. Acima disso rejeita (`abono acima do limite de ferias`).
+- `ABONO_FERIAS` = salário × abono × 4 ÷ 90: abono (÷ 30) mais 1/3 numa só verba, uma só arredondagem. Decisão de desenho: uma verba, não duas.
+- Tratamento: `FERIAS` e `TERCO_FERIAS` tributam INSS, IRRF e FGTS. `ABONO_FERIAS` é indenizatório (nada tributa).
+- Salário nominal das férias: vigência única no período; com reajuste no mês bloqueia (`minutos sem rateio por vigencia salarial`).
+
+**Afastamento (cindimento):**
+- `AUXILIO_DOENCA` e `ACIDENTE_TRABALHO`: dias 1 a 15 corridos do afastamento = empresa (`AFASTAMENTO_EMPRESA` = salário ÷ 30 × dias). Do 16º em diante = benefício do INSS: sem verba, sem base.
+- `MATERNIDADE`: `SALARIO_MATERNIDADE` = salário ÷ 30 × dias no mês, provento que tributa INSS, IRRF e FGTS, marcado **compensável** (aviso `salario-maternidade compensavel no recolhimento`).
+- `OUTRA`: dias sem remuneração, sem verba, aviso `afastamento sem remuneracao da empresa no mes`.
+- `AFASTAMENTO_EMPRESA` tributa INSS, IRRF e FGTS, como salário.
+
+**Salário-base:** a fração do mês exclui os dias úteis de férias e de afastamento (têm verba própria ou nenhuma). `PERICULOSIDADE` continua sobre o salário sem essa exclusão (decisão em aberto: a validar com contador).
+
+**DSR sobre horas extras:** `DSR_HE` = (HE50 + HE100 do mês, já monetizadas) × diasRepousoMes ÷ diasUteisMes, uma arredondagem. Tributa INSS, IRRF e FGTS. Remove o bloqueio `regra de dsr sobre horas extras pendente`; o bloqueio de insalubridade + periculosidade simultâneas continua.
+
+**Tratamentos novos (verbas.ts):** `ABONO_FERIAS` indenizatório; `AFASTAMENTO_EMPRESA` remuneratório; `SALARIO_MATERNIDADE` remuneratório e compensável. `INDENIZADO` e `ESTORNO_FOLHA` seguem bloqueados (tasks 9 e 11).
+
+**Pendências em aberto (decisão do dono ou contador):** VT e benefício continuam descontados em dias de férias e afastamento (regra atual de dias com benefício); `PERICULOSIDADE` em dias de afastamento; contagem de faltas do aquisitivo em dias corridos; saldo de dias de gozo entre meses; pontes entram no DSR.
 
 ## 11. Próximas tarefas da fase A (este arquivo cresce com elas)
 
