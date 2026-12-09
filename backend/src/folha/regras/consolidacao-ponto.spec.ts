@@ -1,3 +1,4 @@
+import { diaDaSemana } from '../../ponto/regras/dias';
 import { JORNADA_PADRAO } from '../../ponto/regras/jornada';
 import type { Ausencia } from '../../ponto/regras/calendario';
 import {
@@ -82,14 +83,14 @@ describe('afastamento na consolidacao', () => {
     const s = consolidarPonto(
       visao([
         ausencia('LICENCA', '2026-04-10', '2026-05-04', {
-          especie: 'AUXILIO_DOENCA',
+          categoria: 'EMPRESA_15_DIAS',
         }),
       ]),
       ABRIL,
     );
     expect(s.pendencias).toEqual([]);
     expect(s.afastamentos).toEqual([
-      { especie: 'AUXILIO_DOENCA', inicio: '2026-04-10', fim: '2026-05-04' },
+      { categoria: 'EMPRESA_15_DIAS', inicio: '2026-04-10', fim: '2026-05-04' },
     ]);
   });
 
@@ -113,7 +114,7 @@ describe('afastamento na consolidacao', () => {
     const s = consolidarPonto(
       visao([
         ausencia('LICENCA', '2026-04-10', '2026-04-30', {
-          especie: 'AUXILIO_DOENCA',
+          categoria: 'EMPRESA_15_DIAS',
         }),
         ausencia('FALTA', '2026-04-13', '2026-04-13'),
       ]),
@@ -175,7 +176,104 @@ describe('faltas do periodo aquisitivo', () => {
       ausencia('FALTA', '2026-12-31', '2027-01-01'),
     ];
     expect(
-      contarFaltasNoPeriodo(faltas, { de: '2026-04-01', ate: '2027-03-31' }),
+      contarFaltasNoPeriodo(
+        faltas,
+        { de: '2026-04-01', ate: '2027-03-31' },
+        () => true,
+      ),
     ).toBe(4);
+  });
+
+  it('conta so ate o fim do periodo: falta que sai do mes nao entra (dias 29 e 30 apenas)', () => {
+    const cruzaFim = [ausencia('FALTA', '2026-04-29', '2026-05-03')];
+    expect(contarFaltasNoPeriodo(cruzaFim, ABRIL, () => true)).toBe(2);
+  });
+
+  it('so conta dia de trabalho da escala: falta em sabado nao entra', () => {
+    const sabado = ausencia('FALTA', '2026-04-04', '2026-04-04');
+    expect(
+      contarFaltasNoPeriodo(
+        [sabado],
+        ABRIL,
+        (dia) => diaDaSemana(dia) >= 1 && diaDaSemana(dia) <= 5,
+      ),
+    ).toBe(0);
+  });
+
+  it('falta em dia de ferias, afastamento ou atestado nao conta no aquisitivo', () => {
+    const faltas = [
+      ausencia('FALTA', '2026-04-06', '2026-04-06'),
+      ausencia('FALTA', '2026-04-07', '2026-04-07'),
+      ausencia('FALTA', '2026-04-08', '2026-04-08'),
+      ausencia('FERIAS', '2026-04-06', '2026-04-06'),
+      ausencia('LICENCA', '2026-04-07', '2026-04-07', {
+        categoria: 'EMPRESA_15_DIAS',
+      }),
+      ausencia('ATESTADO', '2026-04-08', '2026-04-08'),
+    ];
+    expect(
+      contarFaltasNoPeriodo(
+        faltas,
+        ABRIL,
+        (dia) => diaDaSemana(dia) >= 1 && diaDaSemana(dia) <= 5,
+      ),
+    ).toBe(0);
+  });
+
+  it('conta so dentro da janela dada (recorte do periodo)', () => {
+    const faltas = [ausencia('FALTA', '2026-03-02', '2026-03-06')];
+    expect(
+      contarFaltasNoPeriodo(
+        faltas,
+        ABRIL,
+        (dia) => diaDaSemana(dia) >= 1 && diaDaSemana(dia) <= 5,
+      ),
+    ).toBe(0);
+  });
+});
+
+describe('prorrogacao na consolidacao', () => {
+  it('doenca que volta 30 dias depois do fim anterior: pendencia de afastamentos', () => {
+    const s = consolidarSemPonto(
+      VINCULO,
+      ABRIL,
+      [
+        ausencia('LICENCA', '2026-04-05', '2026-04-30', {
+          categoria: 'EMPRESA_15_DIAS',
+        }),
+      ],
+      0,
+      0,
+      [
+        {
+          categoria: 'EMPRESA_15_DIAS',
+          inicio: '2026-03-01',
+          fim: '2026-03-20',
+        },
+      ],
+    );
+    expect(s.pendencias).toEqual(['afastamentos']);
+  });
+
+  it('sem anterior proximo: sem pendencia', () => {
+    const s = consolidarSemPonto(
+      VINCULO,
+      ABRIL,
+      [
+        ausencia('LICENCA', '2026-04-05', '2026-04-30', {
+          categoria: 'EMPRESA_15_DIAS',
+        }),
+      ],
+      0,
+      0,
+      [
+        {
+          categoria: 'EMPRESA_15_DIAS',
+          inicio: '2026-01-01',
+          fim: '2026-01-10',
+        },
+      ],
+    );
+    expect(s.pendencias).toEqual([]);
   });
 });

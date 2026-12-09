@@ -3,6 +3,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { AuditoriaService } from '../src/auditoria/auditoria.service';
 import { CompetenciasService } from '../src/folha/competencias.service';
+import { CriptografiaService } from '../src/criptografia/criptografia.service';
+import { aadDaEspecie } from '../src/ferias/campos';
 import { snapshotZerado } from '../src/folha/regras/entrada';
 import { ModulosService } from '../src/modulos/modulos.service';
 import { apagarEscritorios } from './acesso-owner';
@@ -153,11 +155,13 @@ it('abre e lista competência, bloqueia duplicata e aceita Ponto desligado com f
   const correcao = `/folha/consolidacoes/${consolidacoes[0].id}`;
   await enviar('patch', correcao, sessao, { diasUteisMes: 29 }).expect(400);
   await enviar('patch', correcao, sessao, {
-    afastamentos: [{ especie: 'LICENCA', inicio: '2026-03-01', fim: null }],
+    afastamentos: [
+      { categoria: 'EMPRESA_15_DIAS', inicio: '2026-03-01', fim: null },
+    ],
   }).expect(400);
   await enviar('patch', correcao, sessao, {
     afastamentos: [
-      { especie: 'LICENCA', inicio: '2026-01-31', fim: '2026-02-02' },
+      { categoria: 'EMPRESA_15_DIAS', inicio: '2026-01-31', fim: '2026-02-02' },
     ],
   }).expect(200);
 });
@@ -343,12 +347,16 @@ it('consolida férias com abono e licença com espécie como fonte; licença sem
           vinculoId: antigo.id,
         },
       });
+      const idAuxilio = randomUUID();
       await tx.ausencia.create({
         data: {
-          ...dados('2026-06-10', '2026-06-12', {
-            tipo: 'LICENCA',
-            especie: 'AUXILIO_DOENCA',
-          }),
+          ...dados('2026-06-10', '2026-06-12', { tipo: 'LICENCA' }),
+          id: idAuxilio,
+          especie: new CriptografiaService().cifrar(
+            ator.escritorioId,
+            'AUXILIO_DOENCA',
+            aadDaEspecie(idAuxilio, ator.escritorioId),
+          ),
           vinculoId: antigo.id,
         },
       });
@@ -381,7 +389,7 @@ it('consolida férias com abono e licença com espécie como fonte; licença sem
       periodos: [{ inicio: '2026-06-01', fim: '2026-06-05' }],
     },
     afastamentos: [
-      { especie: 'AUXILIO_DOENCA', inicio: '2026-06-10', fim: '2026-06-12' },
+      { categoria: 'EMPRESA_15_DIAS', inicio: '2026-06-10', fim: '2026-06-12' },
     ],
   });
   expect(doAtual).toMatchObject({ pendencias: ['afastamentos'] });

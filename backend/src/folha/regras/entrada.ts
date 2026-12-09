@@ -3,8 +3,16 @@ import { numeroDoDia } from '../../comum/datas';
 export type Competencia = { ano: number; mes: number };
 export type PeriodoCompetencia = { de: string; ate: string };
 export type IntervaloDeAusencia = { inicio: string; fim: string };
+// Categoria de pagamento: a especie clinica nunca entra no snapshot (LGPD).
+export const CATEGORIAS_PAGAMENTO = [
+  'EMPRESA_15_DIAS',
+  'INSS',
+  'MATERNIDADE_EMPRESA',
+  'SEM_REMUNERACAO',
+] as const;
+export type CategoriaPagamento = (typeof CATEGORIAS_PAGAMENTO)[number];
 export type AfastamentoSnapshot = {
-  especie: string;
+  categoria: CategoriaPagamento;
   inicio: string;
   fim: string | null;
 };
@@ -148,8 +156,7 @@ function afastamentoValido(
   return (
     objeto(valor) &&
     Object.keys(valor).length === 3 &&
-    typeof valor.especie === 'string' &&
-    /^[A-Z][A-Z0-9_]{0,59}$/.test(valor.especie) &&
+    CATEGORIAS_PAGAMENTO.includes(valor.categoria as CategoriaPagamento) &&
     diaCivilValido(valor.inicio) &&
     valor.inicio <= periodo.ate &&
     (valor.fim === null ||

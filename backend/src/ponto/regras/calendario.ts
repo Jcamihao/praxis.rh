@@ -7,7 +7,8 @@ export type Ausencia = {
   inicio: string;
   fim: string;
   abonoDias?: number | null;
-  especie?: string | null;
+  // Categoria de pagamento (folha). O ponto nao interpreta; a especie clinica nunca chega aqui.
+  categoria?: string | null;
 };
 
 // Dados do escritorio e do vinculo que definem se um dia e de trabalho.

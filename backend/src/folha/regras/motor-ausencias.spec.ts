@@ -11,8 +11,14 @@ const diasUteisDe = (de: string, ate: string) =>
   diasDoIntervalo(de, ate).filter(
     (dia) => diaDaSemana(dia) >= 1 && diaDaSemana(dia) <= 5,
   );
+const FEVEREIRO = { de: '2026-02-01', ate: '2026-02-28' };
 const ABRIL = { de: '2026-04-01', ate: '2026-04-30' };
 const MAIO = { de: '2026-05-01', ate: '2026-05-31' };
+const PERIODO_DO_MES: Record<number, { de: string; ate: string }> = {
+  2: FEVEREIRO,
+  4: ABRIL,
+  5: MAIO,
+};
 
 function consolidado(
   overrides: Partial<SnapshotConsolidado> = {},
@@ -42,13 +48,13 @@ function entrada(
   dados: Partial<SnapshotConsolidado> = {},
   salario = 300_000,
 ): EntradaLinha {
-  const periodo = competencia.mes === 4 ? ABRIL : MAIO;
+  const periodo = PERIODO_DO_MES[competencia.mes];
   const dias = diasUteisDe(periodo.de, periodo.ate);
   return {
     competencia,
     consolidado: consolidado({
       diasUteisMes: dias.length,
-      diasRepousoMes: competencia.mes === 4 ? 4 : 5,
+      diasRepousoMes: competencia.mes === 5 ? 5 : 4,
       ...dados,
     }),
     calendario: {
@@ -106,7 +112,11 @@ const verba = (verbas: VerbaCalculada[], codigo: string) =>
   verbas.find((v) => v.codigo === codigo)?.valor;
 
 const AUXILIO = [
-  { especie: 'AUXILIO_DOENCA', inicio: '2026-04-10', fim: '2026-05-04' },
+  {
+    categoria: 'EMPRESA_15_DIAS' as const,
+    inicio: '2026-04-10',
+    fim: '2026-05-04',
+  },
 ];
 
 describe('ferias no motor', () => {
@@ -127,8 +137,8 @@ describe('ferias no motor', () => {
     ]);
   });
 
-  it('24 dias com 6 faltas: FERIAS 240000, TERCO 80000, base 54545 (4 dias uteis)', () => {
-    // 300000 x 4 / 22 = 54545.45 -> 54545
+  it('24 dias com 6 faltas: FERIAS 240000, TERCO 80000, base 60000 (6 dias corridos); soma fecha 300000', () => {
+    // base: 300000 x (30 - 24) / 30 = 60000 (D1: dias corridos sem ferias e afastamento)
     const verbas = calcularProventos(
       abril({
         ferias: {
@@ -138,13 +148,16 @@ describe('ferias no motor', () => {
         },
       }),
     );
-    expect(verba(verbas, 'SALARIO_BASE')).toBe(54_545);
+    expect(verba(verbas, 'SALARIO_BASE')).toBe(60_000);
     expect(verba(verbas, 'FERIAS')).toBe(240_000);
     expect(verba(verbas, 'TERCO_FERIAS')).toBe(80_000);
+    expect(verba(verbas, 'SALARIO_BASE')! + verba(verbas, 'FERIAS')!).toBe(
+      300_000,
+    );
   });
 
-  it('abono de 10 dias: ABONO 133333 (salario/30 x 10 + 1/3); base 109091 com 8 dias uteis', () => {
-    // dias uteis de 1 a 20/04: 1-3, 6-10, 13-17, 20 = 14 -> sobram 8. 300000 x 8 / 22 = 109090.9 -> 109091
+  it('abono de 10 dias: ABONO 133333 (salario/30 x 10 + 1/3); base 100000 (10 dias corridos); base + FERIAS fecha 300000', () => {
+    // base: 300000 x (30 - 20) / 30 = 100000 (ferias de 1 a 20/04)
     const verbas = calcularProventos(
       abril({
         ferias: {
@@ -154,8 +167,11 @@ describe('ferias no motor', () => {
         },
       }),
     );
-    expect(verba(verbas, 'SALARIO_BASE')).toBe(109_091);
+    expect(verba(verbas, 'SALARIO_BASE')).toBe(100_000);
     expect(verba(verbas, 'FERIAS')).toBe(200_000);
+    expect(verba(verbas, 'SALARIO_BASE')! + verba(verbas, 'FERIAS')!).toBe(
+      300_000,
+    );
     expect(verba(verbas, 'TERCO_FERIAS')).toBe(66_667);
     expect(verba(verbas, 'ABONO_FERIAS')).toBe(133_333);
   });
@@ -183,7 +199,7 @@ describe('ferias no motor', () => {
         },
         afastamentos: [
           {
-            especie: 'AUXILIO_DOENCA',
+            categoria: 'EMPRESA_15_DIAS',
             inicio: '2026-04-06',
             fim: '2026-04-30',
           },
@@ -198,32 +214,39 @@ describe('ferias no motor', () => {
 });
 
 describe('afastamento no motor', () => {
-  it('auxilio-doenca iniciado em 10/04: abril paga 15 dias da empresa (150000) e base 95455 (7 dias uteis)', () => {
-    // 300000 x 7 / 22 = 95454.55 -> 95455
+  it('auxilio-doenca iniciado em 10/04: 15 dias da empresa (150000), base 90000 (9 dias corridos), 6 do INSS sem verba', () => {
+    // base: 300000 x (30 - 21) / 30 = 90000; 21 dias cobertos (10 a 30/04)
     const verbas = calcularProventos(abril({ afastamentos: AUXILIO }));
     expect(verba(verbas, 'AFASTAMENTO_EMPRESA')).toBe(150_000);
-    expect(verba(verbas, 'SALARIO_BASE')).toBe(95_455);
+    expect(verba(verbas, 'SALARIO_BASE')).toBe(90_000);
+    expect(
+      verba(verbas, 'SALARIO_BASE')! + verba(verbas, 'AFASTAMENTO_EMPRESA')!,
+    ).toBe(240_000);
   });
 
-  it('mesmo afastamento em maio: sem dia da empresa (so INSS); base 271429 com 19 de 21 dias uteis', () => {
-    // 300000 x 19 / 21 = 271428.57 -> 271429
+  it('mesmo afastamento em maio: sem dia da empresa (so INSS); base 260000 (26 dias corridos, 4 cobertos)', () => {
+    // base: 300000 x (30 - 4) / 30 = 260000 (mes de 31 dias limitado a 30)
     const verbas = calcularProventos(
       entrada({ ano: 2026, mes: 5 }, { afastamentos: AUXILIO }),
     );
     expect(verba(verbas, 'AFASTAMENTO_EMPRESA')).toBeUndefined();
-    expect(verba(verbas, 'SALARIO_BASE')).toBe(271_429);
+    expect(verba(verbas, 'SALARIO_BASE')).toBe(260_000);
   });
 
-  it('maternidade com 10 dias uteis trabalhados: base 136364 e SALARIO_MATERNIDADE 160000 (16 dias)', () => {
-    // 300000 x 10 / 22 = 136363.64 -> 136364; 300000 x 16 / 30 = 160000
+  it('maternidade iniciada em 15/04: base 140000 (14 dias corridos), SALARIO_MATERNIDADE 160000 (16 dias)', () => {
+    // base: 300000 x (30 - 16) / 30 = 140000; maternidade 15 a 30/04 = 16 dias
     const verbas = calcularProventos(
       abril({
         afastamentos: [
-          { especie: 'MATERNIDADE', inicio: '2026-04-15', fim: '2026-08-12' },
+          {
+            categoria: 'MATERNIDADE_EMPRESA',
+            inicio: '2026-04-15',
+            fim: '2026-08-12',
+          },
         ],
       }),
     );
-    expect(verba(verbas, 'SALARIO_BASE')).toBe(136_364);
+    expect(verba(verbas, 'SALARIO_BASE')).toBe(140_000);
     expect(verba(verbas, 'SALARIO_MATERNIDADE')).toBe(160_000);
   });
 
@@ -231,7 +254,11 @@ describe('afastamento no motor', () => {
     const { avisos } = comporLinha(
       abril({
         afastamentos: [
-          { especie: 'MATERNIDADE', inicio: '2026-04-15', fim: '2026-08-12' },
+          {
+            categoria: 'MATERNIDADE_EMPRESA',
+            inicio: '2026-04-15',
+            fim: '2026-08-12',
+          },
         ],
       }),
     );
@@ -262,12 +289,154 @@ describe('DSR sobre horas extras no motor', () => {
 });
 
 describe('limites das fontes de ausencia', () => {
+  it('snapshot com especie clinica (formato antigo) e recusado: reconsolidar a competencia', () => {
+    const e = abril({});
+    (e.consolidado as unknown as Record<string, unknown>).afastamentos = [
+      { especie: 'AUXILIO_DOENCA', inicio: '2026-04-10', fim: '2026-04-30' },
+    ];
+    expect(() => apurarProventos(e)).toThrow('snapshot de folha invalido');
+  });
+
+  it('categoria fora da lista fechada e recusada no snapshot', () => {
+    const e = abril({
+      afastamentos: [
+        {
+          categoria: 'OUTRA_COISA' as never,
+          inicio: '2026-04-10',
+          fim: '2026-04-30',
+        },
+      ],
+    });
+    expect(() => apurarProventos(e)).toThrow('snapshot de folha invalido');
+  });
+
   it('abono de ferias acima de 10 dias no snapshot e recusado antes do calculo', () => {
     expect(() =>
       apurarProventos(
-        abril({ ferias: { abonoDias: 11, ausenciasPeriodoAquisitivo: 0, periodos: [{ inicio: '2026-04-01', fim: '2026-04-20' }] } }),
+        abril({
+          ferias: {
+            abonoDias: 11,
+            ausenciasPeriodoAquisitivo: 0,
+            periodos: [{ inicio: '2026-04-01', fim: '2026-04-20' }],
+          },
+        }),
       ),
     ).toThrow('snapshot de folha invalido');
+  });
+});
+
+describe('limites de 30 dias pagos e soma com o salario', () => {
+  it('fevereiro com ferias de 14 dias: base 160000 (16 dias, mes tratado como 30) + FERIAS 140000 fecha 300000', () => {
+    const verbas = calcularProventos(
+      entrada(
+        { ano: 2026, mes: 2 },
+        {
+          ferias: {
+            abonoDias: 0,
+            ausenciasPeriodoAquisitivo: 0,
+            periodos: [{ inicio: '2026-02-01', fim: '2026-02-14' }],
+          },
+        },
+      ),
+    );
+    expect(verba(verbas, 'SALARIO_BASE')).toBe(160_000);
+    expect(verba(verbas, 'FERIAS')).toBe(140_000);
+    expect(verba(verbas, 'SALARIO_BASE')! + verba(verbas, 'FERIAS')!).toBe(
+      300_000,
+    );
+  });
+
+  it('mes de 31 dias com ferias o mes inteiro: FERIAS limitada a 30 dias (300000), base zero, aviso', () => {
+    const { verbas, avisos } = apurarProventos(
+      entrada(
+        { ano: 2026, mes: 5 },
+        {
+          ferias: {
+            abonoDias: 0,
+            ausenciasPeriodoAquisitivo: 0,
+            periodos: [{ inicio: '2026-05-01', fim: '2026-05-31' }],
+          },
+        },
+      ),
+    );
+    expect(verba(verbas, 'FERIAS')).toBe(300_000);
+    expect(verba(verbas, 'SALARIO_BASE')).toBe(0);
+    expect(avisos).toContain(
+      'dias de ferias limitados ao direito do periodo aquisitivo',
+    );
+  });
+
+  it('maternidade o mes inteiro (31 dias): SALARIO_MATERNIDADE limitado a 30 dias (300000) com aviso', () => {
+    const { verbas, avisos } = apurarProventos(
+      entrada(
+        { ano: 2026, mes: 5 },
+        {
+          afastamentos: [
+            {
+              categoria: 'MATERNIDADE_EMPRESA',
+              inicio: '2026-05-01',
+              fim: '2026-08-12',
+            },
+          ],
+        },
+      ),
+    );
+    expect(verba(verbas, 'SALARIO_MATERNIDADE')).toBe(300_000);
+    expect(verba(verbas, 'SALARIO_BASE')).toBe(0);
+    expect(avisos).toContain('dias pagos limitados a 30 no mes');
+  });
+
+  it('ferias de 31 dias com afastamento no ultimo dia: FERIAS limitada ao que sobra do teto (30 pagos)', () => {
+    const { verbas } = apurarProventos(
+      entrada(
+        { ano: 2026, mes: 5 },
+        {
+          ferias: {
+            abonoDias: 0,
+            ausenciasPeriodoAquisitivo: 0,
+            periodos: [{ inicio: '2026-05-01', fim: '2026-05-31' }],
+          },
+          afastamentos: [
+            { categoria: 'EMPRESA_15_DIAS', inicio: '2026-05-31', fim: null },
+          ],
+        },
+      ),
+    );
+    expect(verba(verbas, 'FERIAS')).toBe(290_000);
+    expect(verba(verbas, 'AFASTAMENTO_EMPRESA')).toBe(10_000);
+  });
+});
+
+describe('adicionais de risco com afastamento no mes', () => {
+  it('insalubridade no mes com afastamento: bloqueio estavel (depende do contador)', () => {
+    const e = abril({ afastamentos: AUXILIO });
+    e.mestre.insalubridadeBps = 2_000;
+    expect(() => apurarProventos(e)).toThrow(
+      'adicional com afastamento no mes depende de definicao do contador',
+    );
+  });
+
+  it('periculosidade no mes com afastamento: mesmo bloqueio', () => {
+    const e = abril({ afastamentos: AUXILIO });
+    e.mestre.periculosidadeBps = 3_000;
+    expect(() => apurarProventos(e)).toThrow(
+      'adicional com afastamento no mes depende de definicao do contador',
+    );
+  });
+});
+
+describe('VT e beneficio so nos dias trabalhados', () => {
+  it('ferias de 1 a 24/04: VT so em 4 dias uteis (22 - 18 cobertos); teto de 6% do base 60000 x 4 / 22 = 655', () => {
+    const e = abril({
+      ferias: {
+        abonoDias: 0,
+        ausenciasPeriodoAquisitivo: 0,
+        periodos: [{ inicio: '2026-04-01', fim: '2026-04-24' }],
+      },
+    });
+    e.mestre.vtValorCentavos = 10_000;
+    const { verbas } = comporLinha(e);
+    expect(verbas.find((v) => v.codigo === 'VT')?.valor).toBe(655);
   });
 });
 
@@ -304,7 +473,11 @@ describe('propriedades da folha com ausencias', () => {
           ? []
           : [
               {
-                especie: ['AUXILIO_DOENCA', 'MATERNIDADE', 'OUTRA'][proximo(3)],
+                categoria: [
+                  'EMPRESA_15_DIAS',
+                  'MATERNIDADE_EMPRESA',
+                  'SEM_REMUNERACAO',
+                ][proximo(3)],
                 inicio: `2026-04-${String(1 + proximo(28)).padStart(2, '0')}`,
                 fim: '2026-04-30',
               },

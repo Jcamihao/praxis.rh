@@ -3,6 +3,8 @@ import {
   limiteAbono,
   verbasFerias,
   AVISO_FERIAS_PERDIDAS,
+  AVISO_GOZO_ACIMA_DO_DIREITO,
+  AVISO_GOZO_ACIMA_DO_TETO,
 } from './ferias-calc';
 
 const gozo = (
@@ -10,7 +12,8 @@ const gozo = (
   diasGozo: number,
   faltas: number,
   abonoDias = 0,
-) => verbasFerias({ salario, diasGozo, abonoDias, faltas });
+  limiteDias = 30,
+) => verbasFerias({ salario, diasGozo, abonoDias, faltas, limiteDias });
 const provento = (codigo: string, valor: number) => ({
   codigo,
   evento: 'PROVENTO',
@@ -73,9 +76,25 @@ describe('ferias por dias de gozo', () => {
     );
   });
 
-  it('dias de gozo acima do direito por faltas sao recusados', () => {
-    expect(() => gozo(300_000, 25, 6)).toThrow(
-      'dias de ferias acima do direito',
+  it('dias de gozo acima do direito por faltas sao limitados ao direito e avisados (sem erro)', () => {
+    // direito 24 (6 faltas): 25 pedidos pagam 24
+    expect(gozo(300_000, 25, 6)).toEqual({
+      verbas: [provento('FERIAS', 240_000), provento('TERCO_FERIAS', 80_000)],
+      avisos: [AVISO_GOZO_ACIMA_DO_DIREITO],
+    });
+  });
+
+  it('gozo acima do teto de 30 dias pagos no mes e limitado ao teto e avisado', () => {
+    // mes de 31 dias com 30 dias pagos por afastamento antes: sobra 1 dia de teto
+    expect(gozo(300_000, 5, 0, 0, 1)).toEqual({
+      verbas: [provento('FERIAS', 10_000), provento('TERCO_FERIAS', 3_333)],
+      avisos: [AVISO_GOZO_ACIMA_DO_TETO],
+    });
+  });
+
+  it('teto de dias de gozo fora da faixa e erro de programacao', () => {
+    expect(() => gozo(300_000, 5, 0, 0, 31)).toThrow(
+      'dias de ferias invalidos',
     );
   });
 

@@ -15,13 +15,25 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import type { Ator } from '../comum/ator';
 import { ModulosService } from '../modulos/modulos.service';
 import {
+  AusenciaComId,
   PontoLeitura,
   vinculosNaJanela,
   visaoDoVinculo,
 } from '../ponto/ponto-leitura';
 import { faixaDoMes } from '../ponto/regras/dias';
-import { indicePeriodo, periodoAquisitivo } from '../ferias/regras';
-import type { Ausencia } from '../ponto/regras/calendario';
+import { diaCivil } from '../comum/datas';
+import { aadDaEspecie } from '../ferias/campos';
+import {
+  SITUACOES_QUE_OCUPAM,
+  indicePeriodo,
+  periodoAquisitivo,
+  somarDias,
+} from '../ferias/regras';
+import { CriptografiaService } from '../criptografia/criptografia.service';
+import { diaParaData } from '../ponto/regras/datas-banco';
+import { ehDiaDeTrabalho } from '../ponto/regras/calendario';
+import { jornadaDaLinha } from '../ponto/regras/jornada';
+import { categoriaDaEspecie, DIAS_PRORROGACAO } from './regras/afastamentos';
 import {
   consolidarPonto,
   consolidarSemPonto,
@@ -30,6 +42,8 @@ import {
 import {
   aplicarCorrecao,
   snapshotValido,
+  type AfastamentoSnapshot,
+  type CategoriaPagamento,
   type Competencia,
   type PatchConsolidacao,
   type PeriodoCompetencia,
@@ -77,12 +91,31 @@ export type ConsolidacaoResumo = {
   avisos: string[];
 };
 
+type FontesDeAfastamento = {
+  categorias: Map<string, CategoriaPagamento>;
+  anteriores: Map<string, AfastamentoSnapshot[]>;
+};
+
+// Ausencias do vinculo com a categoria de pagamento de cada licenca (a especie clinica nao sai daqui).
+function comCategorias(
+  porVinculo: Map<string, AusenciaComId[]>,
+  categorias: Map<string, CategoriaPagamento>,
+): Map<string, AusenciaComId[]> {
+  return new Map(
+    [...porVinculo].map(([vinculoId, lista]) => [
+      vinculoId,
+      lista.map((a) => ({ ...a, categoria: categorias.get(a.id) ?? null })),
+    ]),
+  );
+}
+
 @Injectable()
 export class CompetenciasService {
   constructor(
     private readonly auditoria: AuditoriaService,
     private readonly ponto: PontoLeitura,
     private readonly modulos: ModulosService,
+    private readonly criptografia: CriptografiaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
   ) {}
 
@@ -143,7 +176,7 @@ export class CompetenciasService {
     const periodo = periodoDe(competencia);
     const { snapshots, avisos } = await this.lerPeriodo(
       tx,
-      escritorioId,
+      ator,
       empresaClienteId,
       periodo,
     );
@@ -281,12 +314,67 @@ export class CompetenciasService {
     if (!empresa) throw new NotFoundException('empresa nao encontrada');
   }
 
+  // Categoria de pagamento de cada licenca (decifrada, com auditoria de leitura) e afastamentos anteriores da doenca.
+  private async fontesDeAfastamento(
+    tx: Tx,
+    ator: Ator,
+    ids: string[],
+    periodo: PeriodoCompetencia,
+  ): Promise<FontesDeAfastamento> {
+    const fontes: FontesDeAfastamento = {
+      categorias: new Map(),
+      anteriores: new Map(),
+    };
+    if (ids.length === 0) return fontes;
+    const linhas = await tx.ausencia.findMany({
+      where: {
+        escritorioId: ator.escritorioId,
+        vinculoId: { in: ids },
+        tipo: 'LICENCA',
+        situacao: { in: SITUACOES_QUE_OCUPAM },
+        inicio: { lte: diaParaData(periodo.ate) },
+        fim: { gte: diaParaData(somarDias(periodo.de, -DIAS_PRORROGACAO)) },
+      },
+      orderBy: [{ inicio: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        vinculoId: true,
+        inicio: true,
+        fim: true,
+        especie: true,
+      },
+    });
+    const comEspecie = linhas.filter((l) => l.especie !== null);
+    if (comEspecie.length > 0) {
+      await this.auditoria.registrar(tx, ator, 'LEU', 'Ausencia');
+    }
+    for (const linha of comEspecie) {
+      const especie = this.criptografia.decifrar(
+        ator.escritorioId,
+        linha.especie as string,
+        aadDaEspecie(linha.id, ator.escritorioId),
+      );
+      const categoria = categoriaDaEspecie(especie);
+      const inicio = diaCivil(linha.inicio);
+      const fim = diaCivil(linha.fim);
+      fontes.categorias.set(linha.id, categoria);
+      if (fim < periodo.de) {
+        fontes.anteriores.set(linha.vinculoId, [
+          ...(fontes.anteriores.get(linha.vinculoId) ?? []),
+          { categoria, inicio, fim },
+        ]);
+      }
+    }
+    return fontes;
+  }
+
   private async lerPeriodo(
     tx: Tx,
-    escritorioId: string,
+    ator: Ator,
     empresaClienteId: string,
     periodo: PeriodoCompetencia,
   ): Promise<{ snapshots: SnapshotConsolidacao[]; avisos: string[] }> {
+    const { escritorioId } = ator;
     const where = vinculosNaJanela(periodo.de, periodo.ate, empresaClienteId);
     if (!(await this.modulos.estaAtivo(tx, escritorioId, 'PONTO'))) {
       const vinculos = await this.ponto.carregarVinculos(
@@ -294,11 +382,11 @@ export class CompetenciasService {
         escritorioId,
         where,
       );
-      const ausencias = await this.ponto.carregarAusencias(
-        tx,
-        escritorioId,
-        vinculos.map((v) => v.id),
-        periodo,
+      const ids = vinculos.map((v) => v.id);
+      const fontes = await this.fontesDeAfastamento(tx, ator, ids, periodo);
+      const ausencias = comCategorias(
+        await this.ponto.carregarAusencias(tx, escritorioId, ids, periodo),
+        fontes.categorias,
       );
       const faltas = await this.faltasPorAquisitivo(
         tx,
@@ -314,6 +402,7 @@ export class CompetenciasService {
             ausencias.get(v.id),
             undefined,
             faltas.get(v.id),
+            fontes.anteriores.get(v.id),
           ),
         ),
         avisos: ['modulo ponto desligado'],
@@ -328,11 +417,11 @@ export class CompetenciasService {
       periodo.de,
     );
     if (!leitura.vinculos.length) return { snapshots: [], avisos: [] };
+    const ids = leitura.vinculos.map((v) => v.id);
+    const fontes = await this.fontesDeAfastamento(tx, ator, ids, periodo);
+    leitura.ausencias = comCategorias(leitura.ausencias, fontes.categorias);
     const mestres = await tx.mestreFolha.findMany({
-      where: {
-        escritorioId,
-        vinculoId: { in: leitura.vinculos.map((v) => v.id) },
-      },
+      where: { escritorioId, vinculoId: { in: ids } },
       select: {
         vinculoId: true,
         limiteHeMensalMinutos: true,
@@ -364,50 +453,76 @@ export class CompetenciasService {
               leitura.ausencias.get(v.id),
               leitura.ajustes.get(v.id),
               faltas.get(v.id),
+              fontes.anteriores.get(v.id),
             )
           : consolidarPonto(
               visaoDoVinculo(leitura, v),
               periodo,
               parametros.get(v.id),
               faltas.get(v.id),
+              fontes.anteriores.get(v.id),
             ),
       ),
       avisos: semRegistro.size ? ['vinculos sem jornada e sem marcacoes'] : [],
     };
   }
 
-  // Faltas do periodo aquisitivo das ferias que cobrem o mes (base da faixa de dias de direito).
+  // Faltas do periodo aquisitivo das ferias (k-1). Ferias de aquisitivos diferentes no mesmo mes: sem base, pendencia.
   private async faltasPorAquisitivo(
     tx: Tx,
     escritorioId: string,
     vinculos: { id: string; dataAdmissao: string }[],
-    ausencias: Map<string, Ausencia[]>,
+    ausencias: Map<string, AusenciaComId[]>,
   ): Promise<Map<string, number | null>> {
     const faltas = new Map<string, number | null>();
     for (const vinculo of vinculos) {
-      const ferias = (ausencias.get(vinculo.id) ?? [])
-        .filter((a) => a.tipo === 'FERIAS')
-        .map((a) => a.inicio)
-        .sort();
+      const ferias = (ausencias.get(vinculo.id) ?? []).filter(
+        (a) => a.tipo === 'FERIAS',
+      );
       if (ferias.length === 0) continue;
-      const k = indicePeriodo(vinculo.dataAdmissao, ferias[0]);
-      if (k < 1) {
+      const periodos = new Set(
+        ferias.map((a) => indicePeriodo(vinculo.dataAdmissao, a.inicio)),
+      );
+      const [k] = periodos;
+      if (periodos.size > 1 || k < 1) {
         faltas.set(vinculo.id, null);
         continue;
       }
-      const { inicio, fim } = periodoAquisitivo(vinculo.dataAdmissao, k - 1);
-      const periodo = { de: inicio, ate: fim };
-      const noPeriodo = await this.ponto.carregarAusencias(
-        tx,
-        escritorioId,
-        [vinculo.id],
-        periodo,
-      );
+      const aquisitivo = periodoAquisitivo(vinculo.dataAdmissao, k - 1);
       faltas.set(
         vinculo.id,
-        contarFaltasNoPeriodo(noPeriodo.get(vinculo.id) ?? [], periodo),
+        await this.faltasNoAquisitivo(tx, escritorioId, vinculo.id, aquisitivo),
       );
     }
     return faltas;
+  }
+
+  private async faltasNoAquisitivo(
+    tx: Tx,
+    escritorioId: string,
+    vinculoId: string,
+    aquisitivo: { inicio: string; fim: string },
+  ): Promise<number> {
+    const periodo = { de: aquisitivo.inicio, ate: aquisitivo.fim };
+    const ausencias = await this.ponto.carregarAusencias(
+      tx,
+      escritorioId,
+      [vinculoId],
+      periodo,
+    );
+    const escala = await this.ponto.carregarEscalas(
+      tx,
+      escritorioId,
+      [vinculoId],
+      periodo.de,
+      periodo.ate,
+    );
+    const jornada = escala.jornadas.get(vinculoId) ?? jornadaDaLinha(null);
+    const ctx = { diasNaoUteis: escala.diasNaoUteis, ausencias: [] };
+    return contarFaltasNoPeriodo(
+      ausencias.get(vinculoId) ?? [],
+      periodo,
+      (dia) => ehDiaDeTrabalho(dia, jornada, ctx),
+    );
   }
 }

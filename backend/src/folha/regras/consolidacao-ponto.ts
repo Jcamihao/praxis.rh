@@ -13,13 +13,16 @@ import {
   type Batidas,
 } from '../../ponto/regras/marcacao';
 import {
+  CATEGORIAS_PAGAMENTO,
   registrarPendencias,
   snapshotZerado,
   type AfastamentoSnapshot,
   type CampoPendente,
+  type CategoriaPagamento,
   type PeriodoCompetencia,
   type SnapshotConsolidacao,
 } from './entrada';
+import { ordenarAfastamentos, prorrogacaoSuspeita } from './afastamentos';
 
 export type ParametrosConsolidacao = {
   limiteHeMensalMinutos: number | null;
@@ -81,10 +84,19 @@ function minutosNoturnos(
   return total - intersecao(batidas.saidaIntervalo, batidas.retornoIntervalo);
 }
 
-// Afastamento com fonte na folha: licenca com especie. Atestado e licenca sem especie seguem pendentes.
-const temFonteNaFolha = (a: Ausencia) => a.tipo === 'LICENCA' && !!a.especie;
+// Afastamento com fonte na folha: licenca com categoria de pagamento. Atestado e licenca sem categoria seguem pendentes.
+const ehCategoria = (valor: unknown): valor is CategoriaPagamento =>
+  CATEGORIAS_PAGAMENTO.includes(valor as CategoriaPagamento);
+type AfastamentoComFonte = Ausencia & { categoria: CategoriaPagamento };
+const temFonteNaFolha = (a: Ausencia): a is AfastamentoComFonte =>
+  a.tipo === 'LICENCA' && ehCategoria(a.categoria);
 const semFonteNaFolha = (a: Ausencia) =>
-  a.tipo === 'ATESTADO' || (a.tipo === 'LICENCA' && !a.especie);
+  a.tipo === 'ATESTADO' || (a.tipo === 'LICENCA' && !temFonteNaFolha(a));
+const comoAfastamento = (a: AfastamentoComFonte): AfastamentoSnapshot => ({
+  categoria: a.categoria,
+  inicio: a.inicio,
+  fim: a.fim,
+});
 
 // Um dia coberto por ausencia: falta, ferias ou afastamento. Precedencia: afastamento > ferias > falta.
 function registrarDia(
@@ -115,24 +127,30 @@ function registrarDia(
 }
 
 const cobre = (a: Ausencia, dia: string) => a.inicio <= dia && dia <= a.fim;
-const cruza = (a: Ausencia, periodo: PeriodoCompetencia) =>
-  a.inicio <= periodo.ate && a.fim >= periodo.de;
+const cruza = (
+  a: { inicio: string; fim: string },
+  periodo: PeriodoCompetencia,
+) => a.inicio <= periodo.ate && a.fim >= periodo.de;
 
 // Faltas do aquisitivo null = ferias antes de 12 meses de vinculo: sem base, pendencia.
+// anteriores: afastamentos por doenca que terminaram antes do periodo (base da prorrogacao).
 function preencherFontes(
   alvo: Alvo,
   ausencias: readonly Ausencia[],
+  anteriores: readonly AfastamentoSnapshot[],
   periodo: PeriodoCompetencia,
   faltasAquisitivo: number | null,
 ): void {
-  const afastamentos = ausencias
-    .filter((a) => temFonteNaFolha(a) && cruza(a, periodo))
-    .map(({ especie, inicio, fim }): AfastamentoSnapshot => ({
-      especie: especie as string,
-      inicio,
-      fim,
-    }));
-  alvo.snapshot.afastamentos = afastamentos;
+  const comFonte = ausencias.filter(temFonteNaFolha).map(comoAfastamento);
+  alvo.snapshot.afastamentos = ordenarAfastamentos(
+    ausencias
+      .filter(temFonteNaFolha)
+      .filter((a) => cruza(a, periodo))
+      .map(comoAfastamento),
+  );
+  if (prorrogacaoSuspeita([...anteriores, ...comFonte], periodo)) {
+    alvo.pendencias.add('afastamentos');
+  }
   const feriasDoMes = ausencias.filter(
     (a) => a.tipo === 'FERIAS' && cruza(a, periodo),
   );
@@ -159,18 +177,25 @@ function diasDeRepouso(periodo: PeriodoCompetencia, ctx: ContextoDias): number {
   ).length;
 }
 
-// Faltas injustificadas (calendario) dentro do periodo aquisitivo: base da faixa de dias de ferias.
+const TIPOS_QUE_COBREM_A_FALTA = ['FERIAS', 'LICENCA', 'ATESTADO'];
+
+// Faltas injustificadas no periodo aquisitivo: so dia de trabalho da escala, sem ferias, afastamento ou atestado.
+// Conta dentro do periodo dado (nunca a ausencia inteira).
 export function contarFaltasNoPeriodo(
   ausencias: readonly Ausencia[],
   periodo: PeriodoCompetencia,
+  diaDeTrabalho: (dia: string) => boolean,
 ): number {
-  return ausencias
-    .filter((a) => a.tipo === 'FALTA' && cruza(a, periodo))
-    .reduce((total, a) => {
-      const inicio = a.inicio > periodo.de ? a.inicio : periodo.de;
-      const fim = a.fim < periodo.ate ? a.fim : periodo.ate;
-      return total + diasDoIntervalo(inicio, fim).length;
-    }, 0);
+  const faltas = ausencias.filter((a) => a.tipo === 'FALTA');
+  const cobertura = ausencias.filter((a) =>
+    TIPOS_QUE_COBREM_A_FALTA.includes(a.tipo),
+  );
+  return diasDoIntervalo(periodo.de, periodo.ate).filter(
+    (dia) =>
+      diaDeTrabalho(dia) &&
+      cobertoPorAusencia(dia, faltas) &&
+      !cobertoPorAusencia(dia, cobertura),
+  ).length;
 }
 
 export function consolidarPonto(
@@ -178,6 +203,7 @@ export function consolidarPonto(
   periodo: PeriodoCompetencia,
   parametros: ParametrosConsolidacao = PADRAO,
   faltasAquisitivo: number | null = 0,
+  anteriores: readonly AfastamentoSnapshot[] = [],
 ): SnapshotConsolidacao {
   const { vinculo, jornada, ctx, marcacoes } = visao;
   const snapshot = snapshotZerado(vinculo.id);
@@ -226,7 +252,7 @@ export function consolidarPonto(
   );
   snapshot.minutosHe100 = extras - snapshot.minutosHe50;
   snapshot.diasRepousoMes = diasDeRepouso(periodo, ctx);
-  preencherFontes(alvo, ctx.ausencias, periodo, faltasAquisitivo);
+  preencherFontes(alvo, ctx.ausencias, anteriores, periodo, faltasAquisitivo);
   snapshot.bancoHorasMinutos = saldoDoVinculo({
     admissao: vinculo.dataAdmissao,
     desligamento: vinculo.dataDesligamento,
@@ -245,6 +271,7 @@ export function consolidarSemPonto(
   ausencias: readonly Ausencia[] = [],
   ajustesMin = 0,
   faltasAquisitivo: number | null = 0,
+  anteriores: readonly AfastamentoSnapshot[] = [],
 ): SnapshotConsolidacao {
   const inicio =
     periodo.de > vinculo.dataAdmissao ? periodo.de : vinculo.dataAdmissao;
@@ -259,6 +286,6 @@ export function consolidarSemPonto(
   for (const dia of diasDoIntervalo(inicio, fim)) {
     registrarDia(dia, false, ausencias, alvo);
   }
-  preencherFontes(alvo, ausencias, periodo, faltasAquisitivo);
+  preencherFontes(alvo, ausencias, anteriores, periodo, faltasAquisitivo);
   return registrarPendencias(alvo.snapshot, [...alvo.pendencias]);
 }

@@ -13,7 +13,11 @@ import {
 } from './entrada';
 import { calcularHorasExtras } from './horas-extras';
 import { calcularDsrHorasExtras } from './dsr-he';
-import { diasSemSalarioBase, verbasDeAusencias } from './proventos-ausencias';
+import {
+  diasCorridosCobertos,
+  salarioBaseCorrido,
+  verbasDeAusencias,
+} from './proventos-ausencias';
 import { diasDoIntervalo } from '../../ponto/regras/dias';
 import type { TabelasResolvidas } from './tabelas';
 import { arredondarFracao, inteiroNaFaixa, type Centavos } from './valores';
@@ -224,6 +228,44 @@ function verbasDeNoturno(
   ];
 }
 
+export const MENSAGEM_ADICIONAL_COM_AFASTAMENTO =
+  'adicional com afastamento no mes depende de definicao do contador';
+
+// Insalubridade e periculosidade no mes com afastamento: a base ainda nao foi definida pelo contador.
+function exigirAdicionaisSemAfastamento(
+  mestre: MestreParametros,
+  consolidado: SnapshotConsolidado,
+): void {
+  const comRisco =
+    (mestre.insalubridadeBps ?? 0) > 0 || (mestre.periculosidadeBps ?? 0) > 0;
+  if (comRisco && consolidado.afastamentos.length > 0) {
+    throw new Error(MENSAGEM_ADICIONAL_COM_AFASTAMENTO);
+  }
+}
+
+// Salario-base: sem ferias nem afastamento, proporcional aos dias uteis; com eles, salario / 30 x dias corridos.
+function salarioBaseDoMes(
+  e: EntradaProventos,
+  periodo: PeriodoCompetencia,
+  diasUteis: readonly string[],
+  consolidado: SnapshotConsolidado,
+): Centavos {
+  const cobertos = diasCorridosCobertos(periodo, consolidado);
+  if (cobertos === 0) {
+    const proporcional = salarioProporcional(
+      e.salarioVigente,
+      [...diasUteis],
+      consolidado.diasUteisMes,
+    );
+    return arredondarFracao(proporcional.numerador, proporcional.denominador);
+  }
+  return salarioBaseCorrido(
+    salarioDasHoras(e.salarioVigente, periodo),
+    periodo,
+    cobertos,
+  );
+}
+
 function verbasDeAdicionaisDeRisco(
   e: EntradaProventos,
   salarioCheio: ReturnType<typeof salarioProporcional>,
@@ -269,12 +311,12 @@ export function apurarProventos(e: EntradaProventos): ResultadoProventos {
   const consolidado = exigirSnapshotPronto(e.consolidado, periodo);
   const convencao = convencaoValidada(e.convenio);
   validarHoras(consolidado);
-  const diasSemSalario = diasSemSalarioBase(diasUteisAplicaveis, consolidado);
-  const salario = salarioProporcional(
-    e.salarioVigente,
+  exigirAdicionaisSemAfastamento(e.mestre, consolidado);
+  const salarioBase = salarioBaseDoMes(
+    e,
+    periodoAplicavel,
     diasUteisAplicaveis,
-    consolidado.diasUteisMes,
-    diasSemSalario,
+    consolidado,
   );
   const horasExtras = verbasDeHorasExtras(
     e,
@@ -292,7 +334,7 @@ export function apurarProventos(e: EntradaProventos): ResultadoProventos {
     {
       codigo: 'SALARIO_BASE',
       evento: 'PROVENTO',
-      valor: arredondarFracao(salario.numerador, salario.denominador),
+      valor: salarioBase,
     },
     ...verbasDeNoturno(e, consolidado, periodoAplicavel, convencao),
     ...horasExtras,
