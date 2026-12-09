@@ -8,10 +8,15 @@ import {
 import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { AuditoriaService } from '../auditoria/auditoria.service';
-import { diaCivil } from '../comum/datas';
+import { diaCivil, hojeEmSaoPaulo } from '../comum/datas';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { AtualizarVinculoDto, CriarVinculoDto } from './dto';
 import { exigirGestorValido } from './gestor-regras';
+import {
+  alteracoesPrevistas,
+  exigirVigenciaDaAlteracao,
+  type AlteracaoPrevista,
+} from './vinculo-alteracao-regras';
 import {
   areaValida,
   cargoValido,
@@ -20,8 +25,12 @@ import {
   diaComoData,
 } from './regras';
 import {
+  alteracaoParaDto,
+  SELECAO_ALTERACAO,
   SELECAO_VINCULO,
   vinculoParaDto,
+  type LinhaAlteracao,
+  type VinculoAtualizadoDto,
   type VinculoDto,
 } from './vinculo-dto';
 
@@ -140,13 +149,14 @@ export class VinculosService {
     }
   }
 
-  // cargo, dataDesligamento, area e/ou gestorVinculoId. Corpo sem nenhum deles = 400.
+  // cargo, dataDesligamento, area, gestorVinculoId e/ou vigenteDesde. Corpo sem nenhum dos quatro = 400.
+  // Cargo, area e gestor alterados viram VinculoAlteracao na MESMA transacao do UPDATE.
   async atualizar(
     escritorioId: string,
     usuarioId: string,
     vinculoId: string,
     dto: AtualizarVinculoDto,
-  ): Promise<VinculoDto> {
+  ): Promise<VinculoAtualizadoDto> {
     if (
       dto.cargo === undefined &&
       dto.dataDesligamento === undefined &&
@@ -161,11 +171,17 @@ export class VinculosService {
       dto.dataDesligamento === undefined || dto.dataDesligamento === null
         ? dto.dataDesligamento
         : diaCivilValido(dto.dataDesligamento, 'dataDesligamento');
+    const vigenteDesde =
+      dto.vigenteDesde === undefined
+        ? undefined
+        : diaCivilValido(dto.vigenteDesde, 'vigenteDesde');
     const agora = new Date();
+    const hoje = hojeEmSaoPaulo(agora);
     try {
       return await this.tenant.run(
         escritorioId,
         async (tx) => {
+          await this.travarVinculo(tx, escritorioId, vinculoId);
           const atual = await tx.vinculo.findFirst({
             where: { id: vinculoId, escritorioId },
             select: SELECAO_VINCULO,
@@ -188,6 +204,21 @@ export class VinculosService {
               dto.gestorVinculoId,
             );
           }
+          const previstas = alteracoesPrevistas(
+            {
+              cargo: atual.cargo,
+              area: atual.area,
+              gestorVinculoId: atual.gestorVinculoId,
+            },
+            { cargo, area, gestorVinculoId: dto.gestorVinculoId },
+          );
+          const vigencia = vigenteDesde ?? hoje;
+          await this.exigirVigencias(
+            tx,
+            { escritorioId, vinculoId },
+            previstas,
+            { vigencia, hoje, dataAdmissao: diaCivil(atual.dataAdmissao) },
+          );
           const dados: Prisma.VinculoUncheckedUpdateManyInput = {};
           if (cargo !== undefined) dados.cargo = cargo;
           if (area !== undefined) dados.area = area;
@@ -203,6 +234,12 @@ export class VinculosService {
             data: dados,
           });
           if (count !== 1) throw new NotFoundException('nao encontrado');
+          const gravadas = await this.gravarAlteracoes(
+            tx,
+            { escritorioId, usuarioId, vinculoId },
+            previstas,
+            vigencia,
+          );
           await this.auditoria.registrar(
             tx,
             { escritorioId, usuarioId },
@@ -214,7 +251,10 @@ export class VinculosService {
             where: { id: vinculoId, escritorioId },
             select: SELECAO_VINCULO,
           });
-          return vinculoParaDto(depois, agora);
+          return {
+            ...vinculoParaDto(depois, agora),
+            alteracoes: gravadas.map(alteracaoParaDto),
+          };
         },
         { usuarioId },
       );
@@ -222,6 +262,66 @@ export class VinculosService {
       if (codigoUnico(erro)) throw new ConflictException(MSG_ATIVO_REPETIDO);
       throw erro;
     }
+  }
+
+  // Serializa escritas no mesmo vinculo: a segunda espera a primeira e le o valor ja gravado.
+  private async travarVinculo(
+    tx: Tx,
+    escritorioId: string,
+    vinculoId: string,
+  ): Promise<void> {
+    await tx.$queryRaw`SELECT "id" FROM "Vinculo" WHERE "id" = ${vinculoId} AND "escritorioId" = ${escritorioId} FOR NO KEY UPDATE`;
+  }
+
+  // Vigencia de cada campo alterado, antes de qualquer escrita (a transacao desfaz se falhar).
+  private async exigirVigencias(
+    tx: Tx,
+    ancora: { escritorioId: string; vinculoId: string },
+    previstas: AlteracaoPrevista[],
+    datas: { vigencia: string; hoje: string; dataAdmissao: string },
+  ): Promise<void> {
+    for (const previsao of previstas) {
+      const ultima = await tx.vinculoAlteracao.findFirst({
+        where: { ...ancora, campo: previsao.campo },
+        orderBy: [{ vigenteDesde: 'desc' }, { criadoEm: 'desc' }],
+        select: { vigenteDesde: true },
+      });
+      exigirVigenciaDaAlteracao(
+        datas.vigencia,
+        datas.hoje,
+        datas.dataAdmissao,
+        ultima ? diaCivil(ultima.vigenteDesde) : null,
+      );
+    }
+  }
+
+  // Um evento por campo alterado. criadoEm sai depois do lock: a ordem segue a ordem de gravacao.
+  private async gravarAlteracoes(
+    tx: Tx,
+    ancora: { escritorioId: string; usuarioId: string; vinculoId: string },
+    previstas: AlteracaoPrevista[],
+    vigencia: string,
+  ): Promise<LinhaAlteracao[]> {
+    const criadoEm = new Date();
+    const gravadas: LinhaAlteracao[] = [];
+    for (const previsao of previstas) {
+      gravadas.push(
+        await tx.vinculoAlteracao.create({
+          data: {
+            escritorioId: ancora.escritorioId,
+            vinculoId: ancora.vinculoId,
+            campo: previsao.campo,
+            valorAnterior: previsao.valorAnterior,
+            valorNovo: previsao.valorNovo,
+            vigenteDesde: diaComoData(vigencia),
+            criadoPorId: ancora.usuarioId,
+            criadoEm,
+          },
+          select: SELECAO_ALTERACAO,
+        }),
+      );
+    }
+    return gravadas;
   }
 
   // Gestor: mesmo escritorio (404 se nao existe), mesma empresa e sem ciclo (422).

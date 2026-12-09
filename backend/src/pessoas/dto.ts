@@ -151,7 +151,15 @@ export class CriarVinculoDto {
   gestorVinculoId?: string | null;
 }
 
+// Leitura na data (GET na-data): data AAAA-MM-DD obrigatoria; validade de calendario no service.
+export class NaDataVinculoDto {
+  @IsString({ message: 'data invalido' })
+  @Matches(DATA_FORMATO, { message: 'data invalido' })
+  data!: string;
+}
+
 // cargo e dataDesligamento. dataDesligamento null = reativar (desfaz o desligamento). Ausente = nao mexe.
+// vigenteDesde (AAAA-MM-DD): vigencia da alteracao de cargo, area ou gestor. Ausente = hoje (Sao Paulo).
 export class AtualizarVinculoDto {
   @Enviado('cargo')
   @Transform(aparado)
@@ -175,4 +183,9 @@ export class AtualizarVinculoDto {
   @IsOptional()
   @IsUUID('all', { message: 'gestorVinculoId invalido' })
   gestorVinculoId?: string | null;
+
+  @Enviado('vigenteDesde')
+  @IsString({ message: 'vigenteDesde invalido' })
+  @Matches(DATA_FORMATO, { message: 'vigenteDesde invalido' })
+  vigenteDesde?: string;
 }
