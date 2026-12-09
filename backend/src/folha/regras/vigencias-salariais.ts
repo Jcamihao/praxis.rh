@@ -98,11 +98,14 @@ export function salarioProporcional(
   salarios: VigenciaSalarial[],
   diasUteisAplicaveis: string[],
   diasUteisMes: number,
+  diasSemSalario: readonly string[] = [],
 ) {
   if (salarios.length === 0)
     throw new Error('vinculo sem salario na competencia');
 
   const contagens = new Map<VigenciaSalarial, number>();
+  const pagos = new Map<VigenciaSalarial, number>();
+  const semSalario = new Set(diasSemSalario);
   for (const salario of salarios) {
     const { valor, desde, ate, diasComVigor } = salario;
     if (!inteiroNaFaixa(valor, 1, Number.MAX_SAFE_INTEGER)) {
@@ -115,11 +118,15 @@ export function salarioProporcional(
       throw new Error('dias de vigencia invalidos');
     }
     contagens.set(salario, 0);
+    pagos.set(salario, 0);
   }
 
   for (const dia of diasUteisAplicaveis) {
     const salario = remuneracaoEm(salarios, dia);
     contagens.set(salario, (contagens.get(salario) ?? 0) + 1);
+    if (!semSalario.has(dia)) {
+      pagos.set(salario, (pagos.get(salario) ?? 0) + 1);
+    }
   }
 
   let numerador = 0n;
@@ -127,7 +134,7 @@ export function salarioProporcional(
     if (salario.diasComVigor !== contagem) {
       throw new Error('dias de vigencia invalidos');
     }
-    numerador += BigInt(salario.valor) * BigInt(contagem);
+    numerador += BigInt(salario.valor) * BigInt(pagos.get(salario) ?? 0);
   }
   return { numerador, denominador: BigInt(diasUteisMes) };
 }

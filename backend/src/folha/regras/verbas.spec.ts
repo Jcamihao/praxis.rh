@@ -5,12 +5,14 @@ const tributavel = {
   tributavelIrrf: true,
   baseFgts: true,
   indenizavel: false,
+  compensavel: false,
 };
 const semIncidencia = {
   tributavelInss: false,
   tributavelIrrf: false,
   baseFgts: false,
   indenizavel: false,
+  compensavel: false,
 };
 
 it.each<CodigoVerba>([
@@ -37,11 +39,26 @@ it('classifica salário-família conforme o contrato de folha', () => {
   expect(tratamentoDe('ADIANTAMENTO')).toEqual(semIncidencia);
 });
 
-it.each<CodigoVerba>([
-  'ABONO_FERIAS',
-  'AFASTAMENTO_EMPRESA',
-  'INDENIZADO',
-  'ESTORNO_FOLHA',
-])('bloqueia tratamento ainda não definido para %s', (codigo) =>
-  expect(() => tratamentoDe(codigo)).toThrow('tratamento da verba pendente'),
+it.each<CodigoVerba>(['INDENIZADO', 'ESTORNO_FOLHA'])(
+  'bloqueia tratamento ainda não definido para %s',
+  (codigo) =>
+    expect(() => tratamentoDe(codigo)).toThrow('tratamento da verba pendente'),
 );
+
+it('abono de ferias e indenizatorio: nada tributa', () => {
+  expect(tratamentoDe('ABONO_FERIAS')).toEqual({
+    ...semIncidencia,
+    indenizavel: true,
+  });
+});
+
+it('afastamento da empresa tributa como salario', () => {
+  expect(tratamentoDe('AFASTAMENTO_EMPRESA')).toEqual(tributavel);
+});
+
+it('salario-maternidade tributa como salario e e marcado compensavel', () => {
+  expect(tratamentoDe('SALARIO_MATERNIDADE')).toEqual({
+    ...tributavel,
+    compensavel: true,
+  });
+});

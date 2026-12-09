@@ -126,7 +126,7 @@ it('calcula 800 minutos HE50 e HE100 com percentuais independentes', () => {
 });
 
 it.each(['minutosHe50', 'minutosHe100'] as const)(
-  'bloqueia %s por DSR antes de monetizar HE',
+  'monetiza %s sem bloqueio e mantém a guarda de centavos no estouro',
   (faixa) => {
     const e = entrada();
     e.consolidado[faixa] = 800;
@@ -134,7 +134,7 @@ it.each(['minutosHe50', 'minutosHe100'] as const)(
     e.mestre.minutosMensais = 60;
     e.salarioVigente[0].valor = Number.MAX_SAFE_INTEGER;
     expect(() => calcularProventos(e)).toThrow(
-      'regra de dsr sobre horas extras pendente',
+      'valor em centavos fora da faixa',
     );
   },
 );
@@ -189,7 +189,7 @@ it('gera aviso de piso sem ajustar o salário', () => {
   expect(calcularProventos(e)).toEqual([provento('SALARIO_BASE', 500_000)]);
 });
 
-it.each(['dsrMinutos', 'ferias', 'afastamentos'] as const)(
+it.each(['ferias', 'afastamentos'] as const)(
   'bloqueia snapshot com %s pendente',
   (campo) => {
     const e = entrada();

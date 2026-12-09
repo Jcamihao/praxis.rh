@@ -2,7 +2,13 @@ import { diaDaSemana } from './dias';
 import { Jornada } from './jornada';
 
 // Ausencia ja filtrada (situacao diferente de CANCELADA). Datas AAAA-MM-DD, fim inclusivo.
-export type Ausencia = { tipo: string; inicio: string; fim: string };
+export type Ausencia = {
+  tipo: string;
+  inicio: string;
+  fim: string;
+  abonoDias?: number | null;
+  especie?: string | null;
+};
 
 // Dados do escritorio e do vinculo que definem se um dia e de trabalho.
 export type ContextoDias = {

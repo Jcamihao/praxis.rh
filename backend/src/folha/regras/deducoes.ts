@@ -1,6 +1,6 @@
 import {
+  apurarProventos,
   avisosProventos,
-  calcularProventos,
   exigirSnapshotPronto,
   type EntradaLinha,
   type LinhaCalculada,
@@ -13,6 +13,7 @@ import {
   paraCentavos,
   type Centavos,
 } from './valores';
+import { avisosDeAusencias } from './proventos-ausencias';
 import { tratamentoDe, type CodigoVerba, type VerbaCalculada } from './verbas';
 import {
   periodoDaCompetencia,
@@ -265,7 +266,7 @@ function somarVerbas(verbas: VerbaCalculada[]): Centavos {
 }
 
 export function comporLinha(e: EntradaLinha): LinhaCalculada {
-  const proventos = calcularProventos(e);
+  const { verbas: proventos, avisos: avisosDoMes } = apurarProventos(e);
   const apuracao = apurarDeducoes(proventos, e);
   if (apuracao.salarioFamilia > 0) {
     proventos.push({
@@ -277,7 +278,12 @@ export function comporLinha(e: EntradaLinha): LinhaCalculada {
   const totalProventos = somarVerbas(proventos);
   const totalDeducoes = somarVerbas(apuracao.deducoes);
   const liquido = totalProventos - totalDeducoes;
-  const avisos = [...apuracao.avisos, ...avisosProventos(e)];
+  const avisos = [
+    ...apuracao.avisos,
+    ...avisosDoMes,
+    ...avisosProventos(e),
+    ...avisosDeAusencias(e.consolidado.faltasDescartadas, proventos),
+  ];
   if (liquido < 0) avisos.push('liquido negativo');
   return {
     verbas: [...proventos, ...apuracao.deducoes],
