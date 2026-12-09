@@ -360,6 +360,8 @@ model Ausencia {
   decididoEm    DateTime?
   motivoRecusa  String?
   canceladoEm   DateTime?
+  abonoDias     Int?       @db.SmallInt
+  especie       String?
 
   @@unique([id, escritorioId])
   @@index([vinculoId, escritorioId])

@@ -16,6 +16,8 @@ export type AusenciaDto = {
   situacao: SituacaoAusencia;
   origem: OrigemAusencia;
   observacao: string | null;
+  abonoDias: number | null;
+  especie: string | null;
   criadoEm: string;
   decididoEm: string | null;
 };
@@ -34,6 +36,8 @@ export const SELECAO_AUSENCIA = {
   origem: true,
   observacao: true,
   motivoRecusa: true,
+  abonoDias: true,
+  especie: true,
   criadoEm: true,
   decididoEm: true,
 } as const;
@@ -48,6 +52,8 @@ export type LinhaAusencia = {
   origem: string;
   observacao: string | null;
   motivoRecusa: string | null;
+  abonoDias: number | null;
+  especie: string | null;
   criadoEm: Date;
   decididoEm: Date | null;
 };
@@ -68,6 +74,8 @@ export function ausenciaParaDto(
     situacao: linha.situacao as SituacaoAusencia,
     origem: linha.origem as OrigemAusencia,
     observacao: observacaoClara,
+    abonoDias: linha.abonoDias,
+    especie: linha.especie,
     criadoEm: linha.criadoEm.toISOString(),
     decididoEm: linha.decididoEm?.toISOString() ?? null,
   };

@@ -27,6 +27,7 @@ import {
   Tx,
 } from './ausencia-base';
 import {
+  exigirCamposDaFolha,
   exigirPeriodo,
   observacaoValida,
   situacaoInicial,
@@ -73,6 +74,7 @@ export class AusenciasService {
     const inicio = diaCivilValido(dto.inicio, 'inicio');
     const fim = diaCivilValido(dto.fim, 'fim');
     exigirPeriodo(inicio, fim);
+    exigirCamposDaFolha(dto.tipo, dto);
     const observacao = observacaoValida(dto.observacao);
     const id = randomUUID();
     const agora = this.relogio();
@@ -95,6 +97,8 @@ export class AusenciasService {
             inicio: diaComoData(inicio),
             fim: diaComoData(fim),
             situacao: situacaoInicial(dto.tipo),
+            abonoDias: dto.abonoDias ?? null,
+            especie: dto.especie ?? null,
             observacao:
               observacao === null
                 ? null
@@ -271,7 +275,9 @@ export class AusenciasService {
     if (
       dto.inicio === undefined &&
       dto.fim === undefined &&
-      dto.observacao === undefined
+      dto.observacao === undefined &&
+      dto.abonoDias === undefined &&
+      dto.especie === undefined
     ) {
       throw new BadRequestException('nada para alterar');
     }
@@ -303,6 +309,7 @@ export class AusenciasService {
             'pedido nao pode ser alterado por aqui; use aprovar, recusar ou desfazer',
           );
         }
+        exigirCamposDaFolha(atual.tipo as TipoAusencia, dto);
         const inicio = inicioNovo ?? diaCivil(atual.inicio);
         const fim = fimNovo ?? diaCivil(atual.fim);
         if (inicioNovo !== undefined || fimNovo !== undefined) {
@@ -316,6 +323,8 @@ export class AusenciasService {
         const dados: Prisma.AusenciaUpdateManyMutationInput = {};
         if (inicioNovo !== undefined) dados.inicio = diaComoData(inicioNovo);
         if (fimNovo !== undefined) dados.fim = diaComoData(fimNovo);
+        if (dto.abonoDias !== undefined) dados.abonoDias = dto.abonoDias;
+        if (dto.especie !== undefined) dados.especie = dto.especie;
         if (observacao !== undefined) {
           dados.observacao =
             observacao === null
