@@ -61,6 +61,11 @@ describe('escreverPdf', () => {
     expect(kids).not.toBeNull();
     expect(Number(kids?.[2])).toBe(quantidade);
     expect(kids?.[1].match(/\d+ 0 R/g)).toHaveLength(quantidade);
+    for (const ref of kids?.[1].match(/\d+(?= 0 R)/g) ?? []) {
+      expect(texto).toMatch(
+        new RegExp(`(^|\\n)${ref} 0 obj\\n<< /Type /Page /`),
+      );
+    }
   });
 
   it('Length informa o numero de bytes do conteudo, inclusive com acento', () => {

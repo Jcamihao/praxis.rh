@@ -91,6 +91,30 @@ describe('validarHolerite', () => {
     expect(mensagemDeFalha(h)).toBe('holerite invalido');
   });
 
+  it('rejeita evento invalido mesmo com valor zero (fora da soma)', () => {
+    const h = holeriteBase();
+    h.verbas.push({
+      codigo: '0900',
+      descricao: 'Estranha',
+      evento: 'OUTRO' as 'PROVENTO',
+      valor: 0,
+    });
+    expect(mensagemDeFalha(h)).toBe('holerite invalido');
+  });
+
+  it('rejeita total de proventos que estoura o inteiro seguro (liquido ainda seguro)', () => {
+    const metade = Math.floor(Number.MAX_SAFE_INTEGER / 2);
+    const h = holeriteComVerbas([
+      { codigo: '0001', descricao: 'A', evento: 'PROVENTO', valor: metade },
+      { codigo: '0002', descricao: 'B', evento: 'PROVENTO', valor: metade },
+      { codigo: '0003', descricao: 'C', evento: 'PROVENTO', valor: 2 },
+      { codigo: '0004', descricao: 'D', evento: 'DEDUCAO', valor: 2 },
+    ]);
+    h.bases = { inss: 0, irrf: 0, fgts: 0 };
+    expect(Number.isSafeInteger(h.resumo.liquido)).toBe(true);
+    expect(mensagemDeFalha(h)).toBe('holerite invalido');
+  });
+
   it.each(['2026-13', '2026-00', '2026-5', '26-05', '2026/05', ''])(
     'rejeita competencia %j',
     (competencia) => {
