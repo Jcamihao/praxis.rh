@@ -8,6 +8,7 @@ import {
   Put,
 } from '@nestjs/common';
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
+import { Papeis } from '../auth/papeis';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { GravarMestreDto } from './mestre-dto';
 import { MestresService } from './mestres.service';
@@ -16,6 +17,7 @@ import { MestresService } from './mestres.service';
 const SEM_CACHE = () => Header('Cache-Control', 'no-store');
 
 @RequerModulo('FOLHA')
+@Papeis('ADMIN', 'ANALISTA')
 @Controller('folha/mestres')
 export class MestresController {
   constructor(private readonly mestres: MestresService) {}

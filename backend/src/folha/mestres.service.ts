@@ -13,6 +13,7 @@ import {
 } from '../criptografia/criptografia.service';
 import { diaCivil } from '../comum/datas';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
+import { gravarFolha } from './gravacao-folha';
 import { DependenteDto, GravarMestreDto, PencaoDto } from './mestre-dto';
 import { RELOGIO, type Relogio } from './relogio';
 
@@ -22,6 +23,7 @@ import { RELOGIO, type Relogio } from './relogio';
 // - Cifragem com AAD canônico por linha: salario, pencao, dados bancarios, nome/CPF de dependente.
 // - DELETE nao existe: vigencia e dependente se encerram com `ate` (historico e auditavel).
 type Tx = Prisma.TransactionClient;
+type ColunaDeducao = 'vtValorCentavos' | 'beneficioValorCentavos';
 type MestreComplet = Prisma.MestreFolhaGetPayload<{
   include: { salarios: true; dependentes: true };
 }>;
@@ -64,6 +66,8 @@ export type MestrePublico = {
     valorCentavos?: number;
   } | null;
   dadosBancarios: { banco: string; agencia: string; conta: string } | null;
+  vtValorCentavos: number | null;
+  beneficioValorCentavos: number | null;
   convencaoFolhaId: string | null;
   salarios: VigenciaSalarial[];
   dependentes: DependentePublico[];
@@ -135,132 +139,145 @@ export class MestresService {
     vinculoId: string,
     dto: GravarMestreDto,
   ): Promise<MestrePublico> {
-    return this.tenant.run(
-      escritorioId,
-      async (tx) => {
-        const vinculo = await tx.vinculo.findFirst({
-          where: { id: vinculoId, escritorioId },
-          select: { id: true, dataAdmissao: true, empresaClienteId: true },
-        });
-        if (!vinculo) throw new NotFoundException();
+    return gravarFolha(this.tenant, { escritorioId, usuarioId }, async (tx) => {
+      // A cifra usa o id definitivo do mestre, inclusive na primeira gravação concorrente.
+      const [vinculo] = await tx.$queryRaw<
+        { dataAdmissao: Date; empresaClienteId: string }[]
+      >`
+          SELECT "dataAdmissao", "empresaClienteId"
+          FROM "Vinculo"
+          WHERE "id" = ${vinculoId} AND "escritorioId" = ${escritorioId}
+          FOR NO KEY UPDATE
+        `;
+      if (!vinculo) throw new NotFoundException();
 
-        if (typeof dto.convencaoFolhaId === 'string') {
-          const convenio = await tx.convencaoFolha.findFirst({
-            where: {
-              id: dto.convencaoFolhaId,
-              escritorioId,
-              empresaClienteId: vinculo.empresaClienteId,
-            },
-            select: { id: true },
-          });
-          if (!convenio)
-            throw new UnprocessableEntityException('convencao invalida');
-        }
-
-        const existente = await tx.mestreFolha.findUnique({
-          where: { vinculoId_escritorioId: { vinculoId, escritorioId } },
+      if (typeof dto.convencaoFolhaId === 'string') {
+        const convenio = await tx.convencaoFolha.findFirst({
+          where: {
+            id: dto.convencaoFolhaId,
+            escritorioId,
+            empresaClienteId: vinculo.empresaClienteId,
+          },
           select: { id: true },
         });
-        const mestreId = existente?.id ?? randomUUID();
+        if (!convenio)
+          throw new UnprocessableEntityException('convencao invalida');
+      }
 
-        const campos = {
-          cbo: dto.cbo,
-          sindicato: dto.sindicato,
-          minutosMensais: dto.minutosMensais,
-          adicionalHe50Bps: dto.adicionalHe50Bps,
-          adicionalHe100Bps: dto.adicionalHe100Bps,
-          adicionalNoturnoBps: dto.adicionalNoturnoBps,
-          horaNoturnaMinutos: dto.horaNoturnaMinutos,
-          noturnoDas: dto.noturnoDas,
-          noturnoAte: dto.noturnoAte,
-          limiteHeMensalMinutos: dto.limiteHeMensalMinutos,
-          insalubridadeBps: dto.insalubridadeBps,
-          periculosidadeBps: dto.periculosidadeBps,
-          convencaoFolhaId: dto.convencaoFolhaId,
-        };
+      const existente = await tx.mestreFolha.findUnique({
+        where: { vinculoId_escritorioId: { vinculoId, escritorioId } },
+        select: { id: true },
+      });
+      const mestreId = existente?.id ?? randomUUID();
 
-        let pencao: string | null | undefined;
-        if (dto.pencao !== undefined) {
-          pencao =
-            dto.pencao === null
-              ? null
-              : this.cifrarJson(
-                  escritorioId,
-                  'MestreFolha',
-                  'pencao',
-                  mestreId,
-                  validarPencao(dto.pencao).valor,
-                );
-        }
-        let dadosBancarios: string | null | undefined;
-        if (dto.dadosBancarios !== undefined) {
-          dadosBancarios =
-            dto.dadosBancarios === null
-              ? null
-              : this.cifrarJson(
-                  escritorioId,
-                  'MestreFolha',
-                  'dadosBancarios',
-                  mestreId,
-                  { ...dto.dadosBancarios },
-                );
-        }
+      const campos = {
+        cbo: dto.cbo,
+        sindicato: dto.sindicato,
+        minutosMensais: dto.minutosMensais,
+        adicionalHe50Bps: dto.adicionalHe50Bps,
+        adicionalHe100Bps: dto.adicionalHe100Bps,
+        adicionalNoturnoBps: dto.adicionalNoturnoBps,
+        horaNoturnaMinutos: dto.horaNoturnaMinutos,
+        noturnoDas: dto.noturnoDas,
+        noturnoAte: dto.noturnoAte,
+        limiteHeMensalMinutos: dto.limiteHeMensalMinutos,
+        insalubridadeBps: dto.insalubridadeBps,
+        periculosidadeBps: dto.periculosidadeBps,
+        convencaoFolhaId: dto.convencaoFolhaId,
+        vtValorCentavos: this.cifrarDeducao(
+          escritorioId,
+          mestreId,
+          'vtValorCentavos',
+          dto.vtValorCentavos,
+        ),
+        beneficioValorCentavos: this.cifrarDeducao(
+          escritorioId,
+          mestreId,
+          'beneficioValorCentavos',
+          dto.beneficioValorCentavos,
+        ),
+      };
 
-        const mestre = await tx.mestreFolha.upsert({
-          where: { vinculoId_escritorioId: { vinculoId, escritorioId } },
-          create: {
-            id: mestreId,
-            escritorioId,
-            vinculoId,
-            criadoPorId: usuarioId,
-            ...campos,
-            ...(pencao !== undefined && { pencao }),
-            ...(dadosBancarios !== undefined && { dadosBancarios }),
-          },
-          update: {
-            ...campos,
-            ...(pencao !== undefined && { pencao }),
-            ...(dadosBancarios !== undefined && { dadosBancarios }),
-            atualizadoEm: this.relogio(),
-          },
-        });
+      let pencao: string | null | undefined;
+      if (dto.pencao !== undefined) {
+        pencao =
+          dto.pencao === null
+            ? null
+            : this.cifrarJson(
+                escritorioId,
+                'MestreFolha',
+                'pencao',
+                mestreId,
+                validarPencao(dto.pencao).valor,
+              );
+      }
+      let dadosBancarios: string | null | undefined;
+      if (dto.dadosBancarios !== undefined) {
+        dadosBancarios =
+          dto.dadosBancarios === null
+            ? null
+            : this.cifrarJson(
+                escritorioId,
+                'MestreFolha',
+                'dadosBancarios',
+                mestreId,
+                { ...dto.dadosBancarios },
+              );
+      }
 
-        if (dto.salario)
-          await this.gravarSalario(
-            tx,
-            escritorioId,
-            mestre.id,
-            vinculo.dataAdmissao,
-            dto,
-          );
-        if (dto.dependentes) {
-          await this.sincronizarDependentes(
-            tx,
-            escritorioId,
-            mestre.id,
-            dto.dependentes,
-          );
-        }
+      const mestre = await tx.mestreFolha.upsert({
+        where: { vinculoId_escritorioId: { vinculoId, escritorioId } },
+        create: {
+          id: mestreId,
+          escritorioId,
+          vinculoId,
+          criadoPorId: usuarioId,
+          ...campos,
+          ...(pencao !== undefined && { pencao }),
+          ...(dadosBancarios !== undefined && { dadosBancarios }),
+        },
+        update: {
+          ...campos,
+          ...(pencao !== undefined && { pencao }),
+          ...(dadosBancarios !== undefined && { dadosBancarios }),
+          atualizadoEm: this.relogio(),
+        },
+      });
 
-        await this.auditoria.registrar(
+      if (dto.salario)
+        await this.gravarSalario(
           tx,
-          { escritorioId, usuarioId },
-          existente ? 'ALTEROU' : 'CRIOU',
-          'MestreFolha',
+          escritorioId,
           mestre.id,
+          vinculo.dataAdmissao,
+          dto,
         );
+      if (dto.dependentes) {
+        await this.sincronizarDependentes(
+          tx,
+          escritorioId,
+          mestre.id,
+          dto.dependentes,
+        );
+      }
 
-        const completo = await tx.mestreFolha.findUniqueOrThrow({
-          where: { id: mestre.id },
-          include: {
-            salarios: { orderBy: { desde: 'asc' } },
-            dependentes: { where: { ate: null }, orderBy: { criadoEm: 'asc' } },
-          },
-        });
-        return this.publico(escritorioId, completo);
-      },
-      { usuarioId },
-    );
+      await this.auditoria.registrar(
+        tx,
+        { escritorioId, usuarioId },
+        existente ? 'ALTEROU' : 'CRIOU',
+        'MestreFolha',
+        mestre.id,
+      );
+
+      const completo = await tx.mestreFolha.findUniqueOrThrow({
+        where: { id: mestre.id },
+        include: {
+          salarios: { orderBy: { desde: 'asc' } },
+          dependentes: { where: { ate: null }, orderBy: { criadoEm: 'asc' } },
+        },
+      });
+      return this.publico(escritorioId, completo);
+    });
   }
 
   // Porta para o calculo (tasks 6-10): as vigencias que tocam a competencia, decifradas, em ordem.
@@ -462,6 +479,42 @@ export class MestresService {
     ) as T;
   }
 
+  private cifrarDeducao(
+    escritorioId: string,
+    id: string,
+    coluna: ColunaDeducao,
+    valor: number | null | undefined,
+  ): string | null | undefined {
+    if (valor === null || valor === undefined) return valor;
+    if (!Number.isSafeInteger(valor) || valor < 0) {
+      throw new UnprocessableEntityException('valor de deducao invalido');
+    }
+    return this.criptografia.cifrar(
+      escritorioId,
+      String(valor),
+      aadDe('MestreFolha', coluna, id, escritorioId),
+    );
+  }
+
+  private decifrarDeducao(
+    escritorioId: string,
+    id: string,
+    coluna: ColunaDeducao,
+    cifrado: string | null,
+  ): number | null {
+    if (cifrado === null) return null;
+    const texto = this.criptografia.decifrar(
+      escritorioId,
+      cifrado,
+      aadDe('MestreFolha', coluna, id, escritorioId),
+    );
+    const valor = Number(texto);
+    if (!Number.isSafeInteger(valor) || valor < 0 || String(valor) !== texto) {
+      throw new UnprocessableEntityException('valor de deducao invalido');
+    }
+    return valor;
+  }
+
   private publico(escritorioId: string, mestre: MestreComplet): MestrePublico {
     return {
       id: mestre.id,
@@ -493,6 +546,18 @@ export class MestresService {
         mestre.dadosBancarios,
       ),
       convencaoFolhaId: mestre.convencaoFolhaId,
+      vtValorCentavos: this.decifrarDeducao(
+        escritorioId,
+        mestre.id,
+        'vtValorCentavos',
+        mestre.vtValorCentavos,
+      ),
+      beneficioValorCentavos: this.decifrarDeducao(
+        escritorioId,
+        mestre.id,
+        'beneficioValorCentavos',
+        mestre.beneficioValorCentavos,
+      ),
       salarios: mestre.salarios.map((s) => ({
         id: s.id,
         desde: diaCivil(s.desde),
