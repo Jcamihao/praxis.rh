@@ -52,3 +52,51 @@ Registro do que foi decidido ao implementar (backend, fatia PESSOAS). Onde o tex
 ## Decisao aberta do dono (achada na revisao, 2026-12-05)
 
 "ATIVO" na leitura inclui vinculo com `dataDesligamento` hoje ou futura, mas o indice unico parcial e o 409 so olham `dataDesligamento IS NULL`. Pessoa com desligamento agendado que ganha novo vinculo na mesma empresa aparece com dois vinculos ATIVOS na leitura. Seguimos o contrato; o dono decide se o desligamento agendado libera um novo vinculo (exigiria nova migration).
+
+
+## 5. Alteração contratual como evento (item 14 dos conectores)
+
+**Campos com histórico:** `cargo`, `area` e `gestorVinculoId`. Cada campo **realmente alterado** grava uma linha em `VinculoAlteracao` (`campo` CARGO, AREA ou GESTOR; `valorAnterior`; `valorNovo`; `vigenteDesde`; `criadoPorId`; `criadoEm`). No gestor, o valor é o id do vínculo gestor. `dataDesligamento` **não** vira evento.
+
+**Sem backfill:** vínculo antigo não tem evento. Para ele, o valor em qualquer data é o valor atual.
+
+**Regras do PATCH `/vinculos/:id`:**
+- Valor igual ao atual: sem evento e sem erro. A auditoria `ALTEROU` segue como antes.
+- `vigenteDesde` (AAAA-MM-DD, opcional). Padrão: hoje em America/Sao_Paulo.
+- Data inválida no calendário (ex.: 2026-02-30): 400 `vigenteDesde invalido`.
+- Só para quem gera evento, valem as checagens abaixo:
+  - Futura: 400 `vigenteDesde no futuro`.
+  - Anterior à `dataAdmissao`: 400 `vigenteDesde anterior a dataAdmissao`.
+  - Anterior à última `vigenteDesde` do **mesmo campo**: 422 `vigencia anterior a ultima alteracao`.
+  - Posterior ao `dataDesligamento`: 400 `vigencia posterior ao desligamento`.
+  - Sem inserção retroativa nesta versão.
+- Atomicidade: UPDATE do vínculo, eventos e auditoria na mesma transação. Falha em qualquer parte desfaz tudo.
+- Concorrência: o vínculo é travado com `SELECT ... FOR NO KEY UPDATE` antes da leitura. A ordem dos eventos (`sequencia`, identidade do banco) é atribuída dentro do lock.
+
+**Recibo do PATCH:** o vínculo relido e, em `alteracoes`, os eventos gravados nesta chamada (`[]` se nada mudou). Campo novo e aditivo: os campos antigos continuam iguais.
+
+**Leitura:**
+- `GET /vinculos/:id/historico`: lista ordenada por `vigenteDesde` e `sequencia`, com no máximo 500 eventos (ver limitações). Campos: `id`, `campo`, `valorAnterior`, `valorNovo`, `vigenteDesde`, `criadoEm` (ISO).
+- `GET /vinculos/:id/na-data?data=AAAA-MM-DD`: `{ data, cargo, area, gestorVinculoId }` naquela data.
+  - Data inválida: 400 `data invalido`.
+  - Data anterior à admissão: 400 `data anterior a admissao`. Escolhido 400, não 404.
+- Vínculo de outro escritório ou inexistente: 404 nos dois GET e no PATCH.
+- Papel: módulo PESSOAS, sem restrição de papel (igual ao PATCH atual). Escopo de gestor não existe no repo; não foi criado.
+- Cada rota de leitura roda em `tenant.run`; a regra de valor na data fica em `src/comum/vigencia.ts` (`valorNaData`, campo-agnóstica).
+
+**Banco (migration `20261214110000_vinculo_alteracao`):**
+- `sequencia` BIGINT `GENERATED ALWAYS AS IDENTITY` (ordem de gravação, única); `criadoEm` TIMESTAMP(3), como o resto do repo.
+- RLS ENABLE + FORCE e policy `tenant_isolation`.
+- FK composta `(vinculoId, escritorioId)` para `Vinculo` e `(criadoPorId, escritorioId)` para `Usuario`.
+- CHECK de `campo` em CARGO, AREA, GESTOR.
+- **Grants do papel `praxis_rh_app`: só SELECT e INSERT.** Sem UPDATE e sem DELETE (histórico imutável; testado no grants e no e2e).
+
+**Fora deste item (pendências):**
+- Jornada (`JornadaVinculo`): entra depois, reusando `valorNaData`.
+- Retroatividade (evento no passado com recálculo): não.
+- Backfill de vínculos existentes: não.
+
+**Limitações aceitas (não corrigir sem pedido):**
+- Ciclo de gestor concorrente: duas alterações de gestor simultâneas, em vínculos diferentes, podem fechar um ciclo de gestores. Risco pré-existente, não introduzido por este item. Aceito e registrado.
+- `cargo` e `area` são comparados exatamente: `analista` e `Analista` geram evento. Espaços nas pontas são aparados antes (DTO), então não geram evento. Comportamento aceito.
+- Histórico (`GET /historico`) devolve no máximo 500 eventos por vínculo. O `na-data` lê o histórico inteiro, sem limite, porque um corte mudaria o valor da data.

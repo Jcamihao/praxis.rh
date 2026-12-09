@@ -43,6 +43,7 @@ model Escritorio {
   mestresFolha              MestreFolha[]
   competenciasFolha         CompetenciaFolha[]
   convencoesFolha           ConvencaoFolha[]
+  alteracoesVinculo         VinculoAlteracao[]
   mensagemEmails            MensagemEmail[]
 }
 
@@ -73,6 +74,7 @@ model Usuario {
   ajustesBancoCriados   AjusteBancoHoras[] @relation("AjusteCriadoPor")
   lembretesPontoCriados LembretePonto[]    @relation("LembretePontoLembradoPor")
   mestresFolhaCriados   MestreFolha[]      @relation("MestreFolhaCriadoPor")
+  alteracoesVinculoCriadas VinculoAlteracao[] @relation("VinculoAlteracaoCriadaPor")
   adiantamentosFolhaCriados AdiantamentoFolha[] @relation("AdiantamentoFolhaCriadoPor")
 
   @@unique([id, escritorioId])
@@ -331,6 +333,7 @@ model Vinculo {
   jornada            JornadaVinculo?
   mestreFolha        MestreFolha?
   consolidacoesFolha ConsolidacaoVinculo[]
+  alteracoes         VinculoAlteracao[]
   linhasFolha        FolhaLinha[]
   adiantamentosFolha AdiantamentoFolha[]
   marcacoes          MarcacaoPonto[]
@@ -348,9 +351,31 @@ model Vinculo {
   @@index([escritorioId, empresaClienteId])
 }
 
+// Alteracao contratual (item 14): um evento por campo alterado de cargo, area ou gestor.
+// Historico imutavel (grants so SELECT e INSERT). Ordem: vigenteDesde, depois sequencia (identidade do banco).
+model VinculoAlteracao {
+  id            String     @id @default(uuid())
+  sequencia     BigInt     @unique @default(autoincrement())
+  escritorioId  String
+  escritorio    Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId     String
+  vinculo       Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  campo         String
+  valorAnterior String?
+  valorNovo     String?
+  vigenteDesde  DateTime   @db.Date
+  criadoPorId   String
+  criadoPor     Usuario    @relation("VinculoAlteracaoCriadaPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm      DateTime   @default(now())
+
+  @@unique([id, escritorioId])
+  @@index([vinculoId, campo, vigenteDesde])
+}
+
 // Ausencia de um vinculo (ferias e ausencias): periodo inclusivo [inicio, fim] em dia civil.
 // Observacao cifrada (AAD aadDe('Ausencia', 'observacao', id, escritorioId)). Sem sobreposicao no mesmo vinculo (service + lock).
 // Ver migrations 20261206110000_ausencia e docs/CONTRATO-FERIAS.md.
+
 model Ausencia {
   id            String     @id @default(uuid())
   escritorioId  String

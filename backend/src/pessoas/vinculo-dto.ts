@@ -1,4 +1,5 @@
 import { diaCivil } from '../comum/datas';
+import type { CampoAlterado } from './vinculo-alteracao-regras';
 import { situacaoDoVinculo, type SituacaoVinculo } from './regras';
 
 export type VinculoDto = {
@@ -37,6 +38,49 @@ type LinhaVinculo = {
   area: string | null;
   gestorVinculoId: string | null;
 };
+
+export type AlteracaoDto = {
+  id: string;
+  campo: CampoAlterado;
+  valorAnterior: string | null;
+  valorNovo: string | null;
+  vigenteDesde: string;
+  criadoEm: string;
+};
+
+// PATCH devolve o vinculo relido e as alteracoes gravadas nesta chamada (recibo).
+export type VinculoAtualizadoDto = VinculoDto & { alteracoes: AlteracaoDto[] };
+
+export const SELECAO_ALTERACAO = {
+  id: true,
+  sequencia: true,
+  campo: true,
+  valorAnterior: true,
+  valorNovo: true,
+  vigenteDesde: true,
+  criadoEm: true,
+} as const;
+
+export type LinhaAlteracao = {
+  id: string;
+  sequencia: bigint;
+  campo: string;
+  valorAnterior: string | null;
+  valorNovo: string | null;
+  vigenteDesde: Date;
+  criadoEm: Date;
+};
+
+export function alteracaoParaDto(linha: LinhaAlteracao): AlteracaoDto {
+  return {
+    id: linha.id,
+    campo: linha.campo as CampoAlterado,
+    valorAnterior: linha.valorAnterior,
+    valorNovo: linha.valorNovo,
+    vigenteDesde: diaCivil(linha.vigenteDesde),
+    criadoEm: linha.criadoEm.toISOString(),
+  };
+}
 
 // Datas de dia civil (AAAA-MM-DD). Situacao derivada na hora da leitura.
 export function vinculoParaDto(linha: LinhaVinculo, agora: Date): VinculoDto {

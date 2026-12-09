@@ -1,14 +1,17 @@
 import {
   Body,
   Controller,
+  Get,
   Header,
   Param,
   ParseUUIDPipe,
   Patch,
+  Query,
 } from '@nestjs/common';
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { RequerModulo } from '../modulos/requer-modulo';
-import { AtualizarVinculoDto } from './dto';
+import { AtualizarVinculoDto, NaDataVinculoDto } from './dto';
+import { VinculoHistoricoService } from './vinculo-historico.service';
 import { VinculosService } from './vinculos.service';
 
 const SEM_CACHE = () => Header('Cache-Control', 'no-store');
@@ -16,7 +19,10 @@ const SEM_CACHE = () => Header('Cache-Control', 'no-store');
 @RequerModulo('PESSOAS')
 @Controller('vinculos')
 export class VinculosController {
-  constructor(private readonly vinculos: VinculosService) {}
+  constructor(
+    private readonly vinculos: VinculosService,
+    private readonly historico: VinculoHistoricoService,
+  ) {}
 
   @Patch(':id')
   @SEM_CACHE()
@@ -31,5 +37,24 @@ export class VinculosController {
       id,
       dto,
     );
+  }
+
+  @Get(':id/historico')
+  @SEM_CACHE()
+  historicoDoVinculo(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.historico.historico(usuario.escritorioId, id);
+  }
+
+  @Get(':id/na-data')
+  @SEM_CACHE()
+  naData(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() consulta: NaDataVinculoDto,
+  ) {
+    return this.historico.naData(usuario.escritorioId, id, consulta.data);
   }
 }
