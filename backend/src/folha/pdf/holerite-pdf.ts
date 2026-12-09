@@ -2,11 +2,11 @@ import { escreverPdf } from './pdf-escritor';
 import { validarHolerite } from './holerite-validacao';
 import { HoleriteJson } from './holerite-tipos';
 import {
-  LIMITE_INFERIOR,
   MARGEM_DIREITA,
   TAMANHO_MENSAGEM,
   Y_RODAPE,
 } from './holerite-constantes';
+import { cabeNoEspaco } from './holerite-espaco';
 import {
   desenharCabecalhoContinuacao,
   desenharCabecalhoPrimeiraPagina,
@@ -60,7 +60,7 @@ class Paginacao {
   }
 
   encaixar(elemento: ElementoPagina): void {
-    if (this.yAtual - elemento.altura < LIMITE_INFERIOR) this.novaPagina();
+    if (!cabeNoEspaco(this.yAtual, elemento.altura)) this.novaPagina();
     elemento.desenhar(this.paginaAtual, this.yAtual);
     this.yAtual -= elemento.altura;
   }
