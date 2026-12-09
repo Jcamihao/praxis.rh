@@ -72,6 +72,23 @@ describe('escreverPdf', () => {
     expect(Buffer.byteLength(conteudo, 'latin1')).toBe(conteudo.length);
   });
 
+  it('MediaBox e A4 literal (595 x 842)', () => {
+    expect(escreverPdf(PAGINAS).toString('latin1')).toContain(
+      '/MediaBox [0 0 595 842]',
+    );
+  });
+
+  it('F1 aponta para Helvetica e F2 para Helvetica-Bold', () => {
+    const texto = escreverPdf(PAGINAS).toString('latin1');
+    expect(texto).toMatch(/\/F1 3 0 R \/F2 4 0 R/);
+    expect(texto).toMatch(
+      /3 0 obj\n<< \/Type \/Font \/Subtype \/Type1 \/BaseFont \/Helvetica \//,
+    );
+    expect(texto).toMatch(
+      /4 0 obj\n<< \/Type \/Font \/Subtype \/Type1 \/BaseFont \/Helvetica-Bold \//,
+    );
+  });
+
   it('recusa conteudo com caractere acima de 0xFF', () => {
     expect(() => escreverPdf(['BT (€) Tj ET'])).toThrow(
       'conteudo fora de latin1',
