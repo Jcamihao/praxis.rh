@@ -64,6 +64,11 @@ export async function apagarEscritorios(ids: string[]): Promise<void> {
       await tx.consolidacaoVinculo.deleteMany({ where: { escritorioId: id } });
       await tx.competenciaFolha.deleteMany({ where: { escritorioId: id } });
       // Convencao: referenciada por MestreFolha e por Arquivo/Empresa (FK RESTRICT).
+      // Empresa aponta para convencao padrao (FK RESTRICT): zera antes de apagar as convencoes.
+      await tx.empresaCliente.updateMany({
+        where: { escritorioId: id },
+        data: { convencaoPadraoId: null },
+      });
       await tx.convencaoFolha.deleteMany({ where: { escritorioId: id } });
       await tx.vinculo.deleteMany({ where: { escritorioId: id } });
       await tx.lembrete.deleteMany({ where: { escritorioId: id } });
