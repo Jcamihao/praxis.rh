@@ -47,3 +47,17 @@ describe('DocumentosService.substituir (reenvio do candidato)', () => {
     expect(updateMany).not.toHaveBeenCalled();
   });
 });
+
+describe('DocumentosService.substituir: zera a validade em qualquer status reenviavel', () => {
+  it.each(['ENVIADO', 'PENDENTE', 'ILEGIVEL'])(
+    'reenvio de %s grava validade null',
+    async (status) => {
+      const { servico, tx, updateMany } = montar(status);
+      await servico.substituir(tx as never, ESC, ADMISSAO, 'CPF', PDF);
+      const args = updateMany.mock.calls[0] as unknown as [
+        { data: Record<string, unknown> },
+      ];
+      expect(args[0].data).toHaveProperty('validade', null);
+    },
+  );
+});

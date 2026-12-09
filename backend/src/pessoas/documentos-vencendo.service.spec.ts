@@ -228,3 +228,18 @@ describe('DocumentosVencendoService.contagemDaPessoa', () => {
     expect(vencidos.admissao.vinculo.is.pessoaId).toBe('p1');
   });
 });
+
+describe('DocumentosVencendoService.contagemDaPessoa: status nas duas consultas', () => {
+  it('vencidos e a vencer em 30 dias filtram APROVADO', async () => {
+    const count = jest.fn(() => Promise.resolve(0));
+    const tx = { documentoEnviado: { count } };
+    const servico = new DocumentosVencendoService(
+      {} as TenantPrismaService,
+      {} as PessoasService,
+      () => AGORA,
+    );
+    await servico.contagemDaPessoa(tx as never, ESC, 'p1', AGORA);
+    expect(argsDe(count, 0).where.status).toBe('APROVADO');
+    expect(argsDe(count, 1).where.status).toBe('APROVADO');
+  });
+});

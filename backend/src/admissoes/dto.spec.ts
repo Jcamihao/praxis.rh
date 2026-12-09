@@ -83,3 +83,15 @@ describe('DefinirValidadeDto: chave validade obrigatoria', () => {
     expect(await erros({ validade: '30/06/2027' })).toBeGreaterThan(0);
   });
 });
+
+describe('DefinirValidadeDto: tipo errado = 400', () => {
+  const erros = async (corpo: object) =>
+    (await validate(plainToInstance(DefinirValidadeDto, corpo))).length;
+
+  it.each([42, '', ['2027-06-30'], { ano: 2027 }, true])(
+    'validade %p = erro',
+    async (valor) => {
+      expect(await erros({ validade: valor })).toBeGreaterThan(0);
+    },
+  );
+});

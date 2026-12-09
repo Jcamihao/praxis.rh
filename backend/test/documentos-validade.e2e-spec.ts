@@ -1051,3 +1051,227 @@ describe('PATCH /admissoes/:id/documentos/:docId/validade (rota propria)', () =>
     expect([dia(15), dia(16)]).toContain(await validadeNoBanco(docId));
   });
 });
+
+describe('rodada 3: lock provado, status, ordem das guardas, xmin e auditoria', () => {
+  const rotaV = (admissaoId: string, docId: string) =>
+    `/admissoes/${admissaoId}/documentos/${docId}/validade`;
+  const pausa = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+  const contarAlteracoes = (admissaoId: string) =>
+    comoOwner(
+      (tx) =>
+        tx.auditoria.count({
+          where: { alvo: `Admissao:${admissaoId}`, acao: 'ALTEROU' },
+        }),
+      A,
+    );
+  const xminDo = (docId: string) =>
+    comoOwner(
+      (tx) =>
+        tx.$queryRaw<
+          { x: string }[]
+        >`SELECT xmin::text AS x FROM "DocumentoEnviado" WHERE id = ${docId}`,
+      A,
+    ).then((r) => r[0].x);
+  const validadeDo = (docId: string) =>
+    comoOwner(
+      (tx) => tx.documentoEnviado.findUnique({ where: { id: docId } }),
+      A,
+    ).then((d) => diaDoBanco(d?.validade ?? null));
+
+  it('lock provado: PATCH espera a admissao travada por outra transacao e responde 200 so depois de liberar', async () => {
+    const adm = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `Lk ${sufixo}`),
+      [{ tipo: 'CPF', validade: null }],
+    );
+    const docId = adm.documentoIds.CPF;
+    let travar!: () => void;
+    const travado = new Promise<void>((r) => (travar = r));
+    let liberar!: () => void;
+    const segurar = new Promise<void>((r) => (liberar = r));
+    const bloqueio = tenant.run(
+      A,
+      async (tx) => {
+        await tx.$queryRaw`SELECT "status" FROM "Admissao" WHERE "id" = ${adm.admissaoId} FOR NO KEY UPDATE`;
+        travar();
+        await segurar;
+      },
+      { timeoutMs: 20000 },
+    );
+    await travado;
+    const chamada = alterar(sAna, rotaV(adm.admissaoId, docId))
+      .send({ validade: dia(7) })
+      .then((r) => r);
+    try {
+      let esperando = false;
+      for (let i = 0; i < 100 && !esperando; i++) {
+        await pausa(100);
+        // pg_stat_activity esconde wait_event de outro papel; pg_locks (granted = false) mostra a espera do PATCH.
+        const linhas = await comoOwner(
+          (tx) =>
+            tx.$queryRaw<
+              { n: number }[]
+            >`SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted`,
+          A,
+        );
+        esperando = linhas[0].n > 0;
+      }
+      expect(esperando).toBe(true);
+      const respondeu = await Promise.race([
+        chamada.then(() => true),
+        pausa(400).then(() => false),
+      ]);
+      expect(respondeu).toBe(false);
+    } finally {
+      liberar();
+      await bloqueio;
+    }
+    const r = await chamada;
+    expect(r.status).toBe(200);
+    expect(await validadeDo(docId)).toBe(dia(7));
+  });
+
+  it('dois PATCH com o mesmo valor partindo de null: ALTEROU conta exatamente 1', async () => {
+    const adm = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `Dup ${sufixo}`),
+      [{ tipo: 'CPF', validade: null }],
+    );
+    const docId = adm.documentoIds.CPF;
+    const antes = await contarAlteracoes(adm.admissaoId);
+    const [r1, r2] = await Promise.all([
+      alterar(sAna, rotaV(adm.admissaoId, docId)).send({ validade: dia(8) }),
+      alterar(sAdm, rotaV(adm.admissaoId, docId)).send({ validade: dia(8) }),
+    ]);
+    expect([r1.status, r2.status]).toEqual([200, 200]);
+    expect(await contarAlteracoes(adm.admissaoId)).toBe(antes + 1);
+    expect(await validadeDo(docId)).toBe(dia(8));
+  });
+
+  it('status: EM_CONFERENCIA com obrigatorios todos APROVADOS continua EM_CONFERENCIA apos o PATCH (so recalcularEstado promoveria)', async () => {
+    const adm = await admissaoEmConferencia();
+    for (const tipo of OBRIGATORIOS) {
+      await aprovar(sAna, adm.id, (await docDe(sAna, adm.id, tipo)).id).expect(
+        200,
+      );
+    }
+    await comoOwner(
+      (tx) =>
+        tx.admissao.update({
+          where: { id: adm.id },
+          data: { status: 'EM_CONFERENCIA' },
+        }),
+      A,
+    );
+    const cpf = await docDe(sAna, adm.id, 'CPF');
+    await alterar(sAna, rotaV(adm.id, cpf.id))
+      .send({ validade: dia(30) })
+      .expect(200);
+    const admissao = await comoOwner(
+      (tx) => tx.admissao.findUnique({ where: { id: adm.id } }),
+      A,
+    );
+    expect(admissao?.status).toBe('EM_CONFERENCIA');
+  });
+
+  it('ordem: admissao CANCELADA com docId de outra admissao = 409 (cancelada antes do documento)', async () => {
+    const cancelada = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `CA ${sufixo}`),
+      [{ tipo: 'CPF', validade: null }],
+      null,
+      'CANCELADA',
+    );
+    const outra = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `CB ${sufixo}`),
+      [{ tipo: 'CPF', validade: null }],
+    );
+    const r = await alterar(
+      sAna,
+      rotaV(cancelada.admissaoId, outra.documentoIds.CPF),
+    )
+      .send({ validade: dia(9) })
+      .expect(409);
+    expect(corpo(r).message).toBe('admissao cancelada');
+  });
+
+  it('mesmo valor: xmin do documento nao muda (nenhum UPDATE); null sobre null tambem', async () => {
+    const adm = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `X2 ${sufixo}`),
+      [{ tipo: 'CPF', validade: null }],
+    );
+    const docId = adm.documentoIds.CPF;
+    await alterar(sAna, rotaV(adm.admissaoId, docId))
+      .send({ validade: dia(6) })
+      .expect(200);
+    const x1 = await xminDo(docId);
+    await alterar(sAna, rotaV(adm.admissaoId, docId))
+      .send({ validade: dia(6) })
+      .expect(200);
+    expect(await xminDo(docId)).toBe(x1);
+    await alterar(sAna, rotaV(adm.admissaoId, docId))
+      .send({ validade: null })
+      .expect(200);
+    const x2 = await xminDo(docId);
+    expect(x2).not.toBe(x1);
+    await alterar(sAna, rotaV(adm.admissaoId, docId))
+      .send({ validade: null })
+      .expect(200);
+    expect(await xminDo(docId)).toBe(x2);
+  });
+
+  it('atomicidade: falha na auditoria nao grava validade e nenhuma linha de auditoria do alvo entra', async () => {
+    const adm = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `AT ${sufixo}`),
+      [{ tipo: 'CPF', validade: dia(5) }],
+    );
+    const docId = adm.documentoIds.CPF;
+    const linhasDoAlvo = () =>
+      comoOwner(
+        (tx) =>
+          tx.auditoria.count({ where: { alvo: `Admissao:${adm.admissaoId}` } }),
+        A,
+      );
+    const antes = await linhasDoAlvo();
+    await comoOwner(async (tx) => {
+      await tx.$executeRawUnsafe(
+        `CREATE OR REPLACE FUNCTION falha_injetada_rodada3() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.alvo = 'Admissao:${adm.admissaoId}' AND NEW.acao = 'ALTEROU' THEN RAISE EXCEPTION 'falha injetada'; END IF; RETURN NEW; END $$`,
+      );
+      await tx.$executeRawUnsafe(
+        'CREATE TRIGGER falha_injetada_rodada3 BEFORE INSERT ON "Auditoria" FOR EACH ROW EXECUTE FUNCTION falha_injetada_rodada3()',
+      );
+    });
+    try {
+      const r = await alterar(sAna, rotaV(adm.admissaoId, docId)).send({
+        validade: dia(11),
+      });
+      expect(r.status).toBeGreaterThanOrEqual(500);
+      expect(await validadeDo(docId)).toBe(dia(5));
+      expect(await linhasDoAlvo()).toBe(antes);
+    } finally {
+      await comoOwner(async (tx) => {
+        await tx.$executeRawUnsafe(
+          'DROP TRIGGER IF EXISTS falha_injetada_rodada3 ON "Auditoria"',
+        );
+        await tx.$executeRawUnsafe(
+          'DROP FUNCTION IF EXISTS falha_injetada_rodada3()',
+        );
+      });
+    }
+  });
+});
