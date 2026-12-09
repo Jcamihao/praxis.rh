@@ -164,3 +164,74 @@ Base descartavel (Postgres 16, container `--memory 384m --cpus 0.5`), 2000 docum
 - Remoto: nao verificado (sem `git fetch`, nada enviado).
 - Volume real de producao no EXPLAIN (so 2000 sinteticos).
 - Lock sem teste e2e que o distinga (R4 so morre pelo unitario de SQL). Concorrencia e2e (dois PATCH) passa tambem sem lock, porque o UPDATE e idempotente.
+
+
+## Rodada 3 (revisão sonnet da rodada 2: sem BLOQUEIA/ALTO; fixes de teste e docs)
+
+**Data:** 2026-12-09. **Executado por:** dev (haiku). **Escopo:** só testes e docs. Nenhum arquivo de produção mudou nesta rodada. Item 18 (exportar `DocumentosVencendoService`) não foi feito.
+
+### O que mudou
+
+1. **Lock provado (e2e).** Um `tenant.run` segura `SELECT ... FROM "Admissao" ... FOR NO KEY UPDATE` (timeout de 20 s). O PATCH é disparado sem await. Polling em `pg_locks` (`NOT granted`) até aparecer espera. Confere que o PATCH não respondeu em 400 ms; libera o lock; o PATCH termina com 200 e grava a validade.
+   - **Desvio:** o pedido falava em `pg_stat_activity` com `wait_event_type = 'Lock'`. Não funcionou: o owner de teste não vê `wait_event` de sessões do papel `praxis_rh_app` (aparecem `state` e `wait_event` nulos). `pg_locks` é visível e mostra a mesma espera.
+   - Primeira tentativa usou `prisma.$transaction` no segurador: não pegava a linha (cliente sem contexto de RLS) e não tinha esse caminho de lock. Usei `tenant.run` com `timeoutMs`.
+2. **Dois PATCH com o mesmo valor partindo de null:** `ALTEROU` conta exatamente +1, ambos 200.
+3. **R3 (status):** admissão forçada para `EM_CONFERENCIA` com os cinco obrigatórios APROVADOS (estado inconsistente de propósito, via owner). Depois do PATCH o status continua `EM_CONFERENCIA`.
+4. **Auditoria:** `DocumentoEnviado` não está em `RECURSOS` (lista fechada). Mantido `ALTEROU` em `Admissao`. **Pendência para o dono:** criar recurso `DocumentoEnviado` ou manter.
+5. **Testes fracos:**
+   - "mesmo valor" compara `xmin` da linha (sem UPDATE). Null sobre null também.
+   - Atomicidade: falha na auditoria não grava validade e não entra nenhuma linha de auditoria do alvo (contagem antes e depois).
+   - `DefinirValidadeDto`: número, string vazia, array, objeto e booleano = 400.
+   - Reenvio de ENVIADO e PENDENTE também zera validade (unitário).
+   - Contagem do perfil: as duas consultas filtram APROVADO (unitário).
+   - Ordem das guardas: admissão CANCELADA com docId de outra admissão = 409 (cancelada antes do documento).
+6. **Contrato e handoff:** D4 registrado (ILEGIVEL aceita validade na conferência; PATCH novo recusa 422; inofensivo pelos filtros). Drift do índice parcial registrado junto com os drifts já conhecidos. Trechos obsoletos do handoff removidos ("revisão sonnet não feita", "divergência a checar"). Estado real: sonnet da rodada 2 feita.
+
+### Mutantes (rodada 3, 21 no total, um por vez, restaurados após cada teste)
+
+Coluna "e2e" usa `test/documentos-validade.e2e-spec.ts` (41). Coluna "unit" usa conferencia, admissoes.controller, documentos.service, vencendo e admissoes dto specs.
+
+| Id | Mutante | e2e | unit | Resultado |
+|---|---|---|---|---|
+| R1 | sem bloqueio CANCELADA | 2 falhas | 1 falha | morto |
+| R2 | aceita documento não APROVADO | 1 falha | - | morto |
+| R3 | chama `recalcularEstado` | 1 falha (status) | 4 falhas | morto |
+| R4 | sem lock (leitura simples) | 2 falhas (lock provado) | 1 falha (SQL) | morto no e2e agora |
+| R5 | audita e grava mesmo valor | 3 falhas | - | morto |
+| R6 | sem validação de envio | 2 falhas | 1 falha | morto |
+| R7 | UPDATE sem `escritorioId` | 41 verdes | 1 falha (escopo) | morto só pelo unitário (RLS protege no e2e) |
+| R8 | rota ausente (path trocado) | 17 falhas | - | morto |
+| R9 | sem `@Papeis` | 41 verdes | 1 falha (metadata) | morto só pelo unitário; e2e equivalente (enum tem só ADMIN e ANALISTA) |
+| R10 | DTO sem `ValidateIf` | 3 falhas | 1 falha | morto |
+| S1 | reenvio sem zerar validade | 1 falha | 4 falhas | morto |
+| S2 | lista e contagem sem status | 1 falha | 3 falhas | morto |
+| X1 | vencidos sem status (contagem) | 41 verdes | 2 falhas | morto só pelo unitário |
+| X2 | a vencer 30 sem status (contagem) | 41 verdes | 2 falhas | morto só pelo unitário |
+| X3 | só a listagem sem status | 1 falha | 1 falha | morto |
+| X4 | mesmoDia: null igual a data | 9 falhas | 1 falha | morto |
+| X5 | reenvio zera só se ILEGIVEL | 41 verdes | 2 falhas (ENVIADO/PENDENTE) | morto só pelo unitário |
+| X6 | recibo sem reler | 1 falha | - | morto |
+| X7 | lê documento antes do check CANCELADA | 1 falha | - | morto |
+| X8 | CANCELADA trocada por ESTADOS_FINAIS | 15 falhas | 3 falhas | morto |
+| X9 | lerDocumento sem admissaoId | 1 falha | 29 falhas | morto |
+
+**Resumo:** 21 mutantes, 21 mortos, 0 sobreviventes. Mortos só por unitário (e2e não distingue): R7, R9 (equivalente no e2e), X1, X2, X5. Registrado para o dono: R9 é equivalente no e2e porque o enum `Papel` só tem ADMIN e ANALISTA.
+
+### Números verdes (2026-12-09)
+
+- Unitários nos 3 fusos (UTC, America/Sao_Paulo, Asia/Tokyo), um arquivo por vez: documentos.service 5/5, validade 17/17, vencendo 13/13, pessoas dto 17/17, pessoas.controller 1/1, admissões dto 15/15, conferência 45/45, admissões.controller 11/11 em cada fuso.
+- e2e novo `documentos-validade`: 41/41 (TZ=UTC). **Repetição 15x: 15/15 verdes**, lotes de 5 com pausa.
+- e2e não-RLS (TZ=UTC): grants 42/42, conferência 20/20, admissões 18/18, pessoas 10/10, pessoas-cadastro 27/27.
+- e2e RLS (config serial): admissoes-rls 17/17, pessoas-rls 12/12, pessoas-vinculos-rls 18/18, rls 13/13.
+- eslint nos arquivos tocados: limpo. prettier --check: limpo. `tsc --noEmit -p tsconfig.build.json`: limpo.
+- Contêiner descartável: subido de novo (banco limpo) e derrubado no fim; porta 5540 confirmada sem listener.
+
+### NÃO verificado (rodada 3)
+
+- Conferência independente do agente principal (diff, testes, integração real): pendente.
+- Suíte completa do backend: não rodada; só os arquivos afetados e os e2e listados.
+- Prova de lock via `pg_stat_activity`: substituída por `pg_locks` (ver desvio acima).
+- R4 (sem lock) morre no e2e de forma determinística só enquanto o teste de lock segurar a linha. Não medido em carga real.
+- `graphify update .`: não rodado.
+- Remoto: não verificado (sem `git fetch`, nada enviado).
+- Criação do recurso `DocumentoEnviado` na auditoria: pendente de decisão do dono.

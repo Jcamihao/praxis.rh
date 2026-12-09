@@ -127,7 +127,7 @@ Registro do que foi decidido ao implementar (backend, fatia PESSOAS). Onde o tex
 - Regras puras de validade (400). Lock `FOR NO KEY UPDATE` na admissao, na mesma transacao do UPDATE.
 - Nao muda status do documento, estado da admissao, `conferidoPor` nem `conferidoEm`. Nao chama `recalcularEstado`.
 - Valor igual ao atual: sem UPDATE e sem auditoria. Devolve o recibo atual.
-- Auditoria `ALTEROU` em `Admissao` (sem valor de campo).
+- Auditoria `ALTEROU` em `Admissao` (sem valor de campo). `DocumentoEnviado` não está no conjunto fechado RECURSOS; criar recurso é decisão do dono (pendência).
 - Recibo: `{ documentoId, tipo, validade, diasRestantes, situacao }`. Validade relida do banco; `null` quando nao ha validade.
 - 404 para documento de outra admissao ou de outro escritorio.
 
@@ -159,9 +159,11 @@ Registro do que foi decidido ao implementar (backend, fatia PESSOAS). Onde o tex
 **Decisões para o dono (registradas, a confirmar):**
 - D2: vencidos entram na lista (são o mais urgente). Se o dono não quiser, a mudança é um filtro no service.
 - D3: `aVencer30` inclui o que vence hoje.
-- D4: documento ILEGIVEL também aceita validade (a rota é a mesma). Sem ação nova na auditoria.
+- D4: documento ILEGIVEL também aceita validade na conferência (a rota é a mesma). Sem ação nova na auditoria. A rota PATCH nova recusa ILEGIVEL com 422 (`documento nao aprovado`). Inofensivo pelos filtros: reenvio zera a validade e lista/perfil só contam APROVADO. Decisão do dono pendente.
 
 **Fora deste item:** documento avulso da pessoa; motor de pendências (item 18), que deve consumir `DocumentosVencendoService.listar`.
+
+**Drift conhecido:** o índice `DocumentoEnviado_validade_parcial_idx` é parcial (WHERE). O Prisma não declara, então `prisma migrate diff` propõe DROP. Mantido de propósito (ver HANDOFF).
 
 **Limitações aceitas:**
 - Documento aprovado antes da migration fica sem validade. Preenche-se pela rota de validade (admissão COMPLETA ou EXPORTADA aceita).
