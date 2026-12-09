@@ -6,6 +6,13 @@ const PAGINAS = [
   'BT /F2 9 Tf 40 800 Td (Segunda) Tj ET',
 ];
 
+function paginasDeN(quantidade: number): string[] {
+  return Array.from(
+    { length: quantidade },
+    (_, i) => `BT /F1 9 Tf 40 800 Td (Pagina ${i + 1}) Tj ET`,
+  );
+}
+
 describe('escreverPdf', () => {
   it('comeca com cabecalho PDF 1.4 e termina com %%EOF', () => {
     const texto = escreverPdf(PAGINAS).toString('latin1');
@@ -36,8 +43,9 @@ describe('escreverPdf', () => {
   });
 
   it('trailer tem Size e Root e nao tem Info, ID nem data', () => {
-    const texto = escreverPdf(PAGINAS).toString('latin1');
-    const { offsets } = lerXref(escreverPdf(PAGINAS));
+    const pdf = escreverPdf(PAGINAS);
+    const texto = pdf.toString('latin1');
+    const { offsets } = lerXref(pdf);
     expect(texto).toContain(`/Size ${offsets.length}`);
     expect(texto).toContain('/Root 1 0 R');
     expect(texto).not.toMatch(/\/Info|\/ID|CreationDate|ModDate/);
@@ -45,13 +53,29 @@ describe('escreverPdf', () => {
 
   it('gera uma pagina por conteudo', () => {
     expect(conteudosDasPaginas(escreverPdf(PAGINAS))).toEqual(PAGINAS);
-    expect(escreverPdf(PAGINAS).toString('latin1')).toContain('/Count 2');
   });
 
-  it('Length informa o numero de bytes do conteudo', () => {
-    const texto = escreverPdf(PAGINAS).toString('latin1');
-    for (const conteudo of PAGINAS)
-      expect(texto).toContain(`/Length ${conteudo.length} >>`);
+  it.each([1, 2, 3])('Kids e Count batem com %i pagina(s)', (quantidade) => {
+    const texto = escreverPdf(paginasDeN(quantidade)).toString('latin1');
+    const kids = /\/Kids \[([^\]]*)\] \/Count (\d+)/.exec(texto);
+    expect(kids).not.toBeNull();
+    expect(Number(kids?.[2])).toBe(quantidade);
+    expect(kids?.[1].match(/\d+ 0 R/g)).toHaveLength(quantidade);
+  });
+
+  it('Length informa o numero de bytes do conteudo, inclusive com acento', () => {
+    const conteudo = 'BT /F1 9 Tf 40 800 Td (Ação é ção) Tj ET';
+    const texto = escreverPdf([conteudo]).toString('latin1');
+    expect(texto).toContain(
+      `/Length ${Buffer.byteLength(conteudo, 'latin1')} >>`,
+    );
+    expect(Buffer.byteLength(conteudo, 'latin1')).toBe(conteudo.length);
+  });
+
+  it('recusa conteudo com caractere acima de 0xFF', () => {
+    expect(() => escreverPdf(['BT (€) Tj ET'])).toThrow(
+      'conteudo fora de latin1',
+    );
   });
 
   it('mesma entrada gera os mesmos bytes', () => {

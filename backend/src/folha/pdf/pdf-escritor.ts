@@ -8,7 +8,16 @@ const OBJETO_FONTE_NEGRITO = 4;
 const PRIMEIRO_OBJETO_PAGINA = 5;
 
 export function escreverPdf(conteudosDasPaginas: string[]): Buffer {
+  if (conteudosDasPaginas.some(temCaractereAcimaDeLatin1)) {
+    throw new Error('conteudo fora de latin1');
+  }
   return serializar(montarObjetos(conteudosDasPaginas));
+}
+
+function temCaractereAcimaDeLatin1(conteudo: string): boolean {
+  return Array.from(conteudo).some(
+    (caractere) => (caractere.codePointAt(0) ?? 0) > 0xff,
+  );
 }
 
 function montarObjetos(conteudos: string[]): string[] {
@@ -53,16 +62,22 @@ function fluxoDeConteudo(conteudo: string): string {
 }
 
 function serializar(objetos: string[]): Buffer {
-  let corpo = CABECALHO;
+  const partes: Buffer[] = [binario(CABECALHO)];
   const deslocamentos: number[] = [];
+  let posicao = CABECALHO.length;
   for (let numero = 1; numero < objetos.length; numero++) {
-    deslocamentos[numero] = corpo.length;
-    corpo += `${numero} 0 obj\n${objetos[numero]}\nendobj\n`;
+    const bloco = `${numero} 0 obj\n${objetos[numero]}\nendobj\n`;
+    deslocamentos[numero] = posicao;
+    partes.push(binario(bloco));
+    posicao += bloco.length;
   }
-  const inicioXref = corpo.length;
-  const tabela = tabelaXref(deslocamentos, objetos.length);
-  const final = `trailer\n<< /Size ${objetos.length} /Root ${OBJETO_CATALOGO} 0 R >>\nstartxref\n${inicioXref}\n%%EOF\n`;
-  return Buffer.from(corpo + tabela + final, 'latin1');
+  partes.push(binario(tabelaXref(deslocamentos, objetos.length)));
+  partes.push(binario(finalDoArquivo(objetos.length, posicao)));
+  return Buffer.concat(partes);
+}
+
+function finalDoArquivo(tamanho: number, inicioXref: number): string {
+  return `trailer\n<< /Size ${tamanho} /Root ${OBJETO_CATALOGO} 0 R >>\nstartxref\n${inicioXref}\n%%EOF\n`;
 }
 
 function tabelaXref(deslocamentos: number[], tamanho: number): string {
@@ -71,4 +86,8 @@ function tabelaXref(deslocamentos: number[], tamanho: number): string {
     return `${String(deslocamentos[numero]).padStart(10, '0')} 00000 n \n`;
   });
   return `xref\n0 ${tamanho}\n${entradas.join('')}`;
+}
+
+function binario(texto: string): Buffer {
+  return Buffer.from(texto, 'latin1');
 }
