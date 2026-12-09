@@ -1,7 +1,7 @@
 # Mensageria (e-mail transacional via Resend) — design do backend
 
 - Data: 2026-12-07
-- Status: **rascunho para aprovação do dono** (pedido do dono em 2026-12-07: "configurar o serviço de mensageria… envio de email praxishq.com.br"; domínio já apontado para o **Resend** pelo dono; escopo escolhido pelo dono: "1, 2 e lembretes").
+- Status: **aprovado — implementado nos três marcos (M1 outbox/transporte, M2 admissão, M3 lembretes)** — plano `docs/superpowers/plans/2026-12-09-mensageria.md` (pedido do dono em 2026-12-07: "configurar o serviço de mensageria… envio de email praxishq.com.br"; domínio já apontado para o **Resend** pelo dono; escopo escolhido pelo dono: "1, 2 e lembretes").
 - Backend primeiro; nenhuma tela.
 
 ## 1. Porquê e o que existe hoje
