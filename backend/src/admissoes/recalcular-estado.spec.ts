@@ -55,8 +55,28 @@ describe('recalcularEstado: completaEm', () => {
     expect(status).toBe('COMPLETA');
     expect(updateMany).toHaveBeenCalledTimes(1);
     expect(updateMany).toHaveBeenCalledWith({
-      where: { id: admissaoId, escritorioId },
+      where: { id: admissaoId, escritorioId, status: { not: 'COMPLETA' } },
       data: { status: 'COMPLETA', completaEm: AGORA },
+    });
+  });
+
+  it('chamador sem trava: se nada foi gravado, o retorno nao muda', async () => {
+    dadosPreenchidosMock.mockReturnValue(true);
+    const { tx, pessoas, updateMany } = montar(APROVADO);
+    updateMany.mockResolvedValueOnce({ count: 0 });
+    const status = await recalcularEstado(
+      tx,
+      pessoas,
+      { escritorioId, admissaoId, pessoaId, status: 'EM_CONFERENCIA' },
+      AGORA,
+    );
+    expect(status).toBe('COMPLETA');
+    expect(updateMany).toHaveBeenCalledTimes(1);
+    const [argumentos] = updateMany.mock.calls[0] as [{ where: object }];
+    expect(argumentos.where).toEqual({
+      id: admissaoId,
+      escritorioId,
+      status: { not: 'COMPLETA' },
     });
   });
 

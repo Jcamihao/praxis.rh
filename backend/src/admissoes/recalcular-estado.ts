@@ -42,7 +42,7 @@ export async function recalcularEstado(
   });
   if (status !== atual) {
     await tx.admissao.updateMany({
-      where: { id: admissaoId, escritorioId },
+      where: { id: admissaoId, escritorioId, status: { not: 'COMPLETA' } },
       data: dadosDaMudanca(status, agora),
     });
   }
