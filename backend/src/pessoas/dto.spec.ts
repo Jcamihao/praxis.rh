@@ -4,6 +4,7 @@ import {
   AtualizarPessoaDto,
   AtualizarVinculoDto,
   ListarPessoasDto,
+  VencendoDto,
 } from './dto';
 
 const UUID = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
@@ -81,5 +82,29 @@ describe('AtualizarVinculoDto', () => {
       (await erros(AtualizarVinculoDto, { dataDesligamento: '04/12/2026' }))
         .length,
     ).toBe(1);
+  });
+});
+
+describe('VencendoDto (GET /pessoas/vencendo?dias=)', () => {
+  it('dias ausente usa o padrao (vazio aqui: o controller decide 30)', async () => {
+    expect(await erros(VencendoDto, {})).toEqual([]);
+  });
+
+  it('dias 1, 30 e 365 sao validos e vem como numero da query', async () => {
+    for (const valor of ['1', '30', '365']) {
+      expect(await erros(VencendoDto, { dias: valor })).toEqual([]);
+    }
+    expect(plainToInstance(VencendoDto, { dias: '30' }).dias).toBe(30);
+  });
+
+  it('dias 0 e 366 = erro', async () => {
+    expect((await erros(VencendoDto, { dias: '0' })).length).toBe(1);
+    expect((await erros(VencendoDto, { dias: '366' })).length).toBe(1);
+  });
+
+  it('dias texto, decimal ou vazio = erro', async () => {
+    expect((await erros(VencendoDto, { dias: 'abc' })).length).toBe(1);
+    expect((await erros(VencendoDto, { dias: '30.5' })).length).toBe(1);
+    expect((await erros(VencendoDto, { dias: '' })).length).toBe(1);
   });
 });

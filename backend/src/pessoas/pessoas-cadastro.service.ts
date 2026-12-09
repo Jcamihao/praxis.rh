@@ -17,6 +17,10 @@ import {
 } from './pessoas.service';
 import { diaComoData } from './regras';
 import {
+  type ContagemVencimento,
+  DocumentosVencendoService,
+} from './documentos-vencendo.service';
+import {
   SELECAO_VINCULO,
   vinculoParaDto,
   type VinculoDto,
@@ -52,6 +56,7 @@ export type DetalhePessoa = {
   telefone: string | null;
   vinculos: VinculoDto[];
   admissoes: AdmissaoResumo[];
+  documentosVencimento: ContagemVencimento;
 };
 
 const SELECAO_ADMISSAO = {
@@ -99,6 +104,7 @@ export class PessoasCadastroService {
     private readonly tenant: TenantPrismaService,
     private readonly auditoria: AuditoriaService,
     private readonly pessoas: PessoasService,
+    private readonly vencimentos: DocumentosVencendoService,
   ) {}
 
   // So o nome sai decifrado. Filtra pela busca depois de decifrar (cifra nao permite filtrar no banco).
@@ -212,6 +218,12 @@ export class PessoasCadastroService {
       orderBy: [{ criadoEm: 'desc' }, { id: 'asc' }],
       select: SELECAO_ADMISSAO,
     });
+    const documentosVencimento = await this.vencimentos.contagemDaPessoa(
+      tx,
+      escritorioId,
+      id,
+      agora,
+    );
     return {
       id: dados.id,
       nome: dados.nome,
@@ -227,6 +239,7 @@ export class PessoasCadastroService {
         status: a.status,
         dataInicio: diaCivil(a.dataInicio),
       })),
+      documentosVencimento,
     };
   }
 }
