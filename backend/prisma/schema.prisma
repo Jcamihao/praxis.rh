@@ -532,6 +532,8 @@ model MestreFolha {
   periculosidadeBps     Int?
   pencao                String?
   dadosBancarios        String?
+  vtValorCentavos       String?
+  beneficioValorCentavos String?
   // Convencao escolhida para o calculo (task 4). Sem FK para empresa aqui: a validacao de que a
   // convenio e da mesma empresa do vinculo e do service (422), nao do schema.
   convencaoFolhaId      String?
