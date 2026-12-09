@@ -213,9 +213,21 @@ Fórmulas (uma arredondagem por verba):
 ## 10-D. Holerite JSON e PDF (task 12, parte pura)
 
 - Tipo `HoleriteJson` em `backend/src/folha/pdf/holerite-tipos.ts`. Valores em centavos inteiros.
-- `validarHolerite` (`holerite-validacao.ts`) confere: competência `AAAA-MM`; textos obrigatórios não vazios; valores inteiros seguros; verbas com valor não negativo; `resumo` igual às somas por evento (`liquido = proventos - deducoes`, pode ser negativo); CPF mascarado com menos de 11 dígitos. Erro estável `holerite invalido`, sem dado pessoal.
-- `pdfHolerite(h): Buffer` gera PDF 1.4 escrito à mão, A4, Helvetica com WinAnsi. Sem data, ID nem aleatoriedade: o mesmo holerite gera os mesmos bytes, testado entre processos e com hashes golden.
-- Layout: cabeçalho com empresa e competência por extenso, bloco do empregado, tabela de verbas com cabeçalho repetido por página, totais, líquido em destaque (com aviso se negativo), bases INSS, IRRF e FGTS, mensagem. Rodapé `página N de M`. Texto longo (mais de 200 caracteres) é cortado com reticências.
+- `validarHolerite` (`holerite-validacao.ts`) é a única porta de entrada. Lança `holerite invalido` (erro estável, sem eco de dado pessoal) para qualquer falha. Estrutura ou tipo errado (objeto ausente, lista que não é lista, `matricula: null`, número onde cabe texto) também vira `holerite invalido`, nunca `TypeError`.
+- **Recusado (erro `holerite invalido`):**
+  - competência fora de `AAAA-MM`;
+  - texto obrigatório vazio ou só com espaços (empresa.nome, empresa.cnpj, empregado.nome, cargo, mensagem, verba.codigo, verba.descricao);
+  - limites: `verba.codigo` 12 caracteres; `empresa.nome` e `empregado.nome` 120; `cargo` 80; `matricula` 20 (quando informada, não vazia); `empresa.cnpj` 18. Contagem em caracteres Unicode;
+  - mais de 300 verbas;
+  - `cpfMascarado` fora do formato `***.123.456-**` (3 asteriscos, 3 dígitos, 3 dígitos, hífen, 2 asteriscos). Qualquer outro formato é recusado, inclusive CPF completo, com 9, 10 ou 11 dígitos;
+  - evento diferente de `PROVENTO` ou `DEDUCAO`, mesmo com valor zero;
+  - valor de verba, base ou resumo que não seja inteiro seguro; verba negativa; base negativa;
+  - `resumo` diferente da soma das verbas (`liquido = proventos - deducoes`, pode ser negativo); total de proventos ou deduções que estoure o inteiro seguro;
+  - elemento de layout que não cabe nem em página vazia (na prática não ocorre com os limites acima).
+- **Cortado (não é erro):** `descricao` e `mensagem` acima de 200 caracteres são cortados com reticências `...` (total 200). Empresa, CNPJ, nome, cargo e matrícula que não cabem em 515 pt na linha do cabeçalho são cortados com `...` para caber. Código e descrição de verba quebram em mais de uma linha dentro da coluna.
+- `pdfHolerite(h): Buffer` gera PDF 1.4 escrito à mão, A4, Helvetica e Helvetica-Bold (AFM) com WinAnsi. Sem data, ID nem aleatoriedade: o mesmo holerite gera os mesmos bytes, testado entre processos com TZ e LANG diferentes e com hashes golden de 3 entradas.
+- Caracteres: UTF-8 vira WinAnsi. Acentos do português e `€ … ‘ ’ “ ” – — •` saem como bytes próprios; o resto fora do repertório vira `?`; controles viram espaço. Parênteses e barra invertida são escapados; texto injetado não quebra a estrutura do arquivo.
+- Layout: cabeçalho (empresa, CNPJ, competência por extenso, empregado), tabela de verbas com cabeçalho repetido em cada página, totais, líquido em destaque (com aviso se negativo), bases INSS, IRRF e FGTS, mensagem. Rodapé `página N de M`. Valores alinhados à direita usam a largura da Helvetica-Bold ou Helvetica conforme a fonte.
 - Fica para a rota (depende da task 10): `GET /folha/linhas/:id/holerite` e `?formato=pdf`, leitura de nome e CPF pelo módulo Pessoas, auditoria `LEU`, e2e.
 
 ## 11. Próximas tarefas da fase A (este arquivo cresce com elas)
