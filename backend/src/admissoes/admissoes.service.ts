@@ -19,6 +19,7 @@ import {
   type CriarAdmissaoDto,
   type DocumentoDetalheDto,
   type IndicadoresAdmissoesDto,
+  type IndicadoresTempoDto,
   type LinkDto,
   type ListarAdmissoesDto,
   type PessoaDetalheDto,
@@ -33,6 +34,13 @@ import {
 } from './estado-admissao';
 import { combinaTermo, TETO_BUSCA } from './busca';
 import { DIAS_VENCIMENTO, faixaComecaAte, montarItemPainel } from './painel';
+import {
+  corteJanelaTempo,
+  corteSemAbrirLink,
+  LIMITE_AMOSTRA_TEMPO,
+  medianaDeDias,
+  paresCompletos,
+} from './tempo-admissao';
 import { travarAdmissao } from './trava-admissao';
 
 type Tx = Prisma.TransactionClient;
@@ -404,6 +412,7 @@ export class AdmissoesService {
           },
         }),
       ]);
+      const tempo = await this.indicadoresTempo(tx, escritorioId, agora);
       const nomes = await this.pessoas.lerNomes(
         tx,
         escritorioId,
@@ -433,6 +442,7 @@ export class AdmissoesService {
           comecamEm7Dias: emSeteDias,
           comDocumentoParaConferir: conferir,
           atrasadas,
+          ...tempo,
         },
         fila: fila.map((item) => {
           const nome = nomes.get(item.pessoaId);
@@ -490,6 +500,47 @@ export class AdmissoesService {
         paraConferir: qtdParaConferir,
       };
     });
+  }
+
+  // Tempo mediano (janela de 30 dias) e links sem abertura. So datas e contagens: nenhum dado pessoal.
+  private async indicadoresTempo(
+    tx: Tx,
+    escritorioId: string,
+    agora: Date,
+  ): Promise<IndicadoresTempoDto> {
+    const [concluidas, semAbrir] = await Promise.all([
+      tx.admissao.findMany({
+        where: {
+          escritorioId,
+          completaEm: { gte: corteJanelaTempo(agora), lte: agora },
+        },
+        orderBy: { completaEm: 'desc' },
+        take: LIMITE_AMOSTRA_TEMPO,
+        select: { criadoEm: true, completaEm: true },
+      }),
+      tx.admissao.count({
+        where: this.filtroSemAbrirLink(escritorioId, agora),
+      }),
+    ]);
+    return {
+      tempoMedianoDias: medianaDeDias(paresCompletos(concluidas)),
+      semAbrirLink: semAbrir,
+    };
+  }
+
+  // Aguardando candidato, nenhum link aberto e nenhum link novo nos ultimos DIAS_SEM_ABRIR_LINK dias.
+  private filtroSemAbrirLink(escritorioId: string, agora: Date) {
+    const corte = corteSemAbrirLink(agora);
+    return {
+      escritorioId,
+      status: 'AGUARDANDO_CANDIDATO',
+      criadoEm: { lt: corte },
+      links: {
+        none: {
+          OR: [{ usadoEm: { not: null } }, { criadoEm: { gte: corte } }],
+        },
+      },
+    };
   }
 
   // Usado por ConferenciaService para devolver o recibo do que foi gravado.
