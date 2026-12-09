@@ -9,6 +9,7 @@ import {
   Length,
   Matches,
   MaxLength,
+  ValidateIf,
 } from 'class-validator';
 import { PaginacaoDto } from '../comum/paginacao';
 import {
@@ -20,6 +21,17 @@ import {
 // Espacos nas pontas saem antes de validar: cargo so com espacos vira vazio e e recusado.
 const aparado = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
+
+// Corpo opcional da conferencia: validade do documento (AAAA-MM-DD). Ausente = nao mexe; null = limpa.
+export class ConferirDocumentoDto {
+  @ValidateIf(
+    (o: ConferirDocumentoDto) =>
+      o.validade !== undefined && o.validade !== null,
+  )
+  @IsString({ message: 'validade invalida' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'validade invalida' })
+  validade?: string | null;
+}
 
 export class CriarAdmissaoDto {
   @IsUUID()
@@ -129,6 +141,7 @@ export type DocumentoDetalheDto = {
   mime: string | null;
   tamanho: number | null;
   enviadoEm: string | null;
+  validade: string | null;
 };
 
 // Indicadores do topo do painel, sobre todas as linhas do escritorio (docs/CONTRATO-INDICADORES.md).

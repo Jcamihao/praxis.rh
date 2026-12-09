@@ -3,6 +3,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
@@ -10,8 +11,10 @@ import {
   type ArmazenamentoDocumento,
 } from '../armazenamento/armazenamento-documento';
 import { AuditoriaService } from '../auditoria/auditoria.service';
+import { validadeValida } from '../documentos/validade';
 import { LinkCandidatoService } from '../links/link-candidato.service';
 import { PessoasService } from '../pessoas/pessoas.service';
+import { diaComoData } from '../pessoas/regras';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { AdmissoesService } from './admissoes.service';
 import { type AdmissaoDetalheDto } from './dto';
@@ -54,7 +57,13 @@ async function lerDocumentoDaAdmissao(
 ) {
   const documento = await tx.documentoEnviado.findFirst({
     where: { id: documentoId, admissaoId, escritorioId },
-    select: { id: true, status: true, arquivoId: true, mime: true },
+    select: {
+      id: true,
+      status: true,
+      arquivoId: true,
+      mime: true,
+      enviadoEm: true,
+    },
   });
   if (!documento) throw new NotFoundException('nao encontrado');
   return documento;
@@ -84,6 +93,7 @@ export class ConferenciaService {
     usuarioId: string,
     admissaoId: string,
     documentoId: string,
+    validade?: string | null,
   ): Promise<AdmissaoDetalheDto> {
     return this.conferirDocumento(
       escritorioId,
@@ -95,6 +105,7 @@ export class ConferenciaService {
         origens: ['ENVIADO'],
         acao: 'APROVOU',
       },
+      validade,
     );
   }
 
@@ -104,6 +115,7 @@ export class ConferenciaService {
     usuarioId: string,
     admissaoId: string,
     documentoId: string,
+    validade?: string | null,
   ): Promise<AdmissaoDetalheDto> {
     return this.conferirDocumento(
       escritorioId,
@@ -115,6 +127,7 @@ export class ConferenciaService {
         origens: ['ENVIADO', 'APROVADO'],
         acao: 'MARCOU_ILEGIVEL',
       },
+      validade,
     );
   }
 
@@ -193,6 +206,7 @@ export class ConferenciaService {
     admissaoId: string,
     documentoId: string,
     transicao: Transicao,
+    validade: string | null | undefined,
   ): Promise<AdmissaoDetalheDto> {
     return this.tenant.run(
       escritorioId,
@@ -208,6 +222,10 @@ export class ConferenciaService {
           admissaoId,
           documentoId,
         );
+        const validadeNova =
+          validade === undefined
+            ? undefined
+            : validadeDaConferencia(documento, validade, new Date());
         if (!transicao.origens.includes(documento.status as StatusDocumento)) {
           throw new ConflictException(
             motivoRecusa(documento.status, transicao.destino),
@@ -223,22 +241,48 @@ export class ConferenciaService {
             status: transicao.destino,
             conferidoPor: usuarioId,
             conferidoEm: new Date(),
+            ...(validadeNova === undefined ? {} : { validade: validadeNova }),
           },
         });
         if (count !== 1) {
           throw new ConflictException('documento nao esta para conferir');
         }
         await recalcularEstado(tx, this.pessoas, admissao);
+        const ator = { escritorioId, usuarioId };
         await this.auditoria.registrar(
           tx,
-          { escritorioId, usuarioId },
+          ator,
           transicao.acao,
           'Admissao',
           admissaoId,
         );
+        if (validadeNova !== undefined) {
+          await this.auditoria.registrar(
+            tx,
+            ator,
+            'ALTEROU',
+            'Admissao',
+            admissaoId,
+          );
+        }
         return this.admissoes.lerDetalhe(tx, escritorioId, admissaoId);
       },
       { usuarioId },
     );
   }
+}
+
+type DocumentoConferido = { arquivoId: string | null; enviadoEm: Date | null };
+
+// Validade so entra em documento com arquivo (422). null limpa; texto passa pelas regras puras (400).
+function validadeDaConferencia(
+  documento: DocumentoConferido,
+  validade: string | null,
+  agora: Date,
+): Date | null {
+  if (documento.arquivoId === null || documento.enviadoEm === null) {
+    throw new UnprocessableEntityException('documento sem arquivo');
+  }
+  if (validade === null) return null;
+  return diaComoData(validadeValida(validade, documento.enviadoEm, agora));
 }

@@ -21,6 +21,7 @@ import { ConferenciaService } from './conferencia.service';
 import { LimiteBusca } from './limite-busca';
 import {
   BuscarAdmissoesDto,
+  ConferirDocumentoDto,
   CriarAdmissaoDto,
   EnviarEmailLinkDto,
   ListarAdmissoesDto,
@@ -122,12 +123,14 @@ export class AdmissoesController {
     @UsuarioAtual() usuario: UsuarioAutenticado,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('docId', ParseUUIDPipe) docId: string,
+    @Body() dto: ConferirDocumentoDto,
   ) {
     return this.conferencia.aprovar(
       usuario.escritorioId,
       usuario.usuarioId,
       id,
       docId,
+      dto.validade,
     );
   }
 
@@ -138,12 +141,14 @@ export class AdmissoesController {
     @UsuarioAtual() usuario: UsuarioAutenticado,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('docId', ParseUUIDPipe) docId: string,
+    @Body() dto: ConferirDocumentoDto,
   ) {
     return this.conferencia.marcarIlegivel(
       usuario.escritorioId,
       usuario.usuarioId,
       id,
       docId,
+      dto.validade,
     );
   }
 
