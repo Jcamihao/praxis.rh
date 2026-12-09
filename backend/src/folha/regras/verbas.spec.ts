@@ -62,3 +62,33 @@ it('salario-maternidade tributa como salario e e marcado compensavel', () => {
     compensavel: true,
   });
 });
+
+it('13o: 1a parcela nao sofre INSS nem IRRF, so base FGTS', () => {
+  expect(tratamentoDe('DECIMO_1A_PARCELA')).toEqual({
+    ...semIncidencia,
+    baseFgts: true,
+  });
+});
+
+it('13o: 2a parcela e proporcional tributam INSS, IRRF e FGTS', () => {
+  expect(tratamentoDe('DECIMO_2A_PARCELA')).toEqual(tributavel);
+  expect(tratamentoDe('DECIMO_PROPORCIONAL')).toEqual(tributavel);
+});
+
+it('13o: descontos de INSS e IRRF sao deducoes sem incidencia', () => {
+  expect(tratamentoDe('DECIMO_INSS')).toEqual(semIncidencia);
+  expect(tratamentoDe('DECIMO_IRRF')).toEqual(semIncidencia);
+});
+
+it('rescisao: ferias vencidas, proporcionais, aviso indenizado e multa sao indenizatorias', () => {
+  const indenizatoria = { ...semIncidencia, indenizavel: true };
+  expect(tratamentoDe('FERIAS_VENCIDAS')).toEqual(indenizatoria);
+  expect(tratamentoDe('FERIAS_PROPORCIONAIS')).toEqual(indenizatoria);
+  expect(tratamentoDe('AVISO_INDENIZADO')).toEqual(indenizatoria);
+  expect(tratamentoDe('MULTA_FGTS40')).toEqual(indenizatoria);
+});
+
+it('rescisao: saldo de salario tributa como salario e aviso descontado nao tributa', () => {
+  expect(tratamentoDe('SALDO_SALARIO')).toEqual(tributavel);
+  expect(tratamentoDe('AVISO_DESCONTADO')).toEqual(semIncidencia);
+});
