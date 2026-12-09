@@ -2,40 +2,46 @@ import { competenciaPorExtenso } from './competencia-por-extenso';
 import { HoleriteJson } from './holerite-tipos';
 import {
   COLUNAS,
+  LARGURA_CONTEUDO,
   MARGEM_DIREITA,
   MARGEM_ESQUERDA,
   TAMANHO_TEXTO,
   Y_TITULOS_CONTINUACAO,
   Y_TITULOS_PRIMEIRA_PAGINA,
 } from './holerite-constantes';
+import { ajustarAoLargura } from './metricas-helvetica';
 import { PaginaPdf } from './pagina-pdf';
+
+const TAMANHO_TITULO = 14;
+const TAMANHO_DESTAQUE = 10;
+const TAMANHO_COMPETENCIA = 10;
 
 export function desenharCabecalhoPrimeiraPagina(
   pagina: PaginaPdf,
   h: HoleriteJson,
 ): number {
   pagina.texto(MARGEM_ESQUERDA, 800, 'Holerite de pagamento', {
-    tamanho: 14,
+    tamanho: TAMANHO_TITULO,
     negrito: true,
   });
-  pagina.texto(MARGEM_ESQUERDA, 780, h.empresa.nome, {
-    tamanho: 10,
-    negrito: true,
-  });
-  pagina.texto(MARGEM_ESQUERDA, 768, `CNPJ: ${h.empresa.cnpj}`, {
-    tamanho: TAMANHO_TEXTO,
-  });
-  pagina.texto(
-    MARGEM_ESQUERDA,
+  escreverLinhaCabida(pagina, 780, h.empresa.nome, TAMANHO_DESTAQUE, true);
+  escreverLinhaCabida(
+    pagina,
+    768,
+    `CNPJ: ${h.empresa.cnpj}`,
+    TAMANHO_TEXTO,
+    false,
+  );
+  escreverLinhaCabida(
+    pagina,
     748,
     `Competência: ${competenciaPorExtenso(h.competencia)}`,
-    { tamanho: 10, negrito: true },
+    TAMANHO_COMPETENCIA,
+    true,
   );
   pagina.linha(MARGEM_ESQUERDA, 736, MARGEM_DIREITA, 736);
   linhasDoEmpregado(h).forEach((texto, indice) => {
-    pagina.texto(MARGEM_ESQUERDA, 720 - indice * 14, texto, {
-      tamanho: TAMANHO_TEXTO,
-    });
+    escreverLinhaCabida(pagina, 720 - indice * 14, texto, TAMANHO_TEXTO, false);
   });
   pagina.linha(MARGEM_ESQUERDA, 664, MARGEM_DIREITA, 664);
   return Y_TITULOS_PRIMEIRA_PAGINA;
@@ -46,14 +52,15 @@ export function desenharCabecalhoContinuacao(
   h: HoleriteJson,
 ): number {
   pagina.texto(MARGEM_ESQUERDA, 800, 'Holerite (continuação)', {
-    tamanho: 14,
+    tamanho: TAMANHO_TITULO,
     negrito: true,
   });
-  pagina.texto(
-    MARGEM_ESQUERDA,
+  escreverLinhaCabida(
+    pagina,
     780,
     `${h.empresa.nome} - ${competenciaPorExtenso(h.competencia)}`,
-    { tamanho: TAMANHO_TEXTO },
+    TAMANHO_TEXTO,
+    false,
   );
   return Y_TITULOS_CONTINUACAO;
 }
@@ -72,6 +79,17 @@ export function desenharTitulosColunas(pagina: PaginaPdf, y: number): number {
   });
   pagina.linha(MARGEM_ESQUERDA, y - 6, MARGEM_DIREITA, y - 6);
   return y - 20;
+}
+
+function escreverLinhaCabida(
+  pagina: PaginaPdf,
+  y: number,
+  texto: string,
+  tamanho: number,
+  negrito: boolean,
+): void {
+  const cabida = ajustarAoLargura(texto, LARGURA_CONTEUDO, tamanho, negrito);
+  pagina.texto(MARGEM_ESQUERDA, y, cabida, { tamanho, negrito });
 }
 
 function linhasDoEmpregado(h: HoleriteJson): string[] {

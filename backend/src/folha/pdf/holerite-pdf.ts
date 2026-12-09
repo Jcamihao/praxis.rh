@@ -6,15 +6,10 @@ import {
   TAMANHO_MENSAGEM,
   Y_RODAPE,
 } from './holerite-constantes';
-import { cabeNoEspaco } from './holerite-espaco';
-import {
-  desenharCabecalhoContinuacao,
-  desenharCabecalhoPrimeiraPagina,
-  desenharTitulosColunas,
-} from './holerite-cabecalho';
+import { Paginacao } from './holerite-paginacao';
 import { elementoVerba } from './holerite-verbas';
 import { elementoResumo } from './holerite-resumo';
-import { ElementoPagina, PaginaPdf } from './pagina-pdf';
+import { PaginaPdf } from './pagina-pdf';
 
 export function pdfHolerite(holerite: HoleriteJson): Buffer {
   validarHolerite(holerite);
@@ -40,42 +35,4 @@ function montarPaginas(h: HoleriteJson): PaginaPdf[] {
   h.verbas.forEach((verba) => paginacao.encaixar(elementoVerba(verba)));
   paginacao.encaixar(elementoResumo(h));
   return paginacao.paginas;
-}
-
-class Paginacao {
-  private readonly listaPaginas: PaginaPdf[] = [];
-  private paginaAtual: PaginaPdf;
-  private yAtual: number;
-
-  constructor(private readonly h: HoleriteJson) {
-    this.paginaAtual = this.novaPaginaVazia();
-    this.yAtual = desenharTitulosColunas(
-      this.paginaAtual,
-      desenharCabecalhoPrimeiraPagina(this.paginaAtual, h),
-    );
-  }
-
-  get paginas(): PaginaPdf[] {
-    return this.listaPaginas;
-  }
-
-  encaixar(elemento: ElementoPagina): void {
-    if (!cabeNoEspaco(this.yAtual, elemento.altura)) this.novaPagina();
-    elemento.desenhar(this.paginaAtual, this.yAtual);
-    this.yAtual -= elemento.altura;
-  }
-
-  private novaPagina(): void {
-    this.paginaAtual = this.novaPaginaVazia();
-    this.yAtual = desenharTitulosColunas(
-      this.paginaAtual,
-      desenharCabecalhoContinuacao(this.paginaAtual, this.h),
-    );
-  }
-
-  private novaPaginaVazia(): PaginaPdf {
-    const pagina = new PaginaPdf();
-    this.listaPaginas.push(pagina);
-    return pagina;
-  }
 }
