@@ -371,6 +371,7 @@ export class AdmissoesService {
         porEmpresa,
         atrasadasPorEmpresa,
         exportadasSemana,
+        tempo,
       ] = await Promise.all([
         tx.admissao.count({ where: { escritorioId } }),
         tx.admissao.count({ where: abertas }),
@@ -411,8 +412,8 @@ export class AdmissoesService {
             exportadoEm: { gte: semana.inicio, lt: semana.fim },
           },
         }),
+        this.indicadoresTempo(tx, escritorioId, agora),
       ]);
-      const tempo = await this.indicadoresTempo(tx, escritorioId, agora);
       const nomes = await this.pessoas.lerNomes(
         tx,
         escritorioId,
@@ -529,7 +530,10 @@ export class AdmissoesService {
   }
 
   // Aguardando candidato, nenhum link aberto e nenhum link novo nos ultimos DIAS_SEM_ABRIR_LINK dias.
-  private filtroSemAbrirLink(escritorioId: string, agora: Date) {
+  private filtroSemAbrirLink(
+    escritorioId: string,
+    agora: Date,
+  ): Prisma.AdmissaoWhereInput {
     const corte = corteSemAbrirLink(agora);
     return {
       escritorioId,
