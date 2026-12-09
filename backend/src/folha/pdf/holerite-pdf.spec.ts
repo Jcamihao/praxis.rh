@@ -61,7 +61,7 @@ describe('pdfHolerite', () => {
     const h = holeriteComVerbas([
       {
         codigo: '0001',
-        descricao: 'Bônus € extra',
+        descricao: 'Bônus 😀 extra',
         evento: 'PROVENTO',
         valor: 100,
       },
