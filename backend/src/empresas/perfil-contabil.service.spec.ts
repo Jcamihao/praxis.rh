@@ -120,7 +120,6 @@ describe('PerfilContabilService.atualizar', () => {
         regimeTributario: 'SIMPLES',
         grauRisco: 2,
         fap: '1.2345',
-        convencaoPadraoId: null,
       },
     });
     expect(auditoriaCreate).toHaveBeenCalledWith({

@@ -11,7 +11,7 @@ import { PerfilContabilDto } from './perfil-contabil.dto';
 import {
   alteracaoVazia,
   aplicarAlteracao,
-  houveMudanca,
+  camposAlterados,
   normalizarAlteracao,
   type PerfilContabil,
   type RegimeTributario,
@@ -77,11 +77,14 @@ export class PerfilContabilService {
             alteracao.convencaoPadraoId,
           );
         }
-        const proximo = aplicarAlteracao(atual, alteracao);
-        if (!houveMudanca(atual, proximo)) return atual;
+        const alterados = camposAlterados(
+          atual,
+          aplicarAlteracao(atual, alteracao),
+        );
+        if (Object.keys(alterados).length === 0) return atual;
         await tx.empresaCliente.update({
           where: { id_escritorioId: { id: empresaId, escritorioId } },
-          data: proximo,
+          data: alterados,
         });
         await this.auditoria.registrar(
           tx,

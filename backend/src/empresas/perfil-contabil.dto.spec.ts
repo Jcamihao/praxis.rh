@@ -1,6 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { PerfilContabilDto } from './perfil-contabil.dto';
+import { normalizarFap } from './perfil-contabil.regras';
 
 async function errosDe(corpo: object): Promise<string[]> {
   const erros = await validate(plainToInstance(PerfilContabilDto, corpo), {
@@ -59,9 +60,14 @@ describe('PerfilContabilDto', () => {
     ]);
   });
 
-  it('recusa campo fora da lista (whitelist)', async () => {
-    expect((await errosDe({ nome: 'x', grauRisco: 1 })).length).toBeGreaterThan(
-      0,
-    );
+  it('campo fora da lista (whitelist) e o unico erro', async () => {
+    expect(await errosDe({ nome: 'x', grauRisco: 1 })).toEqual(['nome']);
+  });
+
+  it('todo fap aceito pelo DTO normaliza sem erro (invariante do service)', async () => {
+    for (const valor of ['0.5', 2, '01.5', '2.0000', 1.2345]) {
+      expect(await errosDe({ fap: valor })).toEqual([]);
+      expect(normalizarFap(valor)).not.toBeNull();
+    }
   });
 });

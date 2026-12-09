@@ -104,14 +104,25 @@ export function aplicarAlteracao(
   };
 }
 
+// So os campos que mudam: o UPDATE grava apenas esse diff, nunca o perfil inteiro.
+export function camposAlterados(
+  atual: PerfilContabil,
+  proximo: PerfilContabil,
+): Partial<PerfilContabil> {
+  const diferenca: Partial<PerfilContabil> = {};
+  if (atual.regimeTributario !== proximo.regimeTributario)
+    diferenca.regimeTributario = proximo.regimeTributario;
+  if (atual.grauRisco !== proximo.grauRisco)
+    diferenca.grauRisco = proximo.grauRisco;
+  if (atual.fap !== proximo.fap) diferenca.fap = proximo.fap;
+  if (atual.convencaoPadraoId !== proximo.convencaoPadraoId)
+    diferenca.convencaoPadraoId = proximo.convencaoPadraoId;
+  return diferenca;
+}
+
 export function houveMudanca(
   atual: PerfilContabil,
   proximo: PerfilContabil,
 ): boolean {
-  return (
-    atual.regimeTributario !== proximo.regimeTributario ||
-    atual.grauRisco !== proximo.grauRisco ||
-    atual.fap !== proximo.fap ||
-    atual.convencaoPadraoId !== proximo.convencaoPadraoId
-  );
+  return Object.keys(camposAlterados(atual, proximo)).length > 0;
 }

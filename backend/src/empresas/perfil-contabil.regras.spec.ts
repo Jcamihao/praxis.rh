@@ -1,6 +1,7 @@
 import {
   alteracaoVazia,
   aplicarAlteracao,
+  camposAlterados,
   grauRiscoValido,
   houveMudanca,
   normalizarAlteracao,
@@ -16,6 +17,11 @@ const ATUAL: PerfilContabil = {
 };
 
 describe('normalizarFap', () => {
+  it('aceita zero a esquerda e normaliza: "01.5" vira 1.5000 e "00.5" vira 0.5000', () => {
+    expect(normalizarFap('01.5')).toBe('1.5000');
+    expect(normalizarFap('00.5')).toBe('0.5000');
+  });
+
   it.each([
     ['0.5', '0.5000'],
     [0.5, '0.5000'],
@@ -117,6 +123,28 @@ describe('houveMudanca', () => {
     expect(houveMudanca(ATUAL, aplicarAlteracao(ATUAL, { grauRisco: 3 }))).toBe(
       true,
     );
+  });
+});
+
+describe('camposAlterados', () => {
+  it('devolve so o campo que mudou', () => {
+    expect(
+      camposAlterados(ATUAL, aplicarAlteracao(ATUAL, { grauRisco: 3 })),
+    ).toEqual({
+      grauRisco: 3,
+    });
+  });
+
+  it('sem mudanca devolve objeto vazio', () => {
+    expect(camposAlterados(ATUAL, { ...ATUAL })).toEqual({});
+  });
+
+  it('null em campo preenchido devolve null para gravar a limpeza', () => {
+    expect(
+      camposAlterados(ATUAL, aplicarAlteracao(ATUAL, { fap: null })),
+    ).toEqual({
+      fap: null,
+    });
   });
 });
 
