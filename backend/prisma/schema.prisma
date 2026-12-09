@@ -150,6 +150,13 @@ model EmpresaCliente {
   criadoEm     DateTime           @default(now())
   modelos      ModeloDocumentos[]
 
+  // Perfil contabil (item 17): nullable; a regra de faixa esta na API e repetida em CHECK no banco.
+  regimeTributario   String?
+  grauRisco          Int?             @db.SmallInt
+  fap                Decimal?         @db.Decimal(5, 4)
+  convencaoPadraoId  String?
+  convencaoPadrao    ConvencaoFolha?  @relation("ConvencaoPadraoEmpresa", fields: [convencaoPadraoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+
   admissoes         Admissao[]
   vinculos          Vinculo[]
   competenciasFolha CompetenciaFolha[]
@@ -652,6 +659,7 @@ model ConvencaoFolha {
   criadoEm         DateTime       @default(now())
   atualizadoEm     DateTime       @default(now())
   mestres          MestreFolha[]
+  empresasComPadrao EmpresaCliente[] @relation("ConvencaoPadraoEmpresa")
 
   @@unique([id, escritorioId])
   @@index([escritorioId, empresaClienteId, de])

@@ -133,11 +133,22 @@ describe('grants do papel praxis_rh_app (R1: pessoa)', () => {
 
 describe('grants do papel praxis_rh_app (R1: empresa e modelo)', () => {
   describe('EmpresaCliente', () => {
-    it('UPDATE negado na tabela e em nenhuma coluna', async () => {
+    it('UPDATE so em regimeTributario, grauRisco, fap e convencaoPadraoId (conferido em todas as colunas)', async () => {
+      expect(await colunasComUpdate('EmpresaCliente')).toEqual([
+        'convencaoPadraoId',
+        'fap',
+        'grauRisco',
+        'regimeTributario',
+      ]);
+    });
+
+    it('UPDATE negado na tabela inteira e na coluna nome', async () => {
       expect(await temPrivilegioDeTabela('EmpresaCliente', 'UPDATE')).toBe(
         false,
       );
-      expect(await colunasComUpdate('EmpresaCliente')).toEqual([]);
+      expect(
+        await temPrivilegioEmColuna('EmpresaCliente', 'nome', 'UPDATE'),
+      ).toBe(false);
     });
 
     it('DELETE negado', async () => {
@@ -315,5 +326,20 @@ describe('grants do papel praxis_rh_app (pessoas: Vinculo)', () => {
 
   it('UPDATE negado na tabela inteira', async () => {
     expect(await temPrivilegioDeTabela('Vinculo', 'UPDATE')).toBe(false);
+  });
+});
+
+describe('grants do papel praxis_rh_app (guarda: convencao padrao)', () => {
+  it('ConvencaoFolha: sem UPDATE em empresaClienteId nem em escritorioId', async () => {
+    expect(
+      await temPrivilegioEmColuna(
+        'ConvencaoFolha',
+        'empresaClienteId',
+        'UPDATE',
+      ),
+    ).toBe(false);
+    expect(
+      await temPrivilegioEmColuna('ConvencaoFolha', 'escritorioId', 'UPDATE'),
+    ).toBe(false);
   });
 });
