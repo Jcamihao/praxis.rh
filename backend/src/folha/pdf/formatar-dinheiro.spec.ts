@@ -14,4 +14,14 @@ describe('formatarReais', () => {
   ])('formata %i centavos como %s', (centavos, esperado) => {
     expect(formatarReais(centavos)).toBe(esperado);
   });
+
+  it.each([
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    1.5,
+    2 ** 53,
+  ])('recusa valor %s', (valor) => {
+    expect(() => formatarReais(valor)).toThrow('valor monetario invalido');
+  });
 });
