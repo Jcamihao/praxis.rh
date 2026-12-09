@@ -210,6 +210,14 @@ Fórmulas (uma arredondagem por verba):
 4. Aviso indenizado projeta `floor(dias ÷ 30)` avos, sem recalcular meses pelo fim fictício do aviso.
 5. Rotas, migration e Prisma: nenhum nesta task (são da Task 13).
 
+## 10-D. Holerite JSON e PDF (task 12, parte pura)
+
+- Tipo `HoleriteJson` em `backend/src/folha/pdf/holerite-tipos.ts`. Valores em centavos inteiros.
+- `validarHolerite` (`holerite-validacao.ts`) confere: competência `AAAA-MM`; textos obrigatórios não vazios; valores inteiros seguros; verbas com valor não negativo; `resumo` igual às somas por evento (`liquido = proventos - deducoes`, pode ser negativo); CPF mascarado com menos de 11 dígitos. Erro estável `holerite invalido`, sem dado pessoal.
+- `pdfHolerite(h): Buffer` gera PDF 1.4 escrito à mão, A4, Helvetica com WinAnsi. Sem data, ID nem aleatoriedade: o mesmo holerite gera os mesmos bytes, testado entre processos e com hashes golden.
+- Layout: cabeçalho com empresa e competência por extenso, bloco do empregado, tabela de verbas com cabeçalho repetido por página, totais, líquido em destaque (com aviso se negativo), bases INSS, IRRF e FGTS, mensagem. Rodapé `página N de M`. Texto longo (mais de 200 caracteres) é cortado com reticências.
+- Fica para a rota (depende da task 10): `GET /folha/linhas/:id/holerite` e `?formato=pdf`, leitura de nome e CPF pelo módulo Pessoas, auditoria `LEU`, e2e.
+
 ## 11. Próximas tarefas da fase A (este arquivo cresce com elas)
 
 Motor de deduções/férias/13º/rescisão (7–9), fechamento (11), holerite em PDF (12), exportações (14) — cada uma documenta suas rotas aqui.
