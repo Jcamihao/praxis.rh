@@ -78,6 +78,18 @@ As HE usam o valor por minuto da jornada mensal e o maior adicional entre mestre
 
 O motor bloqueia qualquer snapshot com pendências e rejeita HE ou noturno acima do total trabalhado. A fórmula de DSR sobre HE segue pendente de definição. Quando há HE, o cálculo completo bloqueia antes de monetizar os minutos, inclusive com `dsrMinutos` informado. O catálogo reconhece os códigos planejados e bloqueia tratamento de rubricas com incidência ainda em definição. `FALTA` e `DSR_FALTA` sinalizam as bases remuneratórias que sofrem o desconto. A task 7 usa o evento da verba para aplicar o sinal. A classificação fiscal deve acompanhar a natureza de cada verba. [Tabelas do eSocial](https://www.gov.br/esocial/pt-br/documentacao-tecnica/leiautes-esocial-versao-s-1-3-nt-07-2026-rev-20-10-2026/tabelas.html)
 
+## 10-A. Deduções (task 7)
+
+Função pura `comporLinha(e)` em `src/folha/regras/deducoes.ts`, sem Prisma. Ordem fixa: faltas (FALTA e DSR_FALTA) → bases → INSS → pensão → IRRF → VT e benefício → adiantamento → salário-família (provento, fora das bases). A pensão veio antes do IRRF por decisão do dono (2026-12-09): ela reduz a base do IRRF.
+
+- **Falta injustificada:** FALTA = salário diário × faltas ÷ dias úteis do mês; DSR_FALTA = FALTA ÷ 5. Mês com reajuste de salário bloqueia falta sem as datas: `falta em mes com reajuste exige as datas das faltas` (as datas ainda não existem no snapshot).
+- **VT:** desconto = menor entre o custo do VT e 6% do salário-base proporcional, ambos proporcionais aos dias com benefício (dias aplicáveis ao vínculo − faltas injustificadas). Não existe desconto manual de VT (removido em 2026-12-09).
+- **Benefício:** valor × dias com benefício ÷ dias úteis do mês.
+- **Pensão:** campo `pencao` do mestre (nome real, cifrado com AAD). `FIXO` = valor; `PERCENTUAL` = bps sobre (base INSS − INSS). Entra como dedução legal do IRRF, junto com INSS e dependentes; pensão que zera a base do IRRF deixa IRRF 0.
+- **Líquido negativo:** não lança erro. `comporLinha` devolve o valor real (negativo) e o aviso `liquido negativo`. **Task 10 deve impedir fechar competência com linha assim** (ainda não implementado).
+
+> **Pensão no IRRF: regra a validar com contador; não usar em folha real antes disso.**
+
 ## 11. Próximas tarefas da fase A (este arquivo cresce com elas)
 
 Motor de deduções/férias/13º/rescisão (7–9), fechamento (11), holerite em PDF (12), exportações (14) — cada uma documenta suas rotas aqui.
