@@ -2,6 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { AuditoriaService } from '../src/auditoria/auditoria.service';
+import {
+  aadDe,
+  CriptografiaService,
+} from '../src/criptografia/criptografia.service';
 import { hojeEmSaoPaulo } from '../src/comum/datas';
 import { ModulosService } from '../src/modulos/modulos.service';
 import { apagarEscritorios } from './acesso-owner';
@@ -435,5 +439,145 @@ describe('Folha: convenções coletivas (HTTP)', () => {
         expect(a.alvo).toMatch(/^ConvencaoFolha:[0-9a-f-]{36}$/);
       }
     });
+  });
+});
+
+describe('Descontos cadastrados no mestre (HTTP e PostgreSQL)', () => {
+  let ana: Sessao;
+  let endereco: string;
+
+  beforeAll(async () => {
+    ana = await sessaoDe(emailAna);
+    endereco = `/folha/mestres/${await vinculoDe(A, admA, empresaA, diaMais(-90))}`;
+  });
+
+  it('serializa primeiras gravações, persiste cifras autenticadas e lê os campos do recibo', async () => {
+    const [vt, beneficio] = await Promise.all([
+      enviar('put', ana, endereco, {
+        cbo: '415105',
+        vtValorCentavos: 27_891,
+      }).expect(200),
+      enviar('put', ana, endereco, {
+        cbo: '415105',
+        beneficioValorCentavos: 9_876,
+      }).expect(200),
+    ]);
+    const id = corpoDe(vt).id as string;
+    expect(corpoDe(beneficio).id).toBe(id);
+    const resposta = await ler(ana, endereco).expect(200);
+    expect(resposta.headers['cache-control']).toBe('no-store');
+    expect(corpoDe(resposta)).toMatchObject({
+      id,
+      vtValorCentavos: 27_891,
+      beneficioValorCentavos: 9_876,
+    });
+    const linha = await tenant.run(A, (tx) =>
+      tx.mestreFolha.findUniqueOrThrow({ where: { id } }),
+    );
+    const cripto = app.get(CriptografiaService);
+    expect(linha.vtValorCentavos).toMatch(/^v1\./);
+    expect(linha.beneficioValorCentavos).toMatch(/^v1\./);
+    expect(
+      cripto.decifrar(
+        A,
+        linha.vtValorCentavos!,
+        aadDe('MestreFolha', 'vtValorCentavos', id, A),
+      ),
+    ).toBe('27891');
+    expect(
+      cripto.decifrar(
+        A,
+        linha.beneficioValorCentavos!,
+        aadDe('MestreFolha', 'beneficioValorCentavos', id, A),
+      ),
+    ).toBe('9876');
+    expect(() =>
+      cripto.decifrar(
+        A,
+        linha.vtValorCentavos!,
+        aadDe('MestreFolha', 'beneficioValorCentavos', id, A),
+      ),
+    ).toThrow();
+    expect(() =>
+      cripto.decifrar(
+        A,
+        linha.vtValorCentavos!,
+        aadDe('MestreFolha', 'vtValorCentavos', randomUUID(), A),
+      ),
+    ).toThrow();
+
+    const outro = await sessaoDe(emailAdmB);
+    await ler(outro, endereco).expect(404);
+    await enviar('put', outro, endereco, {
+      cbo: '415105',
+      vtValorCentavos: 1,
+    }).expect(404);
+    await tenant.run(B, async (tx) => {
+      const invisivel = await tx.mestreFolha.findUnique({ where: { id } });
+      expect(invisivel).toBeNull();
+    });
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.mestreFolha.update({ where: { id }, data: { criadoPorId: admA } }),
+      ),
+    ).rejects.toThrow();
+  });
+
+  it('omite sem sobrescrever, limpa com null e valida valores estritamente', async () => {
+    await enviar('put', ana, endereco, {
+      cbo: '415105',
+      vtValorCentavos: '100',
+    }).expect(400);
+    await enviar('put', ana, endereco, {
+      cbo: '415105',
+      beneficioValorCentavos: 1.5,
+    }).expect(400);
+    const semCampos = await enviar('put', ana, endereco, {
+      cbo: '415105',
+    }).expect(200);
+    expect(corpoDe(semCampos)).toMatchObject({
+      vtValorCentavos: 27_891,
+      beneficioValorCentavos: 9_876,
+    });
+    const limpo = await enviar('put', ana, endereco, {
+      cbo: '415105',
+      vtValorCentavos: null,
+    }).expect(200);
+    expect(corpoDe(limpo)).toMatchObject({
+      vtValorCentavos: null,
+      beneficioValorCentavos: 9_876,
+    });
+  });
+
+  it('desfaz as cifras e a auditoria quando falha dentro da transação', async () => {
+    const antes = await ler(ana, endereco).expect(200);
+    const id = corpoDe(antes).id as string;
+    const alvo = `MestreFolha:${id}`;
+    const contar = () =>
+      tenant.run(A, (tx) =>
+        tx.auditoria.count({ where: { alvo, acao: 'ALTEROU' } }),
+      );
+    const trilhaAntes = await contar();
+    const auditoria = app.get(AuditoriaService);
+    const registrar = auditoria.registrar.bind(auditoria);
+    const falha = jest
+      .spyOn(auditoria, 'registrar')
+      .mockImplementationOnce(async (...args) => {
+        await registrar(...args);
+        throw new Error('falha de teste apos auditoria');
+      });
+    try {
+      const erro = await enviar('put', ana, endereco, {
+        cbo: '415105',
+        beneficioValorCentavos: 2,
+      }).expect(500);
+      expect(corpoDe(erro).message).toBe('gravacao nao realizada');
+    } finally {
+      falha.mockRestore();
+    }
+    expect(await contar()).toBe(trilhaAntes);
+    expect(corpoDe(await ler(ana, endereco).expect(200))).toEqual(
+      corpoDe(antes),
+    );
   });
 });
