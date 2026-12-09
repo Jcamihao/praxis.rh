@@ -61,3 +61,7 @@ Registro dos desvios e das escolhas que o contrato deixou em aberto. Tudo que na
 - Decisao 8 reforcada: alem do 422 do app, um gatilho no banco (`Vinculo_gestor_mesma_empresa_trg`) barra gestor de outra empresa-cliente. `empresaClienteId` do vinculo nao tem grant de UPDATE (testado).
 - Decisao do dono (decisao 7) executada em 2026-12-07 por pedido do proprio dono: o teto subiu de 500 para 2000 vinculos ativos (`LIMITE_VINCULOS`, constante unica do painel, do inicio e do Ponto). O 422 "muitos vinculos: filtre por empresa" continua acima do teto; nao ha filtro de empresa no inicio. Reverter e mudar a constante.
 - Ciclo de gestor: so de dois niveis (A<->B). Ciclo A->B->C->A passa; o contrato pede so dois niveis.
+
+## 5b. Indicadores de tempo em `GET /admissoes/inicio`
+
+Os campos `indicadores.tempoMedianoDias` e `indicadores.semAbrirLink` (admissões, não o `GET /inicio` de pessoas deste documento) estão definidos em `docs/CONTRATO-INDICADORES-TEMPO.md`.
