@@ -328,7 +328,14 @@ export class PontoLeitura {
               fim: { gte: diaParaData(periodo.de) },
             }),
       },
-      select: { vinculoId: true, tipo: true, inicio: true, fim: true },
+      select: {
+        vinculoId: true,
+        tipo: true,
+        inicio: true,
+        fim: true,
+        abonoDias: true,
+        especie: true,
+      },
     });
     for (const ausencia of ausencias) {
       const lista = porVinculo.get(ausencia.vinculoId) ?? [];
@@ -336,6 +343,8 @@ export class PontoLeitura {
         tipo: ausencia.tipo,
         inicio: diaCivil(ausencia.inicio),
         fim: diaCivil(ausencia.fim),
+        abonoDias: ausencia.abonoDias,
+        especie: ausencia.especie,
       });
       porVinculo.set(ausencia.vinculoId, lista);
     }

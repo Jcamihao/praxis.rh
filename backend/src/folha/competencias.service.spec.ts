@@ -123,7 +123,7 @@ it('lê em lote e consolida 3 vínculos usando o limite mensal e a janela noturn
       bancoHorasMinutos: 115,
       diasUteisMes: 21,
       diasUteisTrabalhados: 1,
-      pendencias: ['dsrMinutos'],
+      pendencias: [],
     }),
     expect.objectContaining({
       vinculoId: 'b',
@@ -176,9 +176,8 @@ it('mantém férias e espécie de afastamento pendentes sem inventar dados', asy
   ]);
   const recibo = await service.consolidar(prisma, ator, 'competencia');
   expect(recibo.consolidacoes[0].dados).toHaveProperty('pendencias', [
-    'dsrMinutos',
-    'ferias',
     'afastamentos',
+    'ferias',
   ]);
   expect(recibo.consolidacoes[0].dados).not.toHaveProperty('ferias');
   expect(recibo.consolidacoes[0].dados).not.toHaveProperty('afastamentos');
@@ -223,9 +222,9 @@ it('preserva ajuste do mês sem jornada nem marcação e dá precedência ao afa
   expect(recibo.consolidacoes[2].dados).toMatchObject({
     bancoHorasMinutos: 75,
     horasTrabalhadasMinutos: 0,
-    pendencias: ['afastamentos'],
-    ferias: null,
+    pendencias: ['afastamentos', 'ferias'],
   });
+  expect(recibo.consolidacoes[2].dados).not.toHaveProperty('ferias');
 });
 
 it('valida dias e afastamentos pelo mês da competência', () => {

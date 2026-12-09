@@ -57,9 +57,6 @@ export class CorrigirConsolidacaoDto implements PatchConsolidacao {
   bancoHorasMinutos?: number;
 
   @Allow()
-  dsrMinutos?: number;
-
-  @Allow()
   diasUteisMes?: number;
 
   @Allow()

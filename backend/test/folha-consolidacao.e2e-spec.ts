@@ -189,16 +189,22 @@ it('aplica Ponto em lote, permite correção auditada e reverte reconsolidação
     horasTrabalhadasMinutos: 600,
     minutosHe50: 120,
     bancoHorasMinutos: 120,
-    pendencias: ['dsrMinutos'],
+    pendencias: [],
   });
 
   const correcao = `/folha/consolidacoes/${linha.id}`;
-  await enviar('patch', correcao, sessaoOutro, { dsrMinutos: 90 }).expect(404);
-  await enviar('patch', correcao, sessao, { dsrMinutos: null }).expect(400);
+  await enviar('patch', correcao, sessaoOutro, {
+    faltasInjustificadas: 1,
+  }).expect(404);
+  await enviar('patch', correcao, sessao, {
+    faltasInjustificadas: null,
+  }).expect(400);
   await enviar('patch', correcao, sessao, { vinculoId: randomUUID() }).expect(
     400,
   );
-  await enviar('patch', correcao, sessao, { dsrMinutos: 90 }).expect(200);
+  await enviar('patch', correcao, sessao, { faltasInjustificadas: 1 }).expect(
+    200,
+  );
 
   await expect(
     tenant.run(
@@ -214,7 +220,10 @@ it('aplica Ponto em lote, permite correção auditada e reverte reconsolidação
     const preservada = await tx.consolidacaoVinculo.findUniqueOrThrow({
       where: { id: linha.id },
     });
-    expect(preservada.dados).toMatchObject({ dsrMinutos: 90, pendencias: [] });
+    expect(preservada.dados).toMatchObject({
+      faltasInjustificadas: 1,
+      pendencias: [],
+    });
     expect(
       await tx.auditoria.count({
         where: { alvo: `CompetenciaFolha:${aberta.id}`, acao: 'REGISTROU' },
@@ -233,7 +242,9 @@ it('aplica Ponto em lote, permite correção auditada e reverte reconsolidação
 
   const substituida = await enviar('post', url, sessao).expect(201);
   expect((substituida.body as Consolidado).consolidacoes).toHaveLength(1);
-  await enviar('patch', correcao, sessao, { dsrMinutos: 90 }).expect(404);
+  await enviar('patch', correcao, sessao, { faltasInjustificadas: 1 }).expect(
+    404,
+  );
   await enviar('post', url, sessaoOutro).expect(404);
 });
 
@@ -270,7 +281,7 @@ it('serializa edições da competência e mantém disponível a trava de referê
       await app
         .get(CompetenciasService)
         .corrigirLancamento(tx, ator, linha.id, {
-          dsrMinutos: 60,
+          faltasInjustificadas: 1,
         });
       // Transações distintas para observar as travas antes de a correção confirmar.
       await expect(
@@ -294,4 +305,84 @@ it('serializa edições da competência e mantém disponível a trava de referê
     },
     { usuarioId: ator.usuarioId },
   );
+});
+
+it('consolida férias com abono e licença com espécie como fonte; licença sem espécie segue pendente', async () => {
+  const ferias = await tenant.run(
+    ator.escritorioId,
+    async (tx) => {
+      await modulos.ligar(tx, ator, 'FERIAS');
+      const antigo = await tx.vinculo.create({
+        data: {
+          escritorioId: ator.escritorioId,
+          empresaClienteId,
+          pessoaId: (
+            await tx.pessoa.create({
+              data: { escritorioId: ator.escritorioId, nome: 'Antiga' },
+            })
+          ).id,
+          cargo: 'Analista',
+          dataAdmissao: new Date('2024-01-01T00:00:00Z'),
+          criadoPorId: ator.usuarioId,
+        },
+      });
+      const dados = (inicio: string, fim: string, extra: object) => ({
+        escritorioId: ator.escritorioId,
+        inicio: new Date(`${inicio}T00:00:00Z`),
+        fim: new Date(`${fim}T00:00:00Z`),
+        situacao: 'REGISTRADA',
+        criadoPorId: ator.usuarioId,
+        ...extra,
+      });
+      await tx.ausencia.create({
+        data: {
+          ...dados('2026-06-01', '2026-06-05', {
+            tipo: 'FERIAS',
+            abonoDias: 0,
+          }),
+          vinculoId: antigo.id,
+        },
+      });
+      await tx.ausencia.create({
+        data: {
+          ...dados('2026-06-10', '2026-06-12', {
+            tipo: 'LICENCA',
+            especie: 'AUXILIO_DOENCA',
+          }),
+          vinculoId: antigo.id,
+        },
+      });
+      await tx.ausencia.create({
+        data: {
+          ...dados('2026-06-20', '2026-06-21', { tipo: 'LICENCA' }),
+          vinculoId,
+        },
+      });
+      return antigo.id;
+    },
+    { usuarioId: ator.usuarioId },
+  );
+  const aberta = await abrir(6);
+  const res = await enviar(
+    'post',
+    `${caminho}/${aberta.id}/consolidar`,
+    sessao,
+  ).expect(201);
+  const linhas = (res.body as Consolidado).consolidacoes.map(
+    (l) => l.dados as Record<string, unknown>,
+  );
+  const daAntiga = linhas.find((d) => d.vinculoId === ferias);
+  const doAtual = linhas.find((d) => d.vinculoId === vinculoId);
+  expect(daAntiga).toMatchObject({
+    pendencias: [],
+    ferias: {
+      abonoDias: 0,
+      ausenciasPeriodoAquisitivo: 0,
+      periodos: [{ inicio: '2026-06-01', fim: '2026-06-05' }],
+    },
+    afastamentos: [
+      { especie: 'AUXILIO_DOENCA', inicio: '2026-06-10', fim: '2026-06-12' },
+    ],
+  });
+  expect(doAtual).toMatchObject({ pendencias: ['afastamentos'] });
 });

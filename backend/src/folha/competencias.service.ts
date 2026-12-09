@@ -20,9 +20,12 @@ import {
   visaoDoVinculo,
 } from '../ponto/ponto-leitura';
 import { faixaDoMes } from '../ponto/regras/dias';
+import { indicePeriodo, periodoAquisitivo } from '../ferias/regras';
+import type { Ausencia } from '../ponto/regras/calendario';
 import {
   consolidarPonto,
   consolidarSemPonto,
+  contarFaltasNoPeriodo,
 } from './regras/consolidacao-ponto';
 import {
   aplicarCorrecao,
@@ -297,9 +300,21 @@ export class CompetenciasService {
         vinculos.map((v) => v.id),
         periodo,
       );
+      const faltas = await this.faltasPorAquisitivo(
+        tx,
+        escritorioId,
+        vinculos,
+        ausencias,
+      );
       return {
         snapshots: vinculos.map((v) =>
-          consolidarSemPonto(v, periodo, ausencias.get(v.id)),
+          consolidarSemPonto(
+            v,
+            periodo,
+            ausencias.get(v.id),
+            undefined,
+            faltas.get(v.id),
+          ),
         ),
         avisos: ['modulo ponto desligado'],
       };
@@ -334,6 +349,12 @@ export class CompetenciasService {
         )
         .map(({ id }) => id),
     );
+    const faltas = await this.faltasPorAquisitivo(
+      tx,
+      escritorioId,
+      leitura.vinculos,
+      leitura.ausencias,
+    );
     return {
       snapshots: leitura.vinculos.map((v) =>
         semRegistro.has(v.id)
@@ -342,14 +363,51 @@ export class CompetenciasService {
               periodo,
               leitura.ausencias.get(v.id),
               leitura.ajustes.get(v.id),
+              faltas.get(v.id),
             )
           : consolidarPonto(
               visaoDoVinculo(leitura, v),
               periodo,
               parametros.get(v.id),
+              faltas.get(v.id),
             ),
       ),
       avisos: semRegistro.size ? ['vinculos sem jornada e sem marcacoes'] : [],
     };
+  }
+
+  // Faltas do periodo aquisitivo das ferias que cobrem o mes (base da faixa de dias de direito).
+  private async faltasPorAquisitivo(
+    tx: Tx,
+    escritorioId: string,
+    vinculos: { id: string; dataAdmissao: string }[],
+    ausencias: Map<string, Ausencia[]>,
+  ): Promise<Map<string, number | null>> {
+    const faltas = new Map<string, number | null>();
+    for (const vinculo of vinculos) {
+      const ferias = (ausencias.get(vinculo.id) ?? [])
+        .filter((a) => a.tipo === 'FERIAS')
+        .map((a) => a.inicio)
+        .sort();
+      if (ferias.length === 0) continue;
+      const k = indicePeriodo(vinculo.dataAdmissao, ferias[0]);
+      if (k < 1) {
+        faltas.set(vinculo.id, null);
+        continue;
+      }
+      const { inicio, fim } = periodoAquisitivo(vinculo.dataAdmissao, k - 1);
+      const periodo = { de: inicio, ate: fim };
+      const noPeriodo = await this.ponto.carregarAusencias(
+        tx,
+        escritorioId,
+        [vinculo.id],
+        periodo,
+      );
+      faltas.set(
+        vinculo.id,
+        contarFaltasNoPeriodo(noPeriodo.get(vinculo.id) ?? [], periodo),
+      );
+    }
+    return faltas;
   }
 }
