@@ -68,7 +68,7 @@ Entram os vínculos com vigência em qualquer dia do mês, inclusive desligados 
 
 Com Ponto desligado ou vínculo sem jornada cadastrada e sem marcação, a consolidação aceita campos de Ponto zerados e emite aviso. Os zeros são valores iniciais para conferência. Com Ponto ligado, ajustes do mês entram no banco de horas mesmo sem jornada e marcações. Ausências vigentes que ocupam o vínculo continuam disponíveis se FERIAS estiver ativo: férias, afastamento e falta entram no snapshot (ver 10-B).
 
-`dados.pendencias` registra por vínculo o que exige confirmação. Campos pendentes ficam ausentes de `dados`: `ferias` quando há férias que começam no mês sem `abonoDias` ou sem base de faltas do período aquisitivo, e `afastamentos` quando há atestado ou licença sem espécie. O PATCH permite informar o campo completo e remove sua pendência após validação. A task 10 deve bloquear cálculo enquanto qualquer linha tiver pendências.
+`dados.pendencias` registra por vínculo o que exige confirmação. Campos pendentes ficam ausentes de `dados`: `ferias` quando há férias que começam no mês sem `abonoDias` ou sem base de faltas do período aquisitivo, e `afastamentos` quando há atestado ou licença sem espécie. O PATCH permite informar o campo completo e remove sua pendência após validação. O cálculo bloqueia enquanto qualquer linha tiver pendências (implementado na task 10; ver 10-E).
 
 ## 10. Motor de proventos
 
@@ -88,7 +88,7 @@ Função pura `comporLinha(e)` em `src/folha/regras/deducoes.ts`, sem Prisma. Or
 - **VT:** desconto = menor entre o custo do VT e 6% do salário-base proporcional, ambos proporcionais aos dias com benefício (dias aplicáveis ao vínculo − faltas injustificadas). Não existe desconto manual de VT (removido em 2026-12-09).
 - **Benefício:** valor × dias com benefício ÷ dias úteis do mês.
 - **Pensão:** campo `pencao` do mestre (nome real, cifrado com AAD). `FIXO` = valor; `PERCENTUAL` = bps sobre (base INSS − INSS). Entra como dedução legal do IRRF, junto com INSS e dependentes; pensão que zera a base do IRRF deixa IRRF 0.
-- **Líquido negativo:** não lança erro. `comporLinha` devolve o valor real (negativo) e o aviso `liquido negativo`. **Task 10 deve impedir fechar competência com linha assim** (ainda não implementado).
+- **Líquido negativo:** não lança erro. `comporLinha` devolve o valor real (negativo) e o aviso `liquido negativo`. **Quem deve impedir fechar competência com linha assim é a task 11** (fechamento; ainda não implementado — a nota original dizia "task 10", mas fechar competência é da task 11 no plano).
 
 > **Pensão no IRRF: regra a validar com contador; não usar em folha real antes disso.**
 
@@ -230,6 +230,26 @@ Fórmulas (uma arredondagem por verba):
 - Layout: cabeçalho (empresa, CNPJ, competência por extenso, empregado), tabela de verbas com cabeçalho repetido em cada página, totais, líquido em destaque (com aviso se negativo), bases INSS, IRRF e FGTS, mensagem. Rodapé `página N de M`. Valores alinhados à direita usam a largura da Helvetica-Bold ou Helvetica conforme a fonte.
 - Fica para a rota (depende da task 10): `GET /folha/linhas/:id/holerite` e `?formato=pdf`, leitura de nome e CPF pelo módulo Pessoas, auditoria `LEU`, e2e.
 
+## 10-E. Orquestração do cálculo e adiantamentos (task 10)
+
+| Rota | Corpo / query | Resposta |
+|---|---|---|
+| `POST /folha/competencias/:id/calcular` | — | 201 `{ linhas, recalculei }`; audita REGISTROU `CompetenciaFolha:<id>` e REGISTROU `FolhaLinha` |
+| `GET /folha/competencias/:id/linhas` | — | 200 `{ competenciaId, estado, linhas }`; audita LEU `FolhaLinha` |
+| `POST /folha/competencias/:id/adiantamentos` | `{ vinculoId, valorCentavos, diaPlanejado? }` | 201 recibo `{ id, competenciaId, vinculoId, valor, diaPlanejado }`; audita CRIOU `AdiantamentoFolha:<id>` |
+
+**Calcular exige CONSOLIDADA ou CALCULADA** (409 `transicao invalida` nos demais estados) e trava a competência (`FOR NO KEY UPDATE`) durante a transação. Antes de compor, todo snapshot precisa estar sem `pendencias` (422 `snapshot de folha com pendencias`) — a tarefa 9 previa esse bloqueio. A partir daí a linha de cada vínculo é montada com leituras do próprio vínculo consolidado: dias úteis da jornada e feriados do mês (a mesma escala usada na consolidação — se divergirem do `diasUteisMes` do snapshot, o motor rejeita e a competência não muda), vigências salariais decifradas que tocam o mês, parâmetros e deduções cifradas do mestre, convenção resolvida pelo `ConvencoesService.resolver`, dependentes vigentes (Irrf e salário-família) e a soma dos adiantamentos da competência. Regra alguma roda aqui: quem compõe é `comporLinha` de `regras/deducoes.ts`.
+
+**Fail-closed:** qualquer erro de fonte ou de regra derruba o lote inteiro com 422 (mensagem em snake_case da regra, sem dado de usuário) e a competência mantém o estado anterior. Nada de escrita parcial.
+
+**Recalcular substitui:** apaga `FolhaVerba` e `FolhaLinha` da competência e regrava (o papel `praxis_rh_app` não tem UPDATE nessas tabelas). `recalculei: true` sinaliza que o estado já era CALCULADA. A competência vira CALCULADA mesmo com zero linhas (empresa sem vínculo no mês).
+
+**Linhas gravadas:** `FolhaLinha` guarda `liquido`, `baseInss`, `baseIrrf`, `baseFgts`, `avisos` (array) e `calculadaEm`; `liquido` pode ser negativo (aviso do contrato; quem impede o fechamento é a task 11). Cada `FolhaVerba` grava `tratamento` como snapshot do catálogo no momento do cálculo — leitura futura mostra o que valeu no cálculo, não o catálogo de hoje. `GET /linhas` devolve por vínculo em ordem de `vinculoId`, verbas em ordem `evento, codigo`.
+
+**Adiantamentos:** só em CONSOLIDADA ou CALCULADA (a mesma trava do calcular; ABERTA e FECHADA dão 409). Não mexe em linha existente: entra na próxima composição via `adiantamentosCentavos`. `diaPlanejado` é dia civil válido opcional (422 `dia planejado invalido`). Sem rota de apagar: erro se compensa com outro lançamento.
+
+**Desvios da task 10:** (a) o plano citava `MestresService.salarioNaCompetencia` — o service chama leituras diretas e decifradas por vínculo (mesmas AADs) para não consultar por campo solto; (b) `AdiantamentoFolha` entrou na lista fechada de recursos de auditoria (o plano só citava `FolhaLinha`) porque o POST cria registro próprio; (c) `FolhaVerba` não é recurso auditável separado — é parte da linha.
+
 ## 11. Próximas tarefas da fase A (este arquivo cresce com elas)
 
-Motor de deduções/férias/13º/rescisão (7–9), fechamento (11), holerite em PDF (12), exportações (14) — cada uma documenta suas rotas aqui.
+Fechamento (task 11) precisa decidir o que fazer com linha de líquido negativo: as duas notas do contrato (10-A e 10-E) delegam a ela o bloqueio. Holerite em PDF (12, parte pura já em 10-D), APIs do 13º/rescisão (13), exportações (14) — cada uma documenta suas rotas aqui. O motor de 13º/rescisão (task 9) está em 10-C; a orquestração do cálculo e adiantamentos (task 10), em 10-E.
