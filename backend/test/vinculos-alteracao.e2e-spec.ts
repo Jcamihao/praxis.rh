@@ -126,7 +126,7 @@ async function eventosNoBanco(escritorioId: string, vinculoId: string) {
   return tenant.run(escritorioId, (tx) =>
     tx.vinculoAlteracao.findMany({
       where: { escritorioId, vinculoId },
-      orderBy: [{ criadoEm: 'asc' }],
+      orderBy: [{ sequencia: 'asc' }],
     }),
   );
 }
@@ -474,5 +474,124 @@ describe('concorrencia no mesmo vinculo', () => {
     expect(eventos[0].valorAnterior).toBe('Analista');
     expect(eventos[1].valorAnterior).toBe(eventos[0].valorNovo);
     expect(await cargoNoBanco(A, V3)).toBe(eventos[1].valorNovo);
+  });
+});
+
+describe('revisao 2: papeis, AREA e GESTOR por HTTP, desligamento e lock', () => {
+  let V7: string; // lock
+  let V8: string; // ANALISTA
+  let V9: string; // AREA e GESTOR
+  let V10: string; // desligamento
+
+  beforeAll(async () => {
+    V7 = await criarVinculo(A, usuarioA, empresaA, 'Analista');
+    V8 = await criarVinculo(A, usuarioA, empresaA, 'Analista');
+    V9 = await criarVinculo(A, usuarioA, empresaA, 'Analista', 'Fiscal');
+    V10 = await criarVinculo(A, usuarioA, empresaA, 'Analista');
+  });
+
+  it('ANALISTA altera cargo e grava o evento (comportamento atual preservado)', async () => {
+    const r = await patch(sessaoAnaA, V8, {
+      cargo: 'Pleno',
+      vigenteDesde: '2026-06-01',
+    }).expect(200);
+    expect(corpo<ReciboPatch>(r).alteracoes).toHaveLength(1);
+  });
+
+  it('AREA e GESTOR: historico e valor na data via HTTP', async () => {
+    await patch(sessaoAdmA, V9, {
+      area: 'Contabil',
+      vigenteDesde: '2026-03-01',
+    }).expect(200);
+    await patch(sessaoAdmA, V9, {
+      gestorVinculoId: GESTOR,
+      vigenteDesde: '2026-04-01',
+    }).expect(200);
+    const h = await get(sessaoAdmA, `/vinculos/${V9}/historico`).expect(200);
+    expect(
+      corpo<{ campo: string; valorNovo: string | null }[]>(h).map((e) => [
+        e.campo,
+        e.valorNovo,
+      ]),
+    ).toEqual([
+      ['AREA', 'Contabil'],
+      ['GESTOR', GESTOR],
+    ]);
+    const naData = async (data: string) =>
+      corpo<{ area: string | null; gestorVinculoId: string | null }>(
+        await get(sessaoAdmA, `/vinculos/${V9}/na-data?data=${data}`).expect(
+          200,
+        ),
+      );
+    expect(await naData('2026-02-28')).toMatchObject({
+      area: 'Fiscal',
+      gestorVinculoId: null,
+    });
+    expect(await naData('2026-03-31')).toMatchObject({
+      area: 'Contabil',
+      gestorVinculoId: null,
+    });
+    expect(await naData('2026-04-01')).toMatchObject({
+      area: 'Contabil',
+      gestorVinculoId: GESTOR,
+    });
+  });
+
+  it('GESTOR com vigencia anterior a ultima do gestor = 422', async () => {
+    await patch(sessaoAdmA, V9, {
+      gestorVinculoId: null,
+      vigenteDesde: '2026-03-15',
+    }).expect(422);
+    expect(await eventosNoBanco(A, V9)).toHaveLength(2);
+  });
+
+  it('vigencia posterior ao desligamento = 400; igual ao desligamento = 200', async () => {
+    await patch(sessaoAdmA, V10, { dataDesligamento: '2026-07-01' }).expect(
+      200,
+    );
+    await patch(sessaoAdmA, V10, {
+      cargo: 'Pleno',
+      vigenteDesde: '2026-07-02',
+    }).expect(400);
+    expect(await cargoNoBanco(A, V10)).toBe('Analista');
+    await patch(sessaoAdmA, V10, {
+      cargo: 'Pleno',
+      vigenteDesde: '2026-07-01',
+    }).expect(200);
+  });
+
+  it('lock de verdade: com a primeira transacao segurando FOR NO KEY UPDATE, a segunda falha em NOWAIT', async () => {
+    let liberar!: () => void;
+    const segurar = new Promise<void>((r) => (liberar = r));
+    let travada!: () => void;
+    const sinal = new Promise<void>((r) => (travada = r));
+    const primeira = tenant.run(A, async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Vinculo" WHERE "id" = ${V7} AND "escritorioId" = ${A} FOR NO KEY UPDATE`;
+      travada();
+      await segurar;
+    });
+    await sinal;
+    try {
+      await expect(
+        tenant.run(
+          A,
+          (tx) =>
+            tx.$queryRaw`SELECT "id" FROM "Vinculo" WHERE "id" = ${V7} AND "escritorioId" = ${A} FOR NO KEY UPDATE NOWAIT`,
+        ),
+      ).rejects.toThrow(/could not obtain lock|55P03/);
+    } finally {
+      liberar();
+      await primeira;
+    }
+  });
+
+  it('o papel app insere evento sem GRANT extra de sequencia (a identidade basta)', async () => {
+    const r = await patch(sessaoAdmA, V7, {
+      cargo: 'Pleno',
+      vigenteDesde: '2026-06-01',
+    }).expect(200);
+    expect(corpo<ReciboPatch>(r).alteracoes).toHaveLength(1);
+    const linhas = await eventosNoBanco(A, V7);
+    expect(linhas[0].sequencia).toBeDefined();
   });
 });
