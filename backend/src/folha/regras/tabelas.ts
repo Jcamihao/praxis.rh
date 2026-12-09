@@ -1,7 +1,7 @@
 // Resolutores fiscais puros: o motor recebe a tabela JÁ RESOLVIDA pela competência e nunca
 // consulta banco (design seção 7). Estrutura aberta o bastante para 2026 e para o que vem:
 // faixas progressivas por "até", deduções e o redutor parametrizado da Lei 15.270/2025.
-import { Centavos, arredondar } from './valores';
+import { arredondarFracao, type Centavos } from './valores';
 
 export type Faixa = {
   // Borda superior da faixa em centavos; null = sem teto (a última faixa da progressiva).
@@ -55,10 +55,10 @@ function impostoPelaProgressiva(base: Centavos, faixas: Faixa[]): Centavos {
   if (base <= 0) return 0;
   for (const faixa of faixas) {
     if (faixa.ate === null || base <= faixa.ate) {
-      return Math.max(
-        0,
-        arredondar((base * faixa.aliquotaBps) / 10_000) - faixa.deducao,
-      );
+      const numerador =
+        BigInt(base) * BigInt(faixa.aliquotaBps) -
+        BigInt(faixa.deducao) * 10_000n;
+      return numerador > 0n ? arredondarFracao(numerador, 10_000n) : 0;
     }
   }
   throw new Error('tabela sem faixa para a base');
@@ -85,10 +85,12 @@ export function irrfDe(entrada: EntradaIrrf, tabela: TabelaIrrf): Centavos {
   if (rendimento <= r.zeraAteRendimento) {
     reducao = Math.min(imposto, r.limiteCredito);
   } else if (rendimento <= r.corteRendimento) {
-    reducao = arredondar(
-      r.constante - (rendimento * r.fatorPorMilhao) / 1_000_000,
-    );
-    reducao = Math.max(0, Math.min(imposto, reducao));
+    const numerador =
+      BigInt(r.constante) * 1_000_000n -
+      BigInt(rendimento) * BigInt(r.fatorPorMilhao);
+    if (numerador > 0n) {
+      reducao = Math.min(imposto, arredondarFracao(numerador, 1_000_000n));
+    }
   }
   return Math.max(0, imposto - reducao);
 }
@@ -101,5 +103,8 @@ export function salarioFamiliaDe(
   tabela: TabelasResolvidas['salarioFamilia'],
 ): Centavos {
   if (remuneracao > tabela.teto || dependentesElegiveis <= 0) return 0;
-  return tabela.valor * dependentesElegiveis;
+  return arredondarFracao(
+    BigInt(tabela.valor) * BigInt(dependentesElegiveis),
+    1n,
+  );
 }

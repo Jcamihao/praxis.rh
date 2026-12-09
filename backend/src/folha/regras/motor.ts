@@ -38,12 +38,22 @@ export type MestreParametros = {
   periculosidadeBps: number | null;
 };
 
+export type Pencao =
+  | { tipo: 'PERCENTUAL'; percentualBps: number }
+  | { tipo: 'FIXO'; valorCentavos: Centavos };
+
+export type MestreDeducoes = {
+  pencao: Pencao | null;
+  vtValorCentavos: Centavos | null;
+  beneficioValorCentavos: Centavos | null;
+};
+
 export type EntradaLinha = {
   competencia: Competencia;
   consolidado: SnapshotConsolidado;
   calendario: CalendarioDaLinha;
   salarioVigente: VigenciaSalarial[];
-  mestre: MestreParametros;
+  mestre: MestreParametros & MestreDeducoes;
   tabelas: TabelasResolvidas;
   convenio: ConvencaoSnapshot | null;
   adiantamentosCentavos: Centavos;
@@ -63,13 +73,14 @@ export type LinhaCalculada = {
 
 export type EntradaProventos = Pick<
   EntradaLinha,
-  'competencia' | 'calendario' | 'salarioVigente' | 'mestre' | 'convenio'
+  'competencia' | 'calendario' | 'salarioVigente' | 'convenio'
 > & {
   consolidado: SnapshotConsolidado | SnapshotConsolidacao;
+  mestre: MestreParametros;
   tabelas: Pick<TabelasResolvidas, 'salarioMinimo'>;
 };
 
-function exigirSnapshotPronto(
+export function exigirSnapshotPronto(
   consolidado: EntradaProventos['consolidado'],
   periodo: PeriodoCompetencia,
 ): SnapshotConsolidado {
