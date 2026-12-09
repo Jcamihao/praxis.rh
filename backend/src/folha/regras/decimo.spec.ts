@@ -75,6 +75,13 @@ describe('accruedDecimo', () => {
     expect(accruedDecimo(ano(ANO_CHEIO, variaveis)).valor).toBe(303_000);
   });
 
+  it('media usa so os meses com dado: 11 meses com dado e 1 pendente', () => {
+    const variaveis = [12_000, 12_000, 12_000, 0, 0, 0, 0, 0, 0, 0, 0, null];
+    const resultado = accruedDecimo(ano(ANO_CHEIO, variaveis));
+    expect(resultado.pendencias).toEqual([12]);
+    expect(resultado.valor).toBe(278_000);
+  });
+
   it('mes sem dado de variaveis vira pendencia e nao entra na media', () => {
     const variaveis = [...new Array<number>(11).fill(0), null];
     const resultado = accruedDecimo(ano(ANO_CHEIO, variaveis));
