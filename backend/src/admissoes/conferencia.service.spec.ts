@@ -606,6 +606,24 @@ describe('ConferenciaService.cancelar', () => {
 });
 
 describe('ConferenciaService: validade do documento', () => {
+  it('trava a admissao com FOR NO KEY UPDATE antes de ler o documento', async () => {
+    const { service, tx } = montarConferencia({
+      status: 'EM_CONFERENCIA',
+      documentos: [documento(DOC_CPF, 'CPF', 'ENVIADO')],
+    });
+    await service.aprovar(
+      escritorioId,
+      usuarioId,
+      admissaoId,
+      DOC_CPF,
+      '2027-06-30',
+    );
+    const chamadas = tx.$queryRaw.mock.calls as unknown as Array<
+      [TemplateStringsArray]
+    >;
+    expect(chamadas[0][0].join(' ')).toContain('FOR NO KEY UPDATE');
+  });
+
   const comDocumento = (doc: DocEstado) =>
     montarConferencia({ status: 'EM_CONFERENCIA', documentos: [doc] });
   const doDocumento = (estado: EstadoConferencia) =>
