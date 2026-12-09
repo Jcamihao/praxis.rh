@@ -104,7 +104,7 @@ const diaDoBanco = (d: Date | null) =>
   d ? d.toISOString().slice(0, 10) : null;
 
 // Vinculo ativo com documentos de validade pre-definida (datas de calendario de Sao Paulo, a partir de hoje).
-type DocSpec = { tipo: string; validade: string | null };
+type DocSpec = { tipo: string; validade: string | null; status?: string };
 async function vinculoComDocumentos(
   escritorioId: string,
   empresaClienteId: string,
@@ -112,6 +112,7 @@ async function vinculoComDocumentos(
   pessoaId: string,
   documentos: DocSpec[],
   dataDesligamento: string | null = null,
+  statusAdmissao = 'COMPLETA',
 ): Promise<{
   vinculoId: string;
   admissaoId: string;
@@ -129,13 +130,17 @@ async function vinculoComDocumentos(
         pessoaId,
         cargo: 'Auxiliar',
         dataInicio: new Date('2026-01-05T00:00:00Z'),
-        status: 'COMPLETA',
+        status: statusAdmissao,
         criadoPorId,
       },
     });
     for (const doc of documentos) {
       const id = randomUUID();
+      const arquivoId = randomUUID();
       documentoIds[doc.tipo] = id;
+      await tx.arquivo.create({
+        data: { id: arquivoId, escritorioId, local: 'MINIO' },
+      });
       await tx.documentoEnviado.create({
         data: {
           id,
@@ -143,9 +148,10 @@ async function vinculoComDocumentos(
           admissaoId,
           tipo: doc.tipo,
           obrigatorio: true,
-          status: 'ENVIADO',
+          status: doc.status ?? 'APROVADO',
           mime: 'application/pdf',
           tamanho: 200,
+          arquivoId,
           enviadoEm: new Date(),
           validade: doc.validade ? new Date(`${doc.validade}T00:00:00Z`) : null,
         },
@@ -557,5 +563,491 @@ describe('conferencia define a validade (recibo, limpar, recusas e atomicidade)'
       tx.documentoEnviado.findFirst({ where: { admissaoId: adm.id } }),
     );
     expect(visto2).toBeNull();
+  });
+});
+
+describe('reenvio apos ILEGIVEL: validade zerada, fora da lista e da contagem', () => {
+  it('marca ILEGIVEL com validade: sai da lista; reenvio zera a validade; perfil conta so o aprovado', async () => {
+    const adm = await admissaoEmConferencia();
+    const detalhe = corpo(await ler(sAna, `/admissoes/${adm.id}`).expect(200));
+    const pessoaId = (detalhe.pessoa as Corpo).id as string;
+    const rg = await docDe(sAna, adm.id, 'RG_CNH');
+    const cpf = await docDe(sAna, adm.id, 'CPF');
+    await aprovar(sAna, adm.id, rg.id, { validade: dia(10) }).expect(200);
+    await aprovar(sAna, adm.id, cpf.id, { validade: dia(5) }).expect(200);
+    await escrever(sAna, `/admissoes/${adm.id}/documentos/${cpf.id}/ilegivel`)
+      .send({ validade: dia(5) })
+      .expect(200);
+    await tenant.run(A, (tx) =>
+      tx.vinculo.create({
+        data: {
+          id: randomUUID(),
+          escritorioId: A,
+          pessoaId,
+          empresaClienteId: empresaA,
+          cargo: 'Auxiliar',
+          dataAdmissao: new Date('2026-01-05T00:00:00Z'),
+          admissaoId: adm.id,
+          criadoPorId: anaA.id,
+        },
+      }),
+    );
+    const antes = corpo(
+      await ler(sAna, '/pessoas/vencendo?dias=30').expect(200),
+    ).itens as Corpo[];
+    const idsAntes = antes.map((i) => i.documentoId);
+    expect(idsAntes).toContain(rg.id);
+    expect(idsAntes).not.toContain(cpf.id);
+
+    await enviar(adm.token, 'CPF').expect(200);
+    const gravado = await comoOwner(
+      (tx) => tx.documentoEnviado.findUnique({ where: { id: cpf.id } }),
+      A,
+    );
+    expect(gravado?.validade).toBeNull();
+    expect(gravado?.status).toBe('ENVIADO');
+
+    const depois = corpo(
+      await ler(sAna, '/pessoas/vencendo?dias=30').expect(200),
+    ).itens as Corpo[];
+    expect(depois.map((i) => i.documentoId)).not.toContain(cpf.id);
+    const perfil = await ler(sAna, `/pessoas/${pessoaId}`).expect(200);
+    expect(corpo(perfil).documentosVencimento).toEqual({
+      vencidos: 0,
+      aVencer30: 1,
+    });
+  });
+});
+
+describe('perfil: contagem por pessoa (nao soma as outras)', () => {
+  it('cada pessoa conta so os proprios documentos', async () => {
+    const p6 = await pessoaNova(sAna, `Seis ${sufixo}`);
+    const p7 = await pessoaNova(sAna, `Sete ${sufixo}`);
+    await vinculoComDocumentos(A, empresaA, anaA.id, p6, [
+      { tipo: 'CPF', validade: dia(-2) },
+      { tipo: 'RG_CNH', validade: dia(3) },
+    ]);
+    await vinculoComDocumentos(A, empresaA, anaA.id, p7, [
+      { tipo: 'CPF', validade: dia(-9) },
+      { tipo: 'CTPS', validade: dia(20) },
+      { tipo: 'CERTIDAO', validade: dia(25) },
+    ]);
+    expect(
+      corpo(await ler(sAna, `/pessoas/${p6}`).expect(200)).documentosVencimento,
+    ).toEqual({ vencidos: 1, aVencer30: 1 });
+    expect(
+      corpo(await ler(sAna, `/pessoas/${p7}`).expect(200)).documentosVencimento,
+    ).toEqual({ vencidos: 1, aVencer30: 2 });
+  });
+});
+
+describe('vinculo desligado hoje continua ativo (regra do repo)', () => {
+  it('desligamento hoje entra; desligamento ontem fica fora', async () => {
+    const hoje = await pessoaNova(sAna, `Hoje ${sufixo}`);
+    const ontem = await pessoaNova(sAna, `Ontem ${sufixo}`);
+    const comHoje = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      hoje,
+      [{ tipo: 'CPF', validade: dia(2) }],
+      dia(0),
+    );
+    const comOntem = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      ontem,
+      [{ tipo: 'CPF', validade: dia(2) }],
+      dia(-1),
+    );
+    const ids = (
+      corpo(await ler(sAna, '/pessoas/vencendo?dias=30').expect(200))
+        .itens as Corpo[]
+    ).map((i) => i.documentoId);
+    expect(ids).toContain(comHoje.documentoIds.CPF);
+    expect(ids).not.toContain(comOntem.documentoIds.CPF);
+  });
+});
+
+describe('dias: formatos da query (HTTP)', () => {
+  it('1e2 e espaco = 400; 007 = 200; dias repetido = 400', async () => {
+    await ler(sAna, '/pessoas/vencendo?dias=1e2').expect(400);
+    await ler(sAna, '/pessoas/vencendo?dias=%2030').expect(400);
+    await ler(sAna, '/pessoas/vencendo?dias=007').expect(200);
+    await ler(sAna, '/pessoas/vencendo?dias=1&dias=2').expect(400);
+  });
+});
+
+describe('teto de 200 com 201 documentos validos (escritorio proprio)', () => {
+  let C: string;
+  let sC: Sessao;
+  let anaC: UsuarioTeste;
+  let pessoaC: string;
+  const emailC = `dv-ana-c-${sufixo}@escritorio.com`;
+
+  beforeAll(async () => {
+    C = await criarEscritorio(`DVC-${sufixo}`);
+    anaC = await criarUsuario(C, { nome: 'Ana C', email: emailC });
+    await tenant.run(C, (tx) =>
+      modulos.ligar(tx, { escritorioId: C, usuarioId: null }, 'PESSOAS'),
+    );
+    sC = await sessaoDe(emailC);
+    const empresaC = randomUUID();
+    await tenant.run(C, (tx) =>
+      tx.empresaCliente.create({
+        data: { id: empresaC, escritorioId: C, nome: 'EC', cnpj: CNPJ() },
+      }),
+    );
+    pessoaC = await pessoaNova(sC, `Teto ${sufixo}`);
+    const docs = Array.from({ length: 201 }, (_, i) => ({
+      tipo: `DOC_${String(i).padStart(3, '0')}`,
+      validade: dia(1 + (i % 25)),
+    }));
+    await vinculoComDocumentos(C, empresaC, anaC.id, pessoaC, docs);
+  });
+
+  afterAll(async () => {
+    await apagarEscritorios([C]);
+  });
+
+  it('itens = 200, total = 201 e truncado = true', async () => {
+    const r = await ler(sC, '/pessoas/vencendo?dias=30').expect(200);
+    expect(corpo(r)).toMatchObject({ total: 201, truncado: true });
+    expect((corpo(r).itens as Corpo[]).length).toBe(200);
+  });
+});
+
+describe('PATCH /admissoes/:id/documentos/:docId/validade (rota propria)', () => {
+  const rota = (admissaoId: string, docId: string) =>
+    `/admissoes/${admissaoId}/documentos/${docId}/validade`;
+  const alteracoes = (admissaoId: string) =>
+    comoOwner(
+      (tx) =>
+        tx.auditoria.count({
+          where: { alvo: `Admissao:${admissaoId}`, acao: 'ALTEROU' },
+        }),
+      A,
+    );
+  const validadeNoBanco = (docId: string) =>
+    comoOwner(
+      (tx) => tx.documentoEnviado.findUnique({ where: { id: docId } }),
+      A,
+    ).then((d) => diaDoBanco(d?.validade ?? null));
+
+  it('aceita em COMPLETA, EXPORTADA e EM_CONFERENCIA e devolve recibo', async () => {
+    const completa = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `R1 ${sufixo}`),
+      [{ tipo: 'CPF', validade: dia(5) }],
+    );
+    const exportada = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `R2 ${sufixo}`),
+      [{ tipo: 'CPF', validade: dia(5) }],
+      null,
+      'EXPORTADA',
+    );
+    const emConf = await admissaoEmConferencia();
+    await aprovar(
+      sAna,
+      emConf.id,
+      (await docDe(sAna, emConf.id, 'CPF')).id,
+    ).expect(200);
+    const docConf = await docDe(sAna, emConf.id, 'CPF');
+    for (const [admissaoId, docId] of [
+      [completa.admissaoId, completa.documentoIds.CPF],
+      [exportada.admissaoId, exportada.documentoIds.CPF],
+      [emConf.id, docConf.id],
+    ]) {
+      const r = await alterar(sAna, rota(admissaoId, docId))
+        .send({ validade: dia(20) })
+        .expect(200);
+      expect(corpo(r)).toMatchObject({
+        documentoId: docId,
+        tipo: 'CPF',
+        validade: dia(20),
+        situacao: 'A_VENCER',
+      });
+      expect(corpo(r).diasRestantes).toBe(20);
+    }
+  });
+
+  it('admissao CANCELADA = 409 "admissao cancelada"', async () => {
+    const cancelada = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `C ${sufixo}`),
+      [{ tipo: 'CPF', validade: dia(5) }],
+      null,
+      'CANCELADA',
+    );
+    const r = await alterar(
+      sAna,
+      rota(cancelada.admissaoId, cancelada.documentoIds.CPF),
+    )
+      .send({ validade: dia(9) })
+      .expect(409);
+    expect(corpo(r).message).toBe('admissao cancelada');
+    expect(await validadeNoBanco(cancelada.documentoIds.CPF)).toBe(dia(5));
+  });
+
+  it('documento que nao esta APROVADO = 422 (ENVIADO, ILEGIVEL, PENDENTE)', async () => {
+    const adm = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `N ${sufixo}`),
+      [
+        { tipo: 'DOC_ENV', validade: null, status: 'ENVIADO' },
+        { tipo: 'DOC_ILE', validade: null, status: 'ILEGIVEL' },
+        { tipo: 'DOC_PEN', validade: null, status: 'PENDENTE' },
+      ],
+    );
+    for (const tipo of ['DOC_ENV', 'DOC_ILE', 'DOC_PEN']) {
+      const r = await alterar(
+        sAna,
+        rota(adm.admissaoId, adm.documentoIds[tipo]),
+      )
+        .send({ validade: dia(9) })
+        .expect(422);
+      expect(corpo(r).message).toBe('documento nao aprovado');
+    }
+  });
+
+  it('null limpa a validade e o documento sai da lista', async () => {
+    const pessoa = await pessoaNova(sAna, `L ${sufixo}`);
+    const adm = await vinculoComDocumentos(A, empresaA, anaA.id, pessoa, [
+      { tipo: 'CPF', validade: dia(5) },
+    ]);
+    const docId = adm.documentoIds.CPF;
+    const antes = corpo(
+      await ler(sAna, '/pessoas/vencendo?dias=30').expect(200),
+    ).itens as Corpo[];
+    expect(antes.map((i) => i.documentoId)).toContain(docId);
+    const r = await alterar(sAna, rota(adm.admissaoId, docId))
+      .send({ validade: null })
+      .expect(200);
+    expect(corpo(r)).toMatchObject({
+      documentoId: docId,
+      validade: null,
+      situacao: null,
+    });
+    expect(await validadeNoBanco(docId)).toBeNull();
+    const depois = corpo(
+      await ler(sAna, '/pessoas/vencendo?dias=30').expect(200),
+    ).itens as Corpo[];
+    expect(depois.map((i) => i.documentoId)).not.toContain(docId);
+  });
+
+  it('backfill: aprovado sem validade, admissao COMPLETA, vinculo ativo; depois do PATCH aparece na lista', async () => {
+    const pessoa = await pessoaNova(sAna, `B ${sufixo}`);
+    const adm = await vinculoComDocumentos(A, empresaA, anaA.id, pessoa, [
+      { tipo: 'CPF', validade: null },
+    ]);
+    const docId = adm.documentoIds.CPF;
+    const antes = corpo(
+      await ler(sAna, '/pessoas/vencendo?dias=30').expect(200),
+    ).itens as Corpo[];
+    expect(antes.map((i) => i.documentoId)).not.toContain(docId);
+    await alterar(sAna, rota(adm.admissaoId, docId))
+      .send({ validade: dia(4) })
+      .expect(200);
+    const depois = corpo(
+      await ler(sAna, '/pessoas/vencendo?dias=30').expect(200),
+    ).itens as Corpo[];
+    expect(depois.map((i) => i.documentoId)).toContain(docId);
+  });
+
+  it('ANALISTA e ADMIN podem; o recibo traz a validade relida do banco', async () => {
+    const adm = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `P ${sufixo}`),
+      [{ tipo: 'CPF', validade: null }],
+    );
+    await alterar(sAna, rota(adm.admissaoId, adm.documentoIds.CPF))
+      .send({ validade: dia(12) })
+      .expect(200);
+    const r = await alterar(sAdm, rota(adm.admissaoId, adm.documentoIds.CPF))
+      .send({ validade: dia(13) })
+      .expect(200);
+    expect(corpo(r).validade).toBe(dia(13));
+  });
+
+  it('estado da admissao e conferidoPor/conferidoEm ficam intactos', async () => {
+    const adm = await admissaoEmConferencia();
+    for (const tipo of OBRIGATORIOS) {
+      await aprovar(sAna, adm.id, (await docDe(sAna, adm.id, tipo)).id).expect(
+        200,
+      );
+    }
+    const cpf = await docDe(sAna, adm.id, 'CPF');
+    const antes = await comoOwner(
+      (tx) => tx.documentoEnviado.findUnique({ where: { id: cpf.id } }),
+      A,
+    );
+    await alterar(sAna, rota(adm.id, cpf.id))
+      .send({ validade: dia(30) })
+      .expect(200);
+    const depois = await comoOwner(
+      (tx) => tx.documentoEnviado.findUnique({ where: { id: cpf.id } }),
+      A,
+    );
+    const admissao = await comoOwner(
+      (tx) => tx.admissao.findUnique({ where: { id: adm.id } }),
+      A,
+    );
+    expect(depois?.status).toBe('APROVADO');
+    expect(depois?.conferidoPor).toBe(antes?.conferidoPor);
+    expect(depois?.conferidoEm?.toISOString()).toBe(
+      antes?.conferidoEm?.toISOString(),
+    );
+    expect(admissao?.status).toBe('COMPLETA');
+  });
+
+  it('mesmo valor: sem UPDATE e sem auditoria', async () => {
+    const adm = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `M ${sufixo}`),
+      [{ tipo: 'CPF', validade: null }],
+    );
+    const docId = adm.documentoIds.CPF;
+    await alterar(sAna, rota(adm.admissaoId, docId))
+      .send({ validade: dia(6) })
+      .expect(200);
+    const n1 = await alteracoes(adm.admissaoId);
+    await alterar(sAna, rota(adm.admissaoId, docId))
+      .send({ validade: dia(6) })
+      .expect(200);
+    expect(await alteracoes(adm.admissaoId)).toBe(n1);
+    await alterar(sAna, rota(adm.admissaoId, docId))
+      .send({ validade: null })
+      .expect(200);
+    await alterar(sAna, rota(adm.admissaoId, docId))
+      .send({ validade: null })
+      .expect(200);
+    expect(await alteracoes(adm.admissaoId)).toBe(n1 + 1);
+  });
+
+  it('corpo sem validade = 400; campo extra = 400; formato ruim = 400; anterior ao envio = 400', async () => {
+    const adm = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `V ${sufixo}`),
+      [{ tipo: 'CPF', validade: null }],
+    );
+    const url = rota(adm.admissaoId, adm.documentoIds.CPF);
+    await alterar(sAna, url).send({}).expect(400);
+    await alterar(sAna, url)
+      .send({ validade: dia(3), outra: 1 })
+      .expect(400);
+    await alterar(sAna, url).send({ validade: '30/06/2027' }).expect(400);
+    await alterar(sAna, url)
+      .send({ validade: dia(-1) })
+      .expect(400);
+  });
+
+  it('escritorio B = 404; RLS direta nao altera documento de A', async () => {
+    const adm = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `X ${sufixo}`),
+      [{ tipo: 'CPF', validade: dia(5) }],
+    );
+    const docId = adm.documentoIds.CPF;
+    await alterar(sAdmB, rota(adm.admissaoId, docId))
+      .send({ validade: dia(9) })
+      .expect(404);
+    const linhas = await tenant.run(B, (tx) =>
+      tx.documentoEnviado.updateMany({
+        where: { id: docId },
+        data: { validade: new Date('2030-01-01T00:00:00Z') },
+      }),
+    );
+    expect(linhas.count).toBe(0);
+    expect(await validadeNoBanco(docId)).toBe(dia(5));
+  });
+
+  it('documento de outra admissao (mesmo id de outro caso) = 404', async () => {
+    const um = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `O1 ${sufixo}`),
+      [{ tipo: 'CPF', validade: dia(5) }],
+    );
+    const outro = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `O2 ${sufixo}`),
+      [{ tipo: 'CPF', validade: dia(5) }],
+    );
+    await alterar(sAna, rota(um.admissaoId, outro.documentoIds.CPF))
+      .send({ validade: dia(9) })
+      .expect(404);
+  });
+
+  it('falha injetada na auditoria nao grava a validade (atomicidade)', async () => {
+    const adm = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `F ${sufixo}`),
+      [{ tipo: 'CPF', validade: dia(5) }],
+    );
+    const docId = adm.documentoIds.CPF;
+    await comoOwner(async (tx) => {
+      await tx.$executeRawUnsafe(
+        `CREATE OR REPLACE FUNCTION falha_injetada_definir() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.alvo = 'Admissao:${adm.admissaoId}' AND NEW.acao = 'ALTEROU' THEN RAISE EXCEPTION 'falha injetada'; END IF; RETURN NEW; END $$`,
+      );
+      await tx.$executeRawUnsafe(
+        'CREATE TRIGGER falha_injetada_definir BEFORE INSERT ON "Auditoria" FOR EACH ROW EXECUTE FUNCTION falha_injetada_definir()',
+      );
+    });
+    try {
+      const r = await alterar(sAna, rota(adm.admissaoId, docId)).send({
+        validade: dia(11),
+      });
+      expect(r.status).toBeGreaterThanOrEqual(500);
+      expect(await validadeNoBanco(docId)).toBe(dia(5));
+    } finally {
+      await comoOwner(async (tx) => {
+        await tx.$executeRawUnsafe(
+          'DROP TRIGGER IF EXISTS falha_injetada_definir ON "Auditoria"',
+        );
+        await tx.$executeRawUnsafe(
+          'DROP FUNCTION IF EXISTS falha_injetada_definir()',
+        );
+      });
+    }
+  });
+
+  it('dois PATCH concorrentes com valores diferentes: os dois 200, valor final e um deles', async () => {
+    const adm = await vinculoComDocumentos(
+      A,
+      empresaA,
+      anaA.id,
+      await pessoaNova(sAna, `K ${sufixo}`),
+      [{ tipo: 'CPF', validade: null }],
+    );
+    const docId = adm.documentoIds.CPF;
+    const [r1, r2] = await Promise.all([
+      alterar(sAna, rota(adm.admissaoId, docId)).send({ validade: dia(15) }),
+      alterar(sAdm, rota(adm.admissaoId, docId)).send({ validade: dia(16) }),
+    ]);
+    expect([r1.status, r2.status]).toEqual([200, 200]);
+    expect([dia(15), dia(16)]).toContain(await validadeNoBanco(docId));
   });
 });
