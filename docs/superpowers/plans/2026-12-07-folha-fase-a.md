@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-07-folha-backend-design.md` (aprovada pelo dono em 2026-12-07).
 
+**Estado na develop (reconciliado em 2026-12-09):** tasks 1–7 integradas (task 7 no merge `8370eb7`, revisão em `docs/REVISAO-FOLHA-TASK7.md`); task 8 integrada no merge `a66c95e` (revisão em `docs/REVISAO-FOLHA-TASK8.md` — mutantes 20/20). Os checkboxes abaixo não foram marcados pelas sessões executoras; guiar-se por este bloco. Pendências conhecidas: Task 10 deve bloquear fechamento com líquido negativo; validação com contador das regras de CONTRATO-FOLHA 10-B (pensão no IRRF); decisões do dono sobre VT/benefício e periculosidade em afastamento e faltas do aquisitivo em dias corridos.
+
 ## Global Constraints
 
 - Dinheiro é **inteiro em centavos** (`type Centavos = number`); arredonda-se **uma vez por verba**, half-up (`arredondar` de `regras/valores.ts`). Nunca `toFixed` no domínio.
