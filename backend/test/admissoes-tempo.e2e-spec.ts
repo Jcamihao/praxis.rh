@@ -19,6 +19,7 @@ import {
 // HTTP real: completaEm gravado uma vez, GET /admissoes/inicio com tempoMedianoDias e semAbrirLink
 // (docs/CONTRATO-INDICADORES-TEMPO.md). Datas ajustadas pelo papel dono, como os outros e2e.
 const DIA = 24 * 60 * 60 * 1000;
+const HORA = 60 * 60 * 1000;
 const T0 = Date.now();
 const sufixo = randomUUID().slice(0, 8);
 const modulos = new ModulosService(new AuditoriaService());
@@ -46,7 +47,7 @@ const ids: Record<string, string> = {};
 
 // n dias antes do instante de preparo do teste.
 const diasAtras = (n: number) => new Date(T0 - n * DIA);
-const depoisDe = (data: Date, dias: number) =>
+const subtrairDias = (data: Date, dias: number) =>
   new Date(data.getTime() - dias * DIA);
 
 async function sessaoDe(email: string): Promise<Sessao> {
@@ -220,23 +221,23 @@ describe('tempoMedianoDias', () => {
     const fim = diasAtras(1);
     await admissaoComDatas('Mediana 1', {
       status: 'COMPLETA',
-      criadoEm: depoisDe(fim, 1),
+      criadoEm: subtrairDias(fim, 1),
       completaEm: fim,
     });
     await admissaoComDatas('Mediana 2', {
       status: 'COMPLETA',
-      criadoEm: depoisDe(fim, 2),
+      criadoEm: subtrairDias(fim, 2),
       completaEm: fim,
     });
     await admissaoComDatas('Mediana 9', {
       status: 'COMPLETA',
-      criadoEm: depoisDe(fim, 9),
+      criadoEm: subtrairDias(fim, 9),
       completaEm: fim,
     });
     const foraDaJanela = diasAtras(31);
     await admissaoComDatas('Fora da janela', {
       status: 'COMPLETA',
-      criadoEm: depoisDe(foraDaJanela, 1),
+      criadoEm: subtrairDias(foraDaJanela, 1),
       completaEm: foraDaJanela,
     });
     await admissaoComDatas('Sem completaEm', {
@@ -245,8 +246,22 @@ describe('tempoMedianoDias', () => {
       completaEm: null,
     });
 
+    const vinteNove = diasAtras(29);
+    await admissaoComDatas('Dentro da janela de 29 dias', {
+      status: 'COMPLETA',
+      criadoEm: subtrairDias(vinteNove, 4),
+      completaEm: vinteNove,
+    });
+    const futuro = new Date(T0 + DIA);
+    await admissaoComDatas('Completa no futuro', {
+      status: 'COMPLETA',
+      criadoEm: subtrairDias(futuro, 1),
+      completaEm: futuro,
+    });
+
+    // Duracoes na janela: 1, 2, 4 e 9 dias. A mediana e 3, a media seria 4 e nao 2.
     const corpo = indicadoresDe(await inicio(tempo.admin));
-    expect(corpo.tempoMedianoDias).toBe(2);
+    expect(corpo.tempoMedianoDias).toBe(3);
   });
 
   it('escritorio sem admissao completa na janela: null', async () => {
@@ -288,7 +303,20 @@ describe('semAbrirLink', () => {
     });
     await ajustarLink(tempo.id, recente.id, { criadoEm: diasAtras(2) });
 
-    expect(indicadoresDe(await inicio(tempo.admin)).semAbrirLink).toBe(1);
+    const quaseTresDias = await admissaoComDatas('Tres dias menos uma hora', {
+      criadoEm: new Date(T0 - 3 * DIA + HORA),
+    });
+    await ajustarLink(tempo.id, quaseTresDias.id, {
+      criadoEm: new Date(T0 - 3 * DIA + HORA),
+    });
+    const passouTresDias = await admissaoComDatas('Tres dias mais uma hora', {
+      criadoEm: new Date(T0 - 3 * DIA - HORA),
+    });
+    await ajustarLink(tempo.id, passouTresDias.id, {
+      criadoEm: new Date(T0 - 3 * DIA - HORA),
+    });
+
+    expect(indicadoresDe(await inicio(tempo.admin)).semAbrirLink).toBe(2);
   });
 
   it('contagem de outro escritorio fica zerada', async () => {
