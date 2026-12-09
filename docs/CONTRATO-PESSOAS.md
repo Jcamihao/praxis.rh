@@ -100,3 +100,46 @@ Registro do que foi decidido ao implementar (backend, fatia PESSOAS). Onde o tex
 - Ciclo de gestor concorrente: duas alterações de gestor simultâneas, em vínculos diferentes, podem fechar um ciclo de gestores. Risco pré-existente, não introduzido por este item. Aceito e registrado.
 - `cargo` e `area` são comparados exatamente: `analista` e `Analista` geram evento. Espaços nas pontas são aparados antes (DTO), então não geram evento. Comportamento aceito.
 - Histórico (`GET /historico`) devolve no máximo 500 eventos por vínculo. O `na-data` lê o histórico inteiro, sem limite, porque um corte mudaria o valor da data.
+
+## 6. Documentos que vencem (item 13 dos conectores)
+
+**Dado:** `DocumentoEnviado.validade` (DATE, nulo). Vale só para o documento da admissão. Documento avulso da pessoa (ASO periódico, CNH) fica fora deste item (decisão D1, aceita pelo dono). Migration `20261214120000_documento_validade`.
+
+**Grants:** `GRANT UPDATE ("validade")` só nessa coluna. Os demais grants de `DocumentoEnviado` não mudam. RLS não muda. `grants.e2e-spec.ts` confere a lista de colunas com UPDATE.
+
+**Conferência define a validade** (`POST /admissoes/:id/documentos/:docId/aprovar` e `/ilegivel`):
+- Corpo opcional: `{ "validade": "AAAA-MM-DD" }`. Ausente = não altera. `null` = limpa.
+- Regras (`src/documentos/validade.ts`, função pura):
+  - Dia civil real, senão 400 `validade invalida`.
+  - Não antes do dia do envio (dia em America/Sao_Paulo), senão 400 `validade anterior ao envio`.
+  - No máximo 20 anos a partir de hoje (São Paulo), senão 400 `validade alem de 20 anos`.
+  - Documento sem arquivo, senão 422 `documento sem arquivo`. Vale também para `null`.
+- Gravação na mesma transação da conferência, sob o lock `FOR NO KEY UPDATE` da admissão. Falha em qualquer parte desfaz tudo.
+- Auditoria: `ALTEROU` em `Admissao`, sem valor de campo (além do `APROVOU` ou `MARCOU_ILEGIVEL`).
+- **Recibo:** a resposta é o detalhe da admissão relido na transação. Cada documento traz `validade` (AAAA-MM-DD ou null). Campo aditivo.
+- Mudança de comportamento aceita: as rotas `aprovar` e `ilegivel` passaram a aceitar corpo opcional. Sem corpo, a resposta não muda.
+
+**Lista:** `GET /pessoas/vencendo?dias=N`
+- `N` é inteiro de 1 a 365. Padrão 30. Fora disso, ou texto, decimal ou vazio: 400 `dias invalido`.
+- Papéis: ADMIN e ANALISTA, módulo PESSOAS. Resposta `no-store`.
+- Rota fixa, declarada antes de `:id` (senão `vencendo` cairia no ParseUUIDPipe).
+- Entra: documento com validade `<= hoje + N`, de vínculo ativo (`dataDesligamento` nula ou hoje/futura, regra de `src/pessoas/regras.ts`).
+- **Vencidos entram** (validade anterior a hoje). Decisão D2 registrada abaixo: a confirmar pelo dono.
+- Ordem: validade crescente, depois id. Teto de 200 itens. `total` é a contagem real e `truncado` diz se houve corte.
+- Resposta: `{ dias, total, truncado, itens }`. Cada item: `vinculoId`, `pessoaId`, `pessoaNome`, `empresaClienteId`, `empresaNome`, `documentoId`, `tipo`, `validade`, `diasRestantes`, `situacao` (`VENCIDO` se menor que 0, `VENCE_HOJE` se 0, `A_VENCER` se maior que 0).
+- **Sem CPF, e-mail nem telefone.** Só ids, nome, tipo e datas.
+- `diasRestantes` é calculado em America/Sao_Paulo, em dias civis.
+
+**Perfil:** `GET /pessoas/:id` ganha `documentosVencimento: { vencidos, aVencer30 }`. Campo aditivo, que muda a forma de resposta.
+- `vencidos`: validade anterior a hoje.
+- `aVencer30`: validade de hoje até hoje + 30 (inclui vence hoje).
+- Só documentos dos vínculos ativos da pessoa.
+
+**Erros (resumo):** `validade invalida`, `validade anterior ao envio`, `validade alem de 20 anos` (400); `documento sem arquivo` (422); `dias invalido` (400).
+
+**Decisões para o dono (registradas, a confirmar):**
+- D2: vencidos entram na lista (são o mais urgente). Se o dono não quiser, a mudança é um filtro no service.
+- D3: `aVencer30` inclui o que vence hoje.
+- D4: documento ILEGIVEL também aceita validade (a rota é a mesma). Sem ação nova na auditoria.
+
+**Fora deste item:** documento avulso da pessoa; motor de pendências (item 18), que deve consumir `DocumentosVencendoService.listar`.
