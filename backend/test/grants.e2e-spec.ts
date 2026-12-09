@@ -183,8 +183,9 @@ describe('grants do papel praxis_rh_app (R1: admissao, documento e link)', () =>
       expect(await temPrivilegioDeTabela('Admissao', 'DELETE')).toBe(false);
     });
 
-    it('UPDATE so em status, exportadoEm e exportadoPorId (conferido em todas as colunas)', async () => {
+    it('UPDATE so em status, completaEm, exportadoEm e exportadoPorId (conferido em todas as colunas)', async () => {
       expect(await colunasComUpdate('Admissao')).toEqual([
+        'completaEm',
         'exportadoEm',
         'exportadoPorId',
         'status',

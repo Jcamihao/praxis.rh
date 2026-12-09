@@ -222,6 +222,7 @@ model Admissao {
   criadoPor         Usuario                   @relation("AdmissaoCriadaPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
   criadoEm          DateTime                  @default(now())
   exportadoEm       DateTime?
+  completaEm        DateTime?
   exportadoPorId    String?
   exportadoPor      Usuario?                  @relation("AdmissaoExportadaPor", fields: [exportadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
   documentos        DocumentoEnviado[]
