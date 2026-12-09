@@ -9,6 +9,7 @@ import { PessoasCadastroService } from './pessoas-cadastro.service';
 import { PessoasService } from './pessoas.service';
 import { relogioDoSistema, RELOGIO } from './relogio';
 import { VinculosController } from './vinculos.controller';
+import { VinculoHistoricoService } from './vinculo-historico.service';
 import { VinculosLeituraService } from './vinculos-leitura.service';
 import { VinculosService } from './vinculos.service';
 
@@ -20,6 +21,7 @@ import { VinculosService } from './vinculos.service';
     PessoasCadastroService,
     VinculosService,
     VinculosLeituraService,
+    VinculoHistoricoService,
     PainelPessoasService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
