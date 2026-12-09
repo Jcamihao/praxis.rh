@@ -261,6 +261,16 @@ describe('DSR sobre horas extras no motor', () => {
   });
 });
 
+describe('limites das fontes de ausencia', () => {
+  it('abono de ferias acima de 10 dias no snapshot e recusado antes do calculo', () => {
+    expect(() =>
+      apurarProventos(
+        abril({ ferias: { abonoDias: 11, ausenciasPeriodoAquisitivo: 0, periodos: [{ inicio: '2026-04-01', fim: '2026-04-20' }] } }),
+      ),
+    ).toThrow('snapshot de folha invalido');
+  });
+});
+
 describe('propriedades da folha com ausencias', () => {
   // Gerador deterministico (LCG em BigInt, sem passar de 2^53): mesma semente, mesmos cenarios.
   function geradorDeCenarios(semente: bigint) {
