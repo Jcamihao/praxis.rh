@@ -1,7 +1,7 @@
 # Conectores, Onda 0: plano de execução
 
 - Data: 2026-12-09
-- Status: **RASCUNHO, aguardando as decisões da seção 2.** Nenhum código escrito.
+- Status: **decisões D0, D1, D2, D3 e D5 aceitas pelo dono em 2026-12-09 (como recomendadas).** D4 só vale para o item 16a (aberta). Nenhum código escrito.
 - Spec: `docs/superpowers/specs/2026-12-07-conectores-backend-design.md` (aprovada pelo dono em 2026-12-07), seção 3.
 - Escopo: só backend. Sem tela. Sem flag nova. Sem dependência de nova task da folha.
 - Regras do projeto valem em todos os itens: Clean Architecture, Clean Code, SOLID; TDD; RLS em tabela nova com GRANT por coluna; auditoria; dado sensível cifrado com AAD; revisor sonnet; mutantes; um item por branch (`feat/<nome>` a partir da develop), um dev por vez; execução leve na máquina.
@@ -22,7 +22,7 @@ Sequencial de propósito: 14, 9 e 8a mexem no mesmo `PATCH /vinculos/:id` (`vinc
 
 Migrations: timestamps a partir de `20261214100000`, um por item, sempre maiores que o último da develop. A Task 10 da folha (outra sessão) usa `20261211060000`; nenhum item daqui toca `FolhaLinha` nem `competencias.*`.
 
-## 2. Decisões do dono antes de começar
+## 2. Decisões do dono (D0, D1, D2, D3, D5 aceitas em 2026-12-09; D4 aberta)
 
 - **D0. Dono do perfil contábil e do aviso (sobreposição com a Task 13 da folha).** A Task 13 do plano da folha também cria `regimeTributario`, `grauRisco` e `fap` em `EmpresaCliente` e grava `RescisaoCalculo`. Recomendo: os Conectores (17 e 8a) são donos; a Task 13 só lê e perde esses bullets. Evita duas migrations para as mesmas colunas.
 - **D1. Documento que vence (13).** Hoje só existe `DocumentoEnviado`, preso à admissão. A pessoa não tem documento próprio. Recomendo: `validade` em `DocumentoEnviado`, e a consulta `/pessoas/vencendo` chega à pessoa pelo vínculo da admissão. Documento avulso da pessoa (ASO periódico, CNH) fica para um item futuro.
