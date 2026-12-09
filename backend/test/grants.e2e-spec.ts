@@ -328,3 +328,18 @@ describe('grants do papel praxis_rh_app (pessoas: Vinculo)', () => {
     expect(await temPrivilegioDeTabela('Vinculo', 'UPDATE')).toBe(false);
   });
 });
+
+describe('grants do papel praxis_rh_app (guarda: convencao padrao)', () => {
+  it('ConvencaoFolha: sem UPDATE em empresaClienteId nem em escritorioId', async () => {
+    expect(
+      await temPrivilegioEmColuna(
+        'ConvencaoFolha',
+        'empresaClienteId',
+        'UPDATE',
+      ),
+    ).toBe(false);
+    expect(
+      await temPrivilegioEmColuna('ConvencaoFolha', 'escritorioId', 'UPDATE'),
+    ).toBe(false);
+  });
+});

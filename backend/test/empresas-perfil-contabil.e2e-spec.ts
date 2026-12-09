@@ -307,21 +307,66 @@ describe('validacao do corpo', () => {
 });
 
 describe('concorrencia', () => {
-  it('dois PUTs simultaneos terminam com um dos dois conjuntos inteiro', async () => {
+  it('campos disjuntos em PUTs simultaneos: os dois valores ficam gravados (10 pares)', async () => {
+    const s = await sessaoDe(emailAdmA);
+    for (let i = 0; i < 10; i++) {
+      const id = await criarEmpresa(A);
+      await Promise.all([
+        atualizar(s, id, { grauRisco: 1 }).expect(200),
+        atualizar(s, id, { fap: '2' }).expect(200),
+      ]);
+      const final = await perfilNoBanco(A, id);
+      expect(final.grauRisco).toBe(1);
+      expect(final.fap).toBe('2.0000');
+    }
+  });
+
+  it('mesmo valor em PUTs simultaneos: so um altera e audita (10 pares)', async () => {
+    const s = await sessaoDe(emailAdmA);
+    for (let i = 0; i < 10; i++) {
+      const id = await criarEmpresa(A);
+      const antes = await contarAlteracoes(A, id);
+      await Promise.all([
+        atualizar(s, id, { grauRisco: 2 }).expect(200),
+        atualizar(s, id, { grauRisco: 2 }).expect(200),
+      ]);
+      expect(await contarAlteracoes(A, id)).toBe(antes + 1);
+    }
+  });
+
+  it('dois PUTs com o perfil inteiro terminam com um dos dois conjuntos', async () => {
     const s = await sessaoDe(emailAdmA);
     const id = empresaA2;
     const x = { regimeTributario: 'SIMPLES', grauRisco: 1, fap: '0.5000' };
     const y = { regimeTributario: 'OUTRO', grauRisco: 3, fap: '2.0000' };
-    const [r1, r2] = await Promise.all([
+    await Promise.all([
       atualizar(s, id, x).expect(200),
       atualizar(s, id, y).expect(200),
     ]);
-    expect(r1.status).toBe(200);
-    expect(r2.status).toBe(200);
     const final = await perfilNoBanco(A, id);
-    const inteiroX = { ...x, convencaoPadraoId: null };
-    const inteiroY = { ...y, convencaoPadraoId: null };
-    expect([inteiroX, inteiroY]).toContainEqual(final);
+    expect([
+      { ...x, convencaoPadraoId: null },
+      { ...y, convencaoPadraoId: null },
+    ]).toContainEqual(final);
+  });
+});
+
+describe('RLS: papel app sem filtro de escritorio nao alcanca a empresa de outro', () => {
+  it('UPDATE e SELECT ... FOR NO KEY UPDATE do escritorio B na empresa do A: 0 linhas', async () => {
+    const antes = await perfilNoBanco(A, empresaA);
+    const alteradas = await tenant.run(
+      B,
+      (tx) =>
+        tx.$executeRaw`UPDATE "EmpresaCliente" SET "grauRisco" = 3 WHERE "id" = ${empresaA}`,
+    );
+    const travadas = await tenant.run(
+      B,
+      (tx) =>
+        tx.$queryRaw`SELECT "id" FROM "EmpresaCliente" WHERE "id" = ${empresaA} FOR NO KEY UPDATE`,
+    );
+    expect(alteradas).toBe(0);
+    expect(travadas).toEqual([]);
+    expect(await perfilNoBanco(A, empresaA)).toEqual(antes);
   });
 });
 
