@@ -16,6 +16,8 @@ type Tx = Prisma.TransactionClient;
 export const DIAS_PADRAO_VENCENDO = 30;
 export const TETO_DOCUMENTOS_VENCENDO = 200;
 export const JANELA_PERFIL_DIAS = 30;
+// So documento APROVADO tem validade conferida. Enviado, ilegivel ou pendente fica fora da lista e da contagem.
+export const STATUS_VENCIVEL = 'APROVADO';
 
 // Sem CPF, e-mail nem telefone: so ids, nome, tipo e datas.
 export type DocumentoVencendo = {
@@ -105,11 +107,12 @@ export class DocumentosVencendoService {
     @Inject(RELOGIO) private readonly relogio: Relogio,
   ) {}
 
-  // Validade ate hoje+dias (vencidos entram: sao o mais urgente). So vinculos ativos. Teto com total real.
+  // Validade ate hoje+dias (vencidos entram: sao o mais urgente). So aprovados e vinculos ativos. Teto com total real.
   listar(escritorioId: string, dias: number): Promise<ListaDocumentosVencendo> {
     const agora = this.relogio();
     const where = {
       escritorioId,
+      status: STATUS_VENCIVEL,
       validade: { lte: diaComoData(ateDia(agora, dias)) },
       admissao: {
         vinculo: {
@@ -118,15 +121,14 @@ export class DocumentosVencendoService {
       },
     };
     return this.tenant.run(escritorioId, async (tx) => {
-      const [total, linhas] = await Promise.all([
-        tx.documentoEnviado.count({ where }),
-        tx.documentoEnviado.findMany({
-          where,
-          orderBy: [{ validade: 'asc' }, { id: 'asc' }],
-          take: TETO_DOCUMENTOS_VENCENDO,
-          select: SELECAO,
-        }),
-      ]);
+      // Sequencial de proposito: count e findMany no mesmo tx, sem Promise.all.
+      const total = await tx.documentoEnviado.count({ where });
+      const linhas = await tx.documentoEnviado.findMany({
+        where,
+        orderBy: [{ validade: 'asc' }, { id: 'asc' }],
+        take: TETO_DOCUMENTOS_VENCENDO,
+        select: SELECAO,
+      });
       const pessoaIds = linhas.flatMap((l) =>
         l.admissao.vinculo ? [l.admissao.vinculo.pessoaId] : [],
       );
@@ -141,7 +143,7 @@ export class DocumentosVencendoService {
     });
   }
 
-  // Perfil da pessoa: vencidos e a vencer em 30 dias (hoje incluso), so nos vinculos ativos dela.
+  // Perfil da pessoa: vencidos e a vencer em 30 dias (hoje incluso), so aprovados dos vinculos ativos dela.
   async contagemDaPessoa(
     tx: Tx,
     escritorioId: string,
@@ -153,23 +155,20 @@ export class DocumentosVencendoService {
     const limite = diaComoData(ateDia(agora, JANELA_PERFIL_DIAS));
     const base = {
       escritorioId,
+      status: STATUS_VENCIVEL,
       admissao: {
         vinculo: {
-          is: {
-            ...vinculoAtivo(escritorioId, diaHoje),
-            pessoaId,
-          },
+          is: { ...vinculoAtivo(escritorioId, diaHoje), pessoaId },
         },
       },
     };
-    const [vencidos, aVencer30] = await Promise.all([
-      tx.documentoEnviado.count({
-        where: { ...base, validade: { lt: hoje } },
-      }),
-      tx.documentoEnviado.count({
-        where: { ...base, validade: { gte: hoje, lte: limite } },
-      }),
-    ]);
+    // Sequencial, como na listagem.
+    const vencidos = await tx.documentoEnviado.count({
+      where: { ...base, validade: { lt: hoje } },
+    });
+    const aVencer30 = await tx.documentoEnviado.count({
+      where: { ...base, validade: { gte: hoje, lte: limite } },
+    });
     return { vencidos, aVencer30 };
   }
 }

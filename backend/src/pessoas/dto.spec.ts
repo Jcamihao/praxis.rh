@@ -108,3 +108,19 @@ describe('VencendoDto (GET /pessoas/vencendo?dias=)', () => {
     expect((await erros(VencendoDto, { dias: '' })).length).toBe(1);
   });
 });
+
+describe('VencendoDto: formatos da query (dias)', () => {
+  it('"1e2", " 30" e texto com espaco = erro (so digitos puros)', async () => {
+    expect((await erros(VencendoDto, { dias: '1e2' })).length).toBe(1);
+    expect((await erros(VencendoDto, { dias: ' 30' })).length).toBe(1);
+  });
+
+  it('"007" e digitos puros: vale 7', async () => {
+    expect(await erros(VencendoDto, { dias: '007' })).toEqual([]);
+    expect(plainToInstance(VencendoDto, { dias: '007' }).dias).toBe(7);
+  });
+
+  it('dias repetido (array, ?dias=1&dias=2) = erro', async () => {
+    expect((await erros(VencendoDto, { dias: ['1', '2'] })).length).toBe(1);
+  });
+});

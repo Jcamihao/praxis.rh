@@ -9,6 +9,7 @@ const AGORA = new Date('2026-12-09T15:00:00Z'); // 12:00 em Sao Paulo, 09/12
 type FiltroVencendo = {
   where: {
     escritorioId: string;
+    status?: string;
     validade?: Record<string, Date>;
     admissao: {
       vinculo: {
@@ -78,6 +79,13 @@ describe('DocumentosVencendoService.listar', () => {
     await servico.listar(ESC, 30);
     const where = argsDe(findMany).where;
     expect(where.validade).toEqual({ lte: new Date('2027-01-08T00:00:00Z') });
+  });
+
+  it('so documentos APROVADOS entram (enviado, ilegivel ou pendente ficam fora)', async () => {
+    const { servico, findMany, count } = montar([]);
+    await servico.listar(ESC, 30);
+    expect(argsDe(findMany).where.status).toBe('APROVADO');
+    expect(argsDe(count).where.status).toBe('APROVADO');
   });
 
   it('so vinculos ativos: sem desligamento ou desligamento hoje/futuro', async () => {
@@ -215,6 +223,8 @@ describe('DocumentosVencendoService.contagemDaPessoa', () => {
       gte: new Date('2026-12-09T00:00:00Z'),
       lte: new Date('2027-01-08T00:00:00Z'),
     });
+    expect(vencidos.status).toBe('APROVADO');
+    expect(aVencer.status).toBe('APROVADO');
     expect(vencidos.admissao.vinculo.is.pessoaId).toBe('p1');
   });
 });
