@@ -4,7 +4,7 @@ Fatia pedida pelo dono em 2026-12-09, a partir de duas ideias do relatório de t
 
 ## 1. Coluna nova
 
-- `Admissao.completaEm` (`timestamptz`, opcional). Gravada **uma vez**, na transição para `COMPLETA`. Nunca é apagada nem reescrita.
+- `Admissao.completaEm` (`TIMESTAMP(3)`, opcional, igual a `exportadoEm`). Gravada **uma vez**, na transição para `COMPLETA`. Nunca é apagada nem reescrita.
 - Único ponto de gravação: `recalcularEstado` (`backend/src/admissoes/recalcular-estado.ts`), o único caminho que leva uma admissão a `COMPLETA`. A gravação acontece na mesma instrução que muda o status, dentro da transação que já trava a admissão.
 - Admissões que já estavam `COMPLETA` ou `EXPORTADA` antes da migration ficam com `completaEm` vazio. O banco não guarda quando elas ficaram completas, e inventar um valor (por exemplo `exportadoEm`) falsearia o indicador. Elas ficam fora da mediana.
 - Sem retrocesso: um estado final não volta, então `completaEm` não precisa ser limpo.
@@ -16,7 +16,7 @@ Fatia pedida pelo dono em 2026-12-09, a partir de duas ideias do relatório de t
                    "tempoMedianoDias": 6, "semAbrirLink": 2 } }
 ```
 
-- `tempoMedianoDias`: mediana, em dias, de `completaEm - criadoEm` das admissões com `completaEm` nos últimos 30 dias (dias civis de `America/Sao_Paulo`, janela móvel que termina agora). Vale 1 casa decimal. `null` quando nenhuma admissão se encaixa. Mediana, e não média, porque uma admissão esquecida por semanas distorce a média.
+- `tempoMedianoDias`: mediana, em dias, de `completaEm - criadoEm` das admissões com `completaEm` nos últimos 30 dias (janela móvel de 30 × 24 h que termina agora, medida em instantes, não em dias civis). Vale 1 casa decimal. `null` quando nenhuma admissão se encaixa. Mediana, e não média, porque uma admissão esquecida por semanas distorce a média.
 - `semAbrirLink`: número de admissões em `AGUARDANDO_CANDIDATO` cujo link nunca foi aberto e que passaram de 3 dias sem novo link.
 
 Nenhum nome, CPF ou dado pessoal sai nesses campos.
@@ -35,11 +35,12 @@ Nenhum nome, CPF ou dado pessoal sai nesses campos.
 2. Não entra na fila "Precisa de você" nem muda nenhuma tela de lista nesta fatia. Só o Início recebe os dois números.
 3. `semAbrirLink` não mede "abriu e desistiu". `usadoEm` marca só a primeira abertura.
 4. Admissões completas antes da migration não entram na mediana (seção 1).
+5. Decisão do dono em 2026-12-09: link revogado e nunca aberto não protege a admissão, e admissão sem nenhum link também conta em `semAbrirLink`. Ambos precisam de ação do analista (gerar link novo).
 
 ## 5. Erros e segurança
 
 - Sem rota nova, sem erro novo. Mesmos guardas do Início (cookie, módulo `ADMISSAO`, ADMIN e ANALISTA).
-- Consultas sempre com `escritorioId` e dentro de `tenant.run` (RLS). A coluna nova herda a policy da tabela `Admissao`.
+- Consultas sempre com `escritorioId` e dentro de `tenant.run` (RLS). A coluna nova herda a policy da tabela `Admissao`. O `GRANT UPDATE` é por coluna: a migration concede `UPDATE ("completaEm")` ao `praxis_rh_app`.
 
 ## 6. Plano de testes
 
@@ -49,6 +50,6 @@ Nenhum nome, CPF ou dado pessoal sai nesses campos.
 4. Mutantes nas fronteiras (30 dias, 3 dias, `<` contra `<=`, mediana par e ímpar, gravação repetida).
 5. Fusos UTC, America/Sao_Paulo e Asia/Tokyo nos testes de data.
 
-## 7. NÃO verificado (ao escrever este contrato)
+## 7. NÃO verificado
 
-Nada foi executado. Falta confirmar a política RLS da coluna nova e se alguma outra rota escreve `status = COMPLETA` fora de `recalcularEstado` (a busca por texto no código achou só esse caminho).
+Suíte completa do backend, repetições de 15 ou 30 vezes, e2e de MinIO e armazenamento, fusos nos e2e (só nos unitários) e a suíte RLS de cada tabela.
