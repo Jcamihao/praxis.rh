@@ -5,6 +5,7 @@ export type Tratamento = {
   readonly tributavelIrrf: boolean;
   readonly baseFgts: boolean;
   readonly indenizavel: boolean;
+  readonly compensavel: boolean;
 };
 
 const REMUNERATORIA: Tratamento = Object.freeze({
@@ -12,16 +13,23 @@ const REMUNERATORIA: Tratamento = Object.freeze({
   tributavelIrrf: true,
   baseFgts: true,
   indenizavel: false,
+  compensavel: false,
 });
 const SEM_INCIDENCIA: Tratamento = Object.freeze({
   tributavelInss: false,
   tributavelIrrf: false,
   baseFgts: false,
   indenizavel: false,
+  compensavel: false,
 });
 const INDENIZAVEL: Tratamento = Object.freeze({
   ...SEM_INCIDENCIA,
   indenizavel: true,
+});
+// Paga pela empresa e compensada no recolhimento (salario-maternidade): tributa como salario.
+const COMPENSAVEL: Tratamento = Object.freeze({
+  ...REMUNERATORIA,
+  compensavel: true,
 });
 
 const CATALOGO = {
@@ -34,9 +42,10 @@ const CATALOGO = {
   DSR_HE: REMUNERATORIA,
   FERIAS: REMUNERATORIA,
   TERCO_FERIAS: REMUNERATORIA,
-  ABONO_FERIAS: null,
+  ABONO_FERIAS: INDENIZAVEL,
   SALARIO_FAMILIA: INDENIZAVEL,
-  AFASTAMENTO_EMPRESA: null,
+  AFASTAMENTO_EMPRESA: REMUNERATORIA,
+  SALARIO_MATERNIDADE: COMPENSAVEL,
   INDENIZADO: null,
   INSS: SEM_INCIDENCIA,
   IRRF: SEM_INCIDENCIA,

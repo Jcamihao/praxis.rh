@@ -1,6 +1,6 @@
 import {
+  apurarProventos,
   avisosProventos,
-  calcularProventos,
   exigirSnapshotPronto,
   type EntradaLinha,
   type LinhaCalculada,
@@ -13,6 +13,7 @@ import {
   paraCentavos,
   type Centavos,
 } from './valores';
+import { avisosDeAusencias, diasSemSalarioBase } from './proventos-ausencias';
 import { tratamentoDe, type CodigoVerba, type VerbaCalculada } from './verbas';
 import {
   periodoDaCompetencia,
@@ -26,6 +27,7 @@ type Dias = { comBeneficio: bigint; mes: bigint; aplicaveis: bigint };
 type Vinculo = {
   snapshot: ReturnType<typeof exigirSnapshotPronto>;
   diasAplicaveis: string[];
+  diasSemSalario: number;
 };
 type Apuracao = {
   deducoes: VerbaCalculada[];
@@ -111,7 +113,11 @@ function apurarVinculo(e: EntradaLinha): Vinculo {
   ) {
     throw new Error('faltas excedem dias uteis do vinculo');
   }
-  return { snapshot, diasAplicaveis: diasUteisAplicaveis };
+  return {
+    snapshot,
+    diasAplicaveis: diasUteisAplicaveis,
+    diasSemSalario: diasSemSalarioBase(diasUteisAplicaveis, snapshot).length,
+  };
 }
 
 // FALTA e DSR_FALTA saem da fração exata (não do valor já arredondado) e são limitados ao
@@ -148,9 +154,16 @@ function deduzirFaltas(
   return falta + dsr > salarioBase ? [AVISO_FALTA_EXCEDE] : [];
 }
 
-function diasDeBeneficio({ snapshot, diasAplicaveis }: Vinculo): Dias {
+// VT e beneficio so nos dias trabalhados: sem falta, sem ferias e sem afastamento.
+function diasDeBeneficio({
+  snapshot,
+  diasAplicaveis,
+  diasSemSalario,
+}: Vinculo): Dias {
   return {
-    comBeneficio: BigInt(diasAplicaveis.length - snapshot.faltasInjustificadas),
+    comBeneficio: BigInt(
+      diasAplicaveis.length - snapshot.faltasInjustificadas - diasSemSalario,
+    ),
     mes: BigInt(snapshot.diasUteisMes),
     aplicaveis: BigInt(diasAplicaveis.length),
   };
@@ -265,7 +278,7 @@ function somarVerbas(verbas: VerbaCalculada[]): Centavos {
 }
 
 export function comporLinha(e: EntradaLinha): LinhaCalculada {
-  const proventos = calcularProventos(e);
+  const { verbas: proventos, avisos: avisosDoMes } = apurarProventos(e);
   const apuracao = apurarDeducoes(proventos, e);
   if (apuracao.salarioFamilia > 0) {
     proventos.push({
@@ -277,7 +290,12 @@ export function comporLinha(e: EntradaLinha): LinhaCalculada {
   const totalProventos = somarVerbas(proventos);
   const totalDeducoes = somarVerbas(apuracao.deducoes);
   const liquido = totalProventos - totalDeducoes;
-  const avisos = [...apuracao.avisos, ...avisosProventos(e)];
+  const avisos = [
+    ...apuracao.avisos,
+    ...avisosDoMes,
+    ...avisosProventos(e),
+    ...avisosDeAusencias(e.consolidado.faltasDescartadas, proventos),
+  ];
   if (liquido < 0) avisos.push('liquido negativo');
   return {
     verbas: [...proventos, ...apuracao.deducoes],

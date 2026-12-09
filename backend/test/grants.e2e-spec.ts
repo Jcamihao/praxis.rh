@@ -281,11 +281,13 @@ describe('grants do papel praxis_rh_app (ferias: Ausencia)', () => {
     expect(await temPrivilegioDeTabela('Ausencia', 'DELETE')).toBe(false);
   });
 
-  it('UPDATE so em inicio, fim, situacao, observacao, canceladoEm e a decisao do pedido (origem nao muda; conferido em todas as colunas)', async () => {
+  it('UPDATE so em inicio, fim, situacao, observacao, canceladoEm, abonoDias, especie e a decisao do pedido (origem nao muda; conferido em todas as colunas)', async () => {
     expect(await colunasComUpdate('Ausencia')).toEqual([
+      'abonoDias',
       'canceladoEm',
       'decididoEm',
       'decididoPorId',
+      'especie',
       'fim',
       'inicio',
       'motivoRecusa',

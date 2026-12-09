@@ -2,6 +2,20 @@ import { numeroDoDia } from '../../comum/datas';
 
 export type Competencia = { ano: number; mes: number };
 export type PeriodoCompetencia = { de: string; ate: string };
+export type IntervaloDeAusencia = { inicio: string; fim: string };
+// Categoria de pagamento: a especie clinica nunca entra no snapshot (LGPD).
+export const CATEGORIAS_PAGAMENTO = [
+  'EMPRESA_15_DIAS',
+  'INSS',
+  'MATERNIDADE_EMPRESA',
+  'SEM_REMUNERACAO',
+] as const;
+export type CategoriaPagamento = (typeof CATEGORIAS_PAGAMENTO)[number];
+export type AfastamentoSnapshot = {
+  categoria: CategoriaPagamento;
+  inicio: string;
+  fim: string | null;
+};
 
 export type SnapshotConsolidado = {
   vinculoId: string;
@@ -11,20 +25,21 @@ export type SnapshotConsolidado = {
   minutosNoturnos: number;
   faltasInjustificadas: number;
   faltasComAtestado: number;
+  faltasDescartadas: number;
   atrasosMinutos: number;
   bancoHorasMinutos: number;
-  dsrMinutos: number;
+  diasRepousoMes: number;
   diasUteisMes: number;
   diasUteisTrabalhados: number;
   ferias: {
-    diasNoMes: number;
-    abonoDeferido: boolean;
+    abonoDias: number;
     ausenciasPeriodoAquisitivo: number;
+    periodos: IntervaloDeAusencia[];
   } | null;
-  afastamentos: { especie: string; inicio: string; fim: string | null }[];
+  afastamentos: AfastamentoSnapshot[];
 };
 
-const CAMPOS_PENDENTES = ['dsrMinutos', 'ferias', 'afastamentos'] as const;
+const CAMPOS_PENDENTES = ['ferias', 'afastamentos'] as const;
 export type CampoPendente = (typeof CAMPOS_PENDENTES)[number];
 export type SnapshotConsolidacao = Omit<SnapshotConsolidado, CampoPendente> &
   Partial<Pick<SnapshotConsolidado, CampoPendente>> & {
@@ -40,11 +55,12 @@ const CAMPOS_MINUTOS = [
   'minutosHe100',
   'minutosNoturnos',
   'atrasosMinutos',
-  'dsrMinutos',
 ] as const;
 const CAMPOS_DIAS = [
   'faltasInjustificadas',
   'faltasComAtestado',
+  'faltasDescartadas',
+  'diasRepousoMes',
   'diasUteisMes',
   'diasUteisTrabalhados',
 ] as const;
@@ -65,9 +81,10 @@ export function snapshotZerado(vinculoId: string): SnapshotConsolidacao {
     minutosNoturnos: 0,
     faltasInjustificadas: 0,
     faltasComAtestado: 0,
+    faltasDescartadas: 0,
     atrasosMinutos: 0,
     bancoHorasMinutos: 0,
-    dsrMinutos: 0,
+    diasRepousoMes: 0,
     diasUteisMes: 0,
     diasUteisTrabalhados: 0,
     ferias: null,
@@ -94,14 +111,41 @@ export function diaCivilValido(valor: unknown): valor is string {
   );
 }
 
-function feriasValidas(valor: unknown, diasNoMes: number): boolean {
+export function registrarPendencias(
+  dados: SnapshotConsolidacao,
+  pendencias: CampoPendente[],
+): SnapshotConsolidacao {
+  const snapshot = { ...dados, pendencias };
+  for (const campo of pendencias) delete snapshot[campo];
+  return snapshot;
+}
+
+function intervaloNoPeriodo(
+  valor: unknown,
+  periodo: PeriodoCompetencia,
+): valor is IntervaloDeAusencia {
+  return (
+    objeto(valor) &&
+    Object.keys(valor).length === 2 &&
+    diaCivilValido(valor.inicio) &&
+    valor.inicio <= periodo.ate &&
+    diaCivilValido(valor.fim) &&
+    valor.fim >= valor.inicio &&
+    valor.fim >= periodo.de
+  );
+}
+
+function feriasValidas(valor: unknown, periodo: PeriodoCompetencia): boolean {
   return (
     valor === null ||
     (objeto(valor) &&
       Object.keys(valor).length === 3 &&
-      inteiro(valor.diasNoMes, 1, diasNoMes) &&
-      typeof valor.abonoDeferido === 'boolean' &&
-      inteiro(valor.ausenciasPeriodoAquisitivo, 0, 366))
+      inteiro(valor.abonoDias, 0, 10) &&
+      inteiro(valor.ausenciasPeriodoAquisitivo, 0, 366) &&
+      Array.isArray(valor.periodos) &&
+      valor.periodos.length > 0 &&
+      valor.periodos.length <= 31 &&
+      valor.periodos.every((p) => intervaloNoPeriodo(p, periodo)))
   );
 }
 
@@ -112,8 +156,7 @@ function afastamentoValido(
   return (
     objeto(valor) &&
     Object.keys(valor).length === 3 &&
-    typeof valor.especie === 'string' &&
-    /^[A-Z][A-Z0-9_]{0,59}$/.test(valor.especie) &&
+    CATEGORIAS_PAGAMENTO.includes(valor.categoria as CategoriaPagamento) &&
     diaCivilValido(valor.inicio) &&
     valor.inicio <= periodo.ate &&
     (valor.fim === null ||
@@ -121,15 +164,6 @@ function afastamentoValido(
         valor.fim >= valor.inicio &&
         valor.fim >= periodo.de))
   );
-}
-
-export function registrarPendencias(
-  dados: SnapshotConsolidacao,
-  pendencias: CampoPendente[],
-): SnapshotConsolidacao {
-  const snapshot = { ...dados, pendencias };
-  for (const campo of pendencias) delete snapshot[campo];
-  return snapshot;
 }
 
 export function snapshotValido(
@@ -158,13 +192,10 @@ export function snapshotValido(
   const diasNoMes = numeroDoDia(periodo.ate) - numeroDoDia(periodo.de) + 1;
   const minutosNoMes = diasNoMes * MINUTOS_POR_DIA;
   return (
-    CAMPOS_MINUTOS.every(
-      (campo) =>
-        pendencias.has(campo) || inteiro(dados[campo], 0, minutosNoMes),
-    ) &&
+    CAMPOS_MINUTOS.every((campo) => inteiro(dados[campo], 0, minutosNoMes)) &&
     CAMPOS_DIAS.every((campo) => inteiro(dados[campo], 0, diasNoMes)) &&
     inteiro(dados.bancoHorasMinutos, -2147483648, 2147483647) &&
-    (pendencias.has('ferias') || feriasValidas(dados.ferias, diasNoMes)) &&
+    (pendencias.has('ferias') || feriasValidas(dados.ferias, periodo)) &&
     (pendencias.has('afastamentos') ||
       (Array.isArray(dados.afastamentos) &&
         dados.afastamentos.length <= diasNoMes &&

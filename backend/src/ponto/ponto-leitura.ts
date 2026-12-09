@@ -40,9 +40,12 @@ export type Leitura = {
   jornadas: Map<string, Jornada>;
   marcacoes: Map<string, Map<string, MarcacaoLinha>>;
   ajustes: Map<string, number>;
-  ausencias: Map<string, Ausencia[]>;
+  ausencias: Map<string, AusenciaComId[]>;
   diasNaoUteis: Set<string>;
 };
+
+// Ausencia lida do banco, com o id (a folha usa o id para decifrar a especie).
+export type AusenciaComId = Ausencia & { id: string };
 
 export type VisaoVinculo = {
   vinculo: VinculoLinha;
@@ -303,13 +306,46 @@ export class PontoLeitura {
     return leitura;
   }
 
+  // Escala de cada vinculo (default quando nao ha jornada cadastrada) e feriados/pontes do escritorio no intervalo.
+  async carregarEscalas(
+    tx: Tx,
+    escritorioId: string,
+    ids: string[],
+    de: string,
+    ate: string,
+  ): Promise<{ jornadas: Map<string, Jornada>; diasNaoUteis: Set<string> }> {
+    const linhas = await tx.jornadaVinculo.findMany({
+      where: { escritorioId, vinculoId: { in: ids } },
+      select: {
+        vinculoId: true,
+        entradaPrevistaMin: true,
+        jornadaDiariaMin: true,
+        diasUteis: true,
+      },
+    });
+    const porVinculo = new Map(linhas.map((l) => [l.vinculoId, l]));
+    const feriados = await tx.diaNaoUtil.findMany({
+      where: {
+        escritorioId,
+        dia: { gte: diaParaData(de), lte: diaParaData(ate) },
+      },
+      select: { dia: true },
+    });
+    return {
+      jornadas: new Map(
+        ids.map((id) => [id, jornadaDaLinha(porVinculo.get(id) ?? null)]),
+      ),
+      diasNaoUteis: new Set(feriados.map((f) => diaCivil(f.dia))),
+    };
+  }
+
   async carregarAusencias(
     tx: Tx,
     escritorioId: string,
     ids: string[],
     periodo?: { de: string; ate: string },
-  ): Promise<Map<string, Ausencia[]>> {
-    const porVinculo = new Map<string, Ausencia[]>();
+  ): Promise<Map<string, AusenciaComId[]>> {
+    const porVinculo = new Map<string, AusenciaComId[]>();
     if (
       !ids.length ||
       !(await this.modulos.estaAtivo(tx, escritorioId, 'FERIAS'))
@@ -328,14 +364,24 @@ export class PontoLeitura {
               fim: { gte: diaParaData(periodo.de) },
             }),
       },
-      select: { vinculoId: true, tipo: true, inicio: true, fim: true },
+      select: {
+        id: true,
+        vinculoId: true,
+        tipo: true,
+        inicio: true,
+        fim: true,
+        abonoDias: true,
+      },
+      orderBy: [{ inicio: 'asc' }, { id: 'asc' }],
     });
     for (const ausencia of ausencias) {
       const lista = porVinculo.get(ausencia.vinculoId) ?? [];
       lista.push({
+        id: ausencia.id,
         tipo: ausencia.tipo,
         inicio: diaCivil(ausencia.inicio),
         fim: diaCivil(ausencia.fim),
+        abonoDias: ausencia.abonoDias,
       });
       porVinculo.set(ausencia.vinculoId, lista);
     }

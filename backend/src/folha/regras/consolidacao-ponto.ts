@@ -5,7 +5,7 @@ import {
   type Ausencia,
   type ContextoDias,
 } from '../../ponto/regras/calendario';
-import { diasDoIntervalo } from '../../ponto/regras/dias';
+import { diaDaSemana, diasDoIntervalo } from '../../ponto/regras/dias';
 import type { Jornada } from '../../ponto/regras/jornada';
 import {
   atrasoMin,
@@ -13,12 +13,16 @@ import {
   type Batidas,
 } from '../../ponto/regras/marcacao';
 import {
+  CATEGORIAS_PAGAMENTO,
   registrarPendencias,
   snapshotZerado,
+  type AfastamentoSnapshot,
   type CampoPendente,
+  type CategoriaPagamento,
   type PeriodoCompetencia,
   type SnapshotConsolidacao,
 } from './entrada';
+import { ordenarAfastamentos, prorrogacaoSuspeita } from './afastamentos';
 
 export type ParametrosConsolidacao = {
   limiteHeMensalMinutos: number | null;
@@ -40,7 +44,7 @@ type LeituraDoPeriodo = {
   ajustesMin: number;
 };
 
-const TIPOS_AFASTAMENTO = ['LICENCA', 'ATESTADO'];
+type Alvo = { snapshot: SnapshotConsolidacao; pendencias: Set<CampoPendente> };
 
 const PADRAO: ParametrosConsolidacao = {
   limiteHeMensalMinutos: null,
@@ -48,6 +52,7 @@ const PADRAO: ParametrosConsolidacao = {
   noturnoAte: '05:00',
 };
 const MINUTOS_DIA = 1440;
+const TIPOS_QUE_ABSORVEM_O_DIA = ['LICENCA', 'ATESTADO', 'FERIAS'];
 
 function minutos(hora: string): number {
   const [h, m] = hora.split(':').map(Number);
@@ -79,16 +84,132 @@ function minutosNoturnos(
   return total - intersecao(batidas.saidaIntervalo, batidas.retornoIntervalo);
 }
 
+// Afastamento com fonte na folha: licenca com categoria de pagamento. Atestado e licenca sem categoria seguem pendentes.
+const ehCategoria = (valor: unknown): valor is CategoriaPagamento =>
+  CATEGORIAS_PAGAMENTO.includes(valor as CategoriaPagamento);
+type AfastamentoComFonte = Ausencia & { categoria: CategoriaPagamento };
+const temFonteNaFolha = (a: Ausencia): a is AfastamentoComFonte =>
+  a.tipo === 'LICENCA' && ehCategoria(a.categoria);
+const semFonteNaFolha = (a: Ausencia) =>
+  a.tipo === 'ATESTADO' || (a.tipo === 'LICENCA' && !temFonteNaFolha(a));
+const comoAfastamento = (a: AfastamentoComFonte): AfastamentoSnapshot => ({
+  categoria: a.categoria,
+  inicio: a.inicio,
+  fim: a.fim,
+});
+
+// Um dia coberto por ausencia: falta, ferias ou afastamento. Precedencia: afastamento > ferias > falta.
+function registrarDia(
+  dia: string,
+  diaUtil: boolean,
+  ausencias: readonly Ausencia[],
+  alvo: Alvo,
+): boolean {
+  const { snapshot, pendencias } = alvo;
+  if (cobertoPorAusencia(dia, ausencias, ['ATESTADO']) && diaUtil) {
+    snapshot.faltasComAtestado++;
+  }
+  if (ausencias.some((a) => semFonteNaFolha(a) && cobre(a, dia))) {
+    pendencias.add('afastamentos');
+  }
+  const absorvido = cobertoPorAusencia(
+    dia,
+    ausencias,
+    TIPOS_QUE_ABSORVEM_O_DIA,
+  );
+  if (cobertoPorAusencia(dia, ausencias, ['FALTA'])) {
+    if (!diaUtil) return true;
+    if (absorvido) snapshot.faltasDescartadas++;
+    else snapshot.faltasInjustificadas++;
+    return true;
+  }
+  return absorvido;
+}
+
+const cobre = (a: Ausencia, dia: string) => a.inicio <= dia && dia <= a.fim;
+const cruza = (
+  a: { inicio: string; fim: string },
+  periodo: PeriodoCompetencia,
+) => a.inicio <= periodo.ate && a.fim >= periodo.de;
+
+// Faltas do aquisitivo null = ferias antes de 12 meses de vinculo: sem base, pendencia.
+// anteriores: afastamentos por doenca que terminaram antes do periodo (base da prorrogacao).
+function preencherFontes(
+  alvo: Alvo,
+  ausencias: readonly Ausencia[],
+  anteriores: readonly AfastamentoSnapshot[],
+  periodo: PeriodoCompetencia,
+  faltasAquisitivo: number | null,
+): void {
+  const comFonte = ausencias.filter(temFonteNaFolha).map(comoAfastamento);
+  alvo.snapshot.afastamentos = ordenarAfastamentos(
+    ausencias
+      .filter(temFonteNaFolha)
+      .filter((a) => cruza(a, periodo))
+      .map(comoAfastamento),
+  );
+  if (prorrogacaoSuspeita([...anteriores, ...comFonte], periodo)) {
+    alvo.pendencias.add('afastamentos');
+  }
+  const feriasDoMes = ausencias.filter(
+    (a) => a.tipo === 'FERIAS' && cruza(a, periodo),
+  );
+  if (feriasDoMes.length === 0) {
+    alvo.snapshot.ferias = null;
+    return;
+  }
+  const iniciadas = feriasDoMes.filter((a) => a.inicio >= periodo.de);
+  const semAbono = iniciadas.some(
+    (a) => a.abonoDias === undefined || a.abonoDias === null,
+  );
+  if (semAbono || faltasAquisitivo === null) alvo.pendencias.add('ferias');
+  alvo.snapshot.ferias = {
+    abonoDias: iniciadas.reduce((soma, a) => soma + (a.abonoDias ?? 0), 0),
+    ausenciasPeriodoAquisitivo: faltasAquisitivo ?? 0,
+    periodos: feriasDoMes.map(({ inicio, fim }) => ({ inicio, fim })),
+  };
+}
+
+// Dias de repouso do mes para o DSR: domingos e feriados/pontes cadastrados no escritorio.
+function diasDeRepouso(periodo: PeriodoCompetencia, ctx: ContextoDias): number {
+  return diasDoIntervalo(periodo.de, periodo.ate).filter(
+    (dia) => diaDaSemana(dia) === 0 || ctx.diasNaoUteis.has(dia),
+  ).length;
+}
+
+const TIPOS_QUE_COBREM_A_FALTA = ['FERIAS', 'LICENCA', 'ATESTADO'];
+
+// Faltas injustificadas no periodo aquisitivo: so dia de trabalho da escala, sem ferias, afastamento ou atestado.
+// Conta dentro do periodo dado (nunca a ausencia inteira).
+export function contarFaltasNoPeriodo(
+  ausencias: readonly Ausencia[],
+  periodo: PeriodoCompetencia,
+  diaDeTrabalho: (dia: string) => boolean,
+): number {
+  const faltas = ausencias.filter((a) => a.tipo === 'FALTA');
+  const cobertura = ausencias.filter((a) =>
+    TIPOS_QUE_COBREM_A_FALTA.includes(a.tipo),
+  );
+  return diasDoIntervalo(periodo.de, periodo.ate).filter(
+    (dia) =>
+      diaDeTrabalho(dia) &&
+      cobertoPorAusencia(dia, faltas) &&
+      !cobertoPorAusencia(dia, cobertura),
+  ).length;
+}
+
 export function consolidarPonto(
   visao: LeituraDoPeriodo,
   periodo: PeriodoCompetencia,
   parametros: ParametrosConsolidacao = PADRAO,
+  faltasAquisitivo: number | null = 0,
+  anteriores: readonly AfastamentoSnapshot[] = [],
 ): SnapshotConsolidacao {
   const { vinculo, jornada, ctx, marcacoes } = visao;
   const snapshot = snapshotZerado(vinculo.id);
+  const alvo: Alvo = { snapshot, pendencias: new Set() };
   const inicioNoturno = minutos(parametros.noturnoDas);
   const fimNoturno = minutos(parametros.noturnoAte);
-  const pendencias = new Set<CampoPendente>(['dsrMinutos']);
   let extras = 0;
 
   for (const dia of diasDoIntervalo(periodo.de, periodo.ate)) {
@@ -99,21 +220,7 @@ export function consolidarPonto(
       (vinculo.dataDesligamento !== null && dia > vinculo.dataDesligamento)
     )
       continue;
-
-    if (cobertoPorAusencia(dia, ctx.ausencias, TIPOS_AFASTAMENTO)) {
-      pendencias.add('afastamentos');
-      if (diaUtil && cobertoPorAusencia(dia, ctx.ausencias, ['ATESTADO']))
-        snapshot.faltasComAtestado++;
-      continue;
-    }
-    if (cobertoPorAusencia(dia, ctx.ausencias, ['FERIAS'])) {
-      pendencias.add('ferias');
-      continue;
-    }
-    if (cobertoPorAusencia(dia, ctx.ausencias, ['FALTA'])) {
-      if (diaUtil) snapshot.faltasInjustificadas++;
-      continue;
-    }
+    if (registrarDia(dia, diaUtil, ctx.ausencias, alvo)) continue;
 
     const batidas = marcacoes.get(dia);
     if (!batidas) continue;
@@ -144,6 +251,8 @@ export function consolidarPonto(
     parametros.limiteHeMensalMinutos ?? extras,
   );
   snapshot.minutosHe100 = extras - snapshot.minutosHe50;
+  snapshot.diasRepousoMes = diasDeRepouso(periodo, ctx);
+  preencherFontes(alvo, ctx.ausencias, anteriores, periodo, faltasAquisitivo);
   snapshot.bancoHorasMinutos = saldoDoVinculo({
     admissao: vinculo.dataAdmissao,
     desligamento: vinculo.dataDesligamento,
@@ -153,7 +262,7 @@ export function consolidarPonto(
     marcacoes: marcacoes.values(),
     ajustesMin: visao.ajustesMin,
   });
-  return registrarPendencias(snapshot, [...pendencias]);
+  return registrarPendencias(snapshot, [...alvo.pendencias]);
 }
 
 export function consolidarSemPonto(
@@ -161,6 +270,8 @@ export function consolidarSemPonto(
   periodo: PeriodoCompetencia,
   ausencias: readonly Ausencia[] = [],
   ajustesMin = 0,
+  faltasAquisitivo: number | null = 0,
+  anteriores: readonly AfastamentoSnapshot[] = [],
 ): SnapshotConsolidacao {
   const inicio =
     periodo.de > vinculo.dataAdmissao ? periodo.de : vinculo.dataAdmissao;
@@ -168,16 +279,13 @@ export function consolidarSemPonto(
     vinculo.dataDesligamento && vinculo.dataDesligamento < periodo.ate
       ? vinculo.dataDesligamento
       : periodo.ate;
-  const pendencias = new Set<CampoPendente>();
+  const alvo: Alvo = {
+    snapshot: { ...snapshotZerado(vinculo.id), bancoHorasMinutos: ajustesMin },
+    pendencias: new Set(),
+  };
   for (const dia of diasDoIntervalo(inicio, fim)) {
-    if (cobertoPorAusencia(dia, ausencias, TIPOS_AFASTAMENTO)) {
-      pendencias.add('afastamentos');
-    } else if (cobertoPorAusencia(dia, ausencias, ['FERIAS'])) {
-      pendencias.add('ferias');
-    }
+    registrarDia(dia, false, ausencias, alvo);
   }
-  return registrarPendencias(
-    { ...snapshotZerado(vinculo.id), bancoHorasMinutos: ajustesMin },
-    [...pendencias],
-  );
+  preencherFontes(alvo, ausencias, anteriores, periodo, faltasAquisitivo);
+  return registrarPendencias(alvo.snapshot, [...alvo.pendencias]);
 }

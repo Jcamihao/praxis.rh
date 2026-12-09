@@ -12,7 +12,6 @@ function entrada(valor = 500_000): EntradaLinha {
     ...snapshotZerado('vinculo'),
     ferias: null,
     afastamentos: [],
-    dsrMinutos: 0,
   } satisfies SnapshotConsolidado;
   return {
     competencia: { ano: 2026, mes: 3 },

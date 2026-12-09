@@ -11,6 +11,14 @@ import {
   type SnapshotConsolidacao,
   type SnapshotConsolidado,
 } from './entrada';
+import { calcularHorasExtras } from './horas-extras';
+import { calcularDsrHorasExtras } from './dsr-he';
+import {
+  diasCorridosCobertos,
+  salarioBaseCorrido,
+  verbasDeAusencias,
+} from './proventos-ausencias';
+import { diasDoIntervalo } from '../../ponto/regras/dias';
 import type { TabelasResolvidas } from './tabelas';
 import { arredondarFracao, inteiroNaFaixa, type Centavos } from './valores';
 import type { VerbaCalculada } from './verbas';
@@ -171,43 +179,40 @@ function validarHoras(consolidado: SnapshotConsolidado): void {
   ) {
     throw new Error('minutos de proventos invalidos');
   }
-  if (minutosHe50 > 0 || minutosHe100 > 0) {
-    throw new Error('regra de dsr sobre horas extras pendente');
-  }
 }
 
-export function calcularProventos(e: EntradaProventos): VerbaCalculada[] {
-  const periodo = periodoDaCompetencia(e.competencia);
-  validarMestre(e.mestre);
-  const { periodoAplicavel, diasUteisAplicaveis } = prepararCalendario(
-    e.calendario,
-    periodo,
-    e.consolidado.diasUteisMes,
-  );
-  const consolidado = exigirSnapshotPronto(e.consolidado, periodo);
-  const convencao = convencaoValidada(e.convenio);
-  const salario = salarioProporcional(
-    e.salarioVigente,
-    diasUteisAplicaveis,
-    consolidado.diasUteisMes,
-  );
-  validarHoras(consolidado);
-  const verbas: VerbaCalculada[] = [
-    {
-      codigo: 'SALARIO_BASE',
-      evento: 'PROVENTO',
-      valor: arredondarFracao(salario.numerador, salario.denominador),
-    },
-  ];
+export type ResultadoProventos = { verbas: VerbaCalculada[]; avisos: string[] };
 
-  if (consolidado.minutosNoturnos > 0) {
-    const nominal = salarioDasHoras(e.salarioVigente, periodoAplicavel);
-    const adicional = taxaNoturna(
-      e.mestre.adicionalNoturnoBps,
-      convencao,
-      periodoAplicavel,
-    );
-    verbas.push({
+function verbasDeHorasExtras(
+  e: EntradaProventos,
+  consolidado: SnapshotConsolidado,
+  periodo: PeriodoCompetencia,
+  convencao: ConvencaoSnapshot | null,
+): VerbaCalculada[] {
+  if (consolidado.minutosHe50 + consolidado.minutosHe100 === 0) return [];
+  return calcularHorasExtras(
+    consolidado,
+    salarioDasHoras(e.salarioVigente, periodo),
+    e.mestre,
+    convencao?.parametros ?? {},
+  );
+}
+
+function verbasDeNoturno(
+  e: EntradaProventos,
+  consolidado: SnapshotConsolidado,
+  periodo: PeriodoCompetencia,
+  convencao: ConvencaoSnapshot | null,
+): VerbaCalculada[] {
+  if (consolidado.minutosNoturnos === 0) return [];
+  const nominal = salarioDasHoras(e.salarioVigente, periodo);
+  const adicional = taxaNoturna(
+    e.mestre.adicionalNoturnoBps,
+    convencao,
+    periodo,
+  );
+  return [
+    {
       codigo: 'ADICIONAL_NOTURNO',
       evento: 'PROVENTO',
       valor: arredondarFracao(
@@ -219,9 +224,53 @@ export function calcularProventos(e: EntradaProventos): VerbaCalculada[] {
           BigInt(e.mestre.horaNoturnaMinutos) *
           10_000n,
       ),
-    });
-  }
+    },
+  ];
+}
 
+export const MENSAGEM_ADICIONAL_COM_AFASTAMENTO =
+  'adicional com afastamento no mes depende de definicao do contador';
+
+// Insalubridade e periculosidade no mes com afastamento: a base ainda nao foi definida pelo contador.
+function exigirAdicionaisSemAfastamento(
+  mestre: MestreParametros,
+  consolidado: SnapshotConsolidado,
+): void {
+  const comRisco =
+    (mestre.insalubridadeBps ?? 0) > 0 || (mestre.periculosidadeBps ?? 0) > 0;
+  if (comRisco && consolidado.afastamentos.length > 0) {
+    throw new Error(MENSAGEM_ADICIONAL_COM_AFASTAMENTO);
+  }
+}
+
+// Salario-base: sem ferias nem afastamento, proporcional aos dias uteis; com eles, salario / 30 x dias corridos.
+function salarioBaseDoMes(
+  e: EntradaProventos,
+  periodo: PeriodoCompetencia,
+  diasUteis: readonly string[],
+  consolidado: SnapshotConsolidado,
+): Centavos {
+  const cobertos = diasCorridosCobertos(periodo, consolidado);
+  if (cobertos === 0) {
+    const proporcional = salarioProporcional(
+      e.salarioVigente,
+      [...diasUteis],
+      consolidado.diasUteisMes,
+    );
+    return arredondarFracao(proporcional.numerador, proporcional.denominador);
+  }
+  return salarioBaseCorrido(
+    salarioDasHoras(e.salarioVigente, periodo),
+    periodo,
+    cobertos,
+  );
+}
+
+function verbasDeAdicionaisDeRisco(
+  e: EntradaProventos,
+  salarioCheio: ReturnType<typeof salarioProporcional>,
+): VerbaCalculada[] {
+  const verbas: VerbaCalculada[] = [];
   const insalubridade = e.mestre.insalubridadeBps ?? 0;
   if (insalubridade > 0) {
     if (!inteiroNaFaixa(e.tabelas.salarioMinimo, 1, Number.MAX_SAFE_INTEGER)) {
@@ -236,19 +285,79 @@ export function calcularProventos(e: EntradaProventos): VerbaCalculada[] {
       ),
     });
   }
-
   const periculosidade = e.mestre.periculosidadeBps ?? 0;
   if (periculosidade > 0) {
     verbas.push({
       codigo: 'PERICULOSIDADE',
       evento: 'PROVENTO',
       valor: arredondarFracao(
-        salario.numerador * BigInt(periculosidade),
-        salario.denominador * 10_000n,
+        salarioCheio.numerador * BigInt(periculosidade),
+        salarioCheio.denominador * 10_000n,
       ),
     });
   }
   return verbas;
+}
+
+// Proventos do mes e avisos dos afastamentos. Ferias, afastamento e DSR entram depois do salario-base.
+export function apurarProventos(e: EntradaProventos): ResultadoProventos {
+  const periodo = periodoDaCompetencia(e.competencia);
+  validarMestre(e.mestre);
+  const { periodoAplicavel, diasUteisAplicaveis } = prepararCalendario(
+    e.calendario,
+    periodo,
+    e.consolidado.diasUteisMes,
+  );
+  const consolidado = exigirSnapshotPronto(e.consolidado, periodo);
+  const convencao = convencaoValidada(e.convenio);
+  validarHoras(consolidado);
+  exigirAdicionaisSemAfastamento(e.mestre, consolidado);
+  const salarioBase = salarioBaseDoMes(
+    e,
+    periodoAplicavel,
+    diasUteisAplicaveis,
+    consolidado,
+  );
+  const horasExtras = verbasDeHorasExtras(
+    e,
+    consolidado,
+    periodoAplicavel,
+    convencao,
+  );
+  const ausencias = verbasDeAusencias({
+    ausencias: consolidado,
+    salarioVigente: e.salarioVigente,
+    periodo: periodoAplicavel,
+    dias: diasDoIntervalo(periodoAplicavel.de, periodoAplicavel.ate),
+  });
+  const verbas: VerbaCalculada[] = [
+    {
+      codigo: 'SALARIO_BASE',
+      evento: 'PROVENTO',
+      valor: salarioBase,
+    },
+    ...verbasDeNoturno(e, consolidado, periodoAplicavel, convencao),
+    ...horasExtras,
+    ...calcularDsrHorasExtras(
+      horasExtras,
+      consolidado.diasUteisMes,
+      consolidado.diasRepousoMes,
+    ),
+    ...ausencias.verbas,
+    ...verbasDeAdicionaisDeRisco(
+      e,
+      salarioProporcional(
+        e.salarioVigente,
+        diasUteisAplicaveis,
+        consolidado.diasUteisMes,
+      ),
+    ),
+  ];
+  return { verbas, avisos: ausencias.avisos };
+}
+
+export function calcularProventos(e: EntradaProventos): VerbaCalculada[] {
+  return apurarProventos(e).verbas;
 }
 
 export function avisosProventos(

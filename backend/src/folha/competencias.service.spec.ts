@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import type { ModulosService } from '../modulos/modulos.service';
+import type { CriptografiaService } from '../criptografia/criptografia.service';
 import type { Leitura, PontoLeitura } from '../ponto/ponto-leitura';
 import type { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { CompetenciasController } from './competencias.controller';
@@ -45,6 +46,13 @@ function ambiente(estado = 'ABERTA') {
     carregar: jest.fn().mockResolvedValue(leitura),
     carregarVinculos: jest.fn().mockResolvedValue(vinculos),
     carregarAusencias: jest.fn().mockResolvedValue(new Map()),
+    carregarEscalas: jest.fn().mockResolvedValue({
+      jornadas: new Map(),
+      diasNaoUteis: new Set(),
+    }),
+  };
+  const criptografia = {
+    decifrar: jest.fn((_escritorio: string, valor: string) => valor),
   };
   const auditoria = { registrar: jest.fn() };
   const modulos = { estaAtivo: jest.fn().mockResolvedValue(true) };
@@ -70,6 +78,7 @@ function ambiente(estado = 'ABERTA') {
         },
       ]),
     },
+    ausencia: { findMany: jest.fn().mockResolvedValue([]) },
     competenciaFolha: {
       update: jest.fn().mockResolvedValue({
         estado: 'CONSOLIDADA',
@@ -94,6 +103,7 @@ function ambiente(estado = 'ABERTA') {
     auditoria,
     ponto as unknown as PontoLeitura,
     modulos as unknown as ModulosService,
+    criptografia as unknown as CriptografiaService,
     () => data,
   );
   return {
@@ -123,7 +133,7 @@ it('lê em lote e consolida 3 vínculos usando o limite mensal e a janela noturn
       bancoHorasMinutos: 115,
       diasUteisMes: 21,
       diasUteisTrabalhados: 1,
-      pendencias: ['dsrMinutos'],
+      pendencias: [],
     }),
     expect.objectContaining({
       vinculoId: 'b',
@@ -176,9 +186,8 @@ it('mantém férias e espécie de afastamento pendentes sem inventar dados', asy
   ]);
   const recibo = await service.consolidar(prisma, ator, 'competencia');
   expect(recibo.consolidacoes[0].dados).toHaveProperty('pendencias', [
-    'dsrMinutos',
-    'ferias',
     'afastamentos',
+    'ferias',
   ]);
   expect(recibo.consolidacoes[0].dados).not.toHaveProperty('ferias');
   expect(recibo.consolidacoes[0].dados).not.toHaveProperty('afastamentos');
@@ -223,16 +232,16 @@ it('preserva ajuste do mês sem jornada nem marcação e dá precedência ao afa
   expect(recibo.consolidacoes[2].dados).toMatchObject({
     bancoHorasMinutos: 75,
     horasTrabalhadasMinutos: 0,
-    pendencias: ['afastamentos'],
-    ferias: null,
+    pendencias: ['afastamentos', 'ferias'],
   });
+  expect(recibo.consolidacoes[2].dados).not.toHaveProperty('ferias');
 });
 
 it('valida dias e afastamentos pelo mês da competência', () => {
   const snapshot = snapshotZerado('a');
   const fevereiro = { de: '2026-02-01', ate: '2026-02-28' };
   const afastamentos = [
-    { especie: 'LICENCA', inicio: '2026-01-31', fim: '2026-02-02' },
+    { categoria: 'EMPRESA_15_DIAS', inicio: '2026-01-31', fim: '2026-02-02' },
   ];
 
   expect(aplicarCorrecao(snapshot, { diasUteisMes: 29 }, fevereiro)).toBeNull();
@@ -315,3 +324,68 @@ it.each([
     expect(run).toHaveBeenCalledTimes(1);
   },
 );
+
+describe('faltas do periodo aquisitivo (janela k-1) e ferias de aquisitivos diferentes', () => {
+  const admitido = {
+    id: 'a',
+    empresaClienteId: 'empresa',
+    dataAdmissao: '2024-03-15',
+    dataDesligamento: null,
+  };
+  const feriasEm = (inicio: string, fim: string) => ({
+    tipo: 'FERIAS',
+    inicio,
+    fim,
+    abonoDias: 0,
+  });
+  const faltaEm = (inicio: string, fim: string) => ({
+    tipo: 'FALTA',
+    inicio,
+    fim,
+  });
+
+  it('ferias em 2026-03-05 (aquisitivo k=1) contam as faltas do aquisitivo k-1: 2024-03-15 a 2025-03-14', async () => {
+    const { service, prisma, modulos, ponto } = ambiente();
+    modulos.estaAtivo.mockResolvedValue(false);
+    ponto.carregarVinculos.mockResolvedValue([admitido]);
+    ponto.carregarAusencias.mockImplementation(
+      (_tx, _esc, _ids, periodo: { de: string }) =>
+        Promise.resolve(
+          periodo.de === '2024-03-15'
+            ? new Map([['a', [faltaEm('2024-04-17', '2024-04-17')]]])
+            : new Map([['a', [feriasEm('2026-03-05', '2026-03-06')]]]),
+        ),
+    );
+    const recibo = await service.consolidar(prisma, ator, 'competencia');
+    expect(ponto.carregarAusencias).toHaveBeenCalledWith(
+      expect.anything(),
+      ator.escritorioId,
+      ['a'],
+      { de: '2024-03-15', ate: '2025-03-14' },
+    );
+    expect(recibo.consolidacoes[0].dados).toMatchObject({
+      ferias: { ausenciasPeriodoAquisitivo: 1 },
+    });
+  });
+
+  it('ferias de aquisitivos diferentes no mesmo mes: sem base, pendencia de ferias', async () => {
+    const { service, prisma, modulos, ponto } = ambiente();
+    modulos.estaAtivo.mockResolvedValue(false);
+    ponto.carregarVinculos.mockResolvedValue([admitido]);
+    ponto.carregarAusencias.mockResolvedValue(
+      new Map([
+        [
+          'a',
+          [
+            feriasEm('2026-03-05', '2026-03-06'),
+            feriasEm('2026-03-20', '2026-03-24'),
+          ],
+        ],
+      ]),
+    );
+    const recibo = await service.consolidar(prisma, ator, 'competencia');
+    const dados = recibo.consolidacoes[0].dados as Record<string, unknown>;
+    expect(dados.pendencias).toEqual(expect.arrayContaining(['ferias']));
+    expect(dados).not.toHaveProperty('ferias');
+  });
+});
