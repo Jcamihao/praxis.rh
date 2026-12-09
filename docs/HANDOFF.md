@@ -1,5 +1,9 @@
 # praxis.rh: handoff (passagem de bastão)
 
+**2026-12-09 — ponto de retomada imediato:** task 8 da folha (férias com abono, afastamento por espécie e cindimento, DSR sobre HE) pronta na branch `feat/folha-ferias` (worktree `/home/caminhao/coding/praxis-folha-task8`, base `develop` a4750b1). Commits locais, sem push, sem merge. Números e mutantes em `docs/REVISAO-FOLHA-TASK8.md`.
+**Branch de trabalho:** `feat/folha-ferias`, tipo feat, base `develop` a4750b1, local, sem remoto (não conferi com `git fetch`). Nada enviado.
+**O que falta:** 1. conferência final do agente principal. 2. integrar na develop com `--no-ff`, após o ok do dono. 3. validação com contador das regras em CONTRATO-FOLHA 10-B. 4. rodar e2e restantes e repetir intermitentes (15x/30x) e fusos de integração. 5. decisão do dono sobre pendências em aberto (VT/benefício e periculosidade em afastamento; faltas do aquisitivo em dias corridos).
+
 **2026-12-09 — ponto de retomada imediato:** task 7 (deduções) pronta na worktree `/home/caminhao/coding/praxis-folha-task7`. Revisão sonnet sem BLOQUEIA. Ajustes A1 (falta limitada ao salário com aviso), M1 a M6 e B1 a B11 aplicados; mutantes S1, S13 e S16 mortos. Detalhes e números: `docs/REVISAO-FOLHA-TASK7.md`.
 **Branch de trabalho:** `feat/folha-deducoes`, tipo feat, base `develop` 5c023f4, local, sem remoto (não conferi com `git fetch`). Nada enviado.
 **O que falta:** 1. conferência final do agente principal. 2. integrar na develop com `--no-ff`, após o ok do dono. 3. Task 10: bloquear fechamento com líquido negativo. 4. validação da regra de pensão no IRRF com contador. 5. `prisma format` nos dois campos novos (não feito: formatava outros modelos). 6. mutantes em mestre e DTO.
