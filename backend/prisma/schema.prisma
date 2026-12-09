@@ -73,6 +73,7 @@ model Usuario {
   ajustesBancoCriados   AjusteBancoHoras[] @relation("AjusteCriadoPor")
   lembretesPontoCriados LembretePonto[]    @relation("LembretePontoLembradoPor")
   mestresFolhaCriados   MestreFolha[]      @relation("MestreFolhaCriadoPor")
+  adiantamentosFolhaCriados AdiantamentoFolha[] @relation("AdiantamentoFolhaCriadoPor")
 
   @@unique([id, escritorioId])
 }
@@ -323,6 +324,8 @@ model Vinculo {
   jornada            JornadaVinculo?
   mestreFolha        MestreFolha?
   consolidacoesFolha ConsolidacaoVinculo[]
+  linhasFolha        FolhaLinha[]
+  adiantamentosFolha AdiantamentoFolha[]
   marcacoes          MarcacaoPonto[]
   ajustesBanco       AjusteBancoHoras[]
   lembretesPonto     LembretePonto[]
@@ -613,6 +616,8 @@ model CompetenciaFolha {
   fechadaEm        DateTime?
   motivoReabertura String?
   consolidacoes    ConsolidacaoVinculo[]
+  linhasFolha      FolhaLinha[]
+  adiantamentos    AdiantamentoFolha[]
 
   @@unique([empresaClienteId, ano, mes, escritorioId])
   @@unique([id, escritorioId, empresaClienteId])
@@ -630,6 +635,71 @@ model ConsolidacaoVinculo {
   corrigidoEm      DateTime?
 
   @@unique([competenciaId, vinculoId])
+  @@index([vinculoId, escritorioId, empresaClienteId])
+}
+
+enum TipoEventoVerba {
+  PROVENTO
+  DEDUCAO
+}
+
+// Linha da folha por vinculo e competencia (task 10). Dinheiro em centavos inteiros; `liquido`
+// pode ser NEGATIVO (aviso do contrato, nao erro: caber ou nao fechar e decisao da task 11).
+// Recalcular substitui a linha (deleteMany + create): sem UPDATE para o papel app.
+model FolhaLinha {
+  id               String            @id @default(uuid())
+  escritorioId     String
+  empresaClienteId String
+  competenciaId    String
+  competencia      CompetenciaFolha  @relation(fields: [competenciaId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId        String
+  vinculo          Vinculo           @relation(fields: [vinculoId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  liquido          Int
+  baseInss         Int
+  baseIrrf         Int
+  baseFgts         Int
+  avisos           Json
+  calculadaEm      DateTime
+  verbas           FolhaVerba[]
+
+  @@unique([id, escritorioId])
+  @@unique([competenciaId, vinculoId])
+  @@index([vinculoId, escritorioId, empresaClienteId])
+}
+
+// Verba de uma linha. `tratamento` e o snapshot do catalogo no momento do calculo: mes fechado
+// exibe o que valeu no calculo, mesmo se o catalogo de codigo evoluir.
+model FolhaVerba {
+  id           String          @id @default(uuid())
+  escritorioId String
+  linhaId      String
+  linha        FolhaLinha      @relation(fields: [linhaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  codigo       String
+  evento       TipoEventoVerba
+  valor        Int
+  base         Int?
+  tratamento   Json
+
+  @@index([linhaId])
+}
+
+// Adiantamento lancado numa competencia (entra na proxima composicao da linha como
+// adiantamentosCentavos). Sem rota de apagar: lance errado se corrige com outro valor a menor.
+model AdiantamentoFolha {
+  id               String           @id @default(uuid())
+  escritorioId     String
+  empresaClienteId String
+  competenciaId    String
+  competencia      CompetenciaFolha @relation(fields: [competenciaId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId        String
+  vinculo          Vinculo          @relation(fields: [vinculoId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  valor            Int
+  diaPlanejado     DateTime?        @db.Date
+  criadoPorId      String
+  criadoPor        Usuario          @relation("AdiantamentoFolhaCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime         @default(now())
+
+  @@index([competenciaId, vinculoId])
   @@index([vinculoId, escritorioId, empresaClienteId])
 }
 

@@ -1,0 +1,486 @@
+import {
+  HttpException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { EstadoCompetencia, type Prisma } from '@prisma/client';
+import { AuditoriaService } from '../auditoria/auditoria.service';
+import {
+  aadDe,
+  CriptografiaService,
+} from '../criptografia/criptografia.service';
+import { type Ator } from '../comum/ator';
+import { diaCivil } from '../comum/datas';
+import { PontoLeitura } from '../ponto/ponto-leitura';
+import { ehDiaDeTrabalho } from '../ponto/regras/calendario';
+import { diasDoIntervalo } from '../ponto/regras/dias';
+import { CompetenciasService } from './competencias.service';
+import { ConvencoesService } from './convencoes.service';
+import { RELOGIO, type Relogio } from './relogio';
+import type { SnapshotConsolidado } from './regras/entrada';
+import { comporLinha } from './regras/deducoes';
+import { type EntradaLinha, type Pencao } from './regras/motor';
+import type { TabelasResolvidas } from './regras/tabelas';
+import { TabelasFolhaService } from './tabelas-folha.service';
+import { snapshotValido, type SnapshotConsolidacao } from './regras/entrada';
+import {
+  contemDia,
+  periodoDaCompetencia,
+  type VigenciaSalarial,
+} from './regras/vigencias-salariais';
+import { tratamentoDe } from './regras/verbas';
+
+type Tx = Prisma.TransactionClient;
+
+type MestreLinha = {
+  id: string;
+  minutosMensais: number;
+  adicionalHe50Bps: number;
+  adicionalHe100Bps: number;
+  adicionalNoturnoBps: number;
+  horaNoturnaMinutos: number;
+  insalubridadeBps: number | null;
+  periculosidadeBps: number | null;
+  pencao: string | null;
+  vtValorCentavos: string | null;
+  beneficioValorCentavos: string | null;
+};
+
+type LinhaPreparada = {
+  vinculoId: string;
+  linha: ReturnType<typeof comporLinha>;
+};
+
+// Orquestrador do calculo (task 10): monta a EntradaLinha de cada vinculo a partir do que a
+// competencia consolidou (regra nenhuma aqui — o motor e puro em regras/) e grava a linha com as
+// verbas. Erro de fonte ou de regra = 422 e a competencia NAO muda de estado (fail-closed: ou o
+// lote inteiro compoe, ou nada e gravado).
+@Injectable()
+export class CalculoService {
+  constructor(
+    private readonly auditoria: AuditoriaService,
+    private readonly criptografia: CriptografiaService,
+    private readonly competencias: CompetenciasService,
+    private readonly convencoes: ConvencoesService,
+    private readonly tabelas: TabelasFolhaService,
+    private readonly ponto: PontoLeitura,
+    @Inject(RELOGIO) private readonly relogio: Relogio,
+  ) {}
+
+  async calcular(
+    tx: Tx,
+    ator: Ator,
+    competenciaId: string,
+  ): Promise<{ linhas: number; recalculei: boolean }> {
+    const competencia = await this.competencias.travarPara(
+      tx,
+      ator,
+      competenciaId,
+      'calcular',
+    );
+    const recalculei = competencia.estado === EstadoCompetencia.CALCULADA;
+    const { escritorioId } = ator;
+    const { empresaClienteId } = competencia;
+    const competenciaRegra = { ano: competencia.ano, mes: competencia.mes };
+    const periodo = periodoDaCompetencia(competenciaRegra);
+
+    const consolidados = await tx.consolidacaoVinculo.findMany({
+      where: { competenciaId, escritorioId },
+      orderBy: { vinculoId: 'asc' },
+      select: { vinculoId: true, dados: true },
+    });
+    const prontos: { vinculoId: string; snapshot: SnapshotConsolidado }[] = [];
+    for (const { vinculoId, dados } of consolidados) {
+      const snapshot = dados as SnapshotConsolidacao;
+      if (!Array.isArray(snapshot.pendencias) || snapshot.pendencias.length) {
+        throw new UnprocessableEntityException(
+          'snapshot de folha com pendencias',
+        );
+      }
+      if (!snapshotValido(snapshot, vinculoId, periodo)) {
+        throw new UnprocessableEntityException('snapshot de folha invalido');
+      }
+      // snapshotValido com pendencias vazias ja garantiu ferias/afastamentos presentes.
+      const limpo = Object.fromEntries(
+        Object.entries(snapshot).filter(([campo]) => campo !== 'pendencias'),
+      );
+      prontos.push({
+        vinculoId,
+        snapshot: limpo as unknown as SnapshotConsolidado,
+      });
+    }
+    const tabelasResolvidas = await this.semTabela(
+      this.tabelas.resolver(tx, competenciaRegra),
+    );
+
+    // Vinculos em ordem estavel: a primeira falha deterministica vence, nao a corrida.
+    const linhas: LinhaPreparada[] = [];
+    for (const { vinculoId, snapshot } of prontos) {
+      linhas.push({
+        vinculoId,
+        linha: await this.prepararLinha(
+          tx,
+          ator,
+          competenciaId,
+          empresaClienteId,
+          competenciaRegra,
+          snapshot,
+          tabelasResolvidas,
+        ),
+      });
+    }
+
+    await this.substituir(
+      tx,
+      escritorioId,
+      competenciaId,
+      empresaClienteId,
+      linhas,
+    );
+    await tx.competenciaFolha.update({
+      where: { id: competenciaId, escritorioId },
+      data: { estado: EstadoCompetencia.CALCULADA },
+    });
+    await this.auditoria.registrar(
+      tx,
+      ator,
+      'REGISTROU',
+      'CompetenciaFolha',
+      competenciaId,
+    );
+    if (linhas.length) {
+      await this.auditoria.registrar(tx, ator, 'REGISTROU', 'FolhaLinha');
+    }
+    return { linhas: linhas.length, recalculei };
+  }
+
+  async listar(
+    tx: Tx,
+    ator: Ator,
+    competenciaId: string,
+  ): Promise<{
+    competenciaId: string;
+    estado: EstadoCompetencia;
+    linhas: object[];
+  }> {
+    const competencia = await tx.competenciaFolha.findFirst({
+      where: { id: competenciaId, escritorioId: ator.escritorioId },
+      select: { id: true, estado: true },
+    });
+    if (!competencia) throw new NotFoundException('competencia nao encontrada');
+    const gravadas = await tx.folhaLinha.findMany({
+      where: { competenciaId, escritorioId: ator.escritorioId },
+      orderBy: { vinculoId: 'asc' },
+      select: {
+        id: true,
+        vinculoId: true,
+        empresaClienteId: true,
+        liquido: true,
+        baseInss: true,
+        baseIrrf: true,
+        baseFgts: true,
+        avisos: true,
+        calculadaEm: true,
+        verbas: {
+          orderBy: [{ evento: 'asc' }, { codigo: 'asc' }],
+          select: {
+            codigo: true,
+            evento: true,
+            valor: true,
+            base: true,
+            tratamento: true,
+          },
+        },
+      },
+    });
+    await this.auditoria.registrar(tx, ator, 'LEU', 'FolhaLinha');
+    return {
+      competenciaId: competencia.id,
+      estado: competencia.estado,
+      linhas: gravadas.map((linha) => ({
+        ...linha,
+        avisos: linha.avisos as string[],
+      })),
+    };
+  }
+
+  // A entrada do motor e montada com leituras por vinculo (a lista de vinculos vem da propria
+  // competencia; sem consulta por campo solto): dias uteis da escala, vigencias decifradas,
+  // dedugoes do mestre, adiantamentos e dependentes vigentes.
+  private async prepararLinha(
+    tx: Tx,
+    ator: Ator,
+    competenciaId: string,
+    empresaClienteId: string,
+    competencia: { ano: number; mes: number },
+    snapshot: SnapshotConsolidado,
+    tabelas: TabelasResolvidas,
+  ): Promise<ReturnType<typeof comporLinha>> {
+    const { escritorioId } = ator;
+    const vinculoId = snapshot.vinculoId;
+    const periodo = periodoDaCompetencia(competencia);
+    const [entrada] = await this.ponto.carregarVinculos(tx, escritorioId, {
+      id: vinculoId,
+      empresaClienteId,
+    });
+    if (!entrada) throw new NotFoundException('vinculo nao encontrado');
+    const { jornadas, diasNaoUteis } = await this.ponto.carregarEscalas(
+      tx,
+      escritorioId,
+      [vinculoId],
+      periodo.de,
+      periodo.ate,
+    );
+    const jornada = jornadas.get(vinculoId);
+    if (!jornada) throw new Error('escala do vinculo indisponivel');
+    const ctx = { diasNaoUteis, ausencias: [] };
+    const diasUteis = diasDoIntervalo(periodo.de, periodo.ate).filter((dia) =>
+      ehDiaDeTrabalho(dia, jornada, ctx),
+    );
+    const de =
+      entrada.dataAdmissao > periodo.de ? entrada.dataAdmissao : periodo.de;
+    const ate =
+      entrada.dataDesligamento !== null &&
+      entrada.dataDesligamento < periodo.ate
+        ? entrada.dataDesligamento
+        : periodo.ate;
+    const diasAplicaveis = diasUteis.filter((dia) => contemDia(de, ate, dia));
+
+    const mestre = await tx.mestreFolha.findFirst({
+      where: { vinculoId, escritorioId },
+      select: {
+        id: true,
+        minutosMensais: true,
+        adicionalHe50Bps: true,
+        adicionalHe100Bps: true,
+        adicionalNoturnoBps: true,
+        horaNoturnaMinutos: true,
+        insalubridadeBps: true,
+        periculosidadeBps: true,
+        pencao: true,
+        vtValorCentavos: true,
+        beneficioValorCentavos: true,
+        dependentes: {
+          where: { ate: null },
+          select: { paraIrrf: true, paraSalarioFamilia: true },
+        },
+      },
+    });
+    if (!mestre) throw new NotFoundException('mestre nao encontrado');
+    const salarioVigente = await this.vigencias(
+      tx,
+      escritorioId,
+      mestre.id,
+      periodo,
+      diasAplicaveis,
+    );
+
+    const entradaLinha: EntradaLinha = {
+      competencia,
+      consolidado: snapshot,
+      calendario: {
+        diasUteisDaCompetencia: diasUteis,
+        admissao: entrada.dataAdmissao,
+        desligamento: entrada.dataDesligamento,
+      },
+      salarioVigente,
+      mestre: {
+        minutosMensais: mestre.minutosMensais,
+        adicionalHe50Bps: mestre.adicionalHe50Bps,
+        adicionalHe100Bps: mestre.adicionalHe100Bps,
+        adicionalNoturnoBps: mestre.adicionalNoturnoBps,
+        horaNoturnaMinutos: mestre.horaNoturnaMinutos,
+        insalubridadeBps: mestre.insalubridadeBps,
+        periculosidadeBps: mestre.periculosidadeBps,
+        pencao: this.pencao(escritorioId, mestre),
+        vtValorCentavos: this.deducao(escritorioId, mestre, 'vtValorCentavos'),
+        beneficioValorCentavos: this.deducao(
+          escritorioId,
+          mestre,
+          'beneficioValorCentavos',
+        ),
+      },
+      tabelas,
+      convenio: await this.convencoes.resolver(
+        tx,
+        escritorioId,
+        mestre.id,
+        competencia,
+      ),
+      adiantamentosCentavos: await this.adiantamentos(
+        tx,
+        escritorioId,
+        competenciaId,
+        vinculoId,
+      ),
+      dependentes: mestre.dependentes.flatMap((dependente) => [
+        ...(dependente.paraIrrf ? [{ tipo: 'IRRF' as const }] : []),
+        ...(dependente.paraSalarioFamilia
+          ? [{ tipo: 'SALARIO_FAMILIA' as const }]
+          : []),
+      ]),
+    };
+    try {
+      return comporLinha(entradaLinha);
+    } catch (erro) {
+      if (erro instanceof HttpException) throw erro;
+      // As regras falam em snake_case sem dado do usuario: a mensagem e diagnostico, nao eco.
+      throw new UnprocessableEntityException(
+        erro instanceof Error && /^[a-z0-9_ ]+$/.test(erro.message)
+          ? erro.message
+          : 'calculo nao realizado',
+      );
+    }
+  }
+
+  private async vigencias(
+    tx: Tx,
+    escritorioId: string,
+    mestreId: string,
+    periodo: { de: string; ate: string },
+    diasAplicaveis: string[],
+  ): Promise<VigenciaSalarial[]> {
+    const linhas = await tx.salarioVigencia.findMany({
+      where: {
+        mestreId,
+        desde: { lte: new Date(`${periodo.ate}T00:00:00Z`) },
+        OR: [
+          { ate: null },
+          { ate: { gte: new Date(`${periodo.de}T00:00:00Z`) } },
+        ],
+      },
+      orderBy: { desde: 'asc' },
+      select: { id: true, desde: true, ate: true, valorCifrado: true },
+    });
+    if (linhas.length === 0) {
+      throw new UnprocessableEntityException(
+        'vinculo sem salario na competencia',
+      );
+    }
+    return linhas.map((linha) => {
+      const desde = diaCivil(linha.desde);
+      const ate = linha.ate ? diaCivil(linha.ate) : null;
+      return {
+        valor: Number(
+          this.criptografia.decifrar(
+            escritorioId,
+            linha.valorCifrado,
+            aadDe('SalarioVigencia', 'valorCifrado', linha.id, escritorioId),
+          ),
+        ),
+        desde,
+        ate,
+        diasComVigor: diasAplicaveis.filter((dia) => contemDia(desde, ate, dia))
+          .length,
+      };
+    });
+  }
+
+  private pencao(escritorioId: string, mestre: MestreLinha): Pencao | null {
+    if (mestre.pencao === null) return null;
+    const decifrada = JSON.parse(
+      this.criptografia.decifrar(
+        escritorioId,
+        mestre.pencao,
+        aadDe('MestreFolha', 'pencao', mestre.id, escritorioId),
+      ),
+    ) as Pencao;
+    if (decifrada.tipo === 'PERCENTUAL') {
+      return { tipo: 'PERCENTUAL', percentualBps: decifrada.percentualBps };
+    }
+    return { tipo: 'FIXO', valorCentavos: decifrada.valorCentavos };
+  }
+
+  private deducao(
+    escritorioId: string,
+    mestre: MestreLinha,
+    coluna: 'vtValorCentavos' | 'beneficioValorCentavos',
+  ): number | null {
+    const valor = mestre[coluna];
+    if (valor === null) return null;
+    return Number(
+      this.criptografia.decifrar(
+        escritorioId,
+        valor,
+        aadDe('MestreFolha', coluna, mestre.id, escritorioId),
+      ),
+    );
+  }
+
+  private async adiantamentos(
+    tx: Tx,
+    escritorioId: string,
+    competenciaId: string,
+    vinculoId: string,
+  ): Promise<number> {
+    const soma = await tx.adiantamentoFolha.aggregate({
+      where: { escritorioId, competenciaId, vinculoId },
+      _sum: { valor: true },
+    });
+    return soma._sum.valor ?? 0;
+  }
+
+  // Recalcular substitui: apaga verbas e linhas da competencia (sem UPDATE pelo papel app) e
+  // grava a composicao nova na mesma transacao.
+  private async substituir(
+    tx: Tx,
+    escritorioId: string,
+    competenciaId: string,
+    empresaClienteId: string,
+    linhas: LinhaPreparada[],
+  ): Promise<void> {
+    await tx.folhaVerba.deleteMany({
+      where: { escritorioId, linha: { competenciaId } },
+    });
+    await tx.folhaLinha.deleteMany({
+      where: { escritorioId, competenciaId },
+    });
+    if (linhas.length === 0) return;
+    const calculadaEm = this.relogio();
+    const gravadas = await tx.folhaLinha.createManyAndReturn({
+      data: linhas.map(({ vinculoId, linha }) => ({
+        escritorioId,
+        empresaClienteId,
+        competenciaId,
+        vinculoId,
+        liquido: linha.liquido,
+        baseInss: linha.baseInss,
+        baseIrrf: linha.baseIrrf,
+        baseFgts: linha.baseFgts,
+        avisos: linha.avisos,
+        calculadaEm,
+      })),
+      select: { id: true, vinculoId: true },
+    });
+    const porVinculo = new Map(gravadas.map((g) => [g.vinculoId, g.id]));
+    await tx.folhaVerba.createMany({
+      data: linhas.flatMap(({ vinculoId, linha }) =>
+        linha.verbas.map((verba) => ({
+          escritorioId,
+          linhaId: porVinculo.get(vinculoId)!,
+          codigo: verba.codigo,
+          evento: verba.evento,
+          valor: verba.valor,
+          base: verba.base ?? null,
+          tratamento: tratamentoDe(verba.codigo),
+        })),
+      ),
+    });
+  }
+
+  private async semTabela<T>(promessa: Promise<T>): Promise<T> {
+    try {
+      return await promessa;
+    } catch (erro) {
+      if (
+        erro instanceof Error &&
+        erro.message === 'sem tabela para a competencia'
+      ) {
+        throw new UnprocessableEntityException(erro.message);
+      }
+      throw erro;
+    }
+  }
+}

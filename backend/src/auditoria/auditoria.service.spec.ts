@@ -57,6 +57,8 @@ describe('listas de auditoria', () => {
       'ConsolidacaoVinculo',
       'ConvencaoFolha',
       'MensagemEmail',
+      'FolhaLinha',
+      'AdiantamentoFolha',
     ]);
   });
 });
