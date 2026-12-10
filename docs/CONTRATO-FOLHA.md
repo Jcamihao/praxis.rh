@@ -292,13 +292,17 @@ Desvio da task 15: o plano nomeou a guarda `test/folha-sem-dinheiro.spec.ts`; el
 |---|---|
 | sem `formato`, ou `formato=json` | 200 `HoleriteJson` (10-D) |
 | `formato=pdf` | 200 `application/pdf`, `Content-Disposition: attachment; filename="holerite-AAAA-MM-<8 primeiros caracteres do id da linha>.pdf"`. O nome não tem dado pessoal. |
-| outro valor (`xml`, `PDF`...) | 400 `formato invalido`, sem eco do valor |
+| outro valor (`xml`, `PDF`...), ou o parâmetro repetido (`?formato=pdf&formato=pdf`) | 400 `formato invalido`, sem eco do valor |
 
 **Erros:**
 - 404 `linha nao encontrada`: id inexistente ou de outro escritório (a busca sempre filtra pelo escritório do token).
 - 409 `competencia sem calculo`: competência em ABERTA ou CONSOLIDADA.
-- 422 `holerite invalido`: validação de 10-D recusou (resumo diferente da soma das verbas, mais de 300 verbas, texto fora do limite), ou CPF ausente / sem 11 dígitos, ou CNPJ da empresa sem 14 dígitos. Não ecoa dado pessoal.
+- 422 `cpf ausente`: CPF da pessoa ausente ou sem 11 dígitos. Mensagem distinta, sem eco de dado.
+- 422 `holerite invalido`: validação de 10-D recusou (resumo diferente da soma das verbas, mais de 300 verbas, texto fora do limite), verba com código fora do catálogo, CNPJ sem 14 dígitos, ou PDF que não cabe. Não ecoa dado pessoal.
+- 400 do pipe (id que não é UUID): nenhuma leitura feita.
+- Em todos os 422 e 400 acima não há LEU. A entrega (JSON ou PDF) é montada dentro da transação, antes da LEU.
 - 5xx: falha ao gravar a LEU. Nada é devolvido (fail-closed).
+- 404 também para pessoa da linha que não existe mais; erro de decifragem do CPF ou do nome vira 5xx sem LEU.
 
 **Estados que geram holerite:** CALCULADA (prévia) e FECHADA. A prévia é **decisão a confirmar pelo dono**: se ele não aceitar, a rota responde 409 em CALCULADA.
 
