@@ -84,3 +84,38 @@ Data: 2026-12-10.
 - D2 (estabilidade): a regra legal e a janela (inicio na confirmacao da gravidez ou fim + 5 meses) precisam de contador ou juridico.
 - Quem le o motivo da excecao: hoje ADMIN e ANALISTA (igual a quem desliga). Confirmar.
 - Corrida licenca nova x desligamento concorrente: aceita nesta versao (documentada no CONTRATO-PESSOAS, secao 7).
+
+## Rodada 2 (2026-12-10): correcao da revisao sonnet
+
+- Reprovacao: B1 bloqueia. `Ausencia.especie` e cifrada (migration `20261213110000_ausencia_especie_cifrada`). O repositorio comparava texto puro com `MATERNIDADE`: em producao a regra nunca acionava.
+- Por que os testes nao pegaram: (1) o spec do repositorio usava cripto fake e mock que devolvia especie em claro; (2) o e2e criava a licenca direto com `tx.ausencia.create` e especie em claro, nunca pela API, entao nunca passou pela cifra; (3) nenhum teste lia a linha do banco como cifrada.
+- Correcao: SQL filtra `tipo = LICENCA`, `situacao` em PREVISTA e REGISTRADA e especie preenchida; especie decifrada com `aadDaEspecie` (mesmo helper de ferias/competencias, sem cifra nova); filtro MATERNIDADE no app; falha de decifragem = erro.
+- A1: e2e cria licencas pela API (POST /ausencias, pedidos, recusar, cancelar, registrar); prova no banco (owner) que especie nao e texto puro; casos PEDIDA, RECUSADA, CANCELADA e AUXILIO_DOENCA nao acionam; PREVISTA e REGISTRADA acionam. Spec do repositorio com `cifrarEspecie` real; ciphertext corrompido e AAD de outra linha = erro.
+- M1: `GET /vinculos/:id/excecoes` tolerante a linha ilegivel (motivo null, ilegivel true, log sem dado pessoal). Unit e e2e (ciphertext corrompido via owner).
+- M2: `@Papeis('ADMIN','ANALISTA')` explicito em PATCH, GET estabilidade e GET excecoes (teste com Reflect.getMetadata). LEU em GET excecoes (fail-closed, `Vinculo:<id>`). GET estabilidade sem LEU: ressalva LGPD no contrato, decisao do dono.
+- Commit: `6df5c64` reune as tres frentes. Um `git add` anterior deixou tudo staged e o commit saiu unico. Nao reescrito (amend e reset proibidos). Merge `develop` 88891fd em `3df3d32`, sem conflito (HANDOFF entrou automatico).
+
+### Verde (2026-12-10, conferido pelo agente principal)
+- Unit nos 3 fusos (UTC, America/Sao_Paulo, Asia/Tokyo): estabilidade-maternidade 25, repositorio 13, vinculos-estabilidade 22, leitura 10, vinculos-papeis 3, vinculos.service 32, dto 20, auditoria 6. Tudo verde.
+- E2E novo: 29/29; repeticao 15/15 (3 lotes de 5, pausa 5 s).
+- Regressao e2e pos-merge: vinculos-alteracao 29, pessoas 10, ferias 35, pedidos-ausencia 24, auditoria 9, grants 53. RLS serial (rls + pessoas-vinculos-rls) 31.
+- eslint e prettier nos arquivos tocados: limpos. `nest build`: ok. tsc: 51 erros no projeto, nenhum nos arquivos tocados (um pre-existente em `vinculos.service.spec.ts` linha 23, fora do escopo).
+
+### Mutantes (um por vez, arquivo restaurado)
+- RECUSADA contando: morto (1 falha).
+- Sem decifrar (comparacao direta): morto (4).
+- Decifragem falha tratada como sem janela: morto (2).
+- Motivo ilegivel derruba a lista: morto (1).
+- Sem LEU em /excecoes: morto (2).
+- Sem @Papeis no PATCH: morto (1).
+- Sem filtro MATERNIDADE no app: morto (1).
+- Sem filtro de especie no SQL (`especie not null`): morto (1).
+- Sobreviventes: nenhum. Equivalentes: nenhum declarado.
+- Mutantes so em nivel unitario. Nao rodei mutante no e2e.
+
+### NAO verificado
+- Revisao sonnet nova: pendente (o coordenador decide).
+- Remoto: nao verificado (sem fetch). Nada enviado.
+- `graphify update .`: nao rodado (pedido do coordenador).
+- Suite completa do backend: nao rodada (so afetados e regressao listada).
+- Banco de teste: container descartavel na porta 5585, criado e derrubado nesta rodada.

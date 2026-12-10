@@ -191,8 +191,8 @@ Status: decisao D2 do dono, **a validar com contador ou juridico**. Sem data de 
 **Auditoria.** Acao nova `EXCECAO` sobre `Vinculo` (alvo `Vinculo:<id>`), gravada na mesma transacao. Sem valor de campo e sem motivo. O PATCH continua gravando `ALTEROU`.
 
 **Leituras.**
-- `GET /vinculos/:id/estabilidade` → `{ emEstabilidade: boolean, janelas: [{ inicio, fim, estabilidadeAte }] }`. `inicio` e `fim` sao as datas da licenca; `estabilidadeAte` e o ultimo dia da janela. `emEstabilidade` usa o dia de hoje em Sao Paulo.
-- `GET /vinculos/:id/excecoes` → lista das excecoes do vinculo, com `motivo` DECIFRADO. Mesma visibilidade do PATCH (modulo PESSOAS; ADMIN e ANALISTA). Decisao registrada: quem pode desligar tambem le o motivo.
+- `GET /vinculos/:id/estabilidade` → `{ emEstabilidade: boolean, janelas: [{ inicio, fim, estabilidadeAte }] }`. `inicio` e `fim` sao as datas da licenca; `estabilidadeAte` e o ultimo dia da janela. `emEstabilidade` usa o dia de hoje em Sao Paulo. NAO audita `LEU`: a resposta indica licenca de maternidade (dado derivado de saude). Ressalva LGPD registrada; o dono decide depois.
+- `GET /vinculos/:id/excecoes` → lista das excecoes do vinculo, com `motivo` DECIFRADO. Papeis ADMIN e ANALISTA (`@Papeis` explicito, mesmo no PATCH e no GET de estabilidade). Audita `LEU` sobre `Vinculo:<id>` antes de devolver, so quando a lista nao esta vazia, sem valor de campo; falha da trilha = nenhuma resposta (fail-closed). Linha com motivo ilegivel: `motivo: null`, `ilegivel: true`, aviso de log sem dado pessoal, o resto da lista segue. Decisao do dono pendente: quem le o motivo (hoje ADMIN e ANALISTA).
 - Vinculo de outro escritorio ou inexistente: 404 generico nas duas rotas.
 - `Cache-Control: no-store` nas duas.
 
@@ -201,5 +201,6 @@ Status: decisao D2 do dono, **a validar com contador ou juridico**. Sem data de 
 - Gravidez sem licenca registrada NAO e coberta. O sistema nao tem data de parto.
 - Licenca de maternidade cadastrada como outro tipo ou especie NAO conta (so `LICENCA` + `MATERNIDADE`).
 - Regra legal exata (inicio na confirmacao da gravidez, fim 5 meses apos o parto): a validar com contador ou juridico.
+- Especie da licenca e CIFRADA (AAD da propria linha). O filtro roda em SQL por `tipo` e `situacao`; a especie e decifrada no app. Falha de decifragem = erro 500 (fail-closed), nunca 'sem janela'.
 
 **Grants e migration.** Migration `20261215170000_desligamento_excecao`. O papel `praxis_rh_app` nao tem UPDATE nem DELETE em `DesligamentoExcecao` (verificado no e2e).
