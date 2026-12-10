@@ -2,6 +2,7 @@
   --secao-baixo: 40px;
   --secao-folga: 24px;
   --secao-baixo-celular: 28px;
+  --secao-titulo-baixo: 14px;
 }
 
 .miolo {
@@ -33,6 +34,21 @@ ol {
     inset: 78px 0 auto;
     height: 2px;
     background: var(--prax-preto);
+  }
+
+  .limite {
+    position: absolute;
+    inset-block: 10px 22px;
+    border-left: 1.5px dashed #9a9a9e;
+  }
+
+  .rotulo-limite {
+    position: absolute;
+    bottom: 0;
+    translate: -50% 0;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
   }
 
   .entrada {
