@@ -5,9 +5,11 @@ const RETICENCIAS = '...';
 
 // Titulo acima do teto corta e marca com reticencias: sempre o mesmo resultado para a mesma entrada.
 export function tituloDaPendencia(texto: string): string {
-  if (texto.length <= TAMANHO_TITULO_PENDENCIA) return texto;
+  const pontos = Array.from(texto);
+  if (pontos.length <= TAMANHO_TITULO_PENDENCIA) return texto;
   return (
-    texto.slice(0, TAMANHO_TITULO_PENDENCIA - RETICENCIAS.length) + RETICENCIAS
+    pontos.slice(0, TAMANHO_TITULO_PENDENCIA - RETICENCIAS.length).join('') +
+    RETICENCIAS
   );
 }
 

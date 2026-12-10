@@ -53,11 +53,19 @@ export function paraCandidato(item: DocumentoVencendo): CandidatoPendencia {
   };
 }
 
+// Sem nome de pessoa o trecho "de ..." some, sem espaco duplo.
 export function tituloDocumento(item: DocumentoVencendo): string {
   const verbo = item.situacao === 'VENCIDO' ? 'venceu' : 'vence';
-  return tituloDaPendencia(
-    `Documento ${item.tipo} de ${item.pessoaNome} ${verbo} em ${formatarData(item.validade)}`,
-  );
+  const nome = item.pessoaNome.trim();
+  const partes = [
+    'Documento',
+    item.tipo,
+    nome === '' ? '' : `de ${nome}`,
+    verbo,
+    'em',
+    formatarData(item.validade),
+  ];
+  return tituloDaPendencia(partes.filter((p) => p !== '').join(' '));
 }
 
 // AAAA-MM-DD para DD/MM/AAAA, sem passar por Date (sem efeito de fuso).

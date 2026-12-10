@@ -8,7 +8,7 @@ import {
 import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { AuditoriaService } from '../../auditoria/auditoria.service';
-import { hojeEmSaoPaulo, diaCivil } from '../../comum/datas';
+import { diaCivil } from '../../comum/datas';
 import type { Ator } from '../../comum/ator';
 import { CriptografiaService } from '../../criptografia/criptografia.service';
 import { TenantPrismaService } from '../../prisma/tenant-prisma.service';
@@ -84,7 +84,7 @@ export class PendenciasRegraService {
   async listar(
     escritorioId: string,
     estado: EstadoPendencia,
-  ): Promise<{ itens: PendenciaDto[]; total: number }> {
+  ): Promise<{ itens: PendenciaDto[]; total: number; ilegiveis: number }> {
     await this.sincronizarFontes(escritorioId);
     return this.tenant.run(escritorioId, async (tx) => {
       const total = await this.repo.contar(tx, escritorioId, estado);
@@ -94,10 +94,23 @@ export class PendenciasRegraService {
         estado,
         LIMITE_LISTA_PENDENCIAS,
       );
-      return {
-        itens: linhas.map((l) => this.paraDto(escritorioId, l)),
-        total,
-      };
+      const itens: PendenciaDto[] = [];
+      let ilegiveis = 0;
+      for (const linha of linhas) {
+        try {
+          itens.push(this.paraDto(escritorioId, linha));
+        } catch {
+          ilegiveis += 1;
+          this.logger.warn(
+            JSON.stringify({
+              evento: 'pendencia_ilegivel',
+              origem: linha.origem,
+              pendenciaId: linha.id,
+            }),
+          );
+        }
+      }
+      return { itens, total, ilegiveis };
     });
   }
 
@@ -119,7 +132,7 @@ export class PendenciasRegraService {
             venceEm,
           },
         );
-        await this.repo.aceitar(
+        const alterou = await this.repo.aceitar(
           tx,
           escritorioId,
           id,
@@ -127,6 +140,7 @@ export class PendenciasRegraService {
           usuarioId,
           agora,
         );
+        this.exigirUmaLinha(alterou);
         await this.auditoria.registrar(
           tx,
           ator,
@@ -151,7 +165,14 @@ export class PendenciasRegraService {
       escritorioId,
       async (tx) => {
         await this.exigirDecidivel(tx, escritorioId, id);
-        await this.repo.dispensar(tx, escritorioId, id, usuarioId, agora);
+        const alterou = await this.repo.dispensar(
+          tx,
+          escritorioId,
+          id,
+          usuarioId,
+          agora,
+        );
+        this.exigirUmaLinha(alterou);
         await this.auditoria.registrar(
           tx,
           ator,
@@ -185,14 +206,18 @@ export class PendenciasRegraService {
     return pendencia;
   }
 
+  // Decisao atualiza exatamente uma linha; outro valor significa que a pendencia deixou de estar SUGERIDA.
+  private exigirUmaLinha(alterou: number): void {
+    if (alterou !== 1) throw new ConflictException('pendencia ja decidida');
+  }
+
   // Coleta cada fonte (leitura, fora da transacao de escrita) e so depois grava, na transacao do escritorio.
   private async sincronizarFontes(escritorioId: string): Promise<void> {
-    const hoje = hojeEmSaoPaulo(this.relogio());
     const coletas: { origem: OrigemPendencia; coleta: ColetaPendencia }[] = [];
     for (const fonte of this.fontes) {
       coletas.push({
         origem: fonte.origem,
-        coleta: await fonte.coletar(escritorioId, hoje),
+        coleta: await fonte.coletar(escritorioId),
       });
     }
     const agora = this.relogio();
@@ -207,6 +232,7 @@ export class PendenciasRegraService {
           tx,
           escritorioId,
           origem,
+          coleta.candidatos.map((c) => c.chave),
         );
         const { criar, resolver } = sincronizar(coleta.candidatos, existentes);
         await this.repo.criarSugeridas(

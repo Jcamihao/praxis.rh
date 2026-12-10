@@ -27,6 +27,12 @@ describe('tituloDaPendencia', () => {
     expect(titulo).toBe('b'.repeat(117) + '...');
   });
 
+  it('corte por ponto de codigo: emoji nao e partido ao meio', () => {
+    const titulo = tituloDaPendencia('😀'.repeat(121));
+    expect(titulo).toBe('😀'.repeat(117) + '...');
+    expect(Array.from(titulo)).toHaveLength(TAMANHO_TITULO_PENDENCIA);
+  });
+
   it('e determinista: a mesma entrada da a mesma saida', () => {
     const longo = 'Documento x '.repeat(30);
     expect(tituloDaPendencia(longo)).toBe(tituloDaPendencia(longo));
@@ -88,6 +94,31 @@ describe('sincronizar', () => {
       ],
     );
     expect(r).toEqual({ criar: [], resolver: ['p2'] });
+  });
+});
+
+describe('sincronizar com existentes filtradas (consulta do repositorio)', () => {
+  const historico: { id: string; chave: string; estado: EstadoPendencia }[] = [
+    { id: 'h1', chave: 'K-1', estado: 'DISPENSADA' },
+    { id: 'h2', chave: 'K-2', estado: 'ACEITA' },
+    { id: 'h3', chave: 'K-3', estado: 'RESOLVIDA' },
+    { id: 's1', chave: 'K-4', estado: 'SUGERIDA' },
+    { id: 's2', chave: 'K-5', estado: 'SUGERIDA' },
+    { id: 'x1', chave: 'K-9', estado: 'ACEITA' },
+  ];
+  const coleta = [cand('K-1'), cand('K-2'), cand('K-4'), cand('K-6')];
+  const filtradas = historico.filter(
+    (e) => coleta.some((c) => c.chave === e.chave) || e.estado === 'SUGERIDA',
+  );
+
+  it('mesmo criar e mesmo resolver com o conjunto filtrado', () => {
+    expect(sincronizar(coleta, filtradas)).toEqual(
+      sincronizar(coleta, historico),
+    );
+    expect(sincronizar(coleta, filtradas)).toEqual({
+      criar: [cand('K-6')],
+      resolver: ['s2'],
+    });
   });
 });
 

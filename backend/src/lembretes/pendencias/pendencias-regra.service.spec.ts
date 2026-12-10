@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { ConflictException, Logger, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { CriptografiaService } from '../../criptografia/criptografia.service';
 import type { TenantPrismaService } from '../../prisma/tenant-prisma.service';
@@ -130,6 +130,54 @@ const cand = (
 });
 
 describe('PendenciasRegraService.listar', () => {
+  it('linha ilegivel nao derruba a lista: sai da lista, conta em ilegiveis e registra log sem dado pessoal', async () => {
+    const boa = linha({
+      id: 'b1',
+      titulo: 'C:Documento RG de Ana vence em 15/01/2027',
+    });
+    const quebrada = linha({ id: 'q1', titulo: 'QUEBRADO' });
+    const { service, repo, criptografia } = montar([], {
+      listar: jest.fn().mockResolvedValue([quebrada, boa]),
+      contar: jest.fn().mockResolvedValue(2),
+    });
+    criptografia.decifrar.mockImplementation((_e: string, valor: string) => {
+      if (valor === 'QUEBRADO') throw new Error('auth tag invalida');
+      return valor.slice(2);
+    });
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    const r = await service.listar(ESC, 'SUGERIDA');
+
+    expect(r.itens.map((i) => i.id)).toEqual(['b1']);
+    expect(r.ilegiveis).toBe(1);
+    expect(r.total).toBe(2);
+    expect(repo.listar).toHaveBeenCalledTimes(1);
+    const mensagem = String(warn.mock.calls[0][0]);
+    expect(JSON.parse(mensagem)).toEqual({
+      evento: 'pendencia_ilegivel',
+      origem: 'DOCUMENTO_VENCENDO',
+      pendenciaId: 'q1',
+    });
+    expect(mensagem).not.toMatch(/Ana|RG|QUEBRADO/);
+    warn.mockRestore();
+  });
+
+  it('consulta de existentes recebe so as chaves da coleta e a origem', async () => {
+    const fonte = fonteFalsa('DOCUMENTO_VENCENDO', [cand('A'), cand('B')]);
+    const { service, repo } = montar([fonte]);
+
+    await service.listar(ESC, 'SUGERIDA');
+
+    expect(repo.existentesDaOrigem).toHaveBeenCalledWith(
+      TX,
+      ESC,
+      'DOCUMENTO_VENCENDO',
+      ['A', 'B'],
+    );
+  });
+
   it('sincroniza antes de ler a lista', async () => {
     const { service, repo } = montar([fonteFalsa('DOCUMENTO_VENCENDO', [])]);
     await service.listar(ESC, 'SUGERIDA');
@@ -212,6 +260,7 @@ describe('PendenciasRegraService.listar', () => {
       TX,
       ESC,
       'DOCUMENTO_VENCENDO',
+      [],
     );
   });
 
@@ -267,6 +316,19 @@ describe('PendenciasRegraService.aceitar', () => {
     await expect(
       service.aceitar({ escritorioId: ESC, usuarioId: USR }, 'x'),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('UPDATE que nao atinge exatamente uma linha = 409 e nao cria pendencia decidida', async () => {
+    const { service, repo } = montar([], {
+      travar: jest.fn().mockResolvedValue(true),
+      buscar: jest.fn().mockResolvedValue(linha({ id: 'p1' })),
+      aceitar: jest.fn().mockResolvedValue(0),
+    });
+
+    await expect(
+      service.aceitar({ escritorioId: ESC, usuarioId: USR }, 'p1'),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(repo.aceitar).toHaveBeenCalledTimes(1);
   });
 
   it('pendencia ja decidida = 409', async () => {

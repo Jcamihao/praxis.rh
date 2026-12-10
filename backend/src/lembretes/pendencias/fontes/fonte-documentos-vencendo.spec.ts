@@ -54,7 +54,7 @@ describe('FonteDocumentosVencendo', () => {
       itens: [item()],
       truncado: false,
     });
-    expect(await fonte.coletar(ESC, '2026-12-10')).toEqual({
+    expect(await fonte.coletar(ESC)).toEqual({
       candidatos: [],
       completa: true,
     });
@@ -63,7 +63,7 @@ describe('FonteDocumentosVencendo', () => {
 
   it('lista pelos 30 dias do padrao e do escritorio', async () => {
     const { fonte, documentos } = montar(true, { itens: [], truncado: false });
-    await fonte.coletar(ESC, '2026-12-10');
+    await fonte.coletar(ESC);
     expect(documentos.listar).toHaveBeenCalledWith(
       ESC,
       PENDENCIA_DOCUMENTO_DIAS,
@@ -73,7 +73,7 @@ describe('FonteDocumentosVencendo', () => {
 
   it('chave, vinculo, pessoa, empresa, titulo e vencimento vem do documento', async () => {
     const { fonte } = montar(true, { itens: [item()], truncado: false });
-    const r = await fonte.coletar(ESC, '2026-12-10');
+    const r = await fonte.coletar(ESC);
     expect(r.completa).toBe(true);
     expect(r.candidatos).toEqual([
       {
@@ -98,7 +98,7 @@ describe('FonteDocumentosVencendo', () => {
       ],
       truncado: false,
     });
-    const [c] = (await fonte.coletar(ESC, '2026-12-10')).candidatos;
+    const [c] = (await fonte.coletar(ESC)).candidatos;
     expect(c.titulo).toBe('Documento RG_CNH de Ana Souza venceu em 01/12/2026');
   });
 
@@ -111,14 +111,14 @@ describe('FonteDocumentosVencendo', () => {
       itens: [item({ validade: '2028-01-15' })],
       truncado: false,
     });
-    const [ca] = (await a.fonte.coletar(ESC, '2026-12-10')).candidatos;
-    const [cb] = (await b.fonte.coletar(ESC, '2026-12-10')).candidatos;
+    const [ca] = (await a.fonte.coletar(ESC)).candidatos;
+    const [cb] = (await b.fonte.coletar(ESC)).candidatos;
     expect(ca.chave).not.toBe(cb.chave);
   });
 
   it('teto da listagem atingido: coleta marcada como incompleta', async () => {
     const { fonte } = montar(true, { itens: [item()], truncado: true });
-    expect((await fonte.coletar(ESC, '2026-12-10')).completa).toBe(false);
+    expect((await fonte.coletar(ESC)).completa).toBe(false);
   });
 
   it('titulo com nome longo e cortado em 120', async () => {
@@ -127,14 +127,14 @@ describe('FonteDocumentosVencendo', () => {
       itens: [item({ pessoaNome: nome })],
       truncado: false,
     });
-    const [c] = (await fonte.coletar(ESC, '2026-12-10')).candidatos;
+    const [c] = (await fonte.coletar(ESC)).candidatos;
     expect(c.titulo).toHaveLength(120);
     expect(c.titulo.endsWith('...')).toBe(true);
   });
 
   it('candidato so leva ids, titulo e data (sem CPF, e-mail nem telefone)', async () => {
     const { fonte } = montar(true, { itens: [item()], truncado: false });
-    const [c] = (await fonte.coletar(ESC, '2026-12-10')).candidatos;
+    const [c] = (await fonte.coletar(ESC)).candidatos;
     expect(Object.keys(c).sort()).toEqual([
       'chave',
       'empresaClienteId',
@@ -143,6 +143,13 @@ describe('FonteDocumentosVencendo', () => {
       'venceEm',
       'vinculoId',
     ]);
+  });
+
+  it('sem nome de pessoa o titulo nao tem espaco duplo', () => {
+    expect(tituloDocumento(item({ pessoaNome: '   ' }))).toBe(
+      'Documento RG_CNH vence em 15/01/2027',
+    );
+    expect(tituloDocumento(item({ pessoaNome: '' }))).not.toContain('  ');
   });
 
   it('tituloDocumento monta o texto com o verbo certo', () => {

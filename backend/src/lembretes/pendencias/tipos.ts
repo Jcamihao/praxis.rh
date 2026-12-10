@@ -29,5 +29,5 @@ export type ColetaPendencia = {
 // Uma origem nova = uma classe nova que implementa esta interface, registrada no modulo. O motor nao muda.
 export interface FontePendencia {
   readonly origem: OrigemPendencia;
-  coletar(escritorioId: string, hoje: string): Promise<ColetaPendencia>;
+  coletar(escritorioId: string): Promise<ColetaPendencia>;
 }

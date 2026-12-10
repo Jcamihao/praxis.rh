@@ -34,7 +34,7 @@ const repo = new PendenciasRegraRepositorio();
 describe('PendenciasRegraRepositorio: consultas sempre no escritorio', () => {
   it('existentes, listar, contar e buscar filtram por escritorioId', async () => {
     const t = tx();
-    await repo.existentesDaOrigem(t.cliente, ESC, 'DOCUMENTO_VENCENDO');
+    await repo.existentesDaOrigem(t.cliente, ESC, 'DOCUMENTO_VENCENDO', ['A']);
     await repo.listar(t.cliente, ESC, 'SUGERIDA', 100);
     await repo.contar(t.cliente, ESC, 'SUGERIDA');
     await repo.buscar(t.cliente, ESC, 'p1');
@@ -42,6 +42,20 @@ describe('PendenciasRegraRepositorio: consultas sempre no escritorio', () => {
       expect(JSON.stringify(c.args[0])).toContain(ESC);
     }
     expect(t.chamadas).toHaveLength(4);
+  });
+
+  it('existentes filtra por chaves coletadas OU SUGERIDA da origem (nao carrega o historico todo)', async () => {
+    const t = tx();
+    await repo.existentesDaOrigem(t.cliente, ESC, 'DOCUMENTO_VENCENDO', [
+      'A',
+      'B',
+    ]);
+    const where = (t.chamadas[0].args[0] as { where: unknown }).where;
+    expect(where).toEqual({
+      escritorioId: ESC,
+      origem: 'DOCUMENTO_VENCENDO',
+      OR: [{ chave: { in: ['A', 'B'] } }, { estado: 'SUGERIDA' }],
+    });
   });
 
   it('listar pega o teto pedido e ordena por vencimento', async () => {

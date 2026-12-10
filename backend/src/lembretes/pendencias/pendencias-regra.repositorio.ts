@@ -50,13 +50,19 @@ const SELECAO = {
 // Acesso ao banco da pendencia. Sempre dentro da transacao do escritorio (tx), nunca fora dela.
 @Injectable()
 export class PendenciasRegraRepositorio {
+  // So o que importa para a sincronizacao: chaves da coleta atual e as SUGERIDA (candidatas a resolver).
   existentesDaOrigem(
     tx: Tx,
     escritorioId: string,
     origem: OrigemPendencia,
+    chavesColetadas: string[],
   ): Promise<PendenciaExistente[]> {
     return tx.pendenciaRegra.findMany({
-      where: { escritorioId, origem },
+      where: {
+        escritorioId,
+        origem,
+        OR: [{ chave: { in: chavesColetadas } }, { estado: 'SUGERIDA' }],
+      },
       select: { id: true, chave: true, estado: true },
     }) as Promise<PendenciaExistente[]>;
   }
