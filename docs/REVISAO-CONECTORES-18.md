@@ -80,3 +80,51 @@ Banco de teste: container `postgres:16-alpine` descartável, porta 5560, `--memo
 1. Título cifrado (desvio 1): manter cifrado (recomendado, pelo padrão do Lembrete) ou texto puro como o brief?
 2. Título fixo na criação: manter (recomendado, mais simples) ou atualizar "vence em" para "venceu em" na sincronização?
 3. Auditoria com `ALTEROU` em `PendenciaRegra` (desvio 5): aceitar (recomendado) ou ação nova `ACEITOU`/`DISPENSOU`?
+
+## Rodada 2 (2026-12-10)
+
+Coordenador pediu correções da revisão sonnet. Decisões do dono: A1 opção A (409 ao apagar lembrete aceito), M1 opção A (RESOLVIDA reabre). Merge da develop (df152da) feito dentro da branch (`197ef4e`, sem conflito).
+
+### Correções
+- A2: migration renomeada para `20261215160000_pendencia_regra` (contrato, handoff e revisão atualizados). Commit `8a00dd3`.
+- B: CHECK `chave <> ''` e CHECK SUGERIDA sem decisão/`resolvidoEm` (testes RLS). `count !== 1` nas decisões vira 409 (unit). Título corta por ponto de código (teste de emoji). Título do documento sem nome não tem espaço duplo (teste). `coletar` não recebe mais `hoje`: a fonte lê o relógio do próprio `DocumentosVencendoService`. Cache-Control `no-store` nos POST (e2e). Asserções fracas trocadas por valores exatos. Commit `9faf97e`.
+- M2: linha ilegível sai da lista, conta em `ilegiveis`, log JSON sem dado pessoal (unit e e2e com ciphertext corrompido via owner). Commit `9faf97e` (motor) e `8a58730` (e2e).
+- M3: consulta de existentes só traz chaves da coleta e SUGERIDA da origem (unit de mesmo resultado; e2e com 300 linhas históricas). Commit `9faf97e` e `8a58730`.
+- M4: e2e confere `Auditoria` por alvo (`Lembrete:<id>`, `PendenciaRegra:<id>`): aceite = CRIOU Lembrete + ALTEROU PendenciaRegra; dispensa = ALTEROU PendenciaRegra; sem nome nem CPF. Commit `8a58730`.
+- A1 (opção A): `LembretesService.excluir` consulta pendência ACEITA ligada e responde 409 explícito (sem capturar erro genérico). E2e prova 409 com lembrete e pendência intactos; lembrete comum apaga (204). Commits `ff1ffcb`, `759456e`.
+- M1 (opção A): `sincronizar` devolve `reabrir`; RESOLVIDA com chave de volta vira SUGERIDA, limpando `resolvidoEm`. ACEITA e DISPENSADA ficam fixas. E2e: desligar/religar PESSOAS reabre o mesmo id; validade A-B-A reabre A; ACEITA/DISPENSADA não reabrem. Commits `9376090`, `759456e`.
+
+### Mutantes da rodada 2 (um por vez, só o arquivo afetado; todos restaurados)
+| Mutante | Teste que matou | Resultado |
+|---|---|---|
+| ignorar count do UPDATE | unit service (409) | morto |
+| resolver sem filtro SUGERIDA | unit repo | morto |
+| título cifrado no recibo | unit service | morto |
+| aceite sem decididoPorId | unit repo | morto |
+| truncar título por UTF-16 (emoji) | unit regras | morto |
+| linha ilegível derrubando a lista | unit service | morto |
+| M1: reabrir também ACEITA | unit regras (3 testes) | morto (e2e não rodado para este) |
+| M1: reabrir sem limpar resolvidoEm | unit repo; e2e (CHECK 23514) | morto nos dois |
+| M1: não reabrir | unit service; e2e (2 falhas) | morto nos dois |
+
+Sobreviventes: 0. Equivalentes: 0.
+
+### Números verdes (2026-12-10)
+- Unit: 31 arquivos de regressão (pessoas, lembretes, modulos, auditoria, documentos, configuração) e os 4 de pendências verdes. Nos fusos UTC, America/Sao_Paulo e Asia/Tokyo: 21 execuções verdes (7 arquivos com lógica de data).
+- E2e `pendencias-regra`: 36/36; 15 repetições em lotes de 5 verdes; UTC, São Paulo e Tóquio verdes.
+- E2e de regressão: auditoria, boot, configuração de lembretes, documentos-validade (41), folha-modulo, lembretes-avisos, lembretes (20), modulos, pessoas-cadastro, pessoas, grants (53), e RLS serial (auditoria, lembretes, modulos, pessoas, vínculos, pendências 12/12): todos verdes.
+- Build `nest build`, eslint dos arquivos tocados e prettier limpos. `prisma validate` e `migrate deploy` na migration renomeada ok.
+
+### NÃO verificado
+- `graphify update .` não rodado (coordenador pediu para não criar graphify-out/).
+- Suíte completa do backend não rodada: só os afetados e a regressão acima.
+- Fusos: só os unitários listados e o e2e de pendências.
+- `tsc --noEmit` mostra erros em arquivos que esta branch não toca (folha, pessoas-cadastro, publico-rls, vinculos-alteracao, pedidos-ausencia) e em `lembretes.service.spec.ts` linha 541 (`usuarioComEmail(undefined, null)`, já presente na develop). Não corrigidos: fora do escopo.
+- Remoto não conferido (sem `git fetch`); nada enviado.
+- Mutante "reabrir também ACEITA" não passou pelo e2e.
+
+### Decisões do dono (registradas)
+- A1: opção A implementada (409).
+- M1: opção A implementada (reabre).
+- Título cifrado e título fixo na criação: aceitos.
+- Auditoria `ALTEROU` em `PendenciaRegra`: aceita.

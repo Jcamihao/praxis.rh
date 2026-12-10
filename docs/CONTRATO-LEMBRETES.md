@@ -70,31 +70,32 @@ Decisões tomadas na implementação, para o revisor e o dono:
 
 Motor de pendências: uma sugestão por chave natural (origem + referência). O usuário aceita (vira `Lembrete` comum) ou dispensa. Sem notificação externa, sem agendador: a geração acontece sob demanda, quando a lista é lida.
 
-### Modelo (tabela `PendenciaRegra`, migration `20261214130000_pendencia_regra`)
+### Modelo (tabela `PendenciaRegra`, migration `20261215160000_pendencia_regra`)
 - `origem` (CHECK): hoje só `DOCUMENTO_VENCENDO`. Origem nova = entrada no CHECK (migration) + fonte nova + teste.
 - `chave`: única por escritório e origem (`ON CONFLICT DO NOTHING`). Documento: `DOC:<documentoId>:<validade>`. Renovar a validade gera chave nova.
-- `estado` (CHECK): `SUGERIDA`, `ACEITA`, `DISPENSADA`, `RESOLVIDA`. CHECKs garantem os campos de cada estado (ACEITA exige `lembreteId` e decisão; RESOLVIDA exige `resolvidoEm`).
+- `estado` (CHECK): `SUGERIDA`, `ACEITA`, `DISPENSADA`, `RESOLVIDA`. CHECKs garantem os campos de cada estado (ACEITA exige `lembreteId` e decisão; SUGERIDA não tem decisão nem `resolvidoEm`; RESOLVIDA exige `resolvidoEm`). `chave` não pode ser vazia.
 - Referências opcionais com FK composta por escritório: `empresaClienteId`, `pessoaId`, `vinculoId`, `lembreteId`, `decididoPorId`.
 - `titulo`: até 120 caracteres, **cifrado pelo app** (AAD `aadDe('PendenciaRegra','titulo',id,escritorioId)`), porque cita nome de pessoa como o título do Lembrete. Acima de 120 corta e marca com `...`.
 - Sem `venceEm` mutável: a data vem do documento.
 
 ### Fontes (`src/lembretes/pendencias/`)
-- Interface `FontePendencia { origem; coletar(escritorioId, hoje) }`. Devolve `ColetaPendencia { candidatos, completa }`.
+- Interface `FontePendencia { origem; coletar(escritorioId) }`. Devolve `ColetaPendencia { candidatos, completa }`.
 - `completa = false` (teto da listagem atingido) cria o que veio, mas **não resolve** nada da origem: o que não veio não pode ser dado como resolvido.
 - Fontes entram pela lista `PENDENCIA_FONTES` (multi-provider) no módulo. O motor (`PendenciasRegraService`) não conhece nenhuma fonte concreta.
 - `FonteDocumentosVencendo`: documentos APROVADOS com validade em até 30 dias (`DocumentosVencendoService.listar`). Sem o módulo PESSOAS ligado, devolve nada e completa. Vínculo desligado ou documento sem validade saem da lista na próxima leitura.
 
 ### Rotas (`/lembretes/sugeridos`, ADMIN e ANALISTA, `Cache-Control: no-store`)
-- `GET /lembretes/sugeridos?estado=`: padrão `SUGERIDA`. Estados válidos: os quatro acima (outro valor = 400). Resposta: `{ itens, total }`, até 100 itens, ordenados por vencimento. Antes de listar, sincroniza as fontes.
+- `GET /lembretes/sugeridos?estado=`: padrão `SUGERIDA`. Estados válidos: os quatro acima (outro valor = 400). Resposta: `{ itens, total, ilegiveis }`, até 100 itens, ordenados por vencimento. `ilegiveis` conta linhas cujo título não decifra: essas linhas saem da lista e geram log JSON `pendencia_ilegivel` (origem e id, sem dado pessoal). Antes de listar, sincroniza as fontes.
 - `POST /lembretes/sugeridos/:id/aceitar`: recibo `{ pendenciaId, estado: 'ACEITA', lembrete: { id, titulo, venceEm } }`.
 - `POST /lembretes/sugeridos/:id/dispensar`: recibo `{ pendenciaId, estado: 'DISPENSADA', decididoEm }`.
-- Erros: 400 id que não é UUID ou `estado` inválido; 401 sem sessão; 404 `nao encontrado` (id inexistente ou de outro escritório); 409 `pendencia ja decidida` (já aceita, dispensada ou resolvida).
+- Erros: 400 id que não é UUID ou `estado` inválido; 401 sem sessão; 404 `nao encontrado` (id inexistente ou de outro escritório); 409 `pendencia ja decidida` (já aceita, dispensada ou resolvida; também quando o UPDATE da decisão não atinge exatamente uma linha).
 - Rota própria `lembretes/sugeridos`, declarada em controller separado: não cai em `:id` de `/lembretes` (teste e2e).
 
 ### Geração sob demanda e idempotência
 - Cada leitura coleta as fontes **fora** da transação de escrita e depois grava numa transação do escritório.
 - Criação: `INSERT ... ON CONFLICT DO NOTHING` pela chave. Leituras concorrentes não duplicam nem falham.
-- Resolução: só `SUGERIDA` vira `RESOLVIDA`, e só com coleta completa. `ACEITA`, `DISPENSADA` e `RESOLVIDA` nunca voltam a `SUGERIDA` e nunca são duplicadas.
+- Resolução: só `SUGERIDA` vira `RESOLVIDA`, e só com coleta completa.
+- Reabertura: `RESOLVIDA` volta a `SUGERIDA` (limpa `resolvidoEm`) quando a mesma chave reaparece na fonte. `ACEITA` e `DISPENSADA` nunca voltam a `SUGERIDA` e nunca são duplicadas.
 - Por que sob demanda (decisão D5, aceita): sem agendador e sem fila, coerente com "sem RabbitMQ". Custo: a pendência só aparece quando alguém abre a lista.
 
 ### Aceite e dispensa
@@ -116,7 +117,8 @@ Motor de pendências: uma sugestão por chave natural (origem + referência). O 
 
 ### Limitações aceitas (não redescobrir)
 - Título é fixo na criação: "vence em" não vira "venceu em" depois que a data passa. Se o dono quiser, a sincronização passa a atualizar o título das SUGERIDAS.
-- Documento renovado: a sugestão antiga fica `RESOLVIDA` e a nova aparece como `SUGERIDA`, com nova chave.
+- Documento renovado: a sugestão antiga fica `RESOLVIDA` e a nova aparece como `SUGERIDA`, com nova chave. Se a validade voltar à anterior (A -> B -> A), a pendência de A reabre com o mesmo id.
+- Lembrete ligado a pendência aceita não se apaga: `DELETE /lembretes/:id` responde 409 `lembrete veio de uma sugestao: conclua em vez de apagar` (decisão do dono, opção A). Lembrete comum continua apagando (204).
 - Lista com mais de 100 pendências: `total` mostra a contagem real, mas só 100 itens vêm na resposta. Sem paginação nesta versão.
 - Falha de rede depois do COMMIT do aceite: o cliente deve reconsultar `GET /lembretes/sugeridos` (ou `?estado=ACEITA`), não repetir o POST. Repetir dá 409 de qualquer forma.
 
