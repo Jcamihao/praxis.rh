@@ -280,6 +280,95 @@ export class CompetenciasService {
     return gravada;
   }
 
+  // FECHADA e imutavel: nao se edita fechada, nao se recalcula fechada. O que passou do fechamento
+  // se retifica na competencia seguinte com verba de estorno (ESTORNO_FOLHA), nunca aqui.
+  async fechar(
+    tx: Tx,
+    ator: Ator,
+    competenciaId: string,
+  ): Promise<{ id: string; estado: EstadoCompetencia; fechadaEm: Date }> {
+    await this.travarPara(tx, ator, competenciaId, 'fechar');
+    const negativas = await tx.folhaLinha.count({
+      where: {
+        competenciaId,
+        escritorioId: ator.escritorioId,
+        liquido: { lt: 0 },
+      },
+    });
+    if (negativas) {
+      throw new UnprocessableEntityException(
+        'competencia com linha de liquido negativo',
+      );
+    }
+    const gravada = await tx.competenciaFolha.update({
+      where: { id: competenciaId, escritorioId: ator.escritorioId },
+      data: {
+        estado: EstadoCompetencia.FECHADA,
+        fechadaEm: this.relogio(),
+      },
+      select: { estado: true, fechadaEm: true },
+    });
+    if (!gravada.fechadaEm) {
+      throw new Error('competencia gravada sem data de fechamento');
+    }
+    await this.auditoria.registrar(
+      tx,
+      ator,
+      'CONCLUIU',
+      'CompetenciaFolha',
+      competenciaId,
+    );
+    return {
+      id: competenciaId,
+      estado: gravada.estado,
+      fechadaEm: gravada.fechadaEm,
+    };
+  }
+
+  // Reabrir exige motivo (>= 10 caracteres) e devolve a competencia para CALCULADA: as linhas
+  // continuam la, intactas, ate o proximo calcular substitui-las. A auditoria REABRIU e a
+  // contagem de linhas vai no recibo (a tabela Auditoria nao guarda payload).
+  async reabrir(
+    tx: Tx,
+    ator: Ator,
+    competenciaId: string,
+    dto: { motivo: string },
+  ): Promise<{
+    id: string;
+    estado: EstadoCompetencia;
+    motivoReabertura: string;
+    linhasReabertas: number;
+  }> {
+    await this.travarPara(tx, ator, competenciaId, 'reabrir');
+    const linhasReabertas = await tx.folhaLinha.count({
+      where: { competenciaId, escritorioId: ator.escritorioId },
+    });
+    await tx.competenciaFolha.update({
+      where: { id: competenciaId, escritorioId: ator.escritorioId },
+      data: {
+        estado: EstadoCompetencia.CALCULADA,
+        motivoReabertura: dto.motivo,
+        fechadaEm: null,
+      },
+    });
+    await this.auditoria.registrar(
+      tx,
+      ator,
+      'REABRIU',
+      'CompetenciaFolha',
+      competenciaId,
+    );
+    if (linhasReabertas) {
+      await this.auditoria.registrar(tx, ator, 'REGISTROU', 'FolhaLinha');
+    }
+    return {
+      id: competenciaId,
+      estado: EstadoCompetencia.CALCULADA,
+      motivoReabertura: dto.motivo,
+      linhasReabertas,
+    };
+  }
+
   // As próximas etapas podem compartilhar o lock e a validação de origem da transição.
   async travarPara(
     tx: Tx,
@@ -294,6 +383,14 @@ export class CompetenciasService {
       FOR NO KEY UPDATE
     `;
     if (!competencia) throw new NotFoundException('competencia nao encontrada');
+    // Guarda única da imutabilidade: em FECHADA nada muta — só a reabertura passa por aqui.
+    // Todos os mutantes (consolidar, corrigir, calcular, fechar, adiantamentos) vêm por este lock.
+    if (
+      operacao !== 'reabrir' &&
+      competencia.estado === EstadoCompetencia.FECHADA
+    ) {
+      throw new ConflictException('competencia fechada');
+    }
     const permitidos: readonly EstadoCompetencia[] =
       ESTADOS_PERMITIDOS[operacao];
     if (!permitidos.includes(competencia.estado))

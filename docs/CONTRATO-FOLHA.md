@@ -59,8 +59,12 @@ Ação `LEU` em GET de mestre; `CRIOU`/`ALTEROU` no PUT. Recurso `MestreFolha` (
 | `POST /folha/competencias` | `{ empresaClienteId, ano, mes }`, mês de 1 a 12 | 201 competência ABERTA; duplicata 409 `competencia ja existe`; audita CRIOU |
 | `POST /folha/competencias/:id/consolidar` | — | 201 `{ competenciaId, estado, consolidadaEm, consolidacoes, avisos }`; audita REGISTROU |
 | `PATCH /folha/consolidacoes/:id` | Campos editáveis de `dados`. `ferias` (`abonoDias`, `ausenciasPeriodoAquisitivo`, `periodos`) e `afastamentos` mudam por inteiro. Dias e minutos respeitam a extensão do mês. Cada afastamento deve tocar o mês. | 200 `{ id, vinculoId, dados, corrigidoEm }`; entrada inválida 400; audita ALTEROU |
+| `POST /folha/competencias/:id/fechar` | — | 201 `{ id, estado, fechadaEm }`, só em CALCULADA; 422 `competencia com linha de liquido negativo` se qualquer linha da competência tem líquido < 0; audita CONCLUIU |
+| `POST /folha/competencias/:id/reabrir` | `{ motivo }` obrigatório, 10 a 500 caracteres depois de cortar espaços das pontas | 201 `{ id, estado, motivoReabertura, linhasReabertas }`, só em FECHADA; grava `motivoReabertura`, limpa `fechadaEm`; audita REABRIU (e REGISTROU `FolhaLinha` quando reabre com linhas) |
 
 As rotas de competência aceitam ADMIN e ANALISTA. Consolidação aceita ABERTA ou CONSOLIDADA e grava CONSOLIDADA. Reconsolidar substitui todas as linhas, inclusive correções e identificadores anteriores. Correções são aceitas só em CONSOLIDADA. Estado incompatível dá 409 `transicao invalida`. Empresa, competência e linha de outro escritório dão 404. Os recibos de escrita vêm dos registros gravados na mesma transação da auditoria.
+
+**FECHADA é imutável (task 11).** Consolidar, corrigir, calcular, adicionar adiantamento e fechar uma competência FECHADA dão todos 409 `competencia fechada` — a guarda é única, no lock `CompetenciasService.travarPara` que toda mutação já atravessa; nenhuma rota precisa de checagem própria. Só a reabertura entra na FECHADA: exige motivo (10 a 500 caracteres, aparado), devolve a competência para CALCULADA com `motivoReabertura` gravado e `fechadaEm` limpo, e arqueta REABRIU. Fechar recusa competência com linha de líquido negativo (422) — a nota que a 10-A e a 10-E delegavam à task 11 é esta. O que escapou ao fechamento não se conserta na competência fechada: lança-se na competência seguinte uma verba `ESTORNO_FOLHA` (PROVENTO ou DEDUÇÃO) para o vínculo afetado, deixando a folha fechada intocada.
 
 Uma falha de infraestrutura antes de confirmar a transação retorna 500 `gravacao nao realizada`. Se a aplicação concluiu a operação e o banco não confirmou o resultado, retorna 500 `resultado da gravacao desconhecido. confira na tela`. Nesse caso, confira o estado antes de enviar outra gravação.
 
@@ -88,7 +92,7 @@ Função pura `comporLinha(e)` em `src/folha/regras/deducoes.ts`, sem Prisma. Or
 - **VT:** desconto = menor entre o custo do VT e 6% do salário-base proporcional, ambos proporcionais aos dias com benefício (dias aplicáveis ao vínculo − faltas injustificadas). Não existe desconto manual de VT (removido em 2026-12-09).
 - **Benefício:** valor × dias com benefício ÷ dias úteis do mês.
 - **Pensão:** campo `pencao` do mestre (nome real, cifrado com AAD). `FIXO` = valor; `PERCENTUAL` = bps sobre (base INSS − INSS). Entra como dedução legal do IRRF, junto com INSS e dependentes; pensão que zera a base do IRRF deixa IRRF 0.
-- **Líquido negativo:** não lança erro. `comporLinha` devolve o valor real (negativo) e o aviso `liquido negativo`. **Quem deve impedir fechar competência com linha assim é a task 11** (fechamento; ainda não implementado — a nota original dizia "task 10", mas fechar competência é da task 11 no plano).
+- **Líquido negativo:** não lança erro. `comporLinha` devolve o valor real (negativo) e o aviso `liquido negativo`. **Quem impede fechar competência com linha assim é a task 11** (implementado: 422 `competencia com linha de liquido negativo` — ver seção 9).
 
 > **Pensão no IRRF: regra a validar com contador; não usar em folha real antes disso.**
 
@@ -250,6 +254,26 @@ Fórmulas (uma arredondagem por verba):
 
 **Desvios da task 10:** (a) o plano citava `MestresService.salarioNaCompetencia` — o service chama leituras diretas e decifradas por vínculo (mesmas AADs) para não consultar por campo solto; (b) `AdiantamentoFolha` entrou na lista fechada de recursos de auditoria (o plano só citava `FolhaLinha`) porque o POST cria registro próprio; (c) `FolhaVerba` não é recurso auditável separado — é parte da linha.
 
+## 10-F. 13º, rescisão simulada e custo por empresa (task 13)
+
+| Rota | Corpo / query | Resposta |
+|---|---|---|
+| `GET /folha/decimo-terceiro/progressao` | `empresaClienteId` UUID, `ano` de 4 dígitos | 200 `{ empresaClienteId, ano, itens }` — um item por vínculo com linha de competência FECHADA no ano (`vinculoId`, `avos`, `valor`, `pendencias`, `erro`); 404 `empresa nao encontrada`; audita LEU |
+| `POST /folha/decimo-terceiro/parcelas` | `{ vinculoId, ano, parcela }` (1 ou 2) | 201 `{ id, vinculoId, ano, parcela, avos, valorBruto, valorParcela, inss, irrf, liquido }`; 404 vínculo/mestre; 409 `decimo ja lancado`; 422 mensagem estável da regra; audita CRIOU `EventoDecimoTerceiro:<id>` |
+| `POST /folha/rescisoes/simular` | `RescisaoDto` (abaixo) | 201 `ResultadoRescisao` de 10-C, sem gravar nada |
+| `POST /folha/rescisoes` | `RescisaoDto` | 201 `{ id, tipo, dataDesligamento, resultado }`; audita CRIOU `RescisaoCalculo:<id>` |
+| `GET /folha/empresas/:empresaClienteId/custos` | `ano` de 4 dígitos | 200 `{ empresaClienteId, ano, competenciasFechadas, totais, encargos }`; 404 `empresa nao encontrada`; audita LEU |
+
+**13º fora da folha do mês.** Os motores são os de 10-C (`accruedDecimo`/`parcelasDecimo`) e a fonte dos fatos é a própria folha: `avos` contam só meses com linha de competência FECHADA e ≥ 15 dias de vínculo no mês; a média de variáveis soma as verbas da linha cujo código está na lista pública `CODIGOS_VARIAVEIS_DECIMO` (HE50, HE100, ADICIONAL_NOTURNO, INSALUBRIDADE, PERICULOSIDADE, DSR_HE); o salário é o vigente na data do cálculo, via porta §7 filtrada pela data. Vínculo sem nenhum mês fechado fica fora da lista da progressão (varridos os com admissão até 31/12 e, se desligados, desligamento ≥ 1/1 do ano). Erro de leitura de salário de um vínculo vira `erro` no item (`avos` 0) e não derruba os demais.
+
+**Parcela é evento próprio e imutável.** Única por (vínculo, ano, parcela) — repetir dá 409. Parcela 1 é o adiantado: sem INSS nem IRRF. Parcela 2 desconta INSS e IRRF **apurados sobre o 13º inteiro do ano** (semântica de 10-C), lançados no líquido da segunda metade. `EventoDecimoTerceiro` é imutável na base: o papel `praxis_rh_app` só tem SELECT e INSERT — estorno se compensa com outro lançamento, como adiantamento em 10-E. A parcela não toca competência nenhuma.
+
+**Rescisão.** `RescisaoDto` = `{ vinculoId, tipo, aviso, dataDesligamento, saldoSalariosDias, feriasVencidasDias, feriasVencidasForaDoConcessivo, avosFeriasProporcionais, saldoFgtsCentavos }` (aviso em `TRABALHADO | INDENIZADO | NINGUEM`; tipos de 10-C). O aviso entra no corpo e é guardado no JSON do snapshot — `AvisoPrevio` não tem tabela nesta fase (decisão do dono, 2026-12-09). Meses do ano do cálculo: linhas de competência **CALCULADA ou FECHADA** dão as variáveis; mês do desligamento sem linha entra sem dado e a regra bloqueia com 422 `decimo com meses sem dado de variaveis` — é preciso calcular a folha do mês antes de rescindir. `ACORDO` segue 422 (decisão aberta do contador, 10-C). `POST /folha/rescisoes` grava só o snapshot `{ aviso, entrada, resultado }`: **não** mexe em `Vinculo.dataDesligamento` (fronteira com Pessoas — desligar continua lá, garantido por teste e2e explícito), não cria folha nem linha, e `simular` não escreve nada.
+
+**Custo por empresa.** A leitura varre as competências FECHADAS do ano e soma verbas por evento (`proventos`/`deducoes`) e as bases gravadas nas linhas (`baseInss`, `baseIrrf`, `baseFgts`). Encargos: FGTS 8% da `baseFgts`; CPP 20% e RAT (`grauRisco × FAP`) sobre a `baseInss` só quando a empresa não é `SIMPLES` — Simples tem CPP e RAT zero. Perfil contábil é o do item 17 dos Conectores (lê de `EmpresaCliente`, sem coluna nova — decisão do dono); defaults quando ausentes: grau 3, FAP 1,0. **Nada aqui é guia de recolhimento**: é custo apurado para decisão; a apuração previdenciária em si é do eSocial (fase C).
+
+**Desvios da task 13:** (a) o plano previa migration do perfil contábil aqui — suprimida pela decisão do dono (lê do item 17, já na develop); (b) a rota `fechar` é da task 11 e ainda não estava na base do branch: o e2e monta competências FECHADA gravando direto o estado que o fechar grava, sem empilhar branch; (c) DTOs das rotas novas entram como **valor** (não `import type`) no controller: com `import type` o metatype vira `Object` e o ValidationPipe global é pulado em silêncio — pego pelo e2e; 400 é do pipe, 422 é da regra.
+
 ## 11. Próximas tarefas da fase A (este arquivo cresce com elas)
 
-Fechamento (task 11) precisa decidir o que fazer com linha de líquido negativo: as duas notas do contrato (10-A e 10-E) delegam a ela o bloqueio. Holerite em PDF (12, parte pura já em 10-D), APIs do 13º/rescisão (13), exportações (14) — cada uma documenta suas rotas aqui. O motor de 13º/rescisão (task 9) está em 10-C; a orquestração do cálculo e adiantamentos (task 10), em 10-E.
+Fechamento (task 11) integrado: o bloqueio de linha com líquido negativo está na seção 9. Holerite em PDF (12, parte pura já em 10-D) e exportações (14) — cada uma documenta suas rotas aqui. O motor de 13º/rescisão (task 9) está em 10-C; a orquestração do cálculo e adiantamentos (task 10), em 10-E; as rotas de 13º/rescisão/custo (task 13), em 10-F.

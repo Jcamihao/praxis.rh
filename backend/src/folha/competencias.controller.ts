@@ -17,6 +17,7 @@ import {
   AbrirCompetenciaDto,
   CorrigirConsolidacaoDto,
   ListarCompetenciasDto,
+  ReabrirCompetenciaDto,
 } from './competencia-dto';
 import { CompetenciasService } from './competencias.service';
 import { gravarFolha } from './gravacao-folha';
@@ -62,6 +63,29 @@ export class CompetenciasController {
   ) {
     return gravarFolha(this.tenant, ator, (tx) =>
       this.competencias.consolidar(tx, ator, competenciaId),
+    );
+  }
+
+  @Post('competencias/:id/fechar')
+  @Header('Cache-Control', 'no-store')
+  fechar(
+    @UsuarioAtual() ator: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) competenciaId: string,
+  ) {
+    return gravarFolha(this.tenant, ator, (tx) =>
+      this.competencias.fechar(tx, ator, competenciaId),
+    );
+  }
+
+  @Post('competencias/:id/reabrir')
+  @Header('Cache-Control', 'no-store')
+  reabrir(
+    @UsuarioAtual() ator: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) competenciaId: string,
+    @Body() dto: ReabrirCompetenciaDto,
+  ) {
+    return gravarFolha(this.tenant, ator, (tx) =>
+      this.competencias.reabrir(tx, ator, competenciaId, dto),
     );
   }
 

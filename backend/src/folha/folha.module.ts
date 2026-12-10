@@ -6,8 +6,14 @@ import { AdiantamentosService } from './adiantamentos.service';
 import { CalculoService } from './calculo.service';
 import { CompetenciasController } from './competencias.controller';
 import { CompetenciasService } from './competencias.service';
+import { CustosController } from './custos.controller';
+import { CustosService } from './custos.service';
+import { DecimoController } from './decimo.controller';
+import { DecimoService } from './decimo.service';
 import { ConvencoesController } from './convencoes.controller';
 import { ConvencoesService } from './convencoes.service';
+import { RescisoesController } from './rescisoes.controller';
+import { RescisoesService } from './rescisoes.service';
 import { FolhaController } from './folha.controller';
 import { LinhasController } from './linhas.controller';
 import { MestresController } from './mestres.controller';
@@ -26,6 +32,9 @@ import { TabelasFolhaService } from './tabelas-folha.service';
     CompetenciasController,
     ConvencoesController,
     LinhasController,
+    DecimoController,
+    RescisoesController,
+    CustosController,
   ],
   providers: [
     TabelasFolhaService,
@@ -34,6 +43,9 @@ import { TabelasFolhaService } from './tabelas-folha.service';
     ConvencoesService,
     CalculoService,
     AdiantamentosService,
+    DecimoService,
+    RescisoesService,
+    CustosService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
   exports: [

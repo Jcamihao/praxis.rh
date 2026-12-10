@@ -1,0 +1,246 @@
+import {
+  ConflictException,
+  HttpException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { EstadoCompetencia, Prisma } from '@prisma/client';
+import { AuditoriaService } from '../auditoria/auditoria.service';
+import { CriptografiaService } from '../criptografia/criptografia.service';
+import { type Ator } from '../comum/ator';
+import { diaCivil } from '../comum/datas';
+import { lerMestreParaMotor } from './mestre-motor';
+import { mesesDoVinculo } from './meses-folha';
+import { MestresService } from './mestres.service';
+import { RELOGIO } from './relogio';
+import { accruedDecimo, parcelasDecimo } from './regras/decimo';
+import type { LancarParcelaDecimoDto, ProgressaoDecimoDto } from './decimo-dto';
+import { TabelasFolhaService } from './tabelas-folha.service';
+import { salarioNaData } from './salario-vigente';
+
+type Tx = Prisma.TransactionClient;
+
+// O que cada vínculo tem de 13º no ano, lido das competências FECHADAS (task 13).
+type ItemProgressao = {
+  vinculoId: string;
+  avos: number;
+  valor: number;
+  pendencias: number[];
+  erro: string | null;
+};
+
+// 13º fora da folha do mês. Nada aqui toca competência: avos e médias vêm das linhas gravadas
+// e fechadas; a parcela lançada é um evento próprio (EventoDecimoTerceiro), imutável.
+@Injectable()
+export class DecimoService {
+  constructor(
+    private readonly auditoria: AuditoriaService,
+    private readonly mestres: MestresService,
+    private readonly tabelas: TabelasFolhaService,
+    private readonly criptografia: CriptografiaService,
+    @Inject(RELOGIO) private readonly relogio: () => Date,
+  ) {}
+
+  async progressao(
+    tx: Tx,
+    ator: Ator,
+    dto: ProgressaoDecimoDto,
+  ): Promise<{
+    empresaClienteId: string;
+    ano: number;
+    itens: ItemProgressao[];
+  }> {
+    const { escritorioId } = ator;
+    const empresa = await tx.empresaCliente.findUnique({
+      where: {
+        id_escritorioId: { id: dto.empresaClienteId, escritorioId },
+      },
+      select: { id: true },
+    });
+    if (!empresa) throw new NotFoundException('empresa nao encontrada');
+    const vinculos = await tx.vinculo.findMany({
+      where: {
+        escritorioId,
+        empresaClienteId: dto.empresaClienteId,
+        dataAdmissao: { lte: new Date(Date.UTC(dto.ano, 11, 31)) },
+        OR: [
+          { dataDesligamento: null },
+          { dataDesligamento: { gte: new Date(Date.UTC(dto.ano, 0, 1)) } },
+        ],
+      },
+      orderBy: { id: 'asc' },
+      select: { id: true, dataAdmissao: true, dataDesligamento: true },
+    });
+    const hoje = diaCivil(this.relogio());
+    const itens: ItemProgressao[] = [];
+    for (const vinculo of vinculos) {
+      const meses = await mesesDoVinculo(tx, {
+        escritorioId,
+        empresaClienteId: dto.empresaClienteId,
+        vinculoId: vinculo.id,
+        admissao: diaCivil(vinculo.dataAdmissao),
+        desligamento: vinculo.dataDesligamento
+          ? diaCivil(vinculo.dataDesligamento)
+          : null,
+        ano: dto.ano,
+        estados: [EstadoCompetencia.FECHADA],
+      });
+      if (meses.length === 0) continue;
+      try {
+        const salarioCentavos = await salarioNaData(
+          this.mestres,
+          tx,
+          escritorioId,
+          vinculo.id,
+          hoje,
+        );
+        const apurado = accruedDecimo({ salarioCentavos, meses });
+        itens.push({
+          vinculoId: vinculo.id,
+          avos: apurado.avos,
+          valor: apurado.valor,
+          pendencias: apurado.pendencias,
+          erro: null,
+        });
+      } catch (erro) {
+        if (
+          erro instanceof NotFoundException ||
+          erro instanceof UnprocessableEntityException
+        ) {
+          itens.push({
+            vinculoId: vinculo.id,
+            avos: 0,
+            valor: 0,
+            pendencias: [],
+            erro: erro.message,
+          });
+        } else {
+          throw erro;
+        }
+      }
+    }
+    await this.auditoria.registrar(tx, ator, 'LEU', 'CompetenciaFolha');
+    return { empresaClienteId: dto.empresaClienteId, ano: dto.ano, itens };
+  }
+
+  async lancar(
+    tx: Tx,
+    ator: Ator,
+    dto: LancarParcelaDecimoDto,
+  ): Promise<{
+    id: string;
+    vinculoId: string;
+    ano: number;
+    parcela: number;
+    avos: number;
+    valorBruto: number;
+    valorParcela: number;
+    inss: number;
+    irrf: number;
+    liquido: number;
+  }> {
+    const { escritorioId } = ator;
+    const vinculo = await tx.vinculo.findFirst({
+      where: { id: dto.vinculoId, escritorioId },
+      select: {
+        id: true,
+        empresaClienteId: true,
+        dataAdmissao: true,
+        dataDesligamento: true,
+      },
+    });
+    if (!vinculo) throw new NotFoundException('vinculo nao encontrado');
+    const mestre = await lerMestreParaMotor(
+      tx,
+      this.criptografia,
+      escritorioId,
+      vinculo.id,
+    );
+    if (!mestre) throw new NotFoundException('mestre nao encontrado');
+    const meses = await mesesDoVinculo(tx, {
+      escritorioId,
+      empresaClienteId: vinculo.empresaClienteId,
+      vinculoId: vinculo.id,
+      admissao: diaCivil(vinculo.dataAdmissao),
+      desligamento: vinculo.dataDesligamento
+        ? diaCivil(vinculo.dataDesligamento)
+        : null,
+      ano: dto.ano,
+      estados: [EstadoCompetencia.FECHADA],
+    });
+    const hoje = diaCivil(this.relogio());
+    try {
+      const salarioCentavos = await salarioNaData(
+        this.mestres,
+        tx,
+        escritorioId,
+        vinculo.id,
+        hoje,
+      );
+      const apurado = accruedDecimo({ salarioCentavos, meses });
+      if (apurado.pendencias.length) {
+        throw new UnprocessableEntityException(
+          'decimo com meses sem dado de variaveis',
+        );
+      }
+      const tabelas = await this.tabelas.resolver(tx, { ano: dto.ano, mes: 1 });
+      const dependentesIrrf = mestre.dependentes.filter(
+        (d) => d.tipo === 'IRRF',
+      ).length;
+      const parcelas = parcelasDecimo(apurado.valor, dependentesIrrf, tabelas);
+      const valorParcela =
+        dto.parcela === 1 ? parcelas.primeira : parcelas.segunda;
+      const inss = dto.parcela === 1 ? 0 : parcelas.inss;
+      const irrf = dto.parcela === 1 ? 0 : parcelas.irrf;
+      const criado = await tx.eventoDecimoTerceiro.create({
+        data: {
+          escritorioId,
+          empresaClienteId: vinculo.empresaClienteId,
+          vinculoId: vinculo.id,
+          ano: dto.ano,
+          parcela: dto.parcela,
+          avos: apurado.avos,
+          valorBruto: apurado.valor,
+          valorParcela,
+          inss,
+          irrf,
+          liquido: valorParcela - inss - irrf,
+          criadoPorId: ator.usuarioId,
+        },
+        select: {
+          id: true,
+          vinculoId: true,
+          ano: true,
+          parcela: true,
+          avos: true,
+          valorBruto: true,
+          valorParcela: true,
+          inss: true,
+          irrf: true,
+          liquido: true,
+        },
+      });
+      await this.auditoria.registrar(
+        tx,
+        ator,
+        'CRIOU',
+        'EventoDecimoTerceiro',
+        criado.id,
+      );
+      return criado;
+    } catch (erro) {
+      if (
+        erro instanceof Prisma.PrismaClientKnownRequestError &&
+        erro.code === 'P2002'
+      ) {
+        throw new ConflictException('decimo ja lancado');
+      }
+      if (erro instanceof HttpException) throw erro;
+      throw new UnprocessableEntityException(
+        erro instanceof Error ? erro.message : 'decimo invalido',
+      );
+    }
+  }
+}
