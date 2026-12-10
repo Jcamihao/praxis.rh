@@ -201,6 +201,8 @@ Status: decisao D2 do dono, **a validar com contador ou juridico**. Sem data de 
 - Gravidez sem licenca registrada NAO e coberta. O sistema nao tem data de parto.
 - Licenca de maternidade cadastrada como outro tipo ou especie NAO conta (so `LICENCA` + `MATERNIDADE`).
 - Regra legal exata (inicio na confirmacao da gravidez, fim 5 meses apos o parto): a validar com contador ou juridico.
+- Dados legados: a migration `20261213110000_ausencia_especie_cifrada` NAO cifra linhas existentes. Linha de `Ausencia.especie` em texto claro faz a decifragem falhar, e o PATCH de `dataDesligamento` de QUALQUER vinculo com essa licenca vira 500 (fail-closed). A cifra real comeca com `v1.` (formato `v1.<kid>.<iv>.<tag>.<ct>`). Antes de levar a ambiente com dados, rodar `SELECT count(*) FROM "Ausencia" WHERE especie IS NOT NULL AND especie NOT LIKE 'v1.%';` e exigir 0. Dono diz que nao ha producao.
+- GET /vinculos/:id/estabilidade sem LEU: decisao do dono pendente (dado de saude inferivel: a resposta revela licenca de maternidade).
 - Especie da licenca e CIFRADA (AAD da propria linha). O filtro roda em SQL por `tipo` e `situacao`; a especie e decifrada no app. Falha de decifragem = erro 500 (fail-closed), nunca 'sem janela'.
 
 **Grants e migration.** Migration `20261215170000_desligamento_excecao`. O papel `praxis_rh_app` nao tem UPDATE nem DELETE em `DesligamentoExcecao` (verificado no e2e).
