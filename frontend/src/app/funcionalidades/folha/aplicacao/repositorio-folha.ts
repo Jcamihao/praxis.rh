@@ -1,0 +1,23 @@
+import type {
+  Competencia,
+  LinhasDaCompetencia,
+  ResultadoCalculo,
+} from '../dominio/folha';
+
+/** Porta da Folha: o front fala com o backend só por aqui (CONTRATO-FOLHA §6 a §10-H). */
+export abstract class RepositorioFolha {
+  abstract listarCompetencias(
+    empresaClienteId: string,
+    ano: number,
+  ): Promise<Competencia[]>;
+  abstract abrirCompetencia(
+    empresaClienteId: string,
+    ano: number,
+    mes: number,
+  ): Promise<Competencia>;
+  abstract consolidar(competenciaId: string): Promise<unknown>;
+  abstract calcular(competenciaId: string): Promise<ResultadoCalculo>;
+  abstract fechar(competenciaId: string): Promise<unknown>;
+  abstract linhas(competenciaId: string): Promise<LinhasDaCompetencia>;
+  abstract holeritePdf(linhaId: string): Promise<Blob>;
+}

@@ -1,0 +1,83 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { RepositorioFolha } from '../aplicacao/repositorio-folha';
+import type {
+  Competencia,
+  LinhasDaCompetencia,
+  ResultadoCalculo,
+} from '../dominio/folha';
+
+/** Adaptador HTTP do CONTRATO-FOLHA. Sem regra: só monta URL, corpo e query. */
+@Injectable()
+export class RepositorioFolhaHttp extends RepositorioFolha {
+  private readonly http = inject(HttpClient);
+
+  async listarCompetencias(
+    empresaClienteId: string,
+    ano: number,
+  ): Promise<Competencia[]> {
+    const params = new HttpParams()
+      .set('empresaClienteId', empresaClienteId)
+      .set('ano', String(ano));
+    const r = await firstValueFrom(
+      this.http.get<{ itens: Competencia[] }>('/folha/competencias', {
+        params,
+      }),
+    );
+    return r.itens;
+  }
+
+  abrirCompetencia(
+    empresaClienteId: string,
+    ano: number,
+    mes: number,
+  ): Promise<Competencia> {
+    return firstValueFrom(
+      this.http.post<Competencia>('/folha/competencias', {
+        empresaClienteId,
+        ano,
+        mes,
+      }),
+    );
+  }
+
+  consolidar(competenciaId: string): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(`/folha/competencias/${competenciaId}/consolidar`, null),
+    );
+  }
+
+  calcular(competenciaId: string): Promise<ResultadoCalculo> {
+    return firstValueFrom(
+      this.http.post<ResultadoCalculo>(
+        `/folha/competencias/${competenciaId}/calcular`,
+        null,
+      ),
+    );
+  }
+
+  fechar(competenciaId: string): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(`/folha/competencias/${competenciaId}/fechar`, null),
+    );
+  }
+
+  linhas(competenciaId: string): Promise<LinhasDaCompetencia> {
+    return firstValueFrom(
+      this.http.get<LinhasDaCompetencia>(
+        `/folha/competencias/${competenciaId}/linhas`,
+      ),
+    );
+  }
+
+  holeritePdf(linhaId: string): Promise<Blob> {
+    const params = new HttpParams().set('formato', 'pdf');
+    return firstValueFrom(
+      this.http.get(`/folha/linhas/${linhaId}/holerite`, {
+        params,
+        responseType: 'blob',
+      }),
+    );
+  }
+}
