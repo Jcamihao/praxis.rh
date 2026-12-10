@@ -46,8 +46,8 @@ Meta do brief (<2%): NÃO atingida em nenhuma tela.
 
 ## Commits desta rodada
 - `ec8d159` test(front): harness mede conteúdo com dados do protótipo
-- `<sha>` fix(front): margens do início iguais à referência
-- `<sha>` docs(front): relatório atualizado
+- `51d9539` fix(front): margens do início iguais à referência
+- `da9e970` docs(front): relatório atualizado
 
 Nota: o brief pede trailer Sonnet 5.5. Os commits levam Haiku 5.5, conforme a regra de atribuição do sistema. Ajustar se for o caso.
 
