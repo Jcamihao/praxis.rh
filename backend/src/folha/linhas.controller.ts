@@ -7,9 +7,8 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
-  Res,
+  StreamableFile,
 } from '@nestjs/common';
-import type { Response } from 'express';
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { Papeis } from '../auth/papeis';
 import { RequerModulo } from '../modulos/requer-modulo';
@@ -66,17 +65,15 @@ export class LinhasController {
     @UsuarioAtual() ator: UsuarioAutenticado,
     @Param('id', ParseUUIDPipe) linhaId: string,
     @Query('formato') formato: string | undefined,
-    @Res({ passthrough: true }) res: Response,
   ) {
     if (escolherFormato(formato) === 'json') {
       return this.holerites.abrir(ator, linhaId);
     }
     const { bytes, nomeArquivo } = await this.holerites.pdf(ator, linhaId);
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${nomeArquivo}"`,
+    return new StreamableFile(bytes, {
+      type: 'application/pdf',
+      disposition: `attachment; filename="${nomeArquivo}"`,
     });
-    return bytes;
   }
 
   @Post('competencias/:id/adiantamentos')
