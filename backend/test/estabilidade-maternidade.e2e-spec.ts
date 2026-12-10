@@ -213,12 +213,14 @@ beforeAll(async () => {
   ).id;
   await tenant.run(
     A,
-    (tx) => modulos.ligar(tx, { escritorioId: A, usuarioId: usuarioA }, 'PESSOAS'),
+    (tx) =>
+      modulos.ligar(tx, { escritorioId: A, usuarioId: usuarioA }, 'PESSOAS'),
     { usuarioId: usuarioA },
   );
   await tenant.run(
     B,
-    (tx) => modulos.ligar(tx, { escritorioId: B, usuarioId: usuarioB }, 'PESSOAS'),
+    (tx) =>
+      modulos.ligar(tx, { escritorioId: B, usuarioId: usuarioB }, 'PESSOAS'),
     { usuarioId: usuarioB },
   );
   empresaA = randomUUID();
@@ -421,10 +423,25 @@ describe('bypass por justa causa', () => {
       justaCausa: true,
       motivoJustaCausa: MOTIVO,
     };
-    const [r1, r2] = await Promise.all([
+    // Outra conexao segura o lock do vinculo: os dois PATCH leem e so depois esperam o lock.
+    let liberar!: () => void;
+    const segurar = new Promise<void>((r) => (liberar = r));
+    let travado!: () => void;
+    const sinal = new Promise<void>((r) => (travado = r));
+    const segurando = tenant.run(A, async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Vinculo" WHERE "id" = ${CONC} AND "escritorioId" = ${A} FOR NO KEY UPDATE`;
+      travado();
+      await segurar;
+    });
+    await sinal;
+    const paralelos = Promise.all([
       patch(sessaoAdmA, CONC, dados),
       patch(sessaoAdmA, CONC, dados),
     ]);
+    await new Promise((r) => setTimeout(r, 1500));
+    liberar();
+    await segurando;
+    const [r1, r2] = await paralelos;
     expect([r1.status, r2.status]).toEqual([200, 200]);
     const comExcecao = [r1, r2].filter(
       (r) => corpo<CorpoPatch>(r).excecao !== undefined,
@@ -461,6 +478,37 @@ describe('bypass por justa causa', () => {
     }
     expect(await dataDesligamentoNoBanco(ATOMICO)).toBeNull();
     expect(await excecoesNoBanco(ATOMICO)).toHaveLength(0);
+  });
+
+  it('atomicidade: falha na auditoria EXCECAO desfaz a excecao e o desligamento', async () => {
+    await comoOwner(async (tx) => {
+      await tx.$executeRawUnsafe(
+        `CREATE OR REPLACE FUNCTION falha_auditoria_excecao_teste() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW."acao" = 'EXCECAO' THEN RAISE EXCEPTION 'FALHA_INJETADA'; END IF; RETURN NEW; END $$`,
+      );
+      await tx.$executeRawUnsafe(
+        'CREATE TRIGGER falha_auditoria_excecao_teste BEFORE INSERT ON "Auditoria" FOR EACH ROW EXECUTE FUNCTION falha_auditoria_excecao_teste()',
+      );
+    });
+    const vinculoAlvo = await vinculoComLicenca();
+    try {
+      const r = await patch(sessaoAdmA, vinculoAlvo, {
+        dataDesligamento: '2026-09-15',
+        justaCausa: true,
+        motivoJustaCausa: MOTIVO,
+      });
+      expect(r.status).toBeGreaterThanOrEqual(500);
+    } finally {
+      await comoOwner(async (tx) => {
+        await tx.$executeRawUnsafe(
+          'DROP TRIGGER IF EXISTS falha_auditoria_excecao_teste ON "Auditoria"',
+        );
+        await tx.$executeRawUnsafe(
+          'DROP FUNCTION IF EXISTS falha_auditoria_excecao_teste()',
+        );
+      });
+    }
+    expect(await dataDesligamentoNoBanco(vinculoAlvo)).toBeNull();
+    expect(await excecoesNoBanco(vinculoAlvo)).toHaveLength(0);
   });
 
   it('desligar dentro da janela junto com cargo: 422 e nada gravado (nem evento de cargo)', async () => {
