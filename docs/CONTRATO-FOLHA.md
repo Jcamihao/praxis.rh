@@ -274,9 +274,15 @@ Fórmulas (uma arredondagem por verba):
 
 **Desvios da task 13:** (a) o plano previa migration do perfil contábil aqui — suprimida pela decisão do dono (lê do item 17, já na develop); (b) a rota `fechar` é da task 11 e ainda não estava na base do branch: o e2e monta competências FECHADA gravando direto o estado que o fechar grava, sem empilhar branch; (c) DTOs das rotas novas entram como **valor** (não `import type`) no controller: com `import type` o metatype vira `Object` e o ValidationPipe global é pulado em silêncio — pego pelo e2e; 400 é do pipe, 422 é da regra.
 
-## 11. Próximas tarefas da fase A (este arquivo cresce com elas)
+## 10-G. Guardas da fase A (task 15)
 
-Fechamento (task 11) integrado: o bloqueio de linha com líquido negativo está na seção 9. Holerite em PDF (12, parte pura já em 10-D) e exportações (14) — cada uma documenta suas rotas aqui. O motor de 13º/rescisão (task 9) está em 10-C; a orquestração do cálculo e adiantamentos (task 10), em 10-E; as rotas de 13º/rescisão/custo (task 13), em 10-F.
+Três arquivos de teste permanente — quem mexer na folha não os quebra:
+
+- `backend/test/folha.e2e-spec.ts` — o portão. Com o módulo FOLHA desligado, as 20 rotas centrais respondem 403; outro escritório recebe 404 em todas elas; nenhuma resposta das rotas centrais tem chave de resposta que lembre pagamento (varredura recursiva); e `DINHEIRO` não existe no catalogo `MODULOS` (a rotacao de dinheiro nao pode ser ligada). O "nao-admin nao abre a rotacao" e provado pela ausencia de rota: abrir modulo so acontece pelo `ModulosService`, nunca por HTTP.
+- `backend/test/folha-rls.e2e-spec.ts` — suíte serial (registrada em `test/jest-e2e.json` e `test/jest-e2e-serial.json`), papel `praxis_rh_app` nas 11 tabelas da folha: RLS `tenant_isolation` com FORCE; sem UPDATE nas imutiveis (`FolhaLinha`, `FolhaVerba`, `AdiantamentoFolha`, `EventoDecimoTerceiro`, `RescisaoCalculo` — grant e provado tambem em execucao, com `permission denied`); sem DELETE fora de consolidacao/linha/verba; UPDATE coluna por coluna exatamente nas listas da migration; CHECKs vivos (`AdiantamentoFolha_valor_check`, `CompetenciaFolha_ano_mes_check`, checks do decimo e da rescisao) e o enum fechado — nao existe estado `PAGA`.
+- `backend/test/folha-sem-dinheiro.e2e-spec.ts` — a guarda que percorre os caminhos de codigo: rotas dos controllers lidas por metadata do Nest (nenhuma rota de pagamento, nenhuma rota `ligar`/`desligar`, nenhum `DELETE`), fontes de `src/folha` sem `PIX`/codigo de barras/digicode/QR code, `EstadoCompetencia` com os quatro valores conhecidos, e as tabelas da folha exatamente as 11 — **tabela nova na folha = auditar aqui e atualizar as listas**.
+
+Desvio da task 15: o plano nomeou a guarda `test/folha-sem-dinheiro.spec.ts`; ela virou `test/folha-sem-dinheiro.e2e-spec.ts` porque o jest unitario so percorre `src/` e o e2e so roda `*.e2e-spec.ts` — um `.spec.ts` solto em `test/` nunca executaria. O fluxo dourado completo do step 1 (batidas no Ponto → holerite PDF → soma do CSV) espera as rotas do holerite (task 12) e da exportacao (task 14); a parte de consolidacao a partir das batidas ja e coberta pelo `folha-consolidacao.e2e-spec.ts`.
 
 ## 10-H. Holerite: rota, formatos, mapeamento e auditoria (task 12)
 
@@ -320,5 +326,10 @@ Fechamento (task 11) integrado: o bloqueio de linha com líquido negativo está 
 (b) O catálogo de verbas não tem verba informativa. O mapa filtra pelo evento, e o teste cobre um evento fora de PROVENTO/DEDUCAO.
 (c) `PessoasService` não tinha leitura mínima para o holerite. Foi criado `dadosParaHolerite`, que lê só nome e CPF.
 (d) O PDF sai como `StreamableFile`. Um `Buffer` devolvido direto virava JSON no fio; o e2e pegou isso.
-(e) O brief citava uma seção 10-G que não existe no contrato. O holerite usa 10-D.
+(e) O brief da task 12 citava uma seção 10-G; a 10-G é a guarda da task 15 (seção própria). O holerite usa 10-D.
 (f) O e2e cria a linha em competência CONSOLIDADA direto no banco como dono, porque nenhuma rota gera linha nesse estado.
+
+
+## 11. Próximas tarefas da fase A (este arquivo cresce com elas)
+
+Fechamento (task 11) integrado: o bloqueio de linha com líquido negativo está na seção 9. Holerite (12): parte pura em 10-D; rota, formatos e auditoria em 10-H. Exportações (14) — cada uma documenta suas rotas aqui. O motor de 13º/rescisão (task 9) está em 10-C; a orquestração do cálculo e adiantamentos (task 10), em 10-E; as rotas de 13º/rescisão/custo (task 13), em 10-F; as guardas da fase (task 15), em 10-G.
