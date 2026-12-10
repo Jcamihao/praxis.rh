@@ -12,6 +12,8 @@
   --prax-preto: #0b0b0c;
   --prax-branco: #ffffff;
   --prax-fundo: #f4f4f2;
+  --prax-foco: var(--prax-preto); /* anel do foco do teclado, fundo claro */
+  --prax-foco-inverso: var(--prax-branco); /* anel do foco do teclado, fundo escuro */
   --prax-azul: #38b6ff; /* só em gráficos, botões, pontos e títulos grandes */
   --prax-cinza: #55555a; /* texto secundário */
   --prax-apoio-1: #ededea;

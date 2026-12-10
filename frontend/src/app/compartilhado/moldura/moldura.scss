@@ -155,12 +155,6 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
-
-    &:focus-visible {
-      outline: 3px solid var(--prax-azul);
-      outline-offset: 3px;
-      border-radius: var(--prax-raio-pill);
-    }
   }
 
   .identidade {
@@ -464,4 +458,14 @@
   .conteudo {
     padding-bottom: 96px;
   }
+}
+
+/* Foco do teclado: branco no topo preto, preto de volta nos menus claros (referência: tokens/base.css). */
+.topo :focus-visible {
+  outline-color: var(--prax-foco-inverso);
+}
+
+.topo .painel :focus-visible,
+.topo .menu-conta :focus-visible {
+  outline-color: var(--prax-foco);
 }
