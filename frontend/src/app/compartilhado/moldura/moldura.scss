@@ -3,24 +3,26 @@
   min-height: 100dvh;
 }
 
+/* Topo igual ao casco de referência: faixa preta inteira, conteúdo de 1360 px centrado com 32 px de padding. */
 .topo {
+  box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 24px;
+  gap: 20px;
   background: var(--prax-preto);
   color: var(--prax-branco);
-  padding: 18px var(--prax-margem-pagina);
+  padding: 18px max(32px, calc((100% - 1360px) / 2 + 32px));
 }
 
-/* Logo da marca: Display 900, círculo azul de 0,22em como separador, sem ponto depois de "rh". */
+/* Logo da marca: Display 900, círculo azul de 0,2em como separador, sem ponto depois de "rh". */
 .logo {
   display: inline-flex;
   align-items: baseline;
   min-height: 44px;
   font-family: var(--prax-fonte-titulo);
   font-weight: 900;
-  font-size: 34px;
+  font-size: 32px;
   line-height: 1;
   letter-spacing: -0.045em;
   color: var(--prax-branco);
@@ -28,9 +30,9 @@
 
   .separador {
     display: inline-block;
-    width: 0.22em;
-    height: 0.22em;
-    margin: 0 0.05em;
+    width: 0.2em;
+    height: 0.2em;
+    margin: 0 0.04em;
     border-radius: 50%;
     background: var(--prax-azul);
   }
@@ -49,16 +51,17 @@
     min-height: 44px;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 9px 16px;
+    gap: 7px;
+    padding: 10px 16px;
     border: 0;
     border-radius: var(--prax-raio-pill);
     background: transparent;
-    color: var(--prax-texto-3);
+    color: var(--prax-texto-2);
     text-decoration: none;
     font: inherit;
     font-size: 14px;
     font-weight: 500;
+    white-space: nowrap;
     cursor: pointer;
 
     &:hover {
@@ -77,7 +80,7 @@
   }
 
   .seta {
-    font-size: 11px;
+    font-size: 11.2px;
     transition: transform 0.15s;
   }
 
@@ -87,18 +90,19 @@
 
   .painel {
     position: absolute;
-    z-index: 20;
-    top: calc(100% + 8px);
+    z-index: 30;
+    top: calc(100% + 10px);
     left: 0;
     display: none;
-    min-width: 200px;
-    padding: 6px;
+    min-width: 250px;
+    padding: 8px;
     border-radius: var(--prax-raio-aviso);
     background: var(--prax-branco);
     box-shadow: 0 16px 40px rgb(0 0 0 / 22%);
 
     &.aberto {
-      display: grid;
+      display: flex;
+      flex-direction: column;
     }
 
     a {
@@ -106,11 +110,11 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 10px 12px;
-      border-radius: var(--prax-raio-campo);
+      padding: 0 12px;
+      border-radius: var(--prax-raio-xs);
       color: var(--prax-preto);
       text-decoration: none;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 500;
 
       &:hover {
@@ -118,13 +122,12 @@
       }
 
       &.ativa {
-        font-weight: 700;
-        background: #f0f0ec;
+        background: var(--prax-fundo);
       }
     }
 
     prax-icone {
-      font-size: 12.8px;
+      font-size: 14.4px;
     }
   }
 
@@ -138,7 +141,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   font-size: 14px;
 
   .perfil {
@@ -173,6 +176,7 @@
   }
 
   .papel {
+    font-size: 14px;
     color: var(--prax-texto-3);
   }
 
@@ -207,17 +211,17 @@
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    background: var(--prax-branco);
+    background: var(--pastel-blue);
     color: var(--prax-preto);
     font-family: var(--prax-fonte-titulo);
     font-weight: 900;
-    font-size: 16px;
+    font-size: 17px;
     letter-spacing: -0.03em;
   }
 
-  /* Sino de 21 px (Icone tem 1,25em). */
+  /* Sino de 20 px (Icone tem 1,25em). */
   .sino prax-icone {
-    font-size: 16.8px;
+    font-size: 16px;
   }
 
   .fundo {
@@ -227,13 +231,13 @@
   .menu-conta {
     position: absolute;
     z-index: 30;
-    top: calc(100% + 12px);
+    top: calc(100% + 10px);
     right: 0;
     display: flex;
     flex-direction: column;
     min-width: 280px;
     padding: 8px;
-    border-radius: var(--prax-raio-cartao);
+    border-radius: var(--prax-raio-aviso);
     background: var(--prax-branco);
     color: var(--prax-preto);
     box-shadow: 0 16px 40px rgb(0 0 0 / 22%);
@@ -244,7 +248,7 @@
       gap: 2px;
       margin-bottom: 4px;
       padding: 10px 12px 12px;
-      border-bottom: 1px solid #ededea;
+      border-bottom: 1px solid var(--prax-apoio-1);
     }
 
     .resumo .nome {
@@ -280,8 +284,7 @@
     }
 
     .separada {
-      border-top: 1px solid #ededea;
-      border-radius: 0 0 10px 10px;
+      border-top: 1px solid var(--prax-apoio-1);
     }
 
     prax-icone {
@@ -315,7 +318,7 @@
   }
 }
 
-/* Celular: a navegação vai para a barra inferior (ícone 22px, rótulo 11/700, alvo de 44px). */
+/* Celular: a navegação vai para a barra inferior (ícone 22px, rótulo 11/700, alvo de 52px). */
 @media (max-width: 720px) {
   .logo {
     font-size: 28px;
@@ -390,10 +393,6 @@
       .so-celular {
         display: flex;
       }
-
-      span.so-celular {
-        display: inline;
-      }
     }
 
     .avatar {
@@ -414,35 +413,33 @@
     display: none;
   }
 
+  /* Barra igual à do celular de referência: 4 abas, 22 px de ícone, ponto de 5 px no ativo. */
   .barra {
-    display: flex;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     position: fixed;
     inset: auto 0 0 0;
     gap: 0;
-    border-radius: 0;
     background: var(--prax-branco);
     border-top: 1px solid #e2e2de;
-    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    padding: 6px 8px calc(24px + env(safe-area-inset-bottom));
     z-index: 10;
 
     a {
-      display: inline-flex;
+      display: flex;
+      flex-direction: column;
       align-items: center;
+      gap: 4px;
+      min-height: 52px;
+      padding-top: 4px;
       border-radius: var(--prax-raio-pill);
       text-decoration: none;
-      flex: 1 1 0;
-      min-width: 44px;
-      min-height: 48px;
-      flex-direction: column;
-      justify-content: flex-start;
-      gap: 4px;
-      padding: 4px 2px 0;
-      color: var(--prax-cinza);
+      color: var(--gray-500, #8a8a8f);
       font-size: 11px;
       font-weight: 700;
 
       &.ativa {
-        background: transparent;
         color: var(--prax-preto);
       }
 
@@ -458,10 +455,6 @@
       &.ativa::after {
         background: var(--prax-azul);
       }
-    }
-
-    .extra {
-      display: none;
     }
 
     prax-icone {

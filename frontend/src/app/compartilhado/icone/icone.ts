@@ -30,7 +30,15 @@ export type NomeIcone =
   | 'recarregar'
   | 'seta-esquerda'
   | 'seta-direita'
-  | 'chevron-direita';
+  | 'chevron-direita'
+  | 'clipboard-list'
+  | 'layout-dashboard'
+  | 'file-plus'
+  | 'user-plus'
+  | 'wallet'
+  | 'bell-ring'
+  | 'settings'
+  | 'file-cog';
 
 /** Ícones do conjunto Lucide (traço 2, pontas arredondadas). Decorativo: o texto vem do vizinho. */
 @Component({
