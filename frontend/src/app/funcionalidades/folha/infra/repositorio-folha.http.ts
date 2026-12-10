@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { RepositorioFolha } from '../aplicacao/repositorio-folha';
 import type {
   Competencia,
+  NovoAdiantamento,
   LinhasDaCompetencia,
   ResultadoCalculo,
 } from '../dominio/folha';
@@ -67,6 +68,26 @@ export class RepositorioFolhaHttp extends RepositorioFolha {
     return firstValueFrom(
       this.http.get<LinhasDaCompetencia>(
         `/folha/competencias/${competenciaId}/linhas`,
+      ),
+    );
+  }
+
+  reabrir(competenciaId: string, motivo: string): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(`/folha/competencias/${competenciaId}/reabrir`, {
+        motivo,
+      }),
+    );
+  }
+
+  lancarAdiantamento(
+    competenciaId: string,
+    adiantamento: NovoAdiantamento,
+  ): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(
+        `/folha/competencias/${competenciaId}/adiantamentos`,
+        adiantamento,
       ),
     );
   }

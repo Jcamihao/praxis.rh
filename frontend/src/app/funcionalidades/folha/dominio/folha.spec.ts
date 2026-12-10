@@ -4,7 +4,9 @@ import {
   dataHoraCurta,
   ehLiquidoNegativo,
   incidenciaVerba,
+  centavosDoTexto,
   liquidoTotal,
+  totaisDasLinhas,
   mesesDoAno,
   passosDaCompetencia,
   reais,
@@ -27,7 +29,7 @@ describe('dinheiro em centavos', () => {
   it('formata só na apresentação, com separador brasileiro', () => {
     expect(reais(123456)).toBe('R$ 1.234,56');
     expect(reais(5)).toBe('R$ 0,05');
-    expect(reais(-1050)).toBe('-R$ 10,50');
+    expect(reais(-1050)).toBe('−R$ 10,50');
   });
 
   it('mostra proventos com + e deduções com −', () => {
@@ -100,12 +102,55 @@ describe('meses e ações', () => {
   });
 });
 
+describe('totais das linhas', () => {
+  it('soma proventos e deduções separados e o líquido', () => {
+    const linhas = [
+      {
+        liquido: 7000,
+        verbas: [
+          { evento: 'PROVENTO' as const, valor: 10000 },
+          { evento: 'DEDUCAO' as const, valor: 3000 },
+        ],
+      },
+      { liquido: -500, verbas: [{ evento: 'PROVENTO' as const, valor: 500 }] },
+    ];
+    expect(totaisDasLinhas(linhas)).toEqual({
+      proventos: 10500,
+      deducoes: 3000,
+      liquido: 6500,
+    });
+  });
+});
+
+describe('texto em centavos', () => {
+  it('lê reais com ou sem máscara', () => {
+    expect(centavosDoTexto('R$ 1.234,56')).toBe(123456);
+    expect(centavosDoTexto('50')).toBe(5000);
+    expect(centavosDoTexto('0,5')).toBe(50);
+  });
+
+  it('recusa vazio, zero e mais de duas casas', () => {
+    expect(centavosDoTexto('')).toBeNull();
+    expect(centavosDoTexto('0')).toBeNull();
+    expect(centavosDoTexto('1,234')).toBeNull();
+  });
+});
+
 describe('etapas da competência', () => {
   it('ABERTA: consolidar agora e o resto bloqueado', () => {
     expect(passosDaCompetencia('ABERTA').map((p) => p.situacao)).toEqual([
       'agora',
       'bloqueado',
       'bloqueado',
+      'bloqueado',
+    ]);
+  });
+
+  it('CONSOLIDADA: conferir e calcular agora, fechar bloqueado', () => {
+    expect(passosDaCompetencia('CONSOLIDADA').map((p) => p.situacao)).toEqual([
+      'feito',
+      'agora',
+      'agora',
       'bloqueado',
     ]);
   });
@@ -117,6 +162,12 @@ describe('etapas da competência', () => {
       'feito',
       'agora',
     ]);
+  });
+
+  it('CALCULADA com líquido negativo: fechar fica bloqueado', () => {
+    expect(
+      passosDaCompetencia('CALCULADA', true).map((p) => p.situacao),
+    ).toEqual(['feito', 'feito', 'feito', 'bloqueado']);
   });
 
   it('FECHADA: tudo feito', () => {

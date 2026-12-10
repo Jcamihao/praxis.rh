@@ -1,5 +1,9 @@
 import { inject, Injectable } from '@angular/core';
-import type { Competencia, ResultadoCalculo } from '../dominio/folha';
+import type {
+  Competencia,
+  NovoAdiantamento,
+  ResultadoCalculo,
+} from '../dominio/folha';
 import { RepositorioFolha } from './repositorio-folha';
 
 export class CompetenciaNaoEncontradaError extends Error {
@@ -81,5 +85,29 @@ export class BaixarHoleritePdfUseCase {
 
   executar(linhaId: string): Promise<Blob> {
     return this.repositorio.holeritePdf(linhaId);
+  }
+}
+
+export const MOTIVO_MINIMO = 10;
+export const MOTIVO_MAXIMO = 500;
+
+@Injectable({ providedIn: 'root' })
+export class ReabrirCompetenciaUseCase {
+  private readonly repositorio = inject(RepositorioFolha);
+
+  executar(competenciaId: string, motivo: string): Promise<unknown> {
+    return this.repositorio.reabrir(competenciaId, motivo.trim());
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class LancarAdiantamentoUseCase {
+  private readonly repositorio = inject(RepositorioFolha);
+
+  executar(
+    competenciaId: string,
+    adiantamento: NovoAdiantamento,
+  ): Promise<unknown> {
+    return this.repositorio.lancarAdiantamento(competenciaId, adiantamento);
   }
 }

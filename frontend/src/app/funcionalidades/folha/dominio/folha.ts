@@ -53,6 +53,13 @@ export type LinhasDaCompetencia = {
   linhas: LinhaFolha[];
 };
 
+export type NovoAdiantamento = {
+  vinculoId: string;
+  valorCentavos: number;
+  /** Dia civil planejado, AAAA-MM-DD (opcional no contrato). */
+  diaPlanejado?: string;
+};
+
 export type ResultadoCalculo = { linhas: number; recalculei: boolean };
 
 export const NOMES_MESES = [
@@ -86,30 +93,31 @@ const CORES_ESTADO: Record<EstadoCompetencia, string> = {
 
 /** Código curto e descrição de cada verba do catálogo (espelha holerite-rotulos do backend; só apresentação). */
 const ROTULOS_VERBA: Record<string, { codigo: string; descricao: string }> = {
-  SALARIO_BASE: { codigo: 'SAL_BASE', descricao: 'Salário base' },
-  HE50: { codigo: 'HE50', descricao: 'Horas extras 50%' },
-  HE100: { codigo: 'HE100', descricao: 'Horas extras 100%' },
-  ADICIONAL_NOTURNO: { codigo: 'ADIC_NOT', descricao: 'Adicional noturno' },
-  INSALUBRIDADE: { codigo: 'INSALUB', descricao: 'Insalubridade' },
-  PERICULOSIDADE: { codigo: 'PERICULOS', descricao: 'Periculosidade' },
-  DSR_HE: { codigo: 'DSR_HE', descricao: 'DSR sobre horas extras' },
-  FERIAS: { codigo: 'FERIAS', descricao: 'Férias' },
-  TERCO_FERIAS: {
-    codigo: 'TERCO_FER',
-    descricao: 'Terço constitucional de férias',
-  },
-  ABONO_FERIAS: { codigo: 'ABONO_FER', descricao: 'Abono de férias' },
-  SALARIO_FAMILIA: { codigo: 'SAL_FAMIL', descricao: 'Salário-família' },
+  SALARIO_BASE: { codigo: '001', descricao: 'Salário base' },
+  HE50: { codigo: '050', descricao: 'Hora extra 50%' },
+  HE100: { codigo: '051', descricao: 'Hora extra 100%' },
+  DSR_HE: { codigo: '055', descricao: 'DSR sobre horas extras' },
+  ADICIONAL_NOTURNO: { codigo: '060', descricao: 'Adicional noturno' },
+  INSALUBRIDADE: { codigo: '061', descricao: 'Insalubridade' },
+  PERICULOSIDADE: { codigo: '062', descricao: 'Periculosidade' },
+  FERIAS: { codigo: '100', descricao: 'Férias' },
+  TERCO_FERIAS: { codigo: '101', descricao: 'Terço constitucional de férias' },
+  ABONO_FERIAS: { codigo: '102', descricao: 'Abono de férias' },
+  SALARIO_FAMILIA: { codigo: '110', descricao: 'Salário-família' },
   AFASTAMENTO_EMPRESA: {
-    codigo: 'AFAST_EMP',
+    codigo: '120',
     descricao: 'Afastamento pago pela empresa',
   },
-  SALARIO_MATERNIDADE: {
-    codigo: 'SAL_MATERN',
-    descricao: 'Salário-maternidade',
-  },
-  INDENIZADO: { codigo: 'INDENIZADO', descricao: 'Indenizado' },
-  INSS: { codigo: 'INSS', descricao: 'INSS' },
+  SALARIO_MATERNIDADE: { codigo: '121', descricao: 'Salário-maternidade' },
+  INDENIZADO: { codigo: '130', descricao: 'Indenizado' },
+  INSS: { codigo: '901', descricao: 'INSS' },
+  IRRF: { codigo: '902', descricao: 'IRRF' },
+  VT: { codigo: '910', descricao: 'Vale-transporte' },
+  PENSAO: { codigo: '920', descricao: 'Pensão alimentícia' },
+  ADIANTAMENTO: { codigo: '930', descricao: 'Adiantamento' },
+  FALTA: { codigo: '940', descricao: 'Falta' },
+  DSR_FALTA: { codigo: '941', descricao: 'DSR sobre falta' },
+  BENEFICIO: { codigo: '950', descricao: 'Benefício' },
 };
 
 export function rotuloEstado(estado: EstadoCompetencia): string {
@@ -135,7 +143,17 @@ export function reais(centavos: number): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return `${centavos < 0 ? '-' : ''}R$ ${texto}`;
+  return `${centavos < 0 ? '−' : ''}R$ ${texto}`;
+}
+
+/** "R$ 1.234,56", "1234,56" ou "50" viram centavos inteiros; texto inválido ou não positivo vira null. */
+export function centavosDoTexto(texto: string): number | null {
+  const limpo = texto.replace(/[^\d,]/g, '');
+  if (!limpo) return null;
+  const [inteiro, decimais = ''] = limpo.split(',');
+  if (decimais.length > 2) return null;
+  const centavos = Number(inteiro) * 100 + Number(decimais.padEnd(2, '0'));
+  return Number.isFinite(centavos) && centavos > 0 ? centavos : null;
 }
 
 export function reaisComSinal(verba: VerbaFolha): string {
@@ -167,6 +185,31 @@ export function ehLiquidoNegativo(linha: { liquido: number }): boolean {
 
 export function liquidoTotal(linhas: { liquido: number }[]): number {
   return linhas.reduce((soma, linha) => soma + linha.liquido, 0);
+}
+
+export type TotaisDaFolha = {
+  proventos: number;
+  deducoes: number;
+  liquido: number;
+};
+
+export function totaisDasLinhas(
+  linhas: { verbas: Pick<VerbaFolha, 'evento' | 'valor'>[]; liquido: number }[],
+): TotaisDaFolha {
+  const somar = (evento: VerbaFolha['evento']) =>
+    linhas.reduce(
+      (soma, linha) =>
+        soma +
+        linha.verbas
+          .filter((verba) => verba.evento === evento)
+          .reduce((parcial, verba) => parcial + verba.valor, 0),
+      0,
+    );
+  return {
+    proventos: somar('PROVENTO'),
+    deducoes: somar('DEDUCAO'),
+    liquido: liquidoTotal(linhas),
+  };
 }
 
 export function numeroDeLinhasComAviso(linhas: { avisos: string[] }[]): number {
@@ -218,18 +261,22 @@ export type PassoCompetencia = {
 /** Quatro etapas da competência. Pendências por pessoa não têm leitura no backend (ver relatório). */
 export function passosDaCompetencia(
   estado: EstadoCompetencia,
+  liquidoNegativo = false,
 ): PassoCompetencia[] {
   const i = ESTADOS_COMPETENCIA.indexOf(estado);
-  const situacao = (concluidaEm: number, atualEm: number): SituacaoPasso => {
-    if (i >= concluidaEm) return 'feito';
-    if (i === atualEm) return 'agora';
-    return 'bloqueado';
+  const feitoOuAgora = (feitoEm: number): SituacaoPasso =>
+    i >= feitoEm ? 'feito' : 'agora';
+  const aPartirDeConsolidada = (feitoEm: number): SituacaoPasso =>
+    i === 0 ? 'bloqueado' : feitoOuAgora(feitoEm);
+  const fechar = (): SituacaoPasso => {
+    if (i === 3) return 'feito';
+    return i === 2 && !liquidoNegativo ? 'agora' : 'bloqueado';
   };
   return [
-    { numero: '01', titulo: 'Consolidar', situacao: situacao(1, 0) },
-    { numero: '02', titulo: 'Conferir', situacao: situacao(2, 1) },
-    { numero: '03', titulo: 'Calcular', situacao: situacao(2, 1) },
-    { numero: '04', titulo: 'Fechar', situacao: situacao(3, 2) },
+    { numero: '01', titulo: 'Consolidar', situacao: feitoOuAgora(1) },
+    { numero: '02', titulo: 'Conferir', situacao: aPartirDeConsolidada(2) },
+    { numero: '03', titulo: 'Calcular', situacao: aPartirDeConsolidada(2) },
+    { numero: '04', titulo: 'Fechar', situacao: fechar() },
   ];
 }
 

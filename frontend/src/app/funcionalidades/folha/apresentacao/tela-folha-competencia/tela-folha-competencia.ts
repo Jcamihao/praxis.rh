@@ -3,13 +3,22 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 import { Icone } from '../../../../compartilhado/icone/icone';
 import { CabecalhoFolha } from '../cabecalho-folha/cabecalho-folha';
+import { DialogoAdiantamento } from './dialogo-adiantamento/dialogo-adiantamento';
+import { DialogoReabrir } from './dialogo-reabrir/dialogo-reabrir';
 import { TelaFolhaCompetenciaService } from './tela-folha-competencia.service';
 
 /** Folha F2 (Competência do mês): as quatro etapas e o botão da etapa atual. */
 @Component({
   selector: 'prax-tela-folha-competencia',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoErro, CabecalhoFolha, Icone, RouterLink],
+  imports: [
+    AvisoErro,
+    CabecalhoFolha,
+    DialogoAdiantamento,
+    DialogoReabrir,
+    Icone,
+    RouterLink,
+  ],
   providers: [TelaFolhaCompetenciaService],
   templateUrl: './tela-folha-competencia.html',
   styleUrl: './tela-folha-competencia.scss',

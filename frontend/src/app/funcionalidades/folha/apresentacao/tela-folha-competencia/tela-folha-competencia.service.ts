@@ -12,10 +12,16 @@ import {
   CalcularCompetenciaUseCase,
   ConsolidarCompetenciaUseCase,
   FecharCompetenciaUseCase,
+  LancarAdiantamentoUseCase,
   ObterCompetenciaUseCase,
+  ReabrirCompetenciaUseCase,
 } from '../../aplicacao/folha.use-cases';
+import { PessoasDaFolha } from '../../aplicacao/pessoas-da-folha';
+import { formatarCnpj } from '../../../empresas/dominio/empresa';
 import {
   dataHoraCurta,
+  corEstado,
+  centavosDoTexto,
   ehLiquidoNegativo,
   liquidoTotal,
   nomeMes,
@@ -27,7 +33,10 @@ import {
   type PassoCompetencia,
 } from '../../dominio/folha';
 
-export type AcaoCompetencia = 'consolidar' | 'calcular' | 'fechar';
+export type AcaoCompetencia =
+  'consolidar' | 'calcular' | 'fechar' | 'reabrir' | 'adiantamento';
+export type ModalCompetencia = 'reabrir' | 'adiantamento' | null;
+export type PessoaAdiantamento = { vinculoId: string; nome: string };
 
 /** Competência do mês (F2). Só age quando o backend responde; pendências por pessoa não têm leitura (ver relatório). */
 @Injectable()
@@ -38,6 +47,9 @@ export class TelaFolhaCompetenciaService {
   private readonly calcular = inject(CalcularCompetenciaUseCase);
   private readonly fechar = inject(FecharCompetenciaUseCase);
   private readonly listarEmpresas = inject(ListarEmpresasUseCase);
+  private readonly reabrir = inject(ReabrirCompetenciaUseCase);
+  private readonly adiantar = inject(LancarAdiantamentoUseCase);
+  private readonly pessoasDaFolha = inject(PessoasDaFolha);
 
   readonly carregando = signal(true);
   readonly erro = signal<string | null>(null);
@@ -46,20 +58,37 @@ export class TelaFolhaCompetenciaService {
   readonly ocupado = signal<AcaoCompetencia | null>(null);
   readonly competencia = signal<Competencia | null>(null);
   readonly empresaNome = signal('');
+  readonly empresaCnpj = signal('');
+  readonly modal = signal<ModalCompetencia>(null);
+  readonly erroModal = signal<string | null>(null);
+  readonly pessoas = signal<PessoaAdiantamento[]>([]);
   readonly linhas = signal<LinhasComPessoas | null>(null);
 
   readonly titulo = computed(() => {
     const c = this.competencia();
     return c ? `${nomeMes(c.mes)} ${c.ano}` : '';
   });
-  readonly subtitulo = computed(() => this.empresaNome());
+  readonly subtitulo = computed(() => {
+    const cnpj = this.empresaCnpj();
+    return cnpj
+      ? `${this.empresaNome()} · CNPJ ${formatarCnpj(cnpj)}`
+      : this.empresaNome();
+  });
+  readonly corEstado = computed(() => {
+    const c = this.competencia();
+    return c ? corEstado(c.estado) : '';
+  });
+  readonly podeAdiantar = computed(() => {
+    const estado = this.competencia()?.estado;
+    return estado === 'CONSOLIDADA' || estado === 'CALCULADA';
+  });
   readonly rotuloEstado = computed(() => {
     const c = this.competencia();
     return c ? rotuloEstado(c.estado) : '';
   });
   readonly passos = computed<PassoCompetencia[]>(() => {
     const c = this.competencia();
-    return c ? passosDaCompetencia(c.estado) : [];
+    return c ? passosDaCompetencia(c.estado, this.temNegativo()) : [];
   });
   readonly temLinhas = computed(() => (this.linhas()?.linhas.length ?? 0) > 0);
   readonly totalLinhas = computed(() => this.linhas()?.linhas.length ?? 0);
@@ -153,6 +182,79 @@ export class TelaFolhaCompetenciaService {
     );
   }
 
+  abrirModal(modal: Exclude<ModalCompetencia, null>): void {
+    this.erroModal.set(null);
+    this.modal.set(modal);
+    if (modal === 'adiantamento') void this.carregarPessoas();
+  }
+
+  fecharModal(): void {
+    this.modal.set(null);
+  }
+
+  async reabrirAgora(motivo: string): Promise<void> {
+    await this.executarNoModal(
+      'reabrir',
+      () => this.reabrir.executar(this.competenciaId, motivo),
+      'Competência reaberta.',
+      'Não foi possível reabrir.',
+    );
+  }
+
+  async lancarAdiantamentoAgora(dados: {
+    vinculoId: string;
+    valor: string;
+    dia: string;
+  }): Promise<void> {
+    const valorCentavos = centavosDoTexto(dados.valor);
+    if (!valorCentavos) {
+      this.erroModal.set('Informe um valor maior que zero.');
+      return;
+    }
+    await this.executarNoModal(
+      'adiantamento',
+      () =>
+        this.adiantar.executar(this.competenciaId, {
+          vinculoId: dados.vinculoId,
+          valorCentavos,
+          ...(dados.dia ? { diaPlanejado: dados.dia } : {}),
+        }),
+      'Adiantamento lançado.',
+      'Não foi possível lançar o adiantamento.',
+    );
+  }
+
+  private async executarNoModal(
+    acao: AcaoCompetencia,
+    chamada: () => Promise<unknown>,
+    sucesso: string,
+    padrao: string,
+  ): Promise<void> {
+    this.ocupado.set(acao);
+    this.erroModal.set(null);
+    try {
+      await chamada();
+      this.modal.set(null);
+      await this.carregarTudo();
+      this.avisoErro.set(false);
+      this.aviso.set(sucesso);
+    } catch (falha) {
+      this.erroModal.set(mensagemDeFalha(falha, padrao));
+    } finally {
+      this.ocupado.set(null);
+    }
+  }
+
+  private async carregarPessoas(): Promise<void> {
+    const porVinculo = await this.pessoasDaFolha.porVinculo();
+    this.pessoas.set(
+      [...porVinculo].map(([vinculoId, pessoa]) => ({
+        vinculoId,
+        nome: pessoa.nome,
+      })),
+    );
+  }
+
   private async executar(
     acao: AcaoCompetencia,
     chamada: () => Promise<unknown>,
@@ -192,8 +294,8 @@ export class TelaFolhaCompetenciaService {
 
   private async carregarEmpresa(): Promise<void> {
     const pagina = await this.listarEmpresas.executar(1, 100);
-    this.empresaNome.set(
-      pagina.itens.find((e) => e.id === this.empresaClienteId)?.nome ?? '',
-    );
+    const empresa = pagina.itens.find((e) => e.id === this.empresaClienteId);
+    this.empresaNome.set(empresa?.nome ?? '');
+    this.empresaCnpj.set(empresa?.cnpj ?? '');
   }
 }

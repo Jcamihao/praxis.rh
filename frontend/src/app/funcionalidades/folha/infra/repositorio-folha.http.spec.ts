@@ -71,4 +71,25 @@ describe('RepositorioFolhaHttp', () => {
     req.flush(new Blob(['%PDF']));
     expect(await pendente).toBeInstanceOf(Blob);
   });
+
+  it('reabrir manda o motivo no corpo', async () => {
+    const pendente = repositorio.reabrir('c1', 'Erro no cálculo do mês');
+    const req = http.expectOne('/folha/competencias/c1/reabrir');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ motivo: 'Erro no cálculo do mês' });
+    req.flush({ id: 'c1', estado: 'CALCULADA' });
+    await pendente;
+  });
+
+  it('lançar adiantamento manda vínculo e valor em centavos', async () => {
+    const pendente = repositorio.lancarAdiantamento('c1', {
+      vinculoId: 'v1',
+      valorCentavos: 86000,
+    });
+    const req = http.expectOne('/folha/competencias/c1/adiantamentos');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ vinculoId: 'v1', valorCentavos: 86000 });
+    req.flush({ id: 'a1' });
+    await pendente;
+  });
 });

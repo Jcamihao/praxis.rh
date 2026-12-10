@@ -1,5 +1,6 @@
 import type {
   Competencia,
+  NovoAdiantamento,
   LinhasDaCompetencia,
   ResultadoCalculo,
 } from '../dominio/folha';
@@ -20,4 +21,9 @@ export abstract class RepositorioFolha {
   abstract fechar(competenciaId: string): Promise<unknown>;
   abstract linhas(competenciaId: string): Promise<LinhasDaCompetencia>;
   abstract holeritePdf(linhaId: string): Promise<Blob>;
+  abstract reabrir(competenciaId: string, motivo: string): Promise<unknown>;
+  abstract lancarAdiantamento(
+    competenciaId: string,
+    adiantamento: NovoAdiantamento,
+  ): Promise<unknown>;
 }
