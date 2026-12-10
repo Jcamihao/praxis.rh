@@ -26,7 +26,9 @@ CREATE TABLE "PendenciaRegra" (
     CONSTRAINT "PendenciaRegra_estado_check" CHECK ("estado" IN ('SUGERIDA', 'ACEITA', 'DISPENSADA', 'RESOLVIDA')),
     CONSTRAINT "PendenciaRegra_aceita_check" CHECK ("estado" <> 'ACEITA' OR ("lembreteId" IS NOT NULL AND "decididoPorId" IS NOT NULL AND "decididoEm" IS NOT NULL)),
     CONSTRAINT "PendenciaRegra_dispensada_check" CHECK ("estado" <> 'DISPENSADA' OR ("decididoPorId" IS NOT NULL AND "decididoEm" IS NOT NULL)),
-    CONSTRAINT "PendenciaRegra_resolvida_check" CHECK ("estado" <> 'RESOLVIDA' OR "resolvidoEm" IS NOT NULL)
+    CONSTRAINT "PendenciaRegra_resolvida_check" CHECK ("estado" <> 'RESOLVIDA' OR "resolvidoEm" IS NOT NULL),
+    CONSTRAINT "PendenciaRegra_chave_check" CHECK ("chave" <> ''),
+    CONSTRAINT "PendenciaRegra_sugerida_check" CHECK ("estado" <> 'SUGERIDA' OR ("lembreteId" IS NULL AND "decididoPorId" IS NULL AND "decididoEm" IS NULL AND "resolvidoEm" IS NULL))
 );
 
 -- CreateIndex: uma pendencia por chave natural em cada escritorio (alvo do ON CONFLICT DO NOTHING).

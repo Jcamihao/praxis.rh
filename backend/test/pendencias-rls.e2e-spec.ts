@@ -248,6 +248,46 @@ describe('CHECKs de estado', () => {
       ),
     ).rejects.toThrow(/check/i);
   });
+
+  it('chave vazia e barrada pelo banco', async () => {
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.pendenciaRegra.createMany({
+          data: [
+            {
+              escritorioId: A,
+              origem: 'DOCUMENTO_VENCENDO',
+              chave: '',
+              titulo: 'x',
+              venceEm: new Date(),
+              estado: 'SUGERIDA',
+            },
+          ],
+        }),
+      ),
+    ).rejects.toThrow(/check/i);
+  });
+
+  it('SUGERIDA com marca de decisao e barrada pelo banco', async () => {
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.pendenciaRegra.createMany({
+          data: [
+            {
+              escritorioId: A,
+              origem: 'DOCUMENTO_VENCENDO',
+              chave: 'chk-s',
+              titulo: 'x',
+              venceEm: new Date(),
+              estado: 'SUGERIDA',
+              decididoPorId: UA,
+              decididoEm: new Date(),
+            },
+          ],
+        }),
+      ),
+    ).rejects.toThrow(/check/i);
+  });
 });
 
 describe('dono do banco (owner) ve a mesma regra de RLS', () => {
