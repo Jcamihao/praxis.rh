@@ -22,9 +22,11 @@ import { pdfHolerite } from './pdf/holerite-pdf';
 
 type Tx = Prisma.TransactionClient;
 
+export const MENSAGEM_CPF_AUSENTE = 'cpf ausente';
 const ESTADOS_COM_CALCULO = ['CALCULADA', 'FECHADA'] as const;
 
-// Holerite de uma linha da folha. Leitura e LEU na mesma transacao: se a trilha falhar, nada sai.
+// Holerite de uma linha da folha. Monta, valida e gera a entrega DENTRO da transacao; so depois
+// grava a LEU. Se a montagem, a validacao ou o PDF falhar, nada e auditado nem devolvido.
 @Injectable()
 export class HoleriteService {
   constructor(
@@ -35,26 +37,34 @@ export class HoleriteService {
   ) {}
 
   abrir(ator: Ator, linhaId: string): Promise<HoleriteJson> {
+    return this.lerEAuditar(ator, linhaId, (holerite) => holerite);
+  }
+
+  pdf(
+    ator: Ator,
+    linhaId: string,
+  ): Promise<{ bytes: Buffer; nomeArquivo: string }> {
+    return this.lerEAuditar(ator, linhaId, (holerite) => ({
+      bytes: pdfHolerite(holerite),
+      nomeArquivo: `holerite-${holerite.competencia}-${linhaId.slice(0, 8)}.pdf`,
+    }));
+  }
+
+  private lerEAuditar<T>(
+    ator: Ator,
+    linhaId: string,
+    entregar: (holerite: HoleriteJson) => T,
+  ): Promise<T> {
     return this.tenant.run(
       ator.escritorioId,
       async (tx) => {
         const holerite = await this.montar(tx, ator.escritorioId, linhaId);
+        const entrega = recusandoSeInvalido(() => entregar(holerite));
         await this.auditoria.registrar(tx, ator, 'LEU', 'FolhaLinha', linhaId);
-        return holerite;
+        return entrega;
       },
       { usuarioId: ator.usuarioId },
     );
-  }
-
-  async pdf(
-    ator: Ator,
-    linhaId: string,
-  ): Promise<{ bytes: Buffer; nomeArquivo: string }> {
-    const holerite = await this.abrir(ator, linhaId);
-    return {
-      bytes: pdfHolerite(holerite),
-      nomeArquivo: `holerite-${holerite.competencia}-${linhaId.slice(0, 8)}.pdf`,
-    };
   }
 
   private async montar(
@@ -79,7 +89,10 @@ export class HoleriteService {
           },
         },
         vinculo: { select: { pessoaId: true } },
-        verbas: { select: { codigo: true, evento: true, valor: true } },
+        verbas: {
+          select: { codigo: true, evento: true, valor: true },
+          orderBy: [{ codigo: 'asc' }, { id: 'asc' }],
+        },
       },
     });
     if (!linha) throw new NotFoundException('linha nao encontrada');
@@ -95,8 +108,11 @@ export class HoleriteService {
       linha.vinculo.pessoaId,
     );
     const cpfMascarado = mascararCpf(pessoa.cpf);
+    if (cpfMascarado === null) {
+      throw new UnprocessableEntityException(MENSAGEM_CPF_AUSENTE);
+    }
     const cnpj = formatarCnpj(competencia.empresa.cnpj);
-    if (cpfMascarado === null || cnpj === null) {
+    if (cnpj === null) {
       throw new UnprocessableEntityException(MENSAGEM_HOLERITE_INVALIDO);
     }
     const naData = await this.vinculos.valoresNaData(
@@ -105,36 +121,41 @@ export class HoleriteService {
       linha.vinculoId,
       ultimoDiaDoMes(competencia.ano, competencia.mes),
     );
-    const holerite = montarHolerite({
-      competencia: { ano: competencia.ano, mes: competencia.mes },
-      estado: competencia.estado === 'FECHADA' ? 'FECHADA' : 'CALCULADA',
-      empresa: { nome: competencia.empresa.nome, cnpj },
-      empregado: { nome: pessoa.nome, cpfMascarado, cargo: naData.cargo },
-      liquido: linha.liquido,
-      bases: {
-        inss: linha.baseInss,
-        irrf: linha.baseIrrf,
-        fgts: linha.baseFgts,
-      },
-      verbas: linha.verbas,
+    return recusandoSeInvalido(() => {
+      const holerite = montarHolerite({
+        competencia: { ano: competencia.ano, mes: competencia.mes },
+        estado: competencia.estado === 'FECHADA' ? 'FECHADA' : 'CALCULADA',
+        empresa: { nome: competencia.empresa.nome, cnpj },
+        empregado: { nome: pessoa.nome, cpfMascarado, cargo: naData.cargo },
+        liquido: linha.liquido,
+        bases: {
+          inss: linha.baseInss,
+          irrf: linha.baseIrrf,
+          fgts: linha.baseFgts,
+        },
+        verbas: linha.verbas,
+      });
+      validarHolerite(holerite);
+      return holerite;
     });
-    return validadoOuRecusado(holerite);
   }
 }
 
-function validadoOuRecusado(holerite: HoleriteJson): HoleriteJson {
+// Qualquer recusa de conteudo (verba sem rotulo, resumo, limite, elemento que nao cabe) vira 422
+// com a mesma mensagem fixa, sem eco de dado.
+function recusandoSeInvalido<T>(montar: () => T): T {
   try {
-    validarHolerite(holerite);
+    return montar();
   } catch (erro) {
     if (erro instanceof HoleriteInvalidoError) {
       throw new UnprocessableEntityException(MENSAGEM_HOLERITE_INVALIDO);
     }
     throw erro;
   }
-  return holerite;
 }
 
-function ultimoDiaDoMes(ano: number, mes: number): string {
+// Ultimo dia civil do mes da competencia (fev bissexto, meses de 30 e 31 dias). Formato AAAA-MM-DD.
+export function ultimoDiaDoMes(ano: number, mes: number): string {
   const dia = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
   return `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
 }

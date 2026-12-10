@@ -3,7 +3,13 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { HoleriteService } from './holerite.service';
+import {
+  HoleriteService,
+  MENSAGEM_CPF_AUSENTE,
+  ultimoDiaDoMes,
+} from './holerite.service';
+import * as pdfModule from './pdf/holerite-pdf';
+import { HoleriteInvalidoError } from './pdf/holerite-validacao';
 
 const ator = { escritorioId: 'escritorio', usuarioId: 'usuario' };
 const LINHA = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
@@ -144,9 +150,9 @@ describe('HoleriteService.abrir', () => {
       nome: 'Sem Cpf',
       cpf: null,
     });
-    await expect(m.service.abrir(ator, LINHA)).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    const erro = await m.service.abrir(ator, LINHA).catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(UnprocessableEntityException);
+    expect((erro as Error).message).toBe(MENSAGEM_CPF_AUSENTE);
     expect(m.auditoria.registrar).not.toHaveBeenCalled();
   });
 
@@ -190,5 +196,107 @@ describe('HoleriteService.pdf', () => {
     const { bytes } = await m.service.pdf(ator, LINHA);
     expect(bytes.toString('latin1')).not.toContain(CPF);
     expect(bytes.toString('latin1')).toContain('***.456.789-**');
+  });
+});
+
+describe('HoleriteService: recusas dentro da transacao', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('verba sem rotulo no catalogo: 422 holerite invalido, sem LEU', async () => {
+    const m = montar({
+      ...linhaBanco(),
+      verbas: [{ codigo: 'NAO_EXISTE', evento: 'PROVENTO', valor: 1 }],
+    });
+    const erro = await m.service.abrir(ator, LINHA).catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(UnprocessableEntityException);
+    expect((erro as Error).message).toBe('holerite invalido');
+    expect(m.auditoria.registrar).not.toHaveBeenCalled();
+  });
+
+  it('PDF que recusa (elemento que nao cabe): 422 e nenhuma LEU', async () => {
+    jest.spyOn(pdfModule, 'pdfHolerite').mockImplementation(() => {
+      throw new HoleriteInvalidoError();
+    });
+    const m = montar();
+    const erro = await m.service.pdf(ator, LINHA).catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(UnprocessableEntityException);
+    expect((erro as Error).message).toBe('holerite invalido');
+    expect(m.auditoria.registrar).not.toHaveBeenCalled();
+  });
+
+  it('PDF que falha por erro interno: propaga e nao grava LEU', async () => {
+    jest.spyOn(pdfModule, 'pdfHolerite').mockImplementation(() => {
+      throw new Error('falha interna');
+    });
+    const m = montar();
+    await expect(m.service.pdf(ator, LINHA)).rejects.toThrow('falha interna');
+    expect(m.auditoria.registrar).not.toHaveBeenCalled();
+  });
+
+  it('PDF com sucesso: LEU gravada depois da geracao', async () => {
+    const m = montar();
+    const ordem: string[] = [];
+    const geraPdf = jest
+      .spyOn(pdfModule, 'pdfHolerite')
+      .mockImplementation(() => {
+        ordem.push('pdf');
+        return Buffer.from('%PDF-1.4');
+      });
+    m.auditoria.registrar.mockImplementation(() => {
+      ordem.push('leu');
+      return Promise.resolve(undefined);
+    });
+    await m.service.pdf(ator, LINHA);
+    expect(geraPdf).toHaveBeenCalledTimes(1);
+    expect(ordem).toEqual(['pdf', 'leu']);
+  });
+
+  it('pessoa inexistente: 404 propagado e nenhuma LEU', async () => {
+    const m = montar();
+    m.pessoas.dadosParaHolerite.mockRejectedValue(
+      new NotFoundException('nao encontrado'),
+    );
+    await expect(m.service.abrir(ator, LINHA)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(m.auditoria.registrar).not.toHaveBeenCalled();
+  });
+
+  it('erro de decifragem do CPF: propaga e nenhuma LEU', async () => {
+    const m = montar();
+    m.pessoas.dadosParaHolerite.mockRejectedValue(
+      new Error('falha ao decifrar'),
+    );
+    await expect(m.service.abrir(ator, LINHA)).rejects.toThrow(
+      'falha ao decifrar',
+    );
+    expect(m.auditoria.registrar).not.toHaveBeenCalled();
+  });
+
+  it('verbas vem ordenadas por codigo e id no banco', async () => {
+    const m = montar();
+    await m.service.abrir(ator, LINHA);
+    const findFirst = m.tx.folhaLinha.findFirst;
+    const chamadas = findFirst.mock.calls as unknown[][];
+    const args = chamadas[0][0] as {
+      select: { verbas: { orderBy: unknown } };
+    };
+    expect(args.select.verbas.orderBy).toEqual([
+      { codigo: 'asc' },
+      { id: 'asc' },
+    ]);
+  });
+});
+
+describe('ultimoDiaDoMes', () => {
+  it.each([
+    [2026, 1, '2026-01-31'],
+    [2026, 2, '2026-02-28'],
+    [2028, 2, '2028-02-29'],
+    [2026, 4, '2026-04-30'],
+    [2026, 3, '2026-03-31'],
+    [2026, 12, '2026-12-31'],
+  ])('%i-%i termina em %s', (ano, mes, esperado) => {
+    expect(ultimoDiaDoMes(ano, mes)).toBe(esperado);
   });
 });
