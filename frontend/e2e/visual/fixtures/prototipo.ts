@@ -1,0 +1,122 @@
+// Dados do protótipo (ui_kits/painel e "praxis.rh Dashboard.dc.html") no formato das respostas reais do backend.
+// Usado pelo harness visual: referência e app recebem os mesmos dados. Data fixada em 2026-12-03 (manhã).
+import type { Inicio } from '../../../src/app/funcionalidades/inicio/dominio/inicio';
+import type { AreaPainel, PainelPessoas, PessoaPainel, SituacaoDia } from '../../../src/app/funcionalidades/pessoas/dominio/painel';
+
+type Linha = [id: string, nome: string, area: string, cargo: string, situacao: string, entrada: string, admissao: string, gestor: string, ferias: string, banco: string];
+
+const PESSOAS: Linha[] = [
+  ['PX-0001', 'Ana Ribeiro', 'Produto', 'Product designer', 'presente', '08:41', 'mar 2022', 'Henrique Alves', '18 dias', '+6h'],
+  ['PX-0002', 'Bruno Carvalho', 'Engenharia', 'Dev back-end', 'atrasado', '09:27', 'ago 2023', 'Henrique Alves', '12 dias', '+14h'],
+  ['PX-0003', 'Camila Duarte', 'Comercial', 'Executiva de contas', 'presente', '08:12', 'jan 2021', 'Larissa Costa', '30 dias', '+2h'],
+  ['PX-0004', 'Diego Martins', 'Engenharia', 'Dev front-end', 'ferias', '—', 'jun 2022', 'Henrique Alves', '8 dias', '0h'],
+  ['PX-0005', 'Eduarda Lima', 'Operações', 'Analista de operações', 'presente', '07:58', 'out 2023', 'Isabela Rocha', '14 dias', '+9h'],
+  ['PX-0006', 'Felipe Souza', 'Comercial', 'SDR', 'atrasado', '09:14', 'fev 2024', 'Larissa Costa', '6 dias', '−3h'],
+  ['PX-0007', 'Gabriela Nunes', 'Pessoas', 'Analista de RH', 'presente', '08:30', 'abr 2022', 'Natália Freitas', '20 dias', '+1h'],
+  ['PX-0008', 'Henrique Alves', 'Engenharia', 'Tech lead', 'presente', '08:05', 'set 2020', 'Marina Santos', '24 dias', '+11h'],
+  ['PX-0009', 'Isabela Rocha', 'Operações', 'Coordenadora de operações', 'ausente', '—', 'mai 2021', 'Marina Santos', '16 dias', '+4h'],
+  ['PX-0010', 'João Pedro Melo', 'Produto', 'Product manager', 'atrasado', '09:48', 'nov 2022', 'Marina Santos', '10 dias', '−6h'],
+  ['PX-0011', 'Larissa Costa', 'Comercial', 'Gerente comercial', 'presente', '08:20', 'jul 2020', 'Marina Santos', '28 dias', '+3h'],
+  ['PX-0012', 'Marcos Teixeira', 'Engenharia', 'Analista de QA', 'ausente', '—', 'mar 2024', 'Henrique Alves', '4 dias', '−2h'],
+  ['PX-0013', 'Natália Freitas', 'Pessoas', 'Business partner', 'presente', '07:52', 'jan 2022', 'Marina Santos', '22 dias', '+5h'],
+  ['PX-0014', 'Otávio Barros', 'Operações', 'Assistente de operações', 'presente', '08:47', 'set 2024', 'Isabela Rocha', '2 dias', '+1h'],
+  ['PX-0015', 'Paula Azevedo', 'Produto', 'UX writer', 'ferias', '—', 'fev 2023', 'João Pedro Melo', '5 dias', '0h'],
+  ['PX-0016', 'Rafael Moura', 'Engenharia', 'Dev mobile', 'presente', '08:58', 'mai 2023', 'Henrique Alves', '15 dias', '+7h'],
+];
+
+const MESES: Record<string, string> = { jan: '01', fev: '02', mar: '03', abr: '04', mai: '05', jun: '06', jul: '07', ago: '08', set: '09', out: '10', nov: '11', dez: '12' };
+const SITUACAO: Record<string, SituacaoDia | null> = { presente: 'PRESENTE', atrasado: 'ATRASADO', ausente: 'AUSENTE', ferias: 'EM_FERIAS' };
+
+const vinculo = (pid: string): string => `VIN-${pid.slice(3)}`;
+const minutos = (texto: string): number => {
+  if (texto === '0h') return 0;
+  const sinal = texto.startsWith('−') || texto.startsWith('-') ? -1 : 1;
+  const horas = Number(texto.replace(/[^0-9]/g, ''));
+  return sinal * horas * 60;
+};
+const iniciais = (nome: string): string => nome.split(' ').filter((_, i, arr) => i === 0 || i === arr.length - 1).map((p) => p[0]).join('');
+const admissao = (mes: string): string => `${mes.split(' ')[1]}-${MESES[mes.split(' ')[0]]}-01`;
+const atrasoMin = (situacao: string, entrada: string): number => (situacao === 'atrasado' ? Number(entrada.slice(0, 2)) * 60 + Number(entrada.slice(3)) - 540 : 0);
+const naEmpresa = (s: SituacaoDia | null): boolean => s === 'PRESENTE' || s === 'ATRASADO';
+
+const gestores = new Map(PESSOAS.map((p) => [p[1], vinculo(p[0])]));
+gestores.set('Marina Santos', 'VIN-0000');
+
+function pessoaPainel(l: Linha): PessoaPainel {
+  const [pid, nome, , cargo, situacao, entrada, admitido, gestor, ferias, banco] = l;
+  return {
+    pessoaId: pid,
+    vinculoId: vinculo(pid),
+    nome,
+    cargo,
+    situacaoDia: SITUACAO[situacao],
+    entrada: entrada === '—' ? null : entrada,
+    atrasoMin: atrasoMin(situacao, entrada),
+    dataAdmissao: admissao(admitido),
+    gestor: { vinculoId: gestores.get(gestor) as string, nome: gestor },
+    saldoFeriasDias: Number(ferias.split(' ')[0]),
+    bancoHorasMin: minutos(banco),
+  };
+}
+
+function areas(): AreaPainel[] {
+  const porArea = new Map<string, PessoaPainel[]>();
+  for (const l of PESSOAS) porArea.set(l[2], [...(porArea.get(l[2]) ?? []), pessoaPainel(l)]);
+  return [...porArea].map(([area, itens]) => ({
+    area,
+    total: itens.length,
+    naEmpresa: itens.filter((p) => naEmpresa(p.situacaoDia)).length,
+    itens,
+  }));
+}
+
+const dentro = PESSOAS.filter((p) => naEmpresa(SITUACAO[p[4]]));
+
+export const PAINEL_PESSOAS: PainelPessoas = {
+  contadores: {
+    todos: PESSOAS.length,
+    naEmpresa: dentro.length,
+    atrasados: PESSOAS.filter((p) => p[4] === 'atrasado').length,
+    ausentes: PESSOAS.filter((p) => p[4] === 'ausente').length,
+    emFerias: PESSOAS.filter((p) => p[4] === 'ferias').length,
+  },
+  areas: areas(),
+};
+
+const chegadas = PESSOAS.filter((p) => p[5] !== '—')
+  .sort((a, b) => a[5].localeCompare(b[5]))
+  .map((p) => ({ vinculoId: vinculo(p[0]), nome: p[1], iniciais: iniciais(p[1]), entrada: p[5], atrasado: p[4] === 'atrasado' }));
+
+// Pedidos do protótipo (REQUESTS): períodos em dd/mm, ano 2026 ou 2027 para janeiro.
+const PEDIDOS: [pid: string, tipo: string, inicio: string, fim: string, dias: number, motivo: string][] = [
+  ['PX-0003', 'Férias', '2027-01-05', '2027-01-16', 12, 'Viagem em família'],
+  ['PX-0009', 'Atestado médico', '2026-12-03', '2026-12-05', 3, 'Consulta e repouso'],
+  ['PX-0002', 'Folga', '2026-12-12', '2026-12-12', 1, 'Compensação de banco de horas'],
+  ['PX-0001', 'Férias', '2026-12-22', '2027-01-02', 12, 'Fim de ano'],
+];
+
+export const INICIO: Inicio = {
+  data: '2026-12-03',
+  naEmpresa: { presentes: dentro.length, total: PESSOAS.length },
+  atrasos: PESSOAS.filter((p) => p[4] === 'atrasado').length,
+  ausentes: PESSOAS.filter((p) => p[4] === 'ausente').length,
+  pedidos: PEDIDOS.length,
+  chegadas,
+  pedidosPendentes: PEDIDOS.map(([pid, tipo, inicio, fim, dias, motivo], i) => ({
+    id: `REQ-${i + 1}`,
+    vinculoId: vinculo(pid),
+    nome: PESSOAS.find((p) => p[0] === pid)?.[1] as string,
+    tipo,
+    inicio,
+    fim,
+    dias,
+    motivo,
+  })),
+  pendenciasPonto: [
+    { vinculoId: vinculo('PX-0014'), nome: 'Otávio Barros', dia: '2026-12-02', descricao: 'Sem registro de saída ontem' },
+    { vinculoId: vinculo('PX-0012'), nome: 'Marcos Teixeira', dia: '2026-12-03', descricao: 'Sem entrada hoje, sem pedido' },
+    { vinculoId: vinculo('PX-0016'), nome: 'Rafael Moura', dia: '2026-12-02', descricao: 'Intervalo sem retorno ontem' },
+  ],
+  // O protótipo não mostra lembretes: zeros para não inventar contagem.
+  lembretes: { atrasados: 0, hoje: 0, proximos7Dias: 0 },
+};
