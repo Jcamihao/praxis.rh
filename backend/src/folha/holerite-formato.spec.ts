@@ -26,4 +26,9 @@ describe('escolherFormato', () => {
       ).not.toContain(entrada);
     },
   );
+
+  it('formato repetido (array) e recusado com 400', () => {
+    const repetido = ['pdf', 'pdf'] as unknown as string;
+    expect(() => escolherFormato(repetido)).toThrow(BadRequestException);
+  });
 });
