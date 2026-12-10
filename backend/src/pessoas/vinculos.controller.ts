@@ -11,6 +11,7 @@ import {
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { AtualizarVinculoDto, NaDataVinculoDto } from './dto';
+import { EstabilidadeLeituraService } from './estabilidade-leitura.service';
 import { VinculoHistoricoService } from './vinculo-historico.service';
 import { VinculosService } from './vinculos.service';
 
@@ -22,6 +23,7 @@ export class VinculosController {
   constructor(
     private readonly vinculos: VinculosService,
     private readonly historico: VinculoHistoricoService,
+    private readonly estabilidade: EstabilidadeLeituraService,
   ) {}
 
   @Patch(':id')
@@ -46,6 +48,28 @@ export class VinculosController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.historico.historico(usuario.escritorioId, id);
+  }
+
+  @Get(':id/estabilidade')
+  @SEM_CACHE()
+  estabilidadeDoVinculo(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.estabilidade.estabilidadeDoVinculo(
+      usuario.escritorioId,
+      id,
+      new Date(),
+    );
+  }
+
+  @Get(':id/excecoes')
+  @SEM_CACHE()
+  excecoesDoVinculo(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.estabilidade.excecoesDoVinculo(usuario.escritorioId, id);
   }
 
   @Get(':id/na-data')
