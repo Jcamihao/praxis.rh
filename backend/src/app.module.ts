@@ -12,6 +12,7 @@ import { LimiteTentativasModule } from './limite-tentativas/limite-tentativas.mo
 import { MensageriaModule } from './mensageria/mensageria.module';
 import { PessoasModule } from './pessoas/pessoas.module';
 import { PontoModule } from './ponto/ponto.module';
+import { DpModule } from './dp/dp.module';
 import { ModulosModule } from './modulos/modulos.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PublicoModule } from './publico/publico.module';
@@ -31,6 +32,7 @@ import { SaudeController } from './saude/saude.controller';
     LembretesModule,
     FeriasModule,
     FolhaModule,
+    DpModule,
     PontoModule,
     InicioModule,
     MensageriaModule,
