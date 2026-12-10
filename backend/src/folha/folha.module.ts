@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuditoriaModule } from '../auditoria/auditoria.module';
+import { ExportacaoModule } from '../exportacao/exportacao.module';
 import { PessoasModule } from '../pessoas/pessoas.module';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
 import { PontoModule } from '../ponto/ponto.module';
@@ -15,6 +16,8 @@ import { ConvencoesController } from './convencoes.controller';
 import { ConvencoesService } from './convencoes.service';
 import { RescisoesController } from './rescisoes.controller';
 import { RescisoesService } from './rescisoes.service';
+import { ExportacaoFolhaController } from './exportacao-folha.controller';
+import { ExportacaoFolhaService } from './exportacao-folha.service';
 import { FolhaController } from './folha.controller';
 import { HoleriteService } from './holerite.service';
 import { LinhasController } from './linhas.controller';
@@ -27,7 +30,13 @@ import { TabelasFolhaService } from './tabelas-folha.service';
 // os servicos orquestram por portas, no padrao do repo. Ver docs/CONTRATO-FOLHA.md e o plano da
 // fase A em docs/superpowers/plans/2026-12-07-folha-fase-a.md.
 @Module({
-  imports: [AuditoriaModule, CriptografiaModule, PontoModule, PessoasModule],
+  imports: [
+    AuditoriaModule,
+    CriptografiaModule,
+    ExportacaoModule,
+    PessoasModule,
+    PontoModule,
+  ],
   controllers: [
     FolhaController,
     MestresController,
@@ -37,6 +46,7 @@ import { TabelasFolhaService } from './tabelas-folha.service';
     DecimoController,
     RescisoesController,
     CustosController,
+    ExportacaoFolhaController,
   ],
   providers: [
     TabelasFolhaService,
@@ -49,6 +59,7 @@ import { TabelasFolhaService } from './tabelas-folha.service';
     DecimoService,
     RescisoesService,
     CustosService,
+    ExportacaoFolhaService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
   exports: [

@@ -274,6 +274,53 @@ Fórmulas (uma arredondagem por verba):
 
 **Desvios da task 13:** (a) o plano previa migration do perfil contábil aqui — suprimida pela decisão do dono (lê do item 17, já na develop); (b) a rota `fechar` é da task 11 e ainda não estava na base do branch: o e2e monta competências FECHADA gravando direto o estado que o fechar grava, sem empilhar branch; (c) DTOs das rotas novas entram como **valor** (não `import type`) no controller: com `import type` o metatype vira `Object` e o ValidationPipe global é pulado em silêncio — pego pelo e2e; 400 é do pipe, 422 é da regra.
 
+## 10-I. Exportação canônica da folha (task 14)
+
+| Rota | Corpo | Resposta |
+|---|---|---|
+| `POST /folha/exportacao` | `{ empresaClienteId: UUID, competencia: 'AAAA-MM' }` (mês 01 a 12; campo a mais = 400) | 200 `{ json: string, csv: string }` com `Cache-Control: no-store`; 422 `competencia nao fechada` (qualquer estado que não seja FECHADA); 404 `empresa nao encontrada` (empresa de outro escritório) e `competencia nao encontrada`; 429 com `Retry-After` (limite); 403 sem módulo FOLHA; audita EXPOROU `CompetenciaFolha:<id>` |
+
+Papéis: ADMIN e ANALISTA. Só competência **FECHADA** sai. A leitura e a auditoria rodam na mesma transação: se a auditoria falhar, a rota responde 5xx e nenhum arquivo vai no corpo (fail-closed).
+
+**JSON canônico, versão 1** (string, 2 espaços, chaves em ordem fixa, valores em centavos inteiros, sem float):
+
+```
+{ versao: 1,
+  empresa: { id, nome, cnpj },
+  competencia: 'AAAA-MM',
+  fechadaEm,                      // gravado na FECHADA (ISO 8601 UTC); nunca o relógio da exportação
+  linhas: [ { vinculoId, pessoaId,
+              verbas: [ { codigo, evento, tratamento: {tributavelInss, tributavelIrrf, baseFgts, indenizavel, compensavel}, valor, baseCalculo } ],
+              bases: { inss, irrf, fgts },
+              liquido,
+              avisos: [ texto fixo de código ],
+              calculadaEm } ],
+  totais: { proventos, deducoes, liquido } }
+```
+
+- Linhas ordenadas por `vinculoId` (comparação de string em JS). Verbas pelo **rank do enum** `evento` (PROVENTO antes de DEDUCAO, a mesma ordem do `GET /linhas`, que ordena pelo enum do banco e não por string), depois `codigo`.
+- `baseCalculo` = `FolhaVerba.base` gravada (inteiro, ou `null` quando não houver). `avisos` = lista gravada na linha (textos fixos das regras, sem dado pessoal). `calculadaEm` = gravado na linha, nunca o relógio da exportação. Versão do JSON continua 1.
+- `totais.proventos` e `totais.deducoes` somam as verbas por evento; `totais.liquido` soma o `liquido` gravado de cada linha. Liquido negativo sai negativo.
+- A exportação **não recalcula** nada: lê o que o cálculo (10-E) gravou.
+- **Fonte x resumo:** o JSON é a **fonte completa**. O CSV é **resumo**: perde informação (ver regra da coluna `base` abaixo). Quem precisa de conferência fina usa o JSON.
+
+**CSV:** BOM UTF-8, CRLF, escritor compartilhado com a admissão (`src/exportacao/csv-escrita.ts`: aspas RFC 4180, NUL removido, fórmula neutralizada com apostrofo). Cabeçalho fixo `empresa,competencia,vinculo,codigo,evento,valor,base`, **uma linha por verba**. `empresa` = id da empresa; `vinculo` = `vinculoId`; `valor` = centavos inteiros.
+
+**Regra da coluna `base`** (a validar com o contador): a coluna recebe **uma categoria só** por prioridade: `inss` (tributável INSS), depois `irrf` (tributável IRRF), depois `fgts` (base FGTS). Sem nenhuma delas, fica vazia (INSS, IRRF, VT, ADIANTAMENTO etc.). Verba que compõe várias bases aparece só como a primeira: essa informação some do CSV e continua no JSON (`baseCalculo`, `bases`). Somar por `evento` no CSV fecha com os `totais` do JSON porque cada verba sai em uma linha só.
+- **Decisão aberta do dono:** colunas separadas por base (`base_inss`, `base_irrf`, `base_fgts`) em vez de uma categoria. **Nesta versão o cabeçalho não muda.**
+
+**O que o arquivo NÃO tem:** nome, CPF, e-mail, telefone, endereço, RG, dados bancários e nada de pessoa além dos ids (`vinculoId`, `pessoaId`). O ERP cruza pelos ids. Dados da **empresa** (id, nome, CNPJ) saem, porque são do cadastro da empresa. CNPJ mantido. **Decisão pendente do dono:** o nome da empresa sai ou não (risco: o nome de um MEI pode ser o nome de uma pessoa).
+
+**Fora do arquivo nesta versão (não gravado, não inventado; pendência do dono ou de task futura):** `descricao` da verba (o banco guarda só o código); FGTS, CPP e RAT por linha (o custo é apurado por ano em 10-F, sem gravação por linha); verbas informativas (`TipoEventoVerba` tem só PROVENTO e DEDUCAO).
+
+**Limite:** recurso `FOLHA` em `src/exportacao/limite-exportacao.ts`: 30 exportações por hora por usuário, mesma janela e mesma resposta 429 da admissão. O contador é separado do da admissão (decisão de implementação; o dono pode unir os dois baldes). **404, 422 e 5xx também consomem o limite** (a conta roda antes de qualquer leitura). O contador é em memória, por instância.
+
+**Auditoria:** EXPOROU em `CompetenciaFolha` com o id da competência. Sem valor de campo, sem nome, sem CPF. Cada download grava um registro.
+
+**NOTA DE GUARDA DO ARQUIVO:** o arquivo tem valores de pagamento (líquido, bases, verbas) por id, de uma competência fechada. Quem baixa é responsável por guardá-lo: acesso restrito, não anexar em e-mail ou chat sem controle, não deixar em pasta compartilhada aberta. O front avisa antes do primeiro download (como na exportação da admissão, `docs/CONTRATO-R2.md` seção 7).
+
+**Fora desta entrega:** adaptador de ERP. É a decisão aberta nº 1 do dono; o formato canônico versão 1 é o contrato estável que ele vai consumir.
+
 ## 10-G. Guardas da fase A (task 15)
 
 Três arquivos de teste permanente — quem mexer na folha não os quebra:
