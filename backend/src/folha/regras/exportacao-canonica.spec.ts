@@ -16,10 +16,13 @@ type Canonico = {
     pessoaId: string;
     liquido: number;
     bases: Record<string, number>;
+    avisos: string[];
+    calculadaEm: string;
     verbas: {
       codigo: string;
       evento: string;
       valor: number;
+      baseCalculo: number | null;
       tratamento: Record<string, boolean>;
     }[];
   }[];
@@ -33,6 +36,7 @@ function lerJson(texto: string): Canonico {
 const BOM = String.fromCharCode(0xfeff);
 const CABECALHO = 'empresa,competencia,vinculo,codigo,evento,valor,base';
 const EMPRESA = { id: 'emp-1', nome: 'Praxis Ltda', cnpj: '11222333000181' };
+const CALCULADA_EM = '2026-04-01T10:00:00.000Z';
 
 const SEM = {
   tributavelInss: false,
@@ -55,8 +59,9 @@ function verba(
   evento: 'PROVENTO' | 'DEDUCAO',
   valor: number,
   tratamento = SEM,
+  base: number | null = null,
 ): VerbaExportavel {
-  return { codigo, evento, valor, tratamento };
+  return { codigo, evento, valor, base, tratamento };
 }
 
 function linha(
@@ -64,6 +69,7 @@ function linha(
   pessoaId: string,
   liquido: number,
   verbas: VerbaExportavel[],
+  avisos: string[] = [],
 ): LinhaExportavel {
   return {
     vinculoId,
@@ -72,6 +78,8 @@ function linha(
     baseInss: 500_000,
     baseIrrf: 500_000,
     baseFgts: 500_000,
+    avisos,
+    calculadaEm: CALCULADA_EM,
     verbas,
   };
 }
@@ -82,8 +90,8 @@ const SIMPLES: CompetenciaExportavel = {
   fechadaEm: '2026-04-05T12:00:00.000Z',
   linhas: [
     linha('vin-1', 'pes-1', 449_849, [
-      verba('SALARIO_BASE', 'PROVENTO', 500_000, REMUNERATORIA),
-      verba('INSS', 'DEDUCAO', 50_151, SEM),
+      verba('SALARIO_BASE', 'PROVENTO', 500_000, REMUNERATORIA, 500_000),
+      verba('INSS', 'DEDUCAO', 50_151, SEM, 50_151),
     ]),
   ],
 };
@@ -93,15 +101,21 @@ const COM_DEDUCOES: CompetenciaExportavel = {
   competencia: '2026-03',
   fechadaEm: '2026-04-05T12:00:00.000Z',
   linhas: [
-    linha('vin-2', 'pes-2', 200_000, [
-      verba('SALARIO_BASE', 'PROVENTO', 300_000, REMUNERATORIA),
-      verba('ADIANTAMENTO', 'DEDUCAO', 50_000, SEM),
-      verba('INSS', 'DEDUCAO', 30_000, SEM),
-      verba('VT', 'DEDUCAO', 20_000, SEM),
-    ]),
+    linha(
+      'vin-2',
+      'pes-2',
+      200_000,
+      [
+        verba('SALARIO_BASE', 'PROVENTO', 300_000, REMUNERATORIA, 300_000),
+        verba('ADIANTAMENTO', 'DEDUCAO', 50_000, SEM),
+        verba('INSS', 'DEDUCAO', 30_000, SEM, 30_000),
+        verba('VT', 'DEDUCAO', 20_000, SEM),
+      ],
+      ['falta excede salario'],
+    ),
     linha('vin-1', 'pes-1', 400_000, [
-      verba('SALARIO_BASE', 'PROVENTO', 500_000, REMUNERATORIA),
-      verba('INSS', 'DEDUCAO', 100_000, SEM),
+      verba('SALARIO_BASE', 'PROVENTO', 500_000, REMUNERATORIA, 500_000),
+      verba('INSS', 'DEDUCAO', 100_000, SEM, 100_000),
     ]),
   ],
 };
@@ -111,17 +125,69 @@ const NEGATIVO: CompetenciaExportavel = {
   competencia: '2026-03',
   fechadaEm: '2026-04-05T12:00:00.000Z',
   linhas: [
-    linha('vin-3', 'pes-3', -50_000, [
-      verba('SALARIO_BASE', 'PROVENTO', 100_000, REMUNERATORIA),
-      verba('ADIANTAMENTO', 'DEDUCAO', 150_000, SEM),
-    ]),
+    linha(
+      'vin-3',
+      'pes-3',
+      -50_000,
+      [
+        verba('SALARIO_BASE', 'PROVENTO', 100_000, REMUNERATORIA, 100_000),
+        verba('ADIANTAMENTO', 'DEDUCAO', 150_000, SEM),
+      ],
+      ['liquido negativo'],
+    ),
   ],
 };
 
 describe('montarExportacao: JSON canonico', () => {
+  it('chaves exatas em cada objeto (qualquer campo novo quebra este teste)', () => {
+    const obj = lerJson(
+      montarExportacao(COM_DEDUCOES).json,
+    ) as unknown as Record<string, unknown>;
+    const linhas = obj.linhas as Record<string, unknown>[];
+    const verbas = linhas[0].verbas as Record<string, unknown>[];
+    const chaves = (o: object) => Object.keys(o).sort();
+    expect(chaves(obj)).toEqual([
+      'competencia',
+      'empresa',
+      'fechadaEm',
+      'linhas',
+      'totais',
+      'versao',
+    ]);
+    expect(chaves(obj.empresa as object)).toEqual(['cnpj', 'id', 'nome']);
+    expect(chaves(linhas[0])).toEqual([
+      'avisos',
+      'bases',
+      'calculadaEm',
+      'liquido',
+      'pessoaId',
+      'verbas',
+      'vinculoId',
+    ]);
+    expect(chaves(verbas[0])).toEqual([
+      'baseCalculo',
+      'codigo',
+      'evento',
+      'tratamento',
+      'valor',
+    ]);
+    expect(chaves(verbas[0].tratamento as object)).toEqual([
+      'baseFgts',
+      'compensavel',
+      'indenizavel',
+      'tributavelInss',
+      'tributavelIrrf',
+    ]);
+    expect(chaves(linhas[0].bases as object)).toEqual(['fgts', 'inss', 'irrf']);
+    expect(chaves(obj.totais as object)).toEqual([
+      'deducoes',
+      'liquido',
+      'proventos',
+    ]);
+  });
+
   it('versao 1, empresa, competencia e fechadaEm na ordem fixa', () => {
-    const { json } = montarExportacao(SIMPLES);
-    const obj = lerJson(json);
+    const obj = lerJson(montarExportacao(SIMPLES).json);
     expect(Object.keys(obj)).toEqual([
       'versao',
       'empresa',
@@ -137,76 +203,54 @@ describe('montarExportacao: JSON canonico', () => {
   });
 
   it('usa 2 espacos de indentacao', () => {
-    const { json } = montarExportacao(SIMPLES);
-    expect(json.split('\n')[1]).toBe('  "versao": 1,');
+    expect(montarExportacao(SIMPLES).json.split('\n')[1]).toBe(
+      '  "versao": 1,',
+    );
   });
 
-  it('cada linha tem vinculoId, pessoaId, verbas, bases e liquido nessa ordem', () => {
-    const obj = lerJson(montarExportacao(SIMPLES).json);
-    expect(Object.keys(obj.linhas[0])).toEqual([
-      'vinculoId',
-      'pessoaId',
-      'verbas',
-      'bases',
-      'liquido',
-    ]);
-    expect(obj.linhas[0].bases).toEqual({
-      inss: 500_000,
-      irrf: 500_000,
-      fgts: 500_000,
-    });
+  it('cada linha traz avisos e calculadaEm gravados, sem texto novo', () => {
+    const obj = lerJson(montarExportacao(COM_DEDUCOES).json);
+    expect(obj.linhas[1].avisos).toEqual(['falta excede salario']);
+    expect(obj.linhas[1].calculadaEm).toBe(CALCULADA_EM);
+    expect(obj.linhas[0].avisos).toEqual([]);
   });
 
-  it('cada verba tem codigo, evento, tratamento (chaves fixas) e valor inteiro', () => {
-    const obj = lerJson(montarExportacao(SIMPLES).json);
-    const salario = obj.linhas[0].verbas[1];
-    expect(Object.keys(salario)).toEqual([
-      'codigo',
-      'evento',
-      'tratamento',
-      'valor',
+  it('baseCalculo e o base gravado da verba; null quando nao gravado', () => {
+    const obj = lerJson(montarExportacao(COM_DEDUCOES).json);
+    const verbas = obj.linhas[1].verbas;
+    expect(verbas.find((v) => v.codigo === 'SALARIO_BASE')?.baseCalculo).toBe(
+      300_000,
+    );
+    expect(
+      verbas.find((v) => v.codigo === 'ADIANTAMENTO')?.baseCalculo,
+    ).toBeNull();
+  });
+
+  it('ordena verbas pelo rank do enum: PROVENTO antes de DEDUCAO, depois codigo (como o GET linhas)', () => {
+    const obj = lerJson(montarExportacao(COM_DEDUCOES).json);
+    const codigos = obj.linhas[1].verbas.map((v) => v.evento + ':' + v.codigo);
+    expect(codigos).toEqual([
+      'PROVENTO:SALARIO_BASE',
+      'DEDUCAO:ADIANTAMENTO',
+      'DEDUCAO:INSS',
+      'DEDUCAO:VT',
     ]);
-    expect(Object.keys(salario.tratamento)).toEqual([
-      'tributavelInss',
-      'tributavelIrrf',
-      'baseFgts',
-      'indenizavel',
-      'compensavel',
-    ]);
-    expect(salario.valor).toBe(500_000);
   });
 
   it('ordena linhas por vinculoId, independente da ordem de entrada', () => {
     const obj = lerJson(montarExportacao(COM_DEDUCOES).json);
-    expect(obj.linhas.map((l: { vinculoId: string }) => l.vinculoId)).toEqual([
-      'vin-1',
-      'vin-2',
-    ]);
-  });
-
-  it('ordena verbas por evento e codigo (mesma ordem do GET linhas)', () => {
-    const obj = lerJson(montarExportacao(COM_DEDUCOES).json);
-    const codigos = obj.linhas[1].verbas.map(
-      (v: { codigo: string; evento: string }) => `${v.evento}:${v.codigo}`,
-    );
-    expect(codigos).toEqual([
-      'DEDUCAO:ADIANTAMENTO',
-      'DEDUCAO:INSS',
-      'DEDUCAO:VT',
-      'PROVENTO:SALARIO_BASE',
-    ]);
+    expect(obj.linhas.map((l) => l.vinculoId)).toEqual(['vin-1', 'vin-2']);
   });
 
   it('totais somam proventos, deducoes e liquido em centavos', () => {
-    const obj = lerJson(montarExportacao(COM_DEDUCOES).json);
-    expect(obj.totais).toEqual({
+    expect(lerJson(montarExportacao(COM_DEDUCOES).json).totais).toEqual({
       proventos: 800_000,
       deducoes: 200_000,
       liquido: 600_000,
     });
   });
 
-  it('liquido negativo sai como negativo, sem arredondar', () => {
+  it('liquido negativo sai como negativo', () => {
     const obj = lerJson(montarExportacao(NEGATIVO).json);
     expect(obj.linhas[0].liquido).toBe(-50_000);
     expect(obj.totais).toEqual({
@@ -219,28 +263,18 @@ describe('montarExportacao: JSON canonico', () => {
   it('valores monetarios sao inteiros em centavos, sem ponto decimal', () => {
     const obj = lerJson(montarExportacao(COM_DEDUCOES).json);
     const valores = [
-      ...obj.linhas.flatMap((l: { verbas: { valor: number }[] }) =>
-        l.verbas.map((v) => v.valor),
-      ),
-      ...obj.linhas.map((l: { liquido: number }) => l.liquido),
-      ...obj.linhas.flatMap((l: { bases: Record<string, number> }) =>
-        Object.values(l.bases),
-      ),
+      ...obj.linhas.flatMap((l) => l.verbas.map((v) => v.valor)),
+      ...obj.linhas.map((l) => l.liquido),
+      ...obj.linhas.flatMap((l) => Object.values(l.bases)),
       ...Object.values(obj.totais),
     ];
     for (const valor of valores) expect(Number.isSafeInteger(valor)).toBe(true);
-    const linhasTexto = JSON.stringify(obj.linhas);
-    expect(linhasTexto).not.toMatch(/\d\.\d/);
   });
 
   it('sem nome, CPF, e-mail, telefone ou dado bancario de pessoa (so ids)', () => {
     const { json, csv } = montarExportacao(COM_DEDUCOES);
-    const obj = lerJson(json);
-    expect(Object.keys(obj.linhas[0])).not.toEqual(
-      expect.arrayContaining(['nome', 'cpf', 'email', 'telefone', 'banco']),
-    );
-    expect(JSON.stringify(obj.linhas)).not.toMatch(
-      /"(nome|cpf|email|telefone|banco|agencia|conta|pix)"/i,
+    expect(JSON.stringify(lerJson(json).linhas)).not.toMatch(
+      /"(nome|cpf|email|telefone|banco|agencia|conta)"/i,
     );
     expect(csv).not.toMatch(/nome|cpf|email|telefone|banco/i);
   });
@@ -260,28 +294,26 @@ describe('montarExportacao: JSON canonico', () => {
 
 describe('montarExportacao: CSV', () => {
   it('cabecalho fixo com BOM e CRLF; uma linha por verba', () => {
-    const { csv } = montarExportacao(SIMPLES);
-    expect(csv).toBe(
+    expect(montarExportacao(SIMPLES).csv).toBe(
       BOM +
         CABECALHO +
         '\r\n' +
-        'emp-1,2026-03,vin-1,INSS,DEDUCAO,50151,\r\n' +
-        'emp-1,2026-03,vin-1,SALARIO_BASE,PROVENTO,500000,inss\r\n',
+        'emp-1,2026-03,vin-1,SALARIO_BASE,PROVENTO,500000,inss\r\n' +
+        'emp-1,2026-03,vin-1,INSS,DEDUCAO,50151,\r\n',
     );
   });
 
   it('golden de competencia com deducoes: mesma ordem do JSON', () => {
-    const { csv } = montarExportacao(COM_DEDUCOES);
-    expect(csv).toBe(
+    expect(montarExportacao(COM_DEDUCOES).csv).toBe(
       BOM +
         CABECALHO +
         '\r\n' +
-        'emp-1,2026-03,vin-1,INSS,DEDUCAO,100000,\r\n' +
         'emp-1,2026-03,vin-1,SALARIO_BASE,PROVENTO,500000,inss\r\n' +
+        'emp-1,2026-03,vin-1,INSS,DEDUCAO,100000,\r\n' +
+        'emp-1,2026-03,vin-2,SALARIO_BASE,PROVENTO,300000,inss\r\n' +
         'emp-1,2026-03,vin-2,ADIANTAMENTO,DEDUCAO,50000,\r\n' +
         'emp-1,2026-03,vin-2,INSS,DEDUCAO,30000,\r\n' +
-        'emp-1,2026-03,vin-2,VT,DEDUCAO,20000,\r\n' +
-        'emp-1,2026-03,vin-2,SALARIO_BASE,PROVENTO,300000,inss\r\n',
+        'emp-1,2026-03,vin-2,VT,DEDUCAO,20000,\r\n',
     );
   });
 
@@ -295,10 +327,9 @@ describe('montarExportacao: CSV', () => {
       linhas
         .map((l) => l.split(','))
         .filter((c) => c[4] === evento)
-        .reduce((total, c) => total + Number(c[5]), 0);
-    const totais = lerJson(json).totais;
-    expect(soma('PROVENTO')).toBe(totais.proventos);
-    expect(soma('DEDUCAO')).toBe(totais.deducoes);
+        .reduce((t, c) => t + Number(c[5]), 0);
+    expect(soma('PROVENTO')).toBe(lerJson(json).totais.proventos);
+    expect(soma('DEDUCAO')).toBe(lerJson(json).totais.deducoes);
   });
 
   it('competencia sem linhas: so cabecalho', () => {
@@ -307,10 +338,17 @@ describe('montarExportacao: CSV', () => {
     );
   });
 
-  it('liquido negativo nao aparece no CSV (ele so existe no JSON); verbas continuam positivas', () => {
+  it('valor negativo sai cru no CSV, sem prefixo de neutralizacao', () => {
     const { csv } = montarExportacao(NEGATIVO);
     expect(csv).toContain('vin-3,SALARIO_BASE,PROVENTO,100000,inss');
     expect(csv).toContain('vin-3,ADIANTAMENTO,DEDUCAO,150000,');
+    const comNegativo: CompetenciaExportavel = {
+      ...SIMPLES,
+      linhas: [linha('vin-1', 'pes-1', 0, [verba('X', 'DEDUCAO', -123)])],
+    };
+    expect(montarExportacao(comNegativo).csv).toContain(
+      'emp-1,2026-03,vin-1,X,DEDUCAO,-123,\r\n',
+    );
   });
 
   it('codigo com virgula e aspas sai entre aspas com aspas dobradas', () => {
@@ -343,11 +381,11 @@ describe('baseDaVerba', () => {
     expect(baseDaVerba({ ...SEM, tributavelIrrf: true })).toBe('irrf');
   });
 
-  it('FGTS quando so tem base FGTS (decimo 1a parcela, aviso indenizado sem INSS)', () => {
+  it('FGTS quando so tem base FGTS', () => {
     expect(baseDaVerba(SO_FGTS)).toBe('fgts');
   });
 
-  it('vazio quando a verba nao tem incidencia (INSS, IRRF, VT, ADIANTAMENTO)', () => {
+  it('vazio quando a verba nao tem incidencia', () => {
     expect(baseDaVerba(SEM)).toBe('');
   });
 });

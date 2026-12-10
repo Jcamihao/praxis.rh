@@ -1,7 +1,7 @@
-import { escreverCsv } from '../../exportacao/csv-escrita';
+import { escreverCsv, type CelulaCsv } from '../../exportacao/csv-escrita';
 
 // Exportacao canonica da folha (task 14). Funcao pura: recebe o que a competencia FECHADA gravou
-// e devolve o JSON (versao 1) e o CSV. Nao recalcula nada: so le e ordena.
+// e devolve o JSON (versao 1, fonte completa) e o CSV (resumo). Nao recalcula nada: so le e ordena.
 export const VERSAO_EXPORTACAO = 1;
 export const CABECALHO_CSV = [
   'empresa',
@@ -13,12 +13,16 @@ export const CABECALHO_CSV = [
   'base',
 ] as const;
 
-export type EventoExportado = 'PROVENTO' | 'DEDUCAO';
+// Mesma ordem do GET /linhas: o enum do banco ordena PROVENTO antes de DEDUCAO.
+const POSICAO_EVENTO = { PROVENTO: 0, DEDUCAO: 1 } as const;
+
+export type EventoExportado = keyof typeof POSICAO_EVENTO;
 export type TratamentoGravado = Record<string, boolean>;
 export type VerbaExportavel = {
   codigo: string;
   evento: EventoExportado;
   valor: number;
+  base: number | null;
   tratamento: TratamentoGravado;
 };
 export type LinhaExportavel = {
@@ -28,6 +32,8 @@ export type LinhaExportavel = {
   baseInss: number;
   baseIrrf: number;
   baseFgts: number;
+  avisos: string[];
+  calculadaEm: string;
   verbas: VerbaExportavel[];
 };
 export type CompetenciaExportavel = {
@@ -38,9 +44,11 @@ export type CompetenciaExportavel = {
 };
 export type ArquivosExportacao = { json: string; csv: string };
 
-type BaseVerba = 'inss' | 'irrf' | 'fgts' | '';
+type CategoriaBase = 'inss' | 'irrf' | 'fgts' | '';
 
-export function baseDaVerba(tratamento: TratamentoGravado): BaseVerba {
+// Categoria unica da verba no CSV, por prioridade inss > irrf > fgts. Perde informacao de verbas
+// que compoem varias bases: o JSON (baseCalculo, bases) e a fonte completa.
+export function baseDaVerba(tratamento: TratamentoGravado): CategoriaBase {
   if (tratamento.tributavelInss) return 'inss';
   if (tratamento.tributavelIrrf) return 'irrf';
   if (tratamento.baseFgts) return 'fgts';
@@ -65,7 +73,9 @@ function ordenarLinhas(competencia: CompetenciaExportavel): LinhaExportavel[] {
 
 function ordenarVerbas(verbas: VerbaExportavel[]): VerbaExportavel[] {
   return [...verbas].sort(
-    (a, b) => comparar(a.evento, b.evento) || comparar(a.codigo, b.codigo),
+    (a, b) =>
+      POSICAO_EVENTO[a.evento] - POSICAO_EVENTO[b.evento] ||
+      comparar(a.codigo, b.codigo),
   );
 }
 
@@ -95,6 +105,7 @@ function montarCanonico(
         evento: verba.evento,
         tratamento: tratamentoCanonico(verba.tratamento),
         valor: verba.valor,
+        baseCalculo: verba.base,
       })),
       bases: {
         inss: linha.baseInss,
@@ -102,6 +113,8 @@ function montarCanonico(
         fgts: linha.baseFgts,
       },
       liquido: linha.liquido,
+      avisos: [...linha.avisos],
+      calculadaEm: linha.calculadaEm,
     })),
     totais: totais(linhas),
   };
@@ -135,14 +148,14 @@ function montarCsv(
   competencia: CompetenciaExportavel,
   linhas: LinhaExportavel[],
 ): string {
-  const registros = linhas.flatMap((linha) =>
+  const registros: CelulaCsv[][] = linhas.flatMap((linha) =>
     linha.verbas.map((verba) => [
       competencia.empresa.id,
       competencia.competencia,
       linha.vinculoId,
       verba.codigo,
       verba.evento,
-      String(verba.valor),
+      verba.valor,
       baseDaVerba(verba.tratamento),
     ]),
   );

@@ -87,12 +87,20 @@ export class ExportacaoFolhaService {
       select: {
         vinculoId: true,
         liquido: true,
+        avisos: true,
+        calculadaEm: true,
         baseInss: true,
         baseIrrf: true,
         baseFgts: true,
         vinculo: { select: { pessoaId: true } },
         verbas: {
-          select: { codigo: true, evento: true, valor: true, tratamento: true },
+          select: {
+            codigo: true,
+            evento: true,
+            valor: true,
+            base: true,
+            tratamento: true,
+          },
         },
       },
     });
@@ -100,6 +108,8 @@ export class ExportacaoFolhaService {
       vinculoId: linha.vinculoId,
       pessoaId: linha.vinculo.pessoaId,
       liquido: linha.liquido,
+      avisos: linha.avisos as string[],
+      calculadaEm: linha.calculadaEm.toISOString(),
       baseInss: linha.baseInss,
       baseIrrf: linha.baseIrrf,
       baseFgts: linha.baseFgts,
@@ -107,6 +117,7 @@ export class ExportacaoFolhaService {
         codigo: verba.codigo,
         evento: verba.evento,
         valor: verba.valor,
+        base: verba.base,
         tratamento: verba.tratamento as Record<string, boolean>,
       })),
     }));

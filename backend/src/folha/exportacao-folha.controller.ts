@@ -15,7 +15,7 @@ import { ExportacaoFolhaService } from './exportacao-folha.service';
 import { ExportarFolhaDto } from './exportacao-folha-dto';
 import type { ArquivosExportacao } from './regras/exportacao-canonica';
 
-// Arquivo com valores de pagamento por id: sem cache, e o limite do usuario vale aqui tambem.
+// Arquivo com valores de folha por id: sem cache, e o limite do usuario vale aqui tambem.
 @RequerModulo('FOLHA')
 @Papeis('ADMIN', 'ANALISTA')
 @Controller('folha')

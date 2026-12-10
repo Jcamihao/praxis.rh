@@ -19,6 +19,8 @@ import {
 type Sessao = { cookie: string; csrf: string };
 type Linha = {
   vinculoId: string;
+  avisos: string[];
+  calculadaEm: string;
   liquido: number;
   baseInss: number;
   baseIrrf: number;
@@ -39,11 +41,14 @@ type Canonico = {
   linhas: {
     vinculoId: string;
     pessoaId: string;
+    avisos: string[];
+    calculadaEm: string;
     verbas: {
       codigo: string;
       evento: string;
       valor: number;
       tratamento: Record<string, boolean>;
+      baseCalculo: number | null;
     }[];
     bases: { inss: number; irrf: number; fgts: number };
     liquido: number;
@@ -377,7 +382,7 @@ describe('exportacao canonica da folha: estado e formato', () => {
 });
 
 describe('valores batem com GET linhas e entre JSON e CSV', () => {
-  it('cada linha do JSON bate com GET linhas: liquido, bases e verbas', async () => {
+  it('cada linha do JSON bate com GET linhas: liquido, bases, avisos e calculadaEm', async () => {
     const json = lerCanonico(arquivosIniciais.json);
     const api = await linhasDaApi(analistaA, competenciaId);
     expect(json.linhas).toHaveLength(api.length);
@@ -392,13 +397,33 @@ describe('valores batem com GET linhas e entre JSON e CSV', () => {
         irrf: linhaApi.baseIrrf,
         fgts: linhaApi.baseFgts,
       });
-      const deJson = linhaJson!.verbas
-        .map((v) => `${v.evento}:${v.codigo}:${v.valor}`)
-        .sort();
-      const deApi = linhaApi.verbas
-        .map((v) => `${v.evento}:${v.codigo}:${v.valor}`)
-        .sort();
-      expect(deJson).toEqual(deApi);
+      expect(linhaJson!.avisos).toEqual(linhaApi.avisos);
+      expect(linhaJson!.calculadaEm).toBe(linhaApi.calculadaEm);
+    }
+  });
+
+  it('verbas na MESMA ORDEM do GET linhas, verba a verba, com valor e baseCalculo', async () => {
+    const json = lerCanonico(arquivosIniciais.json);
+    const api = await linhasDaApi(analistaA, competenciaId);
+    for (const linhaApi of api) {
+      const linhaJson = json.linhas.find(
+        (l) => l.vinculoId === linhaApi.vinculoId,
+      )!;
+      expect(
+        linhaJson.verbas.map((v) => ({
+          codigo: v.codigo,
+          evento: v.evento,
+          valor: v.valor,
+          baseCalculo: v.baseCalculo,
+        })),
+      ).toEqual(
+        linhaApi.verbas.map((v) => ({
+          codigo: v.codigo,
+          evento: v.evento,
+          valor: v.valor,
+          baseCalculo: v.base,
+        })),
+      );
     }
   });
 
