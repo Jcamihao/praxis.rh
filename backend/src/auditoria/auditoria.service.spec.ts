@@ -59,6 +59,8 @@ describe('listas de auditoria', () => {
       'MensagemEmail',
       'FolhaLinha',
       'AdiantamentoFolha',
+      'EventoDecimoTerceiro',
+      'RescisaoCalculo',
     ]);
   });
 });

@@ -74,6 +74,8 @@ model Usuario {
   lembretesPontoCriados LembretePonto[]    @relation("LembretePontoLembradoPor")
   mestresFolhaCriados   MestreFolha[]      @relation("MestreFolhaCriadoPor")
   adiantamentosFolhaCriados AdiantamentoFolha[] @relation("AdiantamentoFolhaCriadoPor")
+  decimoCriados             EventoDecimoTerceiro[] @relation("EventoDecimoCriadoPor")
+  rescisoesCriadas          RescisaoCalculo[] @relation("RescisaoCriadoPor")
 
   @@unique([id, escritorioId])
 }
@@ -333,6 +335,8 @@ model Vinculo {
   consolidacoesFolha ConsolidacaoVinculo[]
   linhasFolha        FolhaLinha[]
   adiantamentosFolha AdiantamentoFolha[]
+  decimosDecimo      EventoDecimoTerceiro[] @relation("VinculoDecimosDecimo")
+  rescisoesFolha     RescisaoCalculo[] @relation("VinculoRescisoes")
   marcacoes          MarcacaoPonto[]
   ajustesBanco       AjusteBancoHoras[]
   lembretesPonto     LembretePonto[]
@@ -708,6 +712,48 @@ model AdiantamentoFolha {
 
   @@index([competenciaId, vinculoId])
   @@index([vinculoId, escritorioId, empresaClienteId])
+}
+
+// 13o lancado fora da folha do mes (task 13): uma linha por (vinculo, ano, parcela). Imutavel:
+// o papel app so le e insere — o historico de estornos fica em outras competencias e na auditoria.
+model EventoDecimoTerceiro {
+  id               String   @id @default(uuid())
+  escritorioId     String
+  empresaClienteId String
+  vinculoId        String
+  vinculo          Vinculo  @relation("VinculoDecimosDecimo", fields: [vinculoId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  ano              Int
+  parcela          Int
+  avos             Int
+  valorBruto       Int
+  valorParcela     Int
+  inss             Int
+  irrf             Int
+  liquido          Int
+  criadoPorId      String
+  criadoPor        Usuario  @relation("EventoDecimoCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime @default(now())
+
+  @@unique([escritorioId, vinculoId, ano, parcela])
+  @@index([empresaClienteId, ano, escritorioId])
+}
+
+// Rescisao calculada pela folha (task 13): snapshot puro (tipo, aviso e resultado no Json).
+// Ninguem e desligado aqui — dataDesligamento em Vinculo continua sendo do modulo Pessoas.
+model RescisaoCalculo {
+  id               String   @id @default(uuid())
+  escritorioId     String
+  empresaClienteId String
+  vinculoId        String
+  vinculo          Vinculo  @relation("VinculoRescisoes", fields: [vinculoId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  tipo             String
+  dataDesligamento DateTime @db.Date
+  resultado        Json
+  criadoPorId      String
+  criadoPor        Usuario  @relation("RescisaoCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime @default(now())
+
+  @@index([escritorioId, vinculoId, criadoEm])
 }
 
 // Convencao coletiva do escritorio para uma empresa cliente (task 4): parametros NOMEADOS que o
