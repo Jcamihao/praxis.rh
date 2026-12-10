@@ -139,3 +139,56 @@ export const EMPRESAS = {
   pagina: 1,
   limite: 50,
 };
+
+// Gestores do protótipo da Rodada 3 (GEST): o app os lê do painel de pessoas filtrado pela empresa do vínculo.
+const GESTORES_R3: [id: string, nome: string, empresa: string][] = [
+  ['g1', 'Henrique Alves', 'trigo'],
+  ['g2', 'Rafael Moura', 'trigo'],
+  ['g3', 'Isabela Rocha', 'vida'],
+  ['g4', 'Natália Freitas', 'base'],
+  ['g5', 'Paulo Viana', 'mercado'],
+];
+
+export const PAINEL_GESTORES: PainelPessoas = {
+  contadores: { todos: GESTORES_R3.length, naEmpresa: null, atrasados: null, ausentes: null, emFerias: null },
+  areas: [
+    {
+      area: null,
+      total: GESTORES_R3.length,
+      naEmpresa: 0,
+      itens: GESTORES_R3.map(([id, nome]) => ({
+        pessoaId: `PES-${id}`,
+        vinculoId: `VIN-${id}`,
+        nome,
+        cargo: 'Gestor',
+        situacaoDia: null,
+        entrada: null,
+        atrasoMin: 0,
+        dataAdmissao: '2020-01-01',
+        gestor: null,
+        saldoFeriasDias: null,
+        bancoHorasMin: null,
+      })),
+    },
+  ],
+};
+
+// Pessoa do protótipo da Rodada 3 (pd, V0): Lucas Ferreira com dois vínculos e duas admissões.
+export const PESSOA_ID = 'PES-LUCAS';
+export const DETALHE_PESSOA = {
+  id: PESSOA_ID,
+  nome: 'Lucas Ferreira',
+  cpf: '52998224725',
+  rg: null,
+  nascimento: null,
+  endereco: null,
+  telefone: '11984123307',
+  vinculos: [
+    { id: 'VIN-L1', pessoaId: PESSOA_ID, empresaClienteId: 'trigo', cargo: 'Auxiliar de padeiro', dataAdmissao: '2026-12-07', dataDesligamento: null, situacao: 'ATIVO', admissaoId: 'ADM-L1', area: 'Produção', gestorVinculoId: 'VIN-g1' },
+    { id: 'VIN-L2', pessoaId: PESSOA_ID, empresaClienteId: 'mercado', cargo: 'Repositor', dataAdmissao: '2023-03-06', dataDesligamento: '2025-05-30', situacao: 'DESLIGADO', admissaoId: 'ADM-L2', area: 'Loja', gestorVinculoId: 'VIN-g5' },
+  ],
+  admissoes: [
+    { id: 'ADM-L1', cargo: 'Auxiliar de padeiro', status: 'EM_CONFERENCIA', dataInicio: '2026-12-07' },
+    { id: 'ADM-L2', cargo: 'Repositor', status: 'EXPORTADA', dataInicio: '2023-03-06' },
+  ],
+};

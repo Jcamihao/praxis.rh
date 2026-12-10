@@ -75,9 +75,13 @@ export function urlDaTela(base: string, tela: Tela): string {
 }
 
 /** Screenshot da página inteira de uma tela da referência (sem os controles de revisão). */
-export async function capturaReferencia(pagina: Page, base: string, tela: Tela): Promise<Buffer> {
+export async function capturaReferencia(pagina: Page, base: string, tela: Tela, antes?: (pagina: Page) => Promise<void>): Promise<Buffer> {
   await pagina.goto(urlDaTela(base, tela));
   await pagina.addStyleTag({ content: OCULTA_CONTROLES });
   await pagina.waitForTimeout(2500);
+  if (antes) {
+    await antes(pagina);
+    await pagina.waitForTimeout(500);
+  }
   return pagina.screenshot({ fullPage: true });
 }

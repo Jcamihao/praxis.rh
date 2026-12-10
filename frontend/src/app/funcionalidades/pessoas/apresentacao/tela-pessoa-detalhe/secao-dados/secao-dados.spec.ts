@@ -19,7 +19,7 @@ describe('SecaoDados', () => {
     return { servico, fixture, el: fixture.nativeElement as HTMLElement };
   }
 
-  it('mostra os dados com máscara e "Não informado" onde a API não tem', async () => {
+  it('mostra nome, CPF, telefone e e-mail do design; RG, nascimento e endereço só quando existem', async () => {
     const { el } = await montar();
     expect(el.textContent).toContain('Cadastro.');
     expect(el.textContent).toContain(
@@ -33,11 +33,26 @@ describe('SecaoDados', () => {
       ['Nome', 'Ana Souza'],
       ['CPF', '123.456.789-09'],
       ['Telefone', '(11) 98412-3307'],
-      ['RG', 'Não informado'],
-      ['Nascimento', 'Não informado'],
-      ['Endereço', 'Não informado'],
+      ['E-mail', 'Não informado'],
     ]);
     expect(el.querySelector('.editar')?.textContent).toContain('Editar dados');
+  });
+
+  it('inclui RG, nascimento e endereço quando a API tem', async () => {
+    const { el } = await montar({
+      rg: '12.345.678-9',
+      nascimento: '1990-05-17',
+      endereco: 'Rua A, 10',
+    });
+    const itens = [...el.querySelectorAll('.item')].map((i) => [
+      i.querySelector('dt')?.textContent,
+      i.querySelector('dd')?.textContent,
+    ]);
+    expect(itens.slice(4)).toEqual([
+      ['RG', '12.345.678-9'],
+      ['Nascimento', '17/05/1990'],
+      ['Endereço', 'Rua A, 10'],
+    ]);
   });
 
   it('Editar dados abre o formulário com os valores mascarados', async () => {

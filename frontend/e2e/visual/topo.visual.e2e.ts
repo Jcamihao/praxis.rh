@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { alturaDoPng, DATA_FIXA, fimDaMoldura, gravar, mockarApi, resumo, SAIDA } from './apoio';
 import { comparar } from './comparacao';
 import { capturaReferencia, iniciarReferencia, type ServidorReferencia } from './referencia';
@@ -13,7 +13,15 @@ const TELAS_MEDIDAS = [
   { nome: 'inicio', tela: TELA('inicio'), rota: '/app/' },
   { nome: 'pessoas', tela: TELA('pessoas'), rota: '/app/pessoas' },
   { nome: 'nova', tela: TELA('novaPessoa'), rota: '/app/pessoas/nova' },
-] as const;
+  { nome: 'pessoa', tela: TELA('pessoa'), rota: '/app/pessoas/PES-LUCAS' },
+  { nome: 'pessoa-vinculos', tela: TELA('pessoa'), rota: '/app/pessoas/PES-LUCAS', aba: /^Vínculos/ },
+  { nome: 'pessoa-admissoes', tela: TELA('pessoa'), rota: '/app/pessoas/PES-LUCAS', aba: /^Admissões ligadas/ },
+] as readonly { nome: string; tela: Tela; rota: string; aba?: RegExp }[];
+
+/** Abre a aba (nas duas telas) antes de medir. */
+const abrirAba = (aba?: RegExp) => async (pagina: Page): Promise<void> => {
+  if (aba) await pagina.getByRole('tab', { name: aba }).click();
+};
 
 let referencia: ServidorReferencia;
 
@@ -35,7 +43,7 @@ for (const medida of TELAS_MEDIDAS) {
     await page.clock.setFixedTime(DATA_FIXA);
     await mockarApi(page, referencia.url);
 
-    const ref = await capturaReferencia(page, referencia.url, medida.tela);
+    const ref = await capturaReferencia(page, referencia.url, medida.tela, abrirAba(medida.aba));
     const alturaRef = alturaDoPng(ref);
     const corteRef = await fimDaMoldura(page, 'header');
 
@@ -44,6 +52,8 @@ for (const medida of TELAS_MEDIDAS) {
     await page.goto(medida.rota);
     await page.locator('header.topo').waitFor();
     await page.waitForTimeout(1000);
+    await abrirAba(medida.aba)(page);
+    await page.waitForTimeout(500);
     const app = await page.screenshot({ fullPage: true });
     const corteApp = await fimDaMoldura(page, 'header.topo');
 
