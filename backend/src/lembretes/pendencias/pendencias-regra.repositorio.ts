@@ -77,6 +77,28 @@ export class PendenciasRegraRepositorio {
   }
 
   // So SUGERIDA vira RESOLVIDA: aceita, dispensada e resolvida nunca sao tocadas.
+  // RESOLVIDA volta a SUGERIDA quando a chave reaparece. Limpa resolvidoEm (CHECK: SUGERIDA sem resolvidoEm).
+  async reabrir(tx: Tx, escritorioId: string, ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    await tx.pendenciaRegra.updateMany({
+      where: { escritorioId, id: { in: ids }, estado: 'RESOLVIDA' },
+      data: { estado: 'SUGERIDA', resolvidoEm: null },
+    });
+  }
+
+  // Lembrete ligado a uma pendencia ACEITA: o DELETE dele e recusado (ver LembretesService.excluir).
+  async temPendenciaAceita(
+    tx: Tx,
+    escritorioId: string,
+    lembreteId: string,
+  ): Promise<boolean> {
+    const linha = await tx.pendenciaRegra.findFirst({
+      where: { escritorioId, lembreteId, estado: 'ACEITA' },
+      select: { id: true },
+    });
+    return linha !== null;
+  }
+
   async resolver(
     tx: Tx,
     escritorioId: string,

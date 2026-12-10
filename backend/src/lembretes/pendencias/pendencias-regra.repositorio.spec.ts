@@ -107,6 +107,37 @@ describe('PendenciasRegraRepositorio: escritas', () => {
     expect(arg.data).toEqual({ estado: 'RESOLVIDA', resolvidoEm: AGORA });
   });
 
+  it('reabrir so toca RESOLVIDA do escritorio e limpa resolvidoEm', async () => {
+    const t = tx();
+    await repo.reabrir(t.cliente, ESC, ['r1']);
+    const [arg] = t.chamadas[0].args as [
+      { where: Record<string, unknown>; data: Record<string, unknown> },
+    ];
+    expect(arg.where).toEqual({
+      escritorioId: ESC,
+      id: { in: ['r1'] },
+      estado: 'RESOLVIDA',
+    });
+    expect(arg.data).toEqual({ estado: 'SUGERIDA', resolvidoEm: null });
+  });
+
+  it('reabrir sem ids nao toca o banco', async () => {
+    const t = tx();
+    await repo.reabrir(t.cliente, ESC, []);
+    expect(t.chamadas).toHaveLength(0);
+  });
+
+  it('temPendenciaAceita consulta ACEITA com o lembrete no escritorio', async () => {
+    const t = tx();
+    await repo.temPendenciaAceita(t.cliente, ESC, 'L1');
+    const [arg] = t.chamadas[0].args as [{ where: Record<string, unknown> }];
+    expect(arg.where).toEqual({
+      escritorioId: ESC,
+      lembreteId: 'L1',
+      estado: 'ACEITA',
+    });
+  });
+
   it('aceitar e dispensar so mudam SUGERIDA do escritorio, com decisao e referencia', async () => {
     const t = tx();
     await repo.aceitar(t.cliente, ESC, 'p1', 'L1', 'u1', AGORA);

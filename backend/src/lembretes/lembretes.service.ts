@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   BadRequestException,
   ForbiddenException,
   Inject,
@@ -14,6 +15,7 @@ import { CriptografiaService } from '../criptografia/criptografia.service';
 import { MensagensService } from '../mensageria/mensagens.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { aadDoLembrete } from './campos';
+import { PendenciasRegraRepositorio } from './pendencias/pendencias-regra.repositorio';
 import {
   AtualizarLembreteDto,
   CriarLembreteDto,
@@ -86,6 +88,7 @@ export class LembretesService {
     private readonly criptografia: CriptografiaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
     private readonly mensagens: MensagensService,
+    private readonly pendenciasRegra: PendenciasRegraRepositorio,
   ) {}
 
   // O id e gerado antes de cifrar: ele entra no AAD do titulo.
@@ -308,6 +311,13 @@ export class LembretesService {
         if (papel !== 'ADMIN' && linha.criadoPorId !== usuarioId) {
           throw new ForbiddenException(
             'sem permissao para apagar este lembrete',
+          );
+        }
+        if (
+          await this.pendenciasRegra.temPendenciaAceita(tx, escritorioId, id)
+        ) {
+          throw new ConflictException(
+            'lembrete veio de uma sugestao: conclua em vez de apagar',
           );
         }
         await tx.lembrete.deleteMany({ where: { id, escritorioId } });
