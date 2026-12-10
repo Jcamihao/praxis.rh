@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
+import { diaCivil } from '../comum/datas';
 import { ModelosService } from '../modelos/modelos.service';
 import { type DadosPessoa, PessoasService } from '../pessoas/pessoas.service';
 import { LinkCandidatoService } from '../links/link-candidato.service';
@@ -94,6 +95,7 @@ const SELECAO_DETALHE = {
       mime: true,
       tamanho: true,
       enviadoEm: true,
+      validade: true,
     },
   },
 } as const;
@@ -188,6 +190,7 @@ function paraDocumento(doc: {
   mime: string | null;
   tamanho: number | null;
   enviadoEm: Date | null;
+  validade: Date | null;
 }): DocumentoDetalheDto {
   return {
     id: doc.id,
@@ -197,6 +200,7 @@ function paraDocumento(doc: {
     mime: doc.mime,
     tamanho: doc.tamanho,
     enviadoEm: doc.enviadoEm ? doc.enviadoEm.toISOString() : null,
+    validade: doc.validade ? diaCivil(doc.validade) : null,
   };
 }
 

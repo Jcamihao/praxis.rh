@@ -9,6 +9,7 @@ import {
   IsUUID,
   Length,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateBy,
@@ -68,7 +69,7 @@ export class PainelPessoasDto {
 }
 
 // Pagina vem como texto na query: converte para numero antes de validar (so digitos).
-const numeroDaQuery = ({ value }: { value: unknown }) =>
+export const numeroDaQuery = ({ value }: { value: unknown }) =>
   typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
 
 export class ListarPessoasDto {
@@ -200,4 +201,14 @@ export class AtualizarVinculoDto {
   @IsString({ message: 'vigenteDesde invalido' })
   @Matches(DATA_FORMATO, { message: 'vigenteDesde invalido' })
   vigenteDesde?: string;
+}
+
+// Documentos que vencem: dias inteiro de 1 a 365 (texto da query vira numero antes de validar). Ausente = padrao do service.
+export class VencendoDto {
+  @IsOptional()
+  @Transform(numeroDaQuery)
+  @IsInt({ message: 'dias invalido' })
+  @Min(1, { message: 'dias invalido' })
+  @Max(365, { message: 'dias invalido' })
+  dias?: number;
 }

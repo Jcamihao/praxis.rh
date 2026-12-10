@@ -11,6 +11,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
+import { Papeis } from '../auth/papeis';
 import { RequerModulo } from '../modulos/requer-modulo';
 import {
   AtualizarPessoaDto,
@@ -19,7 +20,12 @@ import {
   CriarVinculoDto,
   ListarPessoasDto,
   PainelPessoasDto,
+  VencendoDto,
 } from './dto';
+import {
+  DIAS_PADRAO_VENCENDO,
+  DocumentosVencendoService,
+} from './documentos-vencendo.service';
 import { PainelPessoasService } from './painel-pessoas.service';
 import { PessoasCadastroService } from './pessoas-cadastro.service';
 import { PessoasService } from './pessoas.service';
@@ -37,6 +43,7 @@ export class PessoasController {
     private readonly cadastro: PessoasCadastroService,
     private readonly vinculos: VinculosService,
     private readonly painel: PainelPessoasService,
+    private readonly vencimentos: DocumentosVencendoService,
   ) {}
 
   @Post()
@@ -77,6 +84,20 @@ export class PessoasController {
     @Query() consulta: PainelPessoasDto,
   ) {
     return this.painel.painel(usuario.escritorioId, consulta);
+  }
+
+  // Fixa: antes de ':id' (senao "vencendo" cairia no ParseUUIDPipe).
+  @Papeis('ADMIN', 'ANALISTA')
+  @Get('vencendo')
+  @SEM_CACHE()
+  documentosVencendo(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Query() consulta: VencendoDto,
+  ) {
+    return this.vencimentos.listar(
+      usuario.escritorioId,
+      consulta.dias ?? DIAS_PADRAO_VENCENDO,
+    );
   }
 
   @Get(':id')

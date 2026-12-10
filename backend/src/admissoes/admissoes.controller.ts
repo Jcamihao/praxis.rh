@@ -7,11 +7,13 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   StreamableFile,
   UseFilters,
 } from '@nestjs/common';
+import { Papeis } from '../auth/papeis';
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { LimiteExcedidoFilter } from '../comum/limite-excedido';
 import { ExportacaoService } from '../exportacao/exportacao.service';
@@ -21,7 +23,9 @@ import { ConferenciaService } from './conferencia.service';
 import { LimiteBusca } from './limite-busca';
 import {
   BuscarAdmissoesDto,
+  ConferirDocumentoDto,
   CriarAdmissaoDto,
+  DefinirValidadeDto,
   EnviarEmailLinkDto,
   ListarAdmissoesDto,
 } from './dto';
@@ -122,12 +126,14 @@ export class AdmissoesController {
     @UsuarioAtual() usuario: UsuarioAutenticado,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('docId', ParseUUIDPipe) docId: string,
+    @Body() dto: ConferirDocumentoDto,
   ) {
     return this.conferencia.aprovar(
       usuario.escritorioId,
       usuario.usuarioId,
       id,
       docId,
+      dto.validade,
     );
   }
 
@@ -138,12 +144,33 @@ export class AdmissoesController {
     @UsuarioAtual() usuario: UsuarioAutenticado,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('docId', ParseUUIDPipe) docId: string,
+    @Body() dto: ConferirDocumentoDto,
   ) {
     return this.conferencia.marcarIlegivel(
       usuario.escritorioId,
       usuario.usuarioId,
       id,
       docId,
+      dto.validade,
+    );
+  }
+
+  // Validade de documento APROVADO, em qualquer estado da admissao exceto CANCELADA.
+  @Patch(':id/documentos/:docId/validade')
+  @Papeis('ADMIN', 'ANALISTA')
+  @SEM_CACHE()
+  definirValidade(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('docId', ParseUUIDPipe) docId: string,
+    @Body() dto: DefinirValidadeDto,
+  ) {
+    return this.conferencia.definirValidade(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      id,
+      docId,
+      dto.validade,
     );
   }
 

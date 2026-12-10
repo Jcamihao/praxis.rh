@@ -5,10 +5,16 @@ import {
   filtroSituacao,
 } from './pessoas-cadastro.service';
 import { PessoasService } from './pessoas.service';
+import type { DocumentosVencendoService } from './documentos-vencendo.service';
 import type { TenantPrismaService } from '../prisma/tenant-prisma.service';
 
 const AGORA = new Date('2026-12-04T18:00:00Z');
 const ESC = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
+const vencimentosFalso = {
+  contagemDaPessoa: jest.fn(() =>
+    Promise.resolve({ vencidos: 0, aVencer30: 0 }),
+  ),
+} as unknown as DocumentosVencendoService;
 const USR = '0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d';
 
 // Tx falso: so a listagem usa pessoa.findMany. Nomes "cifrados" = texto puro nesta unidade.
@@ -26,6 +32,7 @@ function montar(nomes: { id: string; nome: string }[]) {
     tenant as unknown as TenantPrismaService,
     auditoria as unknown as AuditoriaService,
     pessoas,
+    vencimentosFalso,
   );
   return { servico, findMany, auditoria };
 }
@@ -121,6 +128,7 @@ describe('PessoasCadastroService.atualizar', () => {
       tenant as unknown as TenantPrismaService,
       auditoria as unknown as AuditoriaService,
       pessoas,
+      vencimentosFalso,
     );
     return { servico, atualizarCampos };
   }
@@ -176,6 +184,7 @@ describe('PessoasCadastroService: escritorioId em toda consulta', () => {
       tenant as unknown as TenantPrismaService,
       auditoria as unknown as AuditoriaService,
       pessoas,
+      vencimentosFalso,
     );
     await servico.obter(ESC, USR, 'p1');
     const logs = [log, info, warn, error, debug].flatMap((s) => s.mock.calls);

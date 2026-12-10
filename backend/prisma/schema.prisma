@@ -266,6 +266,8 @@ model DocumentoEnviado {
   conferidoPor String?
   conferidor   Usuario?   @relation(fields: [conferidoPor, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
   conferidoEm  DateTime?
+  // Validade do documento (item 13): dia civil, nao antes do envio e no maximo 20 anos a frente (src/documentos/validade.ts).
+  validade     DateTime?  @db.Date
 
   @@unique([id, escritorioId])
   @@unique([admissaoId, tipo])

@@ -227,6 +227,7 @@ describe('grants do papel praxis_rh_app (R1: admissao, documento e link)', () =>
         'mime',
         'status',
         'tamanho',
+        'validade',
       ]);
     });
   });
