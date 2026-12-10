@@ -1,0 +1,233 @@
+<prax-cabecalho-folha
+  [titulo]="servico.titulo()"
+  [subtitulo]="servico.subtitulo()"
+  voltarTexto="Competências"
+  [voltarLink]="['/folha']"
+  [estatisticas]="servico.estatisticas()"
+/>
+
+@if (servico.erro(); as texto) {
+  <section class="estado">
+    <prax-aviso-erro [texto]="texto" />
+    <button type="button" class="secundario" (click)="servico.iniciar()">
+      Tentar de novo
+    </button>
+  </section>
+} @else if (servico.carregando()) {
+  <ul class="esqueleto" aria-busy="true" aria-label="Carregando a competência">
+    <li></li>
+    <li></li>
+  </ul>
+} @else {
+  @if (servico.aviso(); as texto) {
+    @if (servico.avisoErro()) {
+      <prax-aviso-erro [texto]="texto" />
+    } @else {
+      <p class="aviso-acao" role="status">{{ texto }}</p>
+    }
+  }
+
+  @if (servico.mensagemBloqueio(); as texto) {
+    <p class="bloqueio"><prax-icone nome="cadeado" />{{ texto }}</p>
+  }
+
+  <ol class="etapas" aria-label="Etapas da competência">
+    @for (passo of servico.passos(); track passo.numero) {
+      <li [class]="passo.situacao">
+        <span class="bolinha" aria-hidden="true">
+          @if (passo.situacao === 'feito') {
+            <prax-icone nome="check" />
+          } @else if (passo.situacao === 'bloqueado') {
+            <prax-icone nome="cadeado" />
+          } @else {
+            {{ passo.numero }}
+          }
+        </span>
+        <span class="rotulo">
+          <b>{{ passo.titulo }}</b>
+          <span>{{
+            passo.situacao === 'feito'
+              ? 'Feito'
+              : passo.situacao === 'agora'
+                ? 'Agora'
+                : 'Bloqueada'
+          }}</span>
+        </span>
+      </li>
+    }
+  </ol>
+
+  <section class="passo" aria-labelledby="passo-consolidar">
+    <header class="titulo">
+      <span class="numero">01</span>
+      <h2 id="passo-consolidar">
+        Consolidar<span class="ponto" aria-hidden="true">.</span>
+      </h2>
+      <p>Traz as marcações do Ponto, as férias e os afastamentos do mês.</p>
+    </header>
+    <div class="corpo">
+      @if (servico.competencia()?.estado === 'ABERTA') {
+        <div class="caixa">
+          <span>Ainda não consolidado.</span>
+          <button
+            type="button"
+            class="primario"
+            [disabled]="!!servico.ocupado()"
+            (click)="consolidar()"
+          >
+            Consolidar
+          </button>
+        </div>
+      } @else {
+        <span class="confirmado"
+          ><prax-icone nome="check" />Consolidado em
+          {{ servico.consolidadoEm() }}.</span
+        >
+      }
+    </div>
+  </section>
+
+  <section class="passo" aria-labelledby="passo-conferir">
+    <header class="titulo">
+      <span class="numero">02</span>
+      <h2 id="passo-conferir">
+        Conferir<span class="ponto" aria-hidden="true">.</span>
+      </h2>
+      <p>Confirme o que veio de Ponto e Ausências antes de calcular.</p>
+    </header>
+    <div class="corpo">
+      @if (servico.competencia()?.estado === 'ABERTA') {
+        <div class="caixa">
+          <prax-icone nome="cadeado" />Consolide primeiro.
+        </div>
+      } @else {
+        <p class="nota">
+          <prax-icone nome="info" />Pendências por pessoa aparecem depois do
+          cálculo.
+        </p>
+      }
+    </div>
+  </section>
+
+  <section class="passo" aria-labelledby="passo-calcular">
+    <header class="titulo">
+      <span class="numero">03</span>
+      <h2 id="passo-calcular">
+        Calcular<span class="ponto" aria-hidden="true">.</span>
+      </h2>
+      <p>Cria uma linha por pessoa. Dá para recalcular.</p>
+    </header>
+    <div class="corpo">
+      @switch (servico.competencia()?.estado) {
+        @case ('ABERTA') {
+          <div class="caixa">
+            <prax-icone nome="cadeado" />Consolide primeiro.
+          </div>
+        }
+        @case ('CONSOLIDADA') {
+          <div class="caixa">
+            <span>Pode calcular.</span>
+            <button
+              type="button"
+              class="primario"
+              [disabled]="!!servico.ocupado()"
+              (click)="calcular()"
+            >
+              Calcular
+            </button>
+          </div>
+        }
+        @default {
+          <div class="caixa caixa-linhas">
+            <span class="confirmado"
+              ><prax-icone nome="check" />{{ servico.totalLinhas() }} linhas
+              calculadas em {{ servico.calculadaEm() }}.</span
+            >
+            <div class="acoes">
+              <a
+                class="secundario"
+                [routerLink]="[
+                  '/folha/competencias',
+                  servico.competencia()?.id,
+                  'linhas',
+                ]"
+                [queryParams]="parametros()"
+                >Ver linhas</a
+              >
+              @if (servico.competencia()?.estado === 'CALCULADA') {
+                <button
+                  type="button"
+                  class="secundario"
+                  [disabled]="!!servico.ocupado()"
+                  (click)="calcular()"
+                >
+                  Recalcular
+                </button>
+                <span class="nota"
+                  >Recalcular substitui as linhas anteriores.</span
+                >
+              }
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </section>
+
+  <section class="passo" aria-labelledby="passo-fechar">
+    <header class="titulo">
+      <span class="numero">04</span>
+      <h2 id="passo-fechar">
+        Fechar<span class="ponto" aria-hidden="true">.</span>
+      </h2>
+      <p>Depois de fechada, a competência só muda se for reaberta.</p>
+    </header>
+    <div class="corpo">
+      @switch (servico.competencia()?.estado) {
+        @case ('CALCULADA') {
+          @if (servico.temNegativo()) {
+            <div class="caixa bloqueio-linha">
+              <prax-icone nome="cadeado" />
+              <span>Há linha com líquido negativo: não dá para fechar.</span>
+              <a
+                class="secundario"
+                [routerLink]="[
+                  '/folha/competencias',
+                  servico.competencia()?.id,
+                  'linhas',
+                ]"
+                [queryParams]="parametros()"
+                >Ver linhas</a
+              >
+            </div>
+          } @else {
+            <div class="caixa">
+              <span>Tudo calculado. Pode fechar.</span>
+              <button
+                type="button"
+                class="primario"
+                [disabled]="!!servico.ocupado()"
+                (click)="fechar()"
+              >
+                Fechar
+              </button>
+            </div>
+          }
+        }
+        @case ('FECHADA') {
+          <div class="caixa">
+            <span class="confirmado"
+              ><prax-icone nome="cadeado" />Fechada em
+              {{ servico.fechadaEm() }}.</span
+            >
+          </div>
+        }
+        @default {
+          <div class="caixa">
+            <prax-icone nome="cadeado" />Calcule primeiro.
+          </div>
+        }
+      }
+    </div>
+  </section>
+}
