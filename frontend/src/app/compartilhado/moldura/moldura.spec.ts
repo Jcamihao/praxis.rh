@@ -80,6 +80,21 @@ describe('Moldura', () => {
     );
   });
 
+  it('cada aba da barra tem ícone e rótulo, como o nav do Mobile', () => {
+    const painel = montar({
+      ...base,
+      modulos: ['PESSOAS', 'PONTO', 'FERIAS'],
+    }).nativeElement as HTMLElement;
+
+    const abas = [...painel.querySelectorAll('.barra a')];
+    expect(abas).toHaveLength(4);
+    expect(
+      abas.every(
+        (a) => a.querySelector('prax-icone') && a.querySelector('span'),
+      ),
+    ).toBe(true);
+  });
+
   it('sem módulo, a barra fica vazia e Lembretes segue no desktop e no menu', () => {
     const painel = montar({ ...base, modulos: [] })
       .nativeElement as HTMLElement;
