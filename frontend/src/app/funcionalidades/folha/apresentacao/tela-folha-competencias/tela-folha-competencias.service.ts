@@ -13,7 +13,8 @@ import {
 import {
   acaoDoMes,
   corEstado,
-  mesesDoAno,
+  mesesDoAno as mesesComCompetencia,
+  nomeMes,
   rotuloEstado,
   type AcaoMes,
   type Competencia,
@@ -48,9 +49,25 @@ export class TelaFolhaCompetenciasService {
   readonly competencias = signal<Competencia[]>([]);
   readonly mesOcupado = signal<number | null>(null);
   readonly anos = [ANO_ATUAL - 1, ANO_ATUAL];
+  readonly modalAberto = signal(false);
+  readonly criando = signal(false);
+  readonly erroModal = signal<string | null>(null);
+
+  readonly empresaNome = computed(
+    () => this.empresas().find((e) => e.id === this.empresaId())?.nome ?? '',
+  );
+  readonly mesesDoAno = computed(() =>
+    Array.from({ length: 12 }, (_, i) => i + 1),
+  );
+  /** Primeiro mês sem competência (o protótipo sugere o próximo a criar). */
+  readonly mesSugerido = computed(
+    () =>
+      this.meses().find((mes) => !mes.competencia)?.mes ??
+      this.meses()[this.meses().length - 1].mes,
+  );
 
   readonly meses = computed<LinhaMesFolha[]>(() =>
-    mesesDoAno(this.competencias()).map((mes) => ({
+    mesesComCompetencia(this.competencias()).map((mes) => ({
       ...mes,
       acao: acaoDoMes(mes.competencia),
       estadoRotulo: mes.competencia
@@ -69,6 +86,11 @@ export class TelaFolhaCompetenciasService {
   readonly calculadas = computed(
     () => this.competencias().filter((c) => c.estado === 'CALCULADA').length,
   );
+  /** Meses já vencidos (até o atual, no ano corrente) sem competência criada. */
+  readonly semCompetencia = computed(() => {
+    const limite = this.ano() === ANO_ATUAL ? new Date().getMonth() + 1 : 12;
+    return this.meses().filter((m) => m.mes <= limite && !m.competencia).length;
+  });
   readonly abertas = computed(
     () =>
       this.competencias().filter(
@@ -144,6 +166,39 @@ export class TelaFolhaCompetenciasService {
       );
     } finally {
       this.mesOcupado.set(null);
+    }
+  }
+
+  abrirModal(): void {
+    this.erroModal.set(null);
+    this.modalAberto.set(true);
+  }
+
+  fecharModal(): void {
+    this.modalAberto.set(false);
+  }
+
+  async criarCompetencia(mes: number): Promise<void> {
+    const empresa = this.empresaId();
+    if (!empresa) return;
+    if (this.competencias().some((c) => c.mes === mes)) {
+      this.erroModal.set('Essa competência já existe.');
+      return;
+    }
+    this.criando.set(true);
+    this.erroModal.set(null);
+    try {
+      await this.abrir.executar(empresa, this.ano(), mes);
+      this.modalAberto.set(false);
+      await this.carregarCompetencias();
+      this.avisoErro.set(false);
+      this.aviso.set(`Competência de ${nomeMes(mes).toLowerCase()} criada.`);
+    } catch (falha) {
+      this.erroModal.set(
+        mensagemDeFalha(falha, 'Não foi possível criar a competência.'),
+      );
+    } finally {
+      this.criando.set(false);
     }
   }
 

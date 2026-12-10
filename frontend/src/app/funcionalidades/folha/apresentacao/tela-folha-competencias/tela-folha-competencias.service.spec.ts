@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/require-await -- dublês assíncronos dos casos de uso */
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,7 +13,10 @@ import {
   type LinhaMesFolha,
 } from './tela-folha-competencias.service';
 
-const competencia = (mes: number, estado: Competencia['estado']): Competencia => ({
+const competencia = (
+  mes: number,
+  estado: Competencia['estado'],
+): Competencia => ({
   id: `c${mes}`,
   empresaClienteId: 'e1',
   ano: new Date().getFullYear(),
@@ -30,15 +34,25 @@ describe('TelaFolhaCompetenciasService', () => {
   let navegar: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    listar = vi.fn(async () => [competencia(1, 'FECHADA'), competencia(2, 'CALCULADA')]);
-    abrir = vi.fn(async (_e: string, _a: number, mes: number) => competencia(mes, 'ABERTA'));
+    listar = vi.fn(async () => [
+      competencia(1, 'FECHADA'),
+      competencia(2, 'CALCULADA'),
+    ]);
+    abrir = vi.fn(async (_e: string, _a: number, mes: number) =>
+      competencia(mes, 'ABERTA'),
+    );
     navegar = vi.fn(async () => true);
     TestBed.configureTestingModule({
       providers: [
         TelaFolhaCompetenciasService,
         {
           provide: ListarEmpresasUseCase,
-          useValue: { executar: async () => ({ itens: [{ id: 'e1', nome: 'Padaria', cnpj: '', criadoEm: '' }], total: 1 }) },
+          useValue: {
+            executar: async () => ({
+              itens: [{ id: 'e1', nome: 'Padaria', cnpj: '', criadoEm: '' }],
+              total: 1,
+            }),
+          },
         },
         { provide: ListarCompetenciasUseCase, useValue: { executar: listar } },
         { provide: AbrirCompetenciaUseCase, useValue: { executar: abrir } },
@@ -67,14 +81,39 @@ describe('TelaFolhaCompetenciasService', () => {
     expect(navegar).not.toHaveBeenCalled();
   });
 
+  it('modal: mês já existente mostra o erro e não chama o backend', async () => {
+    await servico.iniciar();
+    servico.abrirModal();
+    await servico.criarCompetencia(2);
+    expect(servico.erroModal()).toBe('Essa competência já existe.');
+    expect(abrir).not.toHaveBeenCalled();
+    expect(servico.modalAberto()).toBe(true);
+  });
+
+  it('modal: mês novo cria, fecha o modal e avisa', async () => {
+    await servico.iniciar();
+    servico.abrirModal();
+    await servico.criarCompetencia(3);
+    expect(abrir).toHaveBeenCalledWith('e1', new Date().getFullYear(), 3);
+    expect(servico.modalAberto()).toBe(false);
+    expect(servico.aviso()).toBe('Competência de março criada.');
+  });
+
+  it('modal: sugere o primeiro mês sem competência', async () => {
+    await servico.iniciar();
+    expect(servico.mesSugerido()).toBe(3);
+  });
+
   it('mês com competência abre a tela dela com empresa e ano na query', async () => {
     await servico.iniciar();
     const linha = servico.meses().find((m) => m.mes === 2) as LinhaMesFolha;
     await servico.acionar(linha);
     expect(abrir).not.toHaveBeenCalled();
-    expect(navegar).toHaveBeenCalledWith(
-      ['/folha/competencias', 'c2'],
-      { queryParams: { empresaClienteId: 'e1', ano: String(new Date().getFullYear()) } },
-    );
+    expect(navegar).toHaveBeenCalledWith(['/folha/competencias', 'c2'], {
+      queryParams: {
+        empresaClienteId: 'e1',
+        ano: String(new Date().getFullYear()),
+      },
+    });
   });
 });

@@ -1,30 +1,72 @@
+@use '../faixa-folha' as faixa;
+
+:host {
+  display: block;
+}
+
 .hero {
+  @include faixa.sangrar-folha;
+  box-sizing: border-box;
+  margin-top: -28px;
+  padding: 28px var(--folha-lateral) 0;
   background: var(--prax-preto);
   color: var(--prax-branco);
-  margin: -28px calc(var(--prax-margem-pagina) * -1) 0;
-  padding: 32px var(--prax-margem-pagina) 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  line-height: normal;
+  @include faixa.lateral-folha;
+
+  @media (max-width: 720px) {
+    padding-top: 18px;
+  }
+}
+
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+}
+
+.titulos {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+}
 
-  h1 {
-    margin: 0;
-    font-family: var(--prax-fonte-titulo);
-    font-weight: 900;
-    font-size: clamp(40px, 5.6vw, 72px);
-    line-height: 0.92;
-    letter-spacing: -0.05em;
-  }
+h1 {
+  margin: 0;
+  color: var(--prax-branco);
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 900;
+  font-size: 76px;
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+  text-wrap: pretty;
 
-  .ponto,
-  .destaque {
-    color: var(--prax-azul);
+  @media (max-width: 720px) {
+    font-size: 44px;
   }
+}
+
+.ponto,
+.destaque {
+  color: var(--prax-azul);
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
 }
 
 .voltar {
   align-self: flex-start;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
   min-height: 32px;
@@ -32,22 +74,23 @@
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
+
+  prax-icone {
+    font-size: 12.8px;
+  }
 }
 
 .subtitulo {
-  max-width: 640px;
-  margin: 0;
-  color: #c9c9cc;
   font-size: 16px;
   line-height: 1.45;
-  text-wrap: pretty;
+  color: #c9c9cc;
 }
 
 .numeros {
   display: flex;
   flex-wrap: wrap;
   gap: 16px 40px;
-  margin: 20px 0 0;
+  margin: 0;
   padding: 18px 0 4px;
   border-top: 1px solid #2a2a2d;
   list-style: none;
@@ -69,5 +112,17 @@
     letter-spacing: -0.045em;
     font-variant-numeric: tabular-nums;
     color: var(--prax-branco);
+
+    @media (max-width: 720px) {
+      font-size: 30px;
+    }
+  }
+}
+
+.rabo {
+  height: 24px;
+
+  @media (max-width: 720px) {
+    height: 14px;
   }
 }

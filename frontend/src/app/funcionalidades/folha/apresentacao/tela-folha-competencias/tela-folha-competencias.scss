@@ -1,3 +1,22 @@
+@use '../faixa-folha' as faixa;
+@use '../botoes-folha' as botoes;
+
+.pagina {
+  @include faixa.corpo-folha;
+}
+
+.nova-competencia {
+  @include botoes.botao-azul;
+
+  prax-icone {
+    font-size: 13.6px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
 .seletores {
   display: flex;
   flex-wrap: wrap;
@@ -15,6 +34,10 @@
   background: #1a1a1c;
   color: #c9c9cc;
   font-size: 14px;
+
+  prax-icone {
+    font-size: 12.8px;
+  }
 
   select {
     height: 40px;
@@ -134,7 +157,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 10px 20px;
-    min-height: 44px;
+    min-height: 69px;
     padding: 12px 0;
     border-top: 1px solid #dededa;
   }
@@ -169,6 +192,10 @@
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
+
+  prax-icone {
+    font-size: 10.4px;
+  }
 
   .ponto-estado {
     width: 9px;

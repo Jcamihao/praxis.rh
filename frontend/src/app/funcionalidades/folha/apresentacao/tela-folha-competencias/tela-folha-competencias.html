@@ -3,6 +3,15 @@
   subtitulo="Uma competência por mês. Abra, consolide, confira, calcule e feche."
   [estatisticas]="estatisticas()"
 >
+  <button
+    acoes
+    type="button"
+    class="nova-competencia"
+    [disabled]="!servico.empresaId()"
+    (click)="servico.abrirModal()"
+  >
+    <prax-icone nome="mais" />Nova competência
+  </button>
   <div class="seletores">
     @if (servico.empresas().length) {
       <label class="empresa">
@@ -35,74 +44,88 @@
   </div>
 </prax-cabecalho-folha>
 
-@if (servico.erro(); as texto) {
-  <section class="estado">
-    <prax-aviso-erro [texto]="texto" />
-    <button type="button" class="secundario" (click)="servico.recarregar()">
-      Tentar de novo
-    </button>
-  </section>
-} @else if (servico.carregando()) {
-  <ul
-    class="esqueleto"
-    aria-busy="true"
-    aria-label="Carregando as competências"
-  >
-    <li></li>
-    <li></li>
-    <li></li>
-  </ul>
-} @else {
-  @if (servico.aviso(); as texto) {
-    @if (servico.avisoErro()) {
+<div class="pagina">
+  @if (servico.erro(); as texto) {
+    <section class="estado">
       <prax-aviso-erro [texto]="texto" />
-    } @else {
-      <p class="aviso-acao" role="status">{{ texto }}</p>
-    }
-  }
-
-  <section class="secao" aria-labelledby="titulo-meses">
-    <header class="titulo">
-      <span class="numero">01</span>
-      <h2 id="titulo-meses">
-        {{ servico.ano() }}<span class="ponto" aria-hidden="true">.</span>
-      </h2>
-      <p>Uma linha por mês. O botão mostra o próximo passo.</p>
-    </header>
-
-    <ul class="meses">
-      @for (linha of servico.meses(); track linha.mes) {
-        <li>
-          <span class="numero-mes">{{ linha.numero }}</span>
-          <span class="nome-mes">{{ linha.nome }}</span>
-          <span class="situacao">
-            @if (linha.estadoRotulo; as rotulo) {
-              <span class="pilula" [style.background]="linha.cor">
-                @if (linha.cadeado) {
-                  <prax-icone nome="cadeado" />
-                } @else {
-                  <i class="ponto-estado" aria-hidden="true"></i>
-                }
-                {{ rotulo }}
-              </span>
-            } @else {
-              <span class="nao-criada"
-                ><i aria-hidden="true"></i>Não criada</span
-              >
-            }
-          </span>
-          <span class="acao">
-            <button
-              type="button"
-              [class.primario]="linha.primaria"
-              [disabled]="linha.ocupado"
-              (click)="acionar(linha)"
-            >
-              {{ linha.acao }}
-            </button>
-          </span>
-        </li>
-      }
+      <button type="button" class="secundario" (click)="servico.recarregar()">
+        Tentar de novo
+      </button>
+    </section>
+  } @else if (servico.carregando()) {
+    <ul
+      class="esqueleto"
+      aria-busy="true"
+      aria-label="Carregando as competências"
+    >
+      <li></li>
+      <li></li>
+      <li></li>
     </ul>
-  </section>
+  } @else {
+    @if (servico.aviso(); as texto) {
+      @if (servico.avisoErro()) {
+        <prax-aviso-erro [texto]="texto" />
+      } @else {
+        <p class="aviso-acao" role="status">{{ texto }}</p>
+      }
+    }
+
+    <section class="secao" aria-labelledby="titulo-meses">
+      <header class="titulo">
+        <span class="numero">01</span>
+        <h2 id="titulo-meses">
+          {{ servico.ano() }}<span class="ponto" aria-hidden="true">.</span>
+        </h2>
+        <p>Uma linha por mês. O botão mostra o próximo passo.</p>
+      </header>
+
+      <ul class="meses">
+        @for (linha of servico.meses(); track linha.mes) {
+          <li>
+            <span class="numero-mes">{{ linha.numero }}</span>
+            <span class="nome-mes">{{ linha.nome }}</span>
+            <span class="situacao">
+              @if (linha.estadoRotulo; as rotulo) {
+                <span class="pilula" [style.background]="linha.cor">
+                  @if (linha.cadeado) {
+                    <prax-icone nome="cadeado" />
+                  } @else {
+                    <i class="ponto-estado" aria-hidden="true"></i>
+                  }
+                  {{ rotulo }}
+                </span>
+              } @else {
+                <span class="nao-criada"
+                  ><i aria-hidden="true"></i>Não criada</span
+                >
+              }
+            </span>
+            <span class="acao">
+              <button
+                type="button"
+                [class.primario]="linha.primaria"
+                [disabled]="linha.ocupado"
+                (click)="acionar(linha)"
+              >
+                {{ linha.acao }}
+              </button>
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>
+
+@if (servico.modalAberto()) {
+  <prax-dialogo-nova-competencia
+    [meses]="servico.mesesDoAno()"
+    [mesInicial]="servico.mesSugerido()"
+    [rodape]="servico.empresaNome() + ' · ' + servico.ano()"
+    [erro]="servico.erroModal()"
+    [criando]="servico.criando()"
+    (criar)="servico.criarCompetencia($event)"
+    (fechar)="servico.fecharModal()"
+  />
 }

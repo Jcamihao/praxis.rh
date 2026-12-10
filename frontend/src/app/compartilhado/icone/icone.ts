@@ -38,7 +38,19 @@ export type NomeIcone =
   | 'wallet'
   | 'bell-ring'
   | 'settings'
-  | 'file-cog';
+  | 'file-cog'
+  | 'download'
+  | 'hand-coins'
+  | 'triangle-alert'
+  | 'shield-alert'
+  | 'file-json'
+  | 'file-spreadsheet'
+  | 'gift'
+  | 'file-minus'
+  | 'chart-column'
+  | 'scale'
+  | 'calendar-range'
+  | 'flask-conical';
 
 /** Ícones do conjunto Lucide (traço 2, pontas arredondadas). Decorativo: o texto vem do vizinho. */
 @Component({
