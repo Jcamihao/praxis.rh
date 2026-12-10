@@ -1,6 +1,5 @@
 import type { Routes } from '@angular/router';
 import { Moldura } from './compartilhado/moldura/moldura';
-import { TelaListaAdmissoes } from './funcionalidades/admissoes/apresentacao/tela-lista-admissoes/tela-lista-admissoes';
 import { TelaDetalheAdmissao } from './funcionalidades/admissoes/apresentacao/tela-detalhe-admissao/tela-detalhe-admissao';
 import { TelaNovaAdmissao } from './funcionalidades/admissoes/apresentacao/tela-nova-admissao/tela-nova-admissao';
 import { TelaListaEmpresas } from './funcionalidades/empresas/apresentacao/tela-lista-empresas/tela-lista-empresas';
@@ -93,7 +92,13 @@ export const routes: Routes = [
         path: 'admissoes',
         canActivate: [exigeModulo('ADMISSAO')],
         children: [
-          { path: '', component: TelaListaAdmissoes },
+          {
+            path: '',
+            loadComponent: () =>
+              import('./funcionalidades/admissoes/apresentacao/tela-lista-admissoes/tela-lista-admissoes').then(
+                (modulo) => modulo.TelaListaAdmissoes,
+              ),
+          },
           { path: 'nova', component: TelaNovaAdmissao },
           {
             path: 'inicio',
