@@ -644,15 +644,144 @@ describe('papeis e roteamento', () => {
   });
 });
 
-// A1 (decisao do dono pendente): hoje o DELETE de lembrete ligado a pendencia nao e barrado por esta trilha.
-const OBSERVADO_A1 = 500;
-
 const apagar = (s: Sessao, caminho: string) =>
   request(app.getHttpServer())
     .delete(caminho)
     .set('Cookie', s.cookie)
     .set('Origin', ORIGEM_TESTE)
     .set('x-csrf-token', s.csrf);
+
+describe('reabrir: RESOLVIDA volta quando a chave reaparece', () => {
+  const desligar = (nomes: ('PESSOAS' | 'ADMISSAO')[]) =>
+    tenant.run(
+      A,
+      async (tx) => {
+        for (const nome of nomes) {
+          await modulos.desligar(
+            tx,
+            { escritorioId: A, usuarioId: adminA.id },
+            nome,
+          );
+        }
+      },
+      { usuarioId: adminA.id },
+    );
+
+  it('desligar e religar o modulo reabre a mesma pendencia (mesmo id)', async () => {
+    const empresa = await empresaEm(A);
+    await cenario(
+      sAna,
+      A,
+      empresa,
+      adminA.id,
+      'Reabre Modulo',
+      dia(4),
+      'CNH_MOD',
+    );
+    const antes = (await listaDe(sAdm)).itens.find((p) =>
+      p.titulo.includes('Reabre Modulo'),
+    )!;
+    await desligar(['ADMISSAO', 'PESSOAS']);
+    expect(
+      (await listaDe(sAdm)).itens.find((p) => p.id === antes.id),
+    ).toBeUndefined();
+    expect(
+      (await listaDe(sAdm, 'RESOLVIDA')).itens.find((p) => p.id === antes.id)
+        ?.estado,
+    ).toBe('RESOLVIDA');
+    await ligarModulos(A, adminA.id, ['PESSOAS', 'ADMISSAO']);
+    const depois = (await listaDe(sAdm)).itens.find((p) => p.id === antes.id);
+    expect(depois?.estado).toBe('SUGERIDA');
+    expect(depois?.resolvidoEm).toBeNull();
+    expect(
+      (await listaDe(sAdm, 'RESOLVIDA')).itens.find((p) => p.id === antes.id),
+    ).toBeUndefined();
+  });
+
+  it('validade A -> B -> A: a pendencia da validade A volta com o mesmo id', async () => {
+    const empresa = await empresaEm(A);
+    const c = await cenario(
+      sAna,
+      A,
+      empresa,
+      adminA.id,
+      'Vai Volta',
+      dia(5),
+      'CNH_VAIVEM',
+    );
+    const primeira = (await listaDe(sAdm)).itens.find((p) =>
+      p.titulo.includes('Vai Volta'),
+    )!;
+    const url = `/admissoes/${c.admissaoId}/documentos/${c.documentoId}/validade`;
+    await alterar(sAna, url)
+      .send({ validade: dia(25) })
+      .expect(200);
+    expect(
+      (await listaDe(sAdm, 'RESOLVIDA')).itens.find((p) => p.id === primeira.id)
+        ?.estado,
+    ).toBe('RESOLVIDA');
+    await alterar(sAna, url)
+      .send({ validade: dia(5) })
+      .expect(200);
+    const volta = (await listaDe(sAdm)).itens.filter((p) =>
+      p.titulo.includes('Vai Volta'),
+    );
+    expect(volta.map((p) => [p.id, p.estado])).toContainEqual([
+      primeira.id,
+      'SUGERIDA',
+    ]);
+    expect(volta.filter((p) => p.estado === 'SUGERIDA')).toHaveLength(1);
+  });
+
+  it('ACEITA e DISPENSADA nao reabrem apos desligar e religar o modulo', async () => {
+    const empresa = await empresaEm(A);
+    await cenario(
+      sAna,
+      A,
+      empresa,
+      adminA.id,
+      'Fixa Aceita',
+      dia(6),
+      'CNH_FIXA',
+    );
+    await cenario(
+      sAna,
+      A,
+      empresa,
+      adminA.id,
+      'Fixa Dispensa',
+      dia(6),
+      'CNH_FIXD',
+    );
+    const aceita = (await listaDe(sAdm)).itens.find((p) =>
+      p.titulo.includes('Fixa Aceita'),
+    )!;
+    const dispensada = (await listaDe(sAdm)).itens.find((p) =>
+      p.titulo.includes('Fixa Dispensa'),
+    )!;
+    await escrever(sAdm, `/lembretes/sugeridos/${aceita.id}/aceitar`).expect(
+      200,
+    );
+    await escrever(
+      sAdm,
+      `/lembretes/sugeridos/${dispensada.id}/dispensar`,
+    ).expect(200);
+    await desligar(['ADMISSAO', 'PESSOAS']);
+    await ligarModulos(A, adminA.id, ['PESSOAS', 'ADMISSAO']);
+    const nomes = (await listaDe(sAdm)).itens.map((p) => p.id);
+    expect(nomes).not.toContain(aceita.id);
+    expect(nomes).not.toContain(dispensada.id);
+    expect(
+      (await listaDe(sAdm, 'ACEITA')).itens.find((p) => p.id === aceita.id)
+        ?.estado,
+    ).toBe('ACEITA');
+    expect(
+      (await listaDe(sAdm, 'DISPENSADA')).itens.find(
+        (p) => p.id === dispensada.id,
+      )?.estado,
+    ).toBe('DISPENSADA');
+  });
+});
 
 describe('rodada 2: cache, auditoria, linhas ilegiveis e historico', () => {
   let empresa: string;
@@ -787,15 +916,27 @@ describe('rodada 2: cache, auditoria, linhas ilegiveis e historico', () => {
     spy.mockRestore();
   });
 
-  it('DELETE de lembrete ligado a pendencia aceita (comportamento atual, documentado)', async () => {
+  it('DELETE de lembrete ligado a pendencia ACEITA = 409 com mensagem; lembrete e pendencia intactos', async () => {
     const p = await sugeridaNova('Apagar Lembrete');
     const aceite = corpo(
       await escrever(sAdm, `/lembretes/sugeridos/${p.id}/aceitar`).expect(200),
     );
     const lembreteId = (aceite.lembrete as Corpo).id as string;
     const r = await apagar(sAdm, `/lembretes/${lembreteId}`);
-    expect(r.status).toBe(OBSERVADO_A1);
-    const ainda = await comoOwner(
+    expect(r.status).toBe(409);
+    expect(corpo(r).message).toBe(
+      'lembrete veio de uma sugestao: conclua em vez de apagar',
+    );
+    const lembrete = await comoOwner(
+      (tx) =>
+        tx.lembrete.findUnique({
+          where: { id_escritorioId: { id: lembreteId, escritorioId: A } },
+          select: { id: true },
+        }),
+      A,
+    );
+    expect(lembrete).not.toBeNull();
+    const pendencia = await comoOwner(
       (tx) =>
         tx.pendenciaRegra.findUnique({
           where: { id: p.id },
@@ -803,7 +944,26 @@ describe('rodada 2: cache, auditoria, linhas ilegiveis e historico', () => {
         }),
       A,
     );
-    expect(ainda).toEqual({ estado: 'ACEITA', lembreteId });
+    expect(pendencia).toEqual({ estado: 'ACEITA', lembreteId });
+  });
+
+  it('DELETE de lembrete comum (sem pendencia) continua apagando', async () => {
+    const criado = corpo(
+      await escrever(sAdm, '/lembretes')
+        .send({ titulo: 'Lembrete comum', venceEm: dia(3) })
+        .expect(201),
+    );
+    const id = criado.id as string;
+    await apagar(sAdm, `/lembretes/${id}`).expect(204);
+    const restou = await comoOwner(
+      (tx) =>
+        tx.lembrete.findUnique({
+          where: { id_escritorioId: { id, escritorioId: A } },
+          select: { id: true },
+        }),
+      A,
+    );
+    expect(restou).toBeNull();
   });
 
   it('linha ilegivel (titulo sem cifra valida) nao derruba a lista: sai da lista e conta em ilegiveis', async () => {
