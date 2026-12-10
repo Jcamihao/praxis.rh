@@ -49,7 +49,13 @@ export type AlteracaoDto = {
 };
 
 // PATCH devolve o vinculo relido e as alteracoes gravadas nesta chamada (recibo).
-export type VinculoAtualizadoDto = VinculoDto & { alteracoes: AlteracaoDto[] };
+// Excecao de estabilidade (item 9): so no recibo do PATCH que desligou com justa causa. Sem o motivo.
+export type ExcecaoReciboDto = { id: string; tipo: string; janelaFim: string };
+
+export type VinculoAtualizadoDto = VinculoDto & {
+  alteracoes: AlteracaoDto[];
+  excecao?: ExcecaoReciboDto;
+};
 
 export const SELECAO_ALTERACAO = {
   id: true,

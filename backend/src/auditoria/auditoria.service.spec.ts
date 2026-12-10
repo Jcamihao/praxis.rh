@@ -32,6 +32,7 @@ describe('listas de auditoria', () => {
       'EXCLUIU',
       'LEU',
       'REGISTROU',
+      'EXCECAO',
     ]);
     expect([...RECURSOS]).toEqual([
       'Escritorio',

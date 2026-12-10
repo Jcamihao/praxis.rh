@@ -45,6 +45,7 @@ model Escritorio {
   competenciasFolha         CompetenciaFolha[]
   convencoesFolha           ConvencaoFolha[]
   alteracoesVinculo         VinculoAlteracao[]
+  excecoesDesligamento      DesligamentoExcecao[]
   mensagemEmails            MensagemEmail[]
 }
 
@@ -77,6 +78,7 @@ model Usuario {
   lembretesPontoCriados LembretePonto[]    @relation("LembretePontoLembradoPor")
   mestresFolhaCriados   MestreFolha[]      @relation("MestreFolhaCriadoPor")
   alteracoesVinculoCriadas VinculoAlteracao[] @relation("VinculoAlteracaoCriadaPor")
+  excecoesDesligamentoCriadas DesligamentoExcecao[] @relation("DesligamentoExcecaoCriadaPor")
   adiantamentosFolhaCriados AdiantamentoFolha[] @relation("AdiantamentoFolhaCriadoPor")
   decimoCriados             EventoDecimoTerceiro[] @relation("EventoDecimoCriadoPor")
   rescisoesCriadas          RescisaoCalculo[] @relation("RescisaoCriadoPor")
@@ -374,6 +376,7 @@ model Vinculo {
   mestreFolha        MestreFolha?
   consolidacoesFolha ConsolidacaoVinculo[]
   alteracoes         VinculoAlteracao[]
+  excecoesDesligamento DesligamentoExcecao[]
   linhasFolha        FolhaLinha[]
   adiantamentosFolha AdiantamentoFolha[]
   decimosDecimo      EventoDecimoTerceiro[] @relation("VinculoDecimosDecimo")
@@ -869,4 +872,24 @@ model MensagemEmail {
   @@unique([id, escritorioId])
   @@index([escritorioId, estado])
   @@index([escritorioId, criadoEm])
+}
+
+// Excecao de desligamento em estabilidade de maternidade (item 9): registro imutavel do bypass por justa causa.
+// motivo CIFRADO pelo app (AAD aadDe('DesligamentoExcecao', 'motivo', id, escritorioId)).
+model DesligamentoExcecao {
+  id               String     @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId        String
+  vinculo          Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  tipo             String
+  motivo           String
+  dataDesligamento DateTime   @db.Date
+  janelaFim        DateTime   @db.Date
+  criadoPorId      String
+  criadoPor        Usuario    @relation("DesligamentoExcecaoCriadaPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime   @default(now()) @db.Timestamp(3)
+
+  @@unique([id, escritorioId])
+  @@index([vinculoId, escritorioId])
 }

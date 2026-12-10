@@ -11,6 +11,15 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { diaCivil, hojeEmSaoPaulo } from '../comum/datas';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { AtualizarVinculoDto, CriarVinculoDto } from './dto';
+import {
+  estabilidadeAteDaData,
+  motivoJustaCausaValido,
+} from './estabilidade-maternidade';
+import {
+  EstabilidadeRepositorio,
+  type ExcecaoGravada,
+  type PedidoExcecao,
+} from './estabilidade.repositorio';
 import { exigirGestorValido } from './gestor-regras';
 import {
   alteracoesPrevistas,
@@ -38,6 +47,8 @@ type Tx = Prisma.TransactionClient;
 
 const CODIGO_UNICO_VIOLADO = 'P2002';
 const MSG_ATIVO_REPETIDO = 'ja existe vinculo ativo nesta empresa';
+const MSG_ESTABILIDADE = 'vinculo em estabilidade de maternidade';
+const MSG_MOTIVO_JUSTA_CAUSA = 'motivo da justa causa obrigatorio';
 
 // Mensagens fixas: nunca ecoam id, nome ou data digitada.
 function codigoUnico(erro: unknown): boolean {
@@ -71,6 +82,7 @@ export class VinculosService {
   constructor(
     private readonly tenant: TenantPrismaService,
     private readonly auditoria: AuditoriaService,
+    private readonly estabilidade: EstabilidadeRepositorio,
   ) {}
 
   async criar(
@@ -165,6 +177,9 @@ export class VinculosService {
     ) {
       throw new BadRequestException('nada para alterar');
     }
+    if (dto.motivoJustaCausa !== undefined && dto.justaCausa !== true) {
+      throw new BadRequestException('motivo sem justa causa');
+    }
     const cargo = dto.cargo === undefined ? undefined : cargoValido(dto.cargo);
     const area = dto.area === undefined ? undefined : areaValida(dto.area);
     const desligamento =
@@ -193,6 +208,14 @@ export class VinculosService {
               desligamento,
             );
           }
+          const excecaoPedida = await this.exigirEstabilidade(
+            tx,
+            escritorioId,
+            vinculoId,
+            dto,
+            desligamento,
+            atual.dataDesligamento,
+          );
           if (desligamento === null && atual.dataDesligamento !== null) {
             await this.exigirSemOutroAtivo(tx, escritorioId, atual, vinculoId);
           }
@@ -257,6 +280,14 @@ export class VinculosService {
             'Vinculo',
             vinculoId,
           );
+          const excecao =
+            excecaoPedida === null
+              ? null
+              : await this.gravarExcecao(
+                  tx,
+                  { escritorioId, usuarioId, vinculoId },
+                  excecaoPedida,
+                );
           const depois = await tx.vinculo.findFirstOrThrow({
             where: { id: vinculoId, escritorioId },
             select: SELECAO_VINCULO,
@@ -264,6 +295,7 @@ export class VinculosService {
           return {
             ...vinculoParaDto(depois, agora),
             alteracoes: gravadas.map(alteracaoParaDto),
+            ...(excecao === null ? {} : { excecao }),
           };
         },
         { usuarioId },
@@ -272,6 +304,64 @@ export class VinculosService {
       if (codigoUnico(erro)) throw new ConflictException(MSG_ATIVO_REPETIDO);
       throw erro;
     }
+  }
+
+  // Desligar (ou mudar a data ja gravada) dentro da janela de estabilidade = 422. Bypass so com justa causa e motivo valido.
+  private async exigirEstabilidade(
+    tx: Tx,
+    escritorioId: string,
+    vinculoId: string,
+    dto: AtualizarVinculoDto,
+    desligamento: string | null | undefined,
+    dataAtual: Date | null,
+  ): Promise<PedidoExcecao | null> {
+    if (typeof desligamento !== 'string') return null;
+    if (dataAtual !== null && diaCivil(dataAtual) === desligamento) return null;
+    const janelas = await this.estabilidade.janelas(
+      tx,
+      escritorioId,
+      vinculoId,
+    );
+    const estabilidadeAte = estabilidadeAteDaData(desligamento, janelas);
+    if (estabilidadeAte === null) return null;
+    if (dto.justaCausa !== true) {
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        message: MSG_ESTABILIDADE,
+        estabilidadeAte,
+      });
+    }
+    const motivo = motivoJustaCausaValido(dto.motivoJustaCausa);
+    if (motivo === null) {
+      throw new UnprocessableEntityException(MSG_MOTIVO_JUSTA_CAUSA);
+    }
+    return {
+      dataDesligamento: desligamento,
+      janelaFim: estabilidadeAte,
+      motivo,
+    };
+  }
+
+  // Excecao gravada na mesma transacao do desligamento. A auditoria nunca leva o motivo.
+  private async gravarExcecao(
+    tx: Tx,
+    ator: { escritorioId: string; usuarioId: string; vinculoId: string },
+    pedido: PedidoExcecao,
+  ): Promise<ExcecaoGravada> {
+    const gravada = await this.estabilidade.gravarExcecao(tx, {
+      ...pedido,
+      escritorioId: ator.escritorioId,
+      vinculoId: ator.vinculoId,
+      criadoPorId: ator.usuarioId,
+    });
+    await this.auditoria.registrar(
+      tx,
+      { escritorioId: ator.escritorioId, usuarioId: ator.usuarioId },
+      'EXCECAO',
+      'Vinculo',
+      ator.vinculoId,
+    );
+    return gravada;
   }
 
   // Serializa escritas no mesmo vinculo: a segunda espera a primeira e le o valor ja gravado.
