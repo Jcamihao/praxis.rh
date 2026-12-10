@@ -9,8 +9,10 @@ import {
   Query,
 } from '@nestjs/common';
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
+import { Papeis } from '../auth/papeis';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { AtualizarVinculoDto, NaDataVinculoDto } from './dto';
+import { EstabilidadeLeituraService } from './estabilidade-leitura.service';
 import { VinculoHistoricoService } from './vinculo-historico.service';
 import { VinculosService } from './vinculos.service';
 
@@ -22,9 +24,11 @@ export class VinculosController {
   constructor(
     private readonly vinculos: VinculosService,
     private readonly historico: VinculoHistoricoService,
+    private readonly estabilidade: EstabilidadeLeituraService,
   ) {}
 
   @Patch(':id')
+  @Papeis('ADMIN', 'ANALISTA')
   @SEM_CACHE()
   atualizar(
     @UsuarioAtual() usuario: UsuarioAutenticado,
@@ -46,6 +50,34 @@ export class VinculosController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.historico.historico(usuario.escritorioId, id);
+  }
+
+  @Get(':id/estabilidade')
+  @Papeis('ADMIN', 'ANALISTA')
+  @SEM_CACHE()
+  estabilidadeDoVinculo(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.estabilidade.estabilidadeDoVinculo(
+      usuario.escritorioId,
+      id,
+      new Date(),
+    );
+  }
+
+  @Get(':id/excecoes')
+  @Papeis('ADMIN', 'ANALISTA')
+  @SEM_CACHE()
+  excecoesDoVinculo(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.estabilidade.excecoesDoVinculo(
+      usuario.escritorioId,
+      id,
+      usuario.usuarioId,
+    );
   }
 
   @Get(':id/na-data')

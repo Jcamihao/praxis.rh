@@ -169,3 +169,40 @@ Registro do que foi decidido ao implementar (backend, fatia PESSOAS). Onde o tex
 - Documento aprovado antes da migration fica sem validade. Preenche-se pela rota de validade (admissão COMPLETA ou EXPORTADA aceita).
 - Erro de digitação em validade: corrige-se pela rota de validade (documento APROVADO). Documento reenviado perde a validade e precisa de nova conferência.
 - Teto de 200 itens na lista; `total` mostra o real.
+
+## 7. Estabilidade de maternidade (item 9 dos conectores)
+
+Status: decisao D2 do dono, **a validar com contador ou juridico**. Sem data de parto no sistema: o marco e o fim da licenca registrada.
+
+**Regra.** Licenca registrada de maternidade (Ausencia com `tipo = LICENCA` e `especie = MATERNIDADE`, situacao `PREVISTA` ou `REGISTRADA`) abre a janela `[inicio da licenca, fim da licenca + 5 meses]`, inclusive nas duas pontas. Fim + 5 meses com clamp no ultimo dia do mes (31/ago + 5 = 31/jan; 30/set + 5 = 28/fev). A janela e calculada na leitura: nada e gravado para dessincronizar. Licenca cancelada ou removida = janela some. Pedido pendente (`PEDIDA`) e recusado nao contam. Varias licencas: a data cai em qualquer janela.
+
+**Bloqueio.** `PATCH /vinculos/:id` com `dataDesligamento` nao nula, na primeira vez ou mudando a data ja gravada, dentro de uma janela = **422** `{ statusCode: 422, message: 'vinculo em estabilidade de maternidade', estabilidadeAte: 'AAAA-MM-DD' }`. Repetir a data ja gravada nao reavalia. Limpar `dataDesligamento` (null = reabrir) nunca e bloqueado. Mudar so o cargo, area ou gestor nunca e bloqueado. Corpo com cargo e desligamento na janela: 422 e nada e gravado (nem evento de cargo).
+
+**Bypass (justa causa).** Corpo aceita `justaCausa: true` e `motivoJustaCausa` (texto, aparado, 10 a 500 caracteres por ponto de codigo).
+- Desligamento dentro da janela, `justaCausa === true` e motivo valido: grava a excecao na MESMA transacao do desligamento.
+- Dentro da janela, `justaCausa === true` sem motivo valido: 422 `motivo da justa causa obrigatorio`.
+- Fora da janela, `justaCausa` e `motivoJustaCausa` sao aceitos e ignorados (motivo nao e validado e nada e gravado).
+- `motivoJustaCausa` sem `justaCausa: true` = 400 `motivo sem justa causa` (valendo fora da janela tambem).
+
+**Recibo.** O PATCH devolve, quando o bypass foi usado, `excecao: { id, tipo: 'ESTABILIDADE_MATERNIDADE', janelaFim }`. Nunca devolve o motivo. Sem bypass, a chave `excecao` nao existe.
+
+**Excecao (`DesligamentoExcecao`).** Registro imutavel. Colunas: `id`, `escritorioId`, `vinculoId` (FK composta), `tipo` (CHECK, so `ESTABILIDADE_MATERNIDADE`), `motivo` (CIFRADO, AAD `aadDe('DesligamentoExcecao','motivo',id,escritorioId)`, id gerado antes de cifrar), `dataDesligamento`, `janelaFim`, `criadoPorId` (FK composta), `criadoEm`. RLS igual ao padrao do repo. Grant so `SELECT` e `INSERT` para `praxis_rh_app`.
+
+**Auditoria.** Acao nova `EXCECAO` sobre `Vinculo` (alvo `Vinculo:<id>`), gravada na mesma transacao. Sem valor de campo e sem motivo. O PATCH continua gravando `ALTEROU`.
+
+**Leituras.**
+- `GET /vinculos/:id/estabilidade` → `{ emEstabilidade: boolean, janelas: [{ inicio, fim, estabilidadeAte }] }`. `inicio` e `fim` sao as datas da licenca; `estabilidadeAte` e o ultimo dia da janela. `emEstabilidade` usa o dia de hoje em Sao Paulo. NAO audita `LEU`: a resposta indica licenca de maternidade (dado derivado de saude). Ressalva LGPD registrada; o dono decide depois.
+- `GET /vinculos/:id/excecoes` → lista das excecoes do vinculo, com `motivo` DECIFRADO. Papeis ADMIN e ANALISTA (`@Papeis` explicito, mesmo no PATCH e no GET de estabilidade). Audita `LEU` sobre `Vinculo:<id>` antes de devolver, so quando a lista nao esta vazia, sem valor de campo; falha da trilha = nenhuma resposta (fail-closed). Linha com motivo ilegivel: `motivo: null`, `ilegivel: true`, aviso de log sem dado pessoal, o resto da lista segue. Decisao do dono pendente: quem le o motivo (hoje ADMIN e ANALISTA).
+- Vinculo de outro escritorio ou inexistente: 404 generico nas duas rotas.
+- `Cache-Control: no-store` nas duas.
+
+**Limitacoes aceitas (nao redescobrir).**
+- Corrida: licenca registrada entre a leitura da janela e o desligamento concorrente. O desligamento trava o vinculo (`FOR NO KEY UPDATE`), mas a Ausencia nao e travada. Aceito nesta versao.
+- Gravidez sem licenca registrada NAO e coberta. O sistema nao tem data de parto.
+- Licenca de maternidade cadastrada como outro tipo ou especie NAO conta (so `LICENCA` + `MATERNIDADE`).
+- Regra legal exata (inicio na confirmacao da gravidez, fim 5 meses apos o parto): a validar com contador ou juridico.
+- Dados legados: a migration `20261213110000_ausencia_especie_cifrada` NAO cifra linhas existentes. Linha de `Ausencia.especie` em texto claro faz a decifragem falhar, e o PATCH de `dataDesligamento` de QUALQUER vinculo com essa licenca vira 500 (fail-closed). A cifra real comeca com `v1.` (formato `v1.<kid>.<iv>.<tag>.<ct>`). Antes de levar a ambiente com dados, rodar `SELECT count(*) FROM "Ausencia" WHERE especie IS NOT NULL AND especie NOT LIKE 'v1.%';` e exigir 0. Dono diz que nao ha producao.
+- GET /vinculos/:id/estabilidade sem LEU: decisao do dono pendente (dado de saude inferivel: a resposta revela licenca de maternidade).
+- Especie da licenca e CIFRADA (AAD da propria linha). O filtro roda em SQL por `tipo` e `situacao`; a especie e decifrada no app. Falha de decifragem = erro 500 (fail-closed), nunca 'sem janela'.
+
+**Grants e migration.** Migration `20261215170000_desligamento_excecao`. O papel `praxis_rh_app` nao tem UPDATE nem DELETE em `DesligamentoExcecao` (verificado no e2e).

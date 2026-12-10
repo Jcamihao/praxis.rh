@@ -124,3 +124,37 @@ describe('VencendoDto: formatos da query (dias)', () => {
     expect((await erros(VencendoDto, { dias: ['1', '2'] })).length).toBe(1);
   });
 });
+
+describe('AtualizarVinculoDto: justa causa (item 9)', () => {
+  it('justaCausa booleano e motivoJustaCausa texto passam', async () => {
+    expect(
+      await erros(AtualizarVinculoDto, {
+        dataDesligamento: '2026-09-15',
+        justaCausa: true,
+        motivoJustaCausa: 'motivo valido',
+      }),
+    ).toEqual([]);
+  });
+
+  it('justaCausa que nao e booleano = erro', async () => {
+    expect(
+      (
+        await erros(AtualizarVinculoDto, {
+          dataDesligamento: '2026-09-15',
+          justaCausa: 'sim',
+        })
+      ).length,
+    ).toBe(1);
+  });
+
+  it('motivoJustaCausa que nao e texto = erro', async () => {
+    expect(
+      (
+        await erros(AtualizarVinculoDto, {
+          dataDesligamento: '2026-09-15',
+          motivoJustaCausa: 123,
+        })
+      ).length,
+    ).toBe(1);
+  });
+});

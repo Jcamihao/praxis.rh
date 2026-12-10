@@ -25,6 +25,7 @@ export type DadosPessoa = {
   nome: string;
 } & Partial<DadosCandidato>;
 export type PessoaResumo = { id: string; nome: string };
+export type DadosParaHolerite = { nome: string; cpf: string | null };
 // Campos enviados num PATCH: so os presentes entram. Texto troca, null explicito limpa (menos nome).
 // Cada texto e validado e cifrado; o service nunca deixa null no nome.
 export type CamposPessoa = Partial<Record<CampoCifrado, string | null>>;
@@ -162,6 +163,26 @@ export class PessoasService {
         this.decifrar(escritorioId, l.id, 'nome', l.nome),
       ]),
     );
+  }
+
+  // Nome e CPF em claro para o holerite. So essas duas colunas saem do banco; o resto nao e lido.
+  async dadosParaHolerite(
+    tx: Tx,
+    escritorioId: string,
+    pessoaId: string,
+  ): Promise<DadosParaHolerite> {
+    const linha = await tx.pessoa.findFirst({
+      where: { id: pessoaId, escritorioId },
+      select: { id: true, nome: true, cpf: true },
+    });
+    if (!linha) throw new NotFoundException('nao encontrado');
+    return {
+      nome: this.decifrar(escritorioId, linha.id, 'nome', linha.nome),
+      cpf:
+        linha.cpf === null
+          ? null
+          : this.decifrar(escritorioId, linha.id, 'cpf', linha.cpf),
+    };
   }
 
   // Decifra so o nome de uma pessoa (listagens que nao precisam dos outros campos).

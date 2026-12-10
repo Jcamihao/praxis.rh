@@ -2,6 +2,7 @@ import { Transform } from 'class-transformer';
 import { ehDiaCivil } from './regras';
 import { SITUACOES_PAINEL, type SituacaoPainel } from './painel-regras';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -186,6 +187,15 @@ export class AtualizarVinculoDto {
   @IsString({ message: 'dataDesligamento invalido' })
   @Matches(DATA_FORMATO, { message: 'dataDesligamento invalido' })
   dataDesligamento?: string | null;
+
+  // Justa causa (item 9): so vale dentro da janela de estabilidade e com motivo (10 a 500, validado no service).
+  @IsOptional()
+  @IsBoolean({ message: 'justaCausa invalida' })
+  justaCausa?: boolean;
+
+  @IsOptional()
+  @IsString({ message: 'motivoJustaCausa invalido' })
+  motivoJustaCausa?: string;
 
   // area null limpa; gestorVinculoId null tira o gestor. Ausente = nao mexe.
   @IsOptional()
