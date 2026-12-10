@@ -19,3 +19,10 @@ Fonte única da verdade: "praxis.rh Protótipo completo.dc.html" (casco) + os .d
 ## Lacunas de back
 - GET /folha/competencias/:id/linhas só tem vinculoId; falta pessoa { nome, cargo } (decisão do dono: sim, acrescentar).
 - Botões do protótipo sem rota no back: ficam desabilitados e listados em docs/RELATORIO-FRONT-REFERENCIA.md.
+
+## Decisões do dono (2026-12-10)
+- Papel no topo: "Administrador" (neutro).
+- Foco do teclado: igual à referência (anel de 3 px preto sobre claro, branco sobre escuro; tokens/base.css).
+- Abas do celular: como no praxis.rh Mobile.dc.html (mapear a barra inferior de lá; ajuste pendente na moldura, P0b).
+- Candidato (P3): tela 03 só visual; um input de documento; data com type=date; textos de erro da referência.
+- Implementação de telas: sonnet, um agente por vez (haiku só em tarefa mecânica).
