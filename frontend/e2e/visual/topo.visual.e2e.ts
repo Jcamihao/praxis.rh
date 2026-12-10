@@ -12,6 +12,7 @@ const TELA = (id: string): Tela => TELAS.find((t) => t.id === id) as Tela;
 const TELAS_MEDIDAS = [
   { nome: 'inicio', tela: TELA('inicio'), rota: '/app/' },
   { nome: 'pessoas', tela: TELA('pessoas'), rota: '/app/pessoas' },
+  { nome: 'nova', tela: TELA('novaPessoa'), rota: '/app/pessoas/nova' },
 ] as const;
 
 let referencia: ServidorReferencia;

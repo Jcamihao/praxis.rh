@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import type { Comparacao } from './comparacao';
-import { INICIO, PAINEL_PESSOAS } from './fixtures/prototipo';
+import { EMPRESAS, INICIO, PAINEL_PESSOAS } from './fixtures/prototipo';
 
 // Apoio comum dos testes visuais: API mockada com os dados do protótipo, data fixa e gravação da saída.
 export const SAIDA = join(__dirname, 'saida');
@@ -25,6 +25,7 @@ export function mockarApi(pagina: Page, urlReferencia: string): Promise<void> {
     if (url.startsWith(urlReferencia) || caminho.startsWith('/app/')) return rota.continue();
     if (caminho === '/auth/eu') return rota.fulfill({ json: PERFIL });
     if (caminho === '/inicio') return rota.fulfill({ json: INICIO });
+    if (caminho === '/empresas') return rota.fulfill({ json: EMPRESAS });
     if (caminho === '/pessoas/painel') return rota.fulfill({ json: PAINEL_PESSOAS });
     const ehApi = PREFIXOS_DA_API.some((p) => caminho === p || caminho.startsWith(`${p}/`)) || caminho.startsWith('/auth/');
     return ehApi ? rota.fulfill({ status: 500, json: {} }) : rota.continue();

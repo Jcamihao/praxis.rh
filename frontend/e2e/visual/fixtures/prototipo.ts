@@ -124,3 +124,18 @@ export const INICIO: Inicio = {
   // O protótipo não mostra lembretes: zeros para não inventar contagem.
   lembretes: { atrasados: 0, hoje: 0, proximos7Dias: 0 },
 };
+
+// Empresas-cliente do protótipo da Rodada 3 (EMPS), na forma de GET /empresas.
+const EMPRESAS_R3: [id: string, nome: string, cnpj: string][] = [
+  ['trigo', 'Padaria Trigo Bom Ltda.', '11222333000181'],
+  ['vida', 'Clínica Vida Plena', '22333444000172'],
+  ['base', 'Construtora Base Forte', '33444555000163'],
+  ['mercado', 'Mercado Bom Preço', '44555666000154'],
+];
+
+export const EMPRESAS = {
+  itens: EMPRESAS_R3.map(([id, nome, cnpj]) => ({ id, nome, cnpj, criadoEm: '2026-01-02T12:00:00.000Z' })),
+  total: EMPRESAS_R3.length,
+  pagina: 1,
+  limite: 50,
+};
