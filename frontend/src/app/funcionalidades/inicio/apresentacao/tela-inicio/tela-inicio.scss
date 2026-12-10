@@ -6,7 +6,7 @@
   background: var(--prax-preto);
   color: var(--prax-branco);
   margin: -28px calc(var(--prax-margem-pagina) * -1) 32px;
-  padding: 32px var(--prax-margem-pagina) 40px;
+  padding: 32px 40px 40px;
 }
 
 .cabeca {
@@ -69,6 +69,8 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
+  margin-inline: -32px;
+  padding-inline: 8px;
 }
 
 .erro {
