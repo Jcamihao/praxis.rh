@@ -6,7 +6,9 @@ import { LembretesService } from '../src/lembretes/lembretes.service';
 import { PendenciasRegraRepositorio } from '../src/lembretes/pendencias/pendencias-regra.repositorio';
 import { ModulosService } from '../src/modulos/modulos.service';
 import { ateDia } from '../src/documentos/validade';
-import { apagarEscritorios } from './acesso-owner';
+import { apagarEscritorios, comoOwner } from './acesso-owner';
+import { CriptografiaService } from '../src/criptografia/criptografia.service';
+import { aadDaPendencia } from '../src/lembretes/pendencias/campos';
 import {
   criarApp,
   criarEscritorio,
@@ -639,5 +641,183 @@ describe('papeis e roteamento', () => {
 
   it('sem sessao = 401', async () => {
     await request(app.getHttpServer()).get('/lembretes/sugeridos').expect(401);
+  });
+});
+
+// A1 (decisao do dono pendente): hoje o DELETE de lembrete ligado a pendencia nao e barrado por esta trilha.
+const OBSERVADO_A1 = 500;
+
+const apagar = (s: Sessao, caminho: string) =>
+  request(app.getHttpServer())
+    .delete(caminho)
+    .set('Cookie', s.cookie)
+    .set('Origin', ORIGEM_TESTE)
+    .set('x-csrf-token', s.csrf);
+
+describe('rodada 2: cache, auditoria, linhas ilegiveis e historico', () => {
+  let empresa: string;
+
+  async function sugeridaNova(nome: string): Promise<Pendencia> {
+    await cenario(sAna, A, empresa, adminA.id, nome, dia(6));
+    const achou = (await listaDe(sAdm)).itens.find((p) =>
+      p.titulo.includes(nome),
+    );
+    if (!achou) throw new Error('sugestao nao apareceu: ' + nome);
+    return achou;
+  }
+
+  beforeAll(async () => {
+    empresa = await empresaEm(A);
+  });
+
+  it('GET e POST de decisao respondem Cache-Control no-store', async () => {
+    const pa = await sugeridaNova('Cache Um');
+    const pd = await sugeridaNova('Cache Dois');
+    const lista = await ler(sAdm, '/lembretes/sugeridos').expect(200);
+    expect(lista.headers['cache-control']).toBe('no-store');
+    const aceite = await escrever(
+      sAdm,
+      `/lembretes/sugeridos/${pa.id}/aceitar`,
+    ).expect(200);
+    expect(aceite.headers['cache-control']).toBe('no-store');
+    const dispensa = await escrever(
+      sAdm,
+      `/lembretes/sugeridos/${pd.id}/dispensar`,
+    ).expect(200);
+    expect(dispensa.headers['cache-control']).toBe('no-store');
+  });
+
+  it('aceitar grava duas linhas de auditoria (CRIOU Lembrete, ALTEROU PendenciaRegra) sem nome nem CPF', async () => {
+    const p = await sugeridaNova('Auditoria Lia');
+    const recibo = corpo(
+      await escrever(sAdm, `/lembretes/sugeridos/${p.id}/aceitar`).expect(200),
+    );
+    const lembreteId = (recibo.lembrete as Corpo).id as string;
+    const trilha = await comoOwner(
+      (tx) =>
+        tx.auditoria.findMany({
+          where: {
+            escritorioId: A,
+            alvo: { in: [`Lembrete:${lembreteId}`, `PendenciaRegra:${p.id}`] },
+          },
+          orderBy: [{ em: 'asc' }, { id: 'asc' }],
+          select: { acao: true, alvo: true, usuarioId: true },
+        }),
+      A,
+    );
+    expect(trilha.map((t) => [t.acao, t.alvo])).toEqual([
+      ['CRIOU', `Lembrete:${lembreteId}`],
+      ['ALTEROU', `PendenciaRegra:${p.id}`],
+    ]);
+    expect(trilha.every((t) => t.usuarioId === adminA.id)).toBe(true);
+    const texto = JSON.stringify(trilha);
+    expect(texto).not.toContain('Auditoria Lia');
+    expect(texto).not.toContain(CPF_CANARIO);
+  });
+
+  it('dispensar grava uma linha ALTEROU PendenciaRegra', async () => {
+    const p = await sugeridaNova('Auditoria Bento');
+    await escrever(sAdm, `/lembretes/sugeridos/${p.id}/dispensar`).expect(200);
+    const trilha = await comoOwner(
+      (tx) =>
+        tx.auditoria.findMany({
+          where: { escritorioId: A, alvo: `PendenciaRegra:${p.id}` },
+          select: { acao: true, alvo: true },
+        }),
+      A,
+    );
+    expect(trilha.map((t) => [t.acao, t.alvo])).toEqual([
+      ['ALTEROU', `PendenciaRegra:${p.id}`],
+    ]);
+  });
+
+  it('300 linhas historicas (DISPENSADA, ACEITA, RESOLVIDA) nao entram na consulta de existentes', async () => {
+    const antes = (await listaDe(sAdm)).total;
+    const repo = app.get(PendenciasRegraRepositorio);
+    const cripto = app.get(CriptografiaService);
+    const p = await sugeridaNova('Historico Base');
+    const lembrete = await escrever(
+      sAdm,
+      `/lembretes/sugeridos/${p.id}/aceitar`,
+    ).expect(200);
+    const lembreteId = (corpo(lembrete).lembrete as Corpo).id as string;
+    const historicos = Array.from({ length: 300 }, (_, i) => {
+      const id = randomUUID();
+      const estado = (['DISPENSADA', 'ACEITA', 'RESOLVIDA'] as const)[i % 3];
+      return {
+        id,
+        escritorioId: A,
+        origem: 'DOCUMENTO_VENCENDO' as const,
+        chave: `HIST-${i}`,
+        titulo: cripto.cifrar(A, 'historico', aadDaPendencia(id, A)),
+        venceEm: new Date('2026-03-01T00:00:00Z'),
+        estado,
+        lembreteId: estado === 'ACEITA' ? lembreteId : null,
+        decididoPorId: estado === 'RESOLVIDA' ? null : adminA.id,
+        decididoEm:
+          estado === 'RESOLVIDA' ? null : new Date('2026-03-02T00:00:00Z'),
+        resolvidoEm:
+          estado === 'RESOLVIDA' ? new Date('2026-03-03T00:00:00Z') : null,
+      };
+    });
+    await comoOwner(
+      (tx) => tx.pendenciaRegra.createMany({ data: historicos }),
+      A,
+    );
+    const spy = jest.spyOn(repo, 'existentesDaOrigem');
+
+    const depois = await listaDe(sAdm);
+
+    expect(depois.total).toBe(antes);
+    const retornos = await Promise.all(
+      spy.mock.results.map(
+        (r) =>
+          r.value as Promise<{ id: string; chave: string; estado: string }[]>,
+      ),
+    );
+    const ids = new Set<string>(historicos.map((h) => h.id));
+    for (const lista of retornos) {
+      expect(lista.some((l) => ids.has(l.id))).toBe(false);
+      expect(
+        lista.every(
+          (l) => l.estado === 'SUGERIDA' || l.chave.startsWith('DOC:'),
+        ),
+      ).toBe(true);
+    }
+    spy.mockRestore();
+  });
+
+  it('DELETE de lembrete ligado a pendencia aceita (comportamento atual, documentado)', async () => {
+    const p = await sugeridaNova('Apagar Lembrete');
+    const aceite = corpo(
+      await escrever(sAdm, `/lembretes/sugeridos/${p.id}/aceitar`).expect(200),
+    );
+    const lembreteId = (aceite.lembrete as Corpo).id as string;
+    const r = await apagar(sAdm, `/lembretes/${lembreteId}`);
+    expect(r.status).toBe(OBSERVADO_A1);
+    const ainda = await comoOwner(
+      (tx) =>
+        tx.pendenciaRegra.findUnique({
+          where: { id: p.id },
+          select: { estado: true, lembreteId: true },
+        }),
+      A,
+    );
+    expect(ainda).toEqual({ estado: 'ACEITA', lembreteId });
+  });
+
+  it('linha ilegivel (titulo sem cifra valida) nao derruba a lista: sai da lista e conta em ilegiveis', async () => {
+    const p = await sugeridaNova('Ilegivel Ze');
+    await comoOwner(
+      (tx) =>
+        tx.pendenciaRegra.update({
+          where: { id: p.id },
+          data: { titulo: 'lixo-sem-cifra' },
+        }),
+      A,
+    );
+    const r = corpo(await ler(sAdm, '/lembretes/sugeridos').expect(200));
+    expect((r.itens as Pendencia[]).map((i) => i.id)).not.toContain(p.id);
+    expect(r.ilegiveis).toBe(1);
   });
 });
