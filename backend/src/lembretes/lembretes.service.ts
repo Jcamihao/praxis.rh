@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   BadRequestException,
   ForbiddenException,
   Inject,
@@ -14,6 +15,7 @@ import { CriptografiaService } from '../criptografia/criptografia.service';
 import { MensagensService } from '../mensageria/mensagens.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { aadDoLembrete } from './campos';
+import { PendenciasRegraRepositorio } from './pendencias/pendencias-regra.repositorio';
 import {
   AtualizarLembreteDto,
   CriarLembreteDto,
@@ -86,6 +88,7 @@ export class LembretesService {
     private readonly criptografia: CriptografiaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
     private readonly mensagens: MensagensService,
+    private readonly pendenciasRegra: PendenciasRegraRepositorio,
   ) {}
 
   // O id e gerado antes de cifrar: ele entra no AAD do titulo.
@@ -97,36 +100,50 @@ export class LembretesService {
     const titulo = tituloValido(dto.titulo);
     const venceEm = diaCivilValido(dto.venceEm, 'venceEm');
     const admissaoId = dto.admissaoId ?? null;
-    const id = randomUUID();
-    const agora = this.relogio();
     return this.tenant.run(
       escritorioId,
-      async (tx) => {
-        if (admissaoId !== null) {
-          await this.exigirAdmissao(tx, escritorioId, admissaoId);
-        }
-        const criado = await tx.lembrete.create({
-          data: {
-            id,
-            escritorioId,
-            titulo: this.cifrar(escritorioId, id, titulo),
-            venceEm: diaComoData(venceEm),
-            admissaoId,
-            criadoPorId: usuarioId,
-          },
-          select: SELECAO,
-        });
-        await this.auditoria.registrar(
-          tx,
-          { escritorioId, usuarioId },
-          'CRIOU',
-          'Lembrete',
-          id,
-        );
-        return this.paraDto(escritorioId, criado, agora);
-      },
+      (tx) =>
+        this.criarEm(tx, escritorioId, usuarioId, {
+          titulo,
+          venceEm,
+          admissaoId,
+        }),
       { usuarioId },
     );
+  }
+
+  // Mesma regra e mesma trilha de criar, dentro da transacao de quem chama (ex.: aceite de pendencia).
+  // Titulo e dia civil chegam validados.
+  async criarEm(
+    tx: Tx,
+    escritorioId: string,
+    usuarioId: string,
+    dados: { titulo: string; venceEm: string; admissaoId?: string | null },
+  ): Promise<LembreteDto> {
+    const admissaoId = dados.admissaoId ?? null;
+    const id = randomUUID();
+    if (admissaoId !== null) {
+      await this.exigirAdmissao(tx, escritorioId, admissaoId);
+    }
+    const criado = await tx.lembrete.create({
+      data: {
+        id,
+        escritorioId,
+        titulo: this.cifrar(escritorioId, id, dados.titulo),
+        venceEm: diaComoData(dados.venceEm),
+        admissaoId,
+        criadoPorId: usuarioId,
+      },
+      select: SELECAO,
+    });
+    await this.auditoria.registrar(
+      tx,
+      { escritorioId, usuarioId },
+      'CRIOU',
+      'Lembrete',
+      id,
+    );
+    return this.paraDto(escritorioId, criado, this.relogio());
   }
 
   // Abertos por vencimento (padrao), concluidos por conclusao mais recente, ou todos. Teto de 200.
@@ -294,6 +311,13 @@ export class LembretesService {
         if (papel !== 'ADMIN' && linha.criadoPorId !== usuarioId) {
           throw new ForbiddenException(
             'sem permissao para apagar este lembrete',
+          );
+        }
+        if (
+          await this.pendenciasRegra.temPendenciaAceita(tx, escritorioId, id)
+        ) {
+          throw new ConflictException(
+            'lembrete veio de uma sugestao: conclua em vez de apagar',
           );
         }
         await tx.lembrete.deleteMany({ where: { id, escritorioId } });

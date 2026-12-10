@@ -212,6 +212,7 @@ beforeEach(() => {
     new CriptografiaService(),
     () => agora,
     mensagens as never,
+    { temPendenciaAceita: jest.fn().mockResolvedValue(false) } as never,
   );
 });
 

@@ -29,6 +29,7 @@ model Escritorio {
   pessoas                   Pessoa[]
   admissoes                 Admissao[]
   lembretes                 Lembrete[]
+  pendenciasRegra           PendenciaRegra[]
   documentosEnviados        DocumentoEnviado[]
   linksCandidato            LinkCandidato[]
   vinculos                  Vinculo[]
@@ -66,6 +67,7 @@ model Usuario {
   admissoesExportadas   Admissao[]         @relation("AdmissaoExportadaPor")
   documentosConferidos  DocumentoEnviado[]
   lembretesCriados      Lembrete[]         @relation("LembreteCriadoPor")
+  pendenciasDecididas   PendenciaRegra[]   @relation("PendenciaDecididaPor")
   lembretesConcluidos   Lembrete[]         @relation("LembreteConcluidoPor")
   vinculosCriados       Vinculo[]          @relation("VinculoCriadoPor")
   ausenciasCriadas      Ausencia[]         @relation("AusenciaCriadaPor")
@@ -161,6 +163,7 @@ model EmpresaCliente {
   fap                Decimal?         @db.Decimal(5, 4)
   convencaoPadraoId  String?
   convencaoPadrao    ConvencaoFolha?  @relation("ConvencaoPadraoEmpresa", fields: [convencaoPadraoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  pendenciasRegra    PendenciaRegra[]
 
   admissoes         Admissao[]
   vinculos          Vinculo[]
@@ -214,6 +217,7 @@ model Pessoa {
   criadoEm     DateTime   @default(now())
   admissoes    Admissao[]
   vinculos     Vinculo[]
+  pendenciasRegra PendenciaRegra[]
 
   @@unique([id, escritorioId])
   @@index([escritorioId, criadoEm])
@@ -310,8 +314,40 @@ model Lembrete {
   concluidoPorId String?
   concluidoPor   Usuario?   @relation("LembreteConcluidoPor", fields: [concluidoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
 
+  pendenciasRegra PendenciaRegra[] @relation("PendenciaLembrete")
+
   @@unique([id, escritorioId])
   @@index([escritorioId, concluidoEm, venceEm])
+}
+
+// Pendencia sugerida por regra (item 18 dos conectores). Gerada sob demanda ao listar; a decisao e do usuario.
+// titulo cifrado pelo app (AAD aadDe('PendenciaRegra', 'titulo', id, escritorioId)): cita nome de pessoa.
+model PendenciaRegra {
+  id               String          @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio      @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  origem           String
+  chave            String
+  empresaClienteId String?
+  empresa          EmpresaCliente? @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  pessoaId         String?
+  pessoa           Pessoa?         @relation(fields: [pessoaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId        String?
+  vinculo          Vinculo?        @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  titulo           String
+  venceEm          DateTime        @db.Date
+  estado           String
+  lembreteId       String?
+  lembrete         Lembrete?       @relation("PendenciaLembrete", fields: [lembreteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime        @default(now())
+  decididoPorId    String?
+  decididoPor      Usuario?        @relation("PendenciaDecididaPor", fields: [decididoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  decididoEm       DateTime?
+  resolvidoEm      DateTime?
+
+  @@unique([escritorioId, origem, chave])
+  @@unique([id, escritorioId])
+  @@index([escritorioId, estado, venceEm])
 }
 
 // Vinculo de trabalho (pessoas): a pessoa trabalha na empresa-cliente de dataAdmissao ate dataDesligamento.
@@ -344,6 +380,7 @@ model Vinculo {
   rescisoesFolha     RescisaoCalculo[] @relation("VinculoRescisoes")
   marcacoes          MarcacaoPonto[]
   ajustesBanco       AjusteBancoHoras[]
+  pendenciasRegra    PendenciaRegra[]
   lembretesPonto     LembretePonto[]
   criadoPorId        String
   criadoPor          Usuario               @relation("VinculoCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)

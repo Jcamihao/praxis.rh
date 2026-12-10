@@ -27,6 +27,6 @@ import { VinculosService } from './vinculos.service';
     DocumentosVencendoService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
-  exports: [PessoasService, VinculosLeituraService],
+  exports: [PessoasService, VinculosLeituraService, DocumentosVencendoService],
 })
 export class PessoasModule {}
