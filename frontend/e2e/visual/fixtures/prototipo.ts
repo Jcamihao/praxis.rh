@@ -62,7 +62,8 @@ function pessoaPainel(l: Linha): PessoaPainel {
 function areas(): AreaPainel[] {
   const porArea = new Map<string, PessoaPainel[]>();
   for (const l of PESSOAS) porArea.set(l[2], [...(porArea.get(l[2]) ?? []), pessoaPainel(l)]);
-  return [...porArea].map(([area, itens]) => ({
+  // O app mostra as áreas na ordem do backend; o protótipo as lista em ordem alfabética.
+  return [...porArea].sort(([a], [b]) => a.localeCompare(b, 'pt-BR')).map(([area, itens]) => ({
     area,
     total: itens.length,
     naEmpresa: itens.filter((p) => naEmpresa(p.situacaoDia)).length,
