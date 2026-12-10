@@ -36,9 +36,10 @@
   --prax-bolinha: 9px; /* ponto de status (nunca só cor: sempre com texto) */
   --prax-alvo-toque: 44px;
   --prax-padding-mobile: 20px;
-  /* Margem lateral da página dentro da moldura: 20 px no celular; no desktop, mínimo de 32 px e conteúdo
-   * de 1360 px centrado (como no protótipo: 40 px de cada lado em 1440). Usa 100vw, então com barra de rolagem clássica difere até 8 px acima de 1360 px. */
+  /* Margem lateral da página dentro da moldura: 20 px no celular; no desktop, conteúdo de 1360 px centrado
+   * com 32 px de padding (como o casco de referência: 72 px de cada lado em 1440). Usa 100vw, então com barra de rolagem clássica difere até 8 px acima de 1360 px. */
   --prax-margem-pagina: var(--prax-padding-mobile);
+  --prax-texto-2: #c9c9cc; /* item de navegação inativo sobre a pílula preta */
   --prax-texto-3: #a0a0a5; /* texto secundário sobre preto (nav e papel no topo) */
 
   /* Pastéis (brandbook v3): só etiquetas, avisos e avatares, sempre com texto preto. */
@@ -62,6 +63,6 @@
 
 @media (min-width: 721px) {
   :root {
-    --prax-margem-pagina: max(32px, calc((100vw - 1360px) / 2));
+    --prax-margem-pagina: max(32px, calc((100vw - 1360px) / 2 + 32px));
   }
 }
