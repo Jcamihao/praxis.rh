@@ -6,6 +6,8 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
+  StreamableFile,
 } from '@nestjs/common';
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { Papeis } from '../auth/papeis';
@@ -15,6 +17,8 @@ import { AdiantamentosService } from './adiantamentos.service';
 import { CriarAdiantamentoDto } from './calculo-dto';
 import { CalculoService } from './calculo.service';
 import { gravarFolha } from './gravacao-folha';
+import { HoleriteService } from './holerite.service';
+import { escolherFormato } from './holerite-formato';
 
 @RequerModulo('FOLHA')
 @Papeis('ADMIN', 'ANALISTA')
@@ -24,6 +28,7 @@ export class LinhasController {
     private readonly tenant: TenantPrismaService,
     private readonly calculo: CalculoService,
     private readonly adiantamentos: AdiantamentosService,
+    private readonly holerites: HoleriteService,
   ) {}
 
   // Compoe (ou recompoe) as linhas da competencia. Resposta curta de recibo: os numeros ficam
@@ -50,6 +55,25 @@ export class LinhasController {
       (tx) => this.calculo.listar(tx, ator, competenciaId),
       { usuarioId: ator.usuarioId },
     );
+  }
+
+  // Holerite da linha: JSON (padrao) ou ?formato=pdf. Cada abertura gera LEU; sem cache.
+  @Get('linhas/:id/holerite')
+  @Header('Cache-Control', 'no-store')
+  @Header('Pragma', 'no-cache')
+  async holerite(
+    @UsuarioAtual() ator: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) linhaId: string,
+    @Query('formato') formato: string | undefined,
+  ) {
+    if (escolherFormato(formato) === 'json') {
+      return this.holerites.abrir(ator, linhaId);
+    }
+    const { bytes, nomeArquivo } = await this.holerites.pdf(ator, linhaId);
+    return new StreamableFile(bytes, {
+      type: 'application/pdf',
+      disposition: `attachment; filename="${nomeArquivo}"`,
+    });
   }
 
   @Post('competencias/:id/adiantamentos')

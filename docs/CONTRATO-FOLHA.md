@@ -284,6 +284,56 @@ Três arquivos de teste permanente — quem mexer na folha não os quebra:
 
 Desvio da task 15: o plano nomeou a guarda `test/folha-sem-dinheiro.spec.ts`; ela virou `test/folha-sem-dinheiro.e2e-spec.ts` porque o jest unitario so percorre `src/` e o e2e so roda `*.e2e-spec.ts` — um `.spec.ts` solto em `test/` nunca executaria. O fluxo dourado completo do step 1 (batidas no Ponto → holerite PDF → soma do CSV) espera as rotas do holerite (task 12) e da exportacao (task 14); a parte de consolidacao a partir das batidas ja e coberta pelo `folha-consolidacao.e2e-spec.ts`.
 
+## 10-H. Holerite: rota, formatos, mapeamento e auditoria (task 12)
+
+**Rota:** `GET /folha/linhas/:id/holerite` (papéis ADMIN e ANALISTA, módulo FOLHA). Resposta sem cache: `Cache-Control: no-store` e `Pragma: no-cache`.
+
+| Formato | Resposta |
+|---|---|
+| sem `formato`, ou `formato=json` | 200 `HoleriteJson` (10-D) |
+| `formato=pdf` | 200 `application/pdf`, `Content-Disposition: attachment; filename="holerite-AAAA-MM-<8 primeiros caracteres do id da linha>.pdf"`. O nome não tem dado pessoal. |
+| outro valor (`xml`, `PDF`...), ou o parâmetro repetido (`?formato=pdf&formato=pdf`) | 400 `formato invalido`, sem eco do valor |
+
+**Erros:**
+- 404 `linha nao encontrada`: id inexistente ou de outro escritório (a busca sempre filtra pelo escritório do token).
+- 409 `competencia sem calculo`: competência em ABERTA ou CONSOLIDADA.
+- 422 `cpf ausente`: CPF da pessoa ausente ou sem 11 dígitos. Mensagem distinta, sem eco de dado.
+- 422 `holerite invalido`: validação de 10-D recusou (resumo diferente da soma das verbas, mais de 300 verbas, texto fora do limite), verba com código fora do catálogo, CNPJ sem 14 dígitos, ou PDF que não cabe. Não ecoa dado pessoal.
+- 400 do pipe (id que não é UUID): nenhuma leitura feita.
+- Em todos os 422 e 400 acima não há LEU. A entrega (JSON ou PDF) é montada dentro da transação, antes da LEU.
+- 5xx: falha ao gravar a LEU. Nada é devolvido (fail-closed).
+- 404 também para pessoa da linha que não existe mais; erro de decifragem do CPF ou do nome vira 5xx sem LEU.
+
+**Estados que geram holerite:** CALCULADA (prévia) e FECHADA. A prévia é **decisão a confirmar pelo dono**: se ele não aceitar, a rota responde 409 em CALCULADA.
+
+**Mensagem fixa (`mensagem`):**
+- FECHADA: `Holerite da competência fechada.`
+- CALCULADA: `PRÉVIA: competência ainda não fechada; valores podem mudar.`
+
+**Mapeamento** (regra pura em `src/folha/holerite-mapa.ts`):
+- `competencia`: `AAAA-MM`.
+- `empresa`: nome da empresa e CNPJ formatado `XX.XXX.XXX/XXXX-XX` (o banco guarda 14 dígitos).
+- `empregado`: nome da Pessoa e `cpfMascarado` no formato `***.ddd.ddd-**` (dígitos 4 a 9 do CPF). Os dados vêm pela porta `PessoasService.dadosParaHolerite`, que decifra só nome e CPF.
+- `empregado.cargo`: cargo do vínculo **na data final da competência** (`VinculosLeituraService.valoresNaData`). Não é o cargo atual. Sem matrícula.
+- `verbas`: só linhas com evento `PROVENTO` ou `DEDUCAO`. Qualquer outro evento fica fora de verbas e do resumo. `codigo` é o rótulo curto do catálogo (até 12 caracteres, `holerite-rotulos.ts`) e `descricao` é fixa. Ordem: proventos antes das deduções; dentro de cada grupo, pelo código do catálogo. Valores em centavos inteiros.
+- `resumo`: `proventos` = soma dos PROVENTO; `deducoes` = soma dos DEDUCAO; `liquido` = `FolhaLinha.liquido` **gravado**, não recalculado. Líquido negativo é válido (o PDF avisa).
+- `bases`: `baseInss`, `baseIrrf`, `baseFgts` da linha.
+
+**Auditoria:** cada abertura, em JSON ou em PDF, grava `LEU` com alvo `FolhaLinha:<linhaId>`, na mesma transação da leitura. Não grava valor de campo. Não há "próprio usuário" nesta fase (não existe login de colaborador), então toda abertura é auditada. Se a LEU falhar, a leitura cai e nada é devolvido.
+
+**Limites:** até 300 verbas; textos e CPF conforme 10-D.
+
+**Fora desta fase:** holerite para o colaborador (sem login de colaborador), assinatura, envio por e-mail, versões do holerite.
+
+**Desvios da task 12:**
+(a) `codigo` da verba é o rótulo curto (limite de 12 caracteres do validador); o código do banco pode ser maior.
+(b) O catálogo de verbas não tem verba informativa. O mapa filtra pelo evento, e o teste cobre um evento fora de PROVENTO/DEDUCAO.
+(c) `PessoasService` não tinha leitura mínima para o holerite. Foi criado `dadosParaHolerite`, que lê só nome e CPF.
+(d) O PDF sai como `StreamableFile`. Um `Buffer` devolvido direto virava JSON no fio; o e2e pegou isso.
+(e) O brief da task 12 citava uma seção 10-G; a 10-G é a guarda da task 15 (seção própria). O holerite usa 10-D.
+(f) O e2e cria a linha em competência CONSOLIDADA direto no banco como dono, porque nenhuma rota gera linha nesse estado.
+
+
 ## 11. Próximas tarefas da fase A (este arquivo cresce com elas)
 
-Fechamento (task 11) integrado: o bloqueio de linha com líquido negativo está na seção 9. Holerite em PDF (12, parte pura já em 10-D) e exportações (14) — cada uma documenta suas rotas aqui. O motor de 13º/rescisão (task 9) está em 10-C; a orquestração do cálculo e adiantamentos (task 10), em 10-E; as rotas de 13º/rescisão/custo (task 13), em 10-F; as guardas da fase (task 15), em 10-G.
+Fechamento (task 11) integrado: o bloqueio de linha com líquido negativo está na seção 9. Holerite (12): parte pura em 10-D; rota, formatos e auditoria em 10-H. Exportações (14) — cada uma documenta suas rotas aqui. O motor de 13º/rescisão (task 9) está em 10-C; a orquestração do cálculo e adiantamentos (task 10), em 10-E; as rotas de 13º/rescisão/custo (task 13), em 10-F; as guardas da fase (task 15), em 10-G.

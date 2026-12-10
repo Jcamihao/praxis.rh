@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuditoriaModule } from '../auditoria/auditoria.module';
+import { PessoasModule } from '../pessoas/pessoas.module';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
 import { PontoModule } from '../ponto/ponto.module';
 import { AdiantamentosService } from './adiantamentos.service';
@@ -15,6 +16,7 @@ import { ConvencoesService } from './convencoes.service';
 import { RescisoesController } from './rescisoes.controller';
 import { RescisoesService } from './rescisoes.service';
 import { FolhaController } from './folha.controller';
+import { HoleriteService } from './holerite.service';
 import { LinhasController } from './linhas.controller';
 import { MestresController } from './mestres.controller';
 import { MestresService } from './mestres.service';
@@ -25,7 +27,7 @@ import { TabelasFolhaService } from './tabelas-folha.service';
 // os servicos orquestram por portas, no padrao do repo. Ver docs/CONTRATO-FOLHA.md e o plano da
 // fase A em docs/superpowers/plans/2026-12-07-folha-fase-a.md.
 @Module({
-  imports: [AuditoriaModule, CriptografiaModule, PontoModule],
+  imports: [AuditoriaModule, CriptografiaModule, PontoModule, PessoasModule],
   controllers: [
     FolhaController,
     MestresController,
@@ -43,6 +45,7 @@ import { TabelasFolhaService } from './tabelas-folha.service';
     ConvencoesService,
     CalculoService,
     AdiantamentosService,
+    HoleriteService,
     DecimoService,
     RescisoesService,
     CustosService,
