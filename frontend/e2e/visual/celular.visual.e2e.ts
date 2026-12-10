@@ -18,7 +18,7 @@ const CELULARES = [
 // Tela do aparelho: 390 px menos 10 px de moldura de cada lado.
 const LARGURA_TELA = 370;
 const OCULTA_CONTROLES = `[aria-label="Controles de revisão"], div[style*="position: fixed"][style*="z-index: 100"] { display: none !important; }`;
-const OCULTA_BARRA_INFERIOR = '.barra { display: none !important; }';
+const OCULTA_BARRA_INFERIOR = 'nav.barra { display: none !important; }';
 
 let referencia: ServidorReferencia;
 

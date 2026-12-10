@@ -192,3 +192,46 @@ export const DETALHE_PESSOA = {
     { id: 'ADM-L2', cargo: 'Repositor', status: 'EXPORTADA', dataInicio: '2023-03-06' },
   ],
 };
+
+// Ponto de hoje do protótipo (Dashboard, tela ponto): agora são 15:20; intervalo e retorno seguem a mesma fórmula do protótipo.
+const AGORA_MIN = 15 * 60 + 20;
+const hhmm = (m: number): string => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const minDe = (t: string): number => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+const DENTRO = PESSOAS.filter((p) => p[5] !== '—').sort((a, b) => minDe(a[5]) - minDe(b[5]));
+
+export const PONTO_HOJE = {
+  data: '2026-12-03',
+  entradas: DENTRO.length,
+  atrasos: PESSOAS.filter((p) => p[4] === 'atrasado').length,
+  ausentes: PESSOAS.filter((p) => p[4] === 'ausente').length,
+  emFerias: PESSOAS.filter((p) => p[4] === 'ferias').length,
+  pendencias: 3,
+  bancoEquipeMin: PESSOAS.reduce((t, p) => t + minutos(p[9]), 0),
+  itens: DENTRO.map((p, i) => {
+    const saidaIntervalo = 720 + ((i * 7) % 40);
+    const retorno = saidaIntervalo + 60 + (i % 3) * 3;
+    return {
+      vinculoId: vinculo(p[0]),
+      situacao: SITUACAO[p[4]] as string,
+      entrada: p[5],
+      saidaIntervalo: hhmm(saidaIntervalo),
+      retornoIntervalo: hhmm(retorno),
+      saida: null,
+      atrasoMin: atrasoMin(p[4], p[5]),
+      trabalhadoHojeMin: AGORA_MIN - minDe(p[5]) - (retorno - saidaIntervalo),
+    };
+  }),
+};
+
+export const PONTO_PENDENCIAS = {
+  itens: [
+    { vinculoId: vinculo('PX-0014'), dia: '2026-12-02', lembrado: false },
+    { vinculoId: vinculo('PX-0012'), dia: '2026-12-03', lembrado: false },
+    { vinculoId: vinculo('PX-0016'), dia: '2026-12-02', lembrado: false },
+  ],
+};
+
+export const PONTO_BANCO = {
+  equipeMin: PONTO_HOJE.bancoEquipeMin,
+  itens: [...PESSOAS].sort((a, b) => minutos(b[9]) - minutos(a[9])).map((p) => ({ vinculoId: vinculo(p[0]), saldoMin: minutos(p[9]) })),
+};

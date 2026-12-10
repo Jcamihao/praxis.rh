@@ -17,7 +17,7 @@ const CELULARES = [
 ] as const;
 const LARGURA = 390;
 const OCULTA_CONTROLES = `[aria-label="Controles de revisão"], div[style*="position: fixed"][style*="z-index: 100"] { display: none !important; }`;
-const OCULTA_BARRA_INFERIOR = '.barra { display: none !important; }';
+const OCULTA_BARRA_INFERIOR = 'nav.barra { display: none !important; }';
 
 let referencia: ServidorReferencia;
 

@@ -15,8 +15,9 @@ const TELAS_MEDIDAS = [
   { nome: 'nova', tela: TELA('novaPessoa'), rota: '/app/pessoas/nova' },
   { nome: 'pessoa', tela: TELA('pessoa'), rota: '/app/pessoas/PES-LUCAS' },
   { nome: 'pessoa-vinculos', tela: TELA('pessoa'), rota: '/app/pessoas/PES-LUCAS', aba: /^Vínculos/ },
+  { nome: 'ponto', tela: TELA('ponto'), rota: '/app/ponto', agora: new Date('2026-12-03T15:20:00-03:00') },
   { nome: 'pessoa-admissoes', tela: TELA('pessoa'), rota: '/app/pessoas/PES-LUCAS', aba: /^Admissões ligadas/ },
-] as readonly { nome: string; tela: Tela; rota: string; aba?: RegExp }[];
+] as readonly { nome: string; tela: Tela; rota: string; aba?: RegExp; agora?: Date }[];
 
 /** Abre a aba (nas duas telas) antes de medir. */
 const abrirAba = (aba?: RegExp) => async (pagina: Page): Promise<void> => {
@@ -40,7 +41,7 @@ for (const medida of TELAS_MEDIDAS) {
     const projeto = info.project.name;
     const largura = page.viewportSize()?.width ?? 1440;
     mkdirSync(SAIDA, { recursive: true });
-    await page.clock.setFixedTime(DATA_FIXA);
+    await page.clock.setFixedTime(medida.agora ?? DATA_FIXA);
     await mockarApi(page, referencia.url);
 
     const ref = await capturaReferencia(page, referencia.url, medida.tela, abrirAba(medida.aba));

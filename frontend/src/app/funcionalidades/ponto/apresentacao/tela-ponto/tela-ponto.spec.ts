@@ -116,6 +116,26 @@ describe('TelaPonto', () => {
     ).toBe('Ver ponto de Caio Lima');
   });
 
+  it('banco de horas no celular usa o nome curto (primeiro nome e inicial do último)', async () => {
+    carregar.mockResolvedValue(painel());
+    const { elemento } = await montar();
+    const curtos = [...elemento.querySelectorAll('.banco .curto')].map((c) =>
+      c.textContent?.trim(),
+    );
+    expect(curtos).toContain('Ana S.');
+    expect(curtos).toContain('Caio L.');
+  });
+
+  it('horas de hoje no formato do design (6h28) e traço sem registro', async () => {
+    carregar.mockResolvedValue(painel());
+    const { elemento } = await montar();
+    const horas = [...elemento.querySelectorAll('td.horas')].map((c) =>
+      c.textContent?.trim(),
+    );
+    expect(horas.length).toBeGreaterThan(0);
+    for (const h of horas) expect(h).toMatch(/^(\d+h\d{2}|—)$/);
+  });
+
   it('banco de horas: positivo à direita (preto), negativo à esquerda (azul) e valor negativo marcado', async () => {
     carregar.mockResolvedValue(painel());
     const { elemento } = await montar();

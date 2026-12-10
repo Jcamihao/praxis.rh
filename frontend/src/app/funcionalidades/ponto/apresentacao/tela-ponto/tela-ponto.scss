@@ -1,16 +1,31 @@
+:host {
+  display: block;
+  line-height: normal; /* o design não define line-height: vale o normal da fonte */
+}
+
+/* Topo preto (kit Dashboard): continua a barra preta da moldura, com título e números. */
 .hero {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
   background: var(--prax-preto);
   color: var(--prax-branco);
-  margin: -28px calc(var(--prax-margem-pagina) * -1) 0;
-  padding: 32px var(--prax-margem-pagina) 4px;
+  margin: -28px calc(var(--prax-margem-pagina) * -1) 32px;
+  padding: 36px calc(var(--prax-margem-pagina) - 32px) 0;
+
+  .texto {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
 
   h1 {
+    margin: 0;
     font-weight: 900;
     color: var(--prax-branco);
-    font-size: clamp(40px, 5.6vw, 72px);
+    font-size: clamp(44px, 5.6vw, 76px);
     line-height: 0.92;
     letter-spacing: -0.05em;
-    margin: 0;
   }
 
   .ponto,
@@ -28,28 +43,18 @@ table .horas,
   font-family: var(--prax-fonte-titulo);
 }
 
-.lista li,
-table th,
-table td,
-.banco li {
-  border-bottom: 1px solid var(--prax-apoio-2);
-}
-
 .subtitulo {
-  max-width: 640px;
-  margin: 10px 0 0;
+  margin: 0;
   color: #c9c9cc;
   font-size: 16px;
-  line-height: 1.45;
-  text-wrap: pretty;
 }
 
 .numeros {
   display: flex;
   flex-wrap: wrap;
   gap: 16px 40px;
-  margin: 20px 0 0;
-  padding: 18px 0 4px;
+  margin: 0;
+  padding: 18px 0 24px;
   border-top: 1px solid #2a2a2d;
   list-style: none;
 
@@ -63,11 +68,10 @@ table td,
   }
 
   strong {
-    font-size: clamp(30px, 2.8vw, 40px);
+    font-size: 40px;
     font-weight: 900;
     line-height: 1;
     letter-spacing: -0.045em;
-    font-variant-numeric: tabular-nums;
     color: var(--prax-branco);
 
     &.azul {
@@ -87,26 +91,47 @@ table td,
   color: var(--prax-preto);
 }
 
+/* Entre as seções há 24 px e o eixo é 32 px mais largo que a página (como no protótipo). */
 .secao {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 16px 48px;
   padding: 16px 0 36px;
   border-bottom: 1px solid var(--prax-apoio-2);
+
+  &:last-of-type {
+    border-bottom: 0;
+  }
+}
+
+.secao + .secao {
+  margin-top: 24px;
+}
+
+@media (min-width: 721px) {
+  .secao,
+  .estado,
+  .esqueleto {
+    margin-inline: -32px;
+  }
 }
 
 .titulo {
+  flex: 0 0 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
   .numero {
-    display: block;
     font-size: 14px;
     font-weight: 500;
     color: var(--prax-cinza);
   }
 
   h2 {
-    margin: 6px 0;
+    margin: 0;
     font-weight: 900;
-    font-size: clamp(30px, 2.5vw, 36px);
+    font-size: 36px;
     line-height: 1;
     letter-spacing: -0.045em;
   }
@@ -119,13 +144,20 @@ table td,
     margin: 0;
     color: var(--prax-cinza);
     font-size: 14px;
-    line-height: 1.45;
   }
+}
+
+.lista,
+.tabela-wrap,
+.banco,
+.vazio {
+  flex: 1 1 520px;
+  min-width: 0;
 }
 
 .vazio {
   margin: 0;
-  color: #5a5a5f;
+  color: var(--prax-cinza);
 }
 
 .sem-visual {
@@ -138,52 +170,95 @@ table td,
 }
 
 .lista {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
 
   li {
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) auto;
-    gap: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    gap: 12px 24px;
     padding: 16px 0;
     border-top: 1px solid var(--prax-apoio-2);
 
     &.resolvido .nome {
-      color: #5a5a5f;
+      color: var(--prax-cinza);
     }
   }
 
+  .avatar-wrap {
+    display: flex;
+    flex: none;
+  }
+
+  .quem {
+    flex: 1 1 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
   .nome {
-    display: block;
-    font-size: clamp(18px, 1.6vw, 22px);
+    font-size: 22px;
     font-weight: 700;
+    letter-spacing: -0.03em;
   }
 
   .detalhe {
-    display: block;
-    color: #5a5a5f;
+    color: var(--prax-cinza);
     font-size: 14px;
   }
 
   .acoes {
+    flex: none;
+    margin-left: auto;
     display: flex;
     gap: 8px;
     align-items: center;
-    flex-wrap: wrap;
   }
 
   button {
-    min-height: var(--prax-alvo-toque);
-    padding: 0 16px;
+    cursor: pointer;
+    padding: 10px 18px;
     border-radius: var(--prax-raio-pill);
     font: inherit;
+    font-size: 14px;
+    line-height: normal;
+  }
+
+  .secundario {
+    border: 1px solid var(--prax-apoio-3);
+    background: transparent;
+    color: var(--prax-preto);
+    font-weight: 500;
+
+    &:hover:not(:disabled) {
+      border-color: var(--prax-preto);
+    }
+  }
+
+  .primario {
+    border: 0;
+    background: var(--prax-azul);
+    color: var(--prax-preto);
     font-weight: 700;
-    cursor: pointer;
+  }
+
+  .acao-texto {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--prax-cinza);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .estado-decisao {
+    font-size: 14px;
     font-weight: 700;
   }
 
@@ -194,25 +269,52 @@ table td,
 }
 
 .tabela-wrap {
+  display: flex;
+  flex-direction: column;
   overflow-x: auto;
+  overflow-y: hidden;
 }
 
 table {
   width: 100%;
-  border-collapse: collapse;
-  min-width: 560px;
+  min-width: 480px;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
 
-  th,
-  td {
-    padding: 14px 8px;
-    text-align: left;
-    font-variant-numeric: tabular-nums;
+  thead,
+  tbody {
+    display: block;
+  }
+
+  tr {
+    display: grid;
+    grid-template-columns: minmax(0, 2.2fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.1fr);
+    gap: 16px;
+    align-items: center;
+    border-top: 1px solid var(--prax-apoio-2);
+  }
+
+  thead tr {
+    padding: 10px 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--prax-cinza);
+  }
+
+  tbody tr {
+    padding: 13px 0;
+    font-size: 15px;
   }
 
   th {
-    font-size: 13px;
-    color: #5a5a5f;
-    font-weight: 700;
+    font-weight: 500;
+    text-align: left;
+  }
+
+  td,
+  th {
+    min-width: 0;
+    padding: 0;
   }
 
   .direita {
@@ -226,18 +328,19 @@ table {
 
   .atrasado-texto {
     font-weight: 700;
-    color: var(--prax-preto);
   }
 }
 
 .pessoa {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 
   .bolinha {
-    width: 12px;
-    height: 12px;
+    width: 8px;
+    height: 8px;
+    flex: none;
     border-radius: 50%;
     background: var(--prax-preto);
 
@@ -248,40 +351,49 @@ table {
 
   .nome {
     overflow: hidden;
-    font-size: 14px;
     font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .situacao {
-    color: #5a5a5f;
-    font-size: 13px;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
 .pessoa .nome,
 .banco .nome {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--prax-alvo-toque);
-  min-width: 0;
   color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.curto,
+.so-desktop-vazio {
+  display: none;
 }
 
 .banco {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
 
   li {
     display: grid;
-    grid-template-columns: 180px minmax(0, 1fr) 90px;
-    gap: 12px;
+    grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) 56px;
+    gap: 16px;
     align-items: center;
-    min-height: 44px;
+    padding: 8px 0;
     border-top: 1px solid var(--prax-apoio-2);
   }
 
@@ -295,23 +407,23 @@ table {
 
   .trilho {
     position: relative;
-    height: 22px;
+    height: 14px;
   }
 
   .eixo-central {
     position: absolute;
     left: 50%;
-    top: 0;
-    bottom: 0;
-    width: 2px;
+    top: -8px;
+    bottom: -8px;
+    width: 1.5px;
     background: var(--prax-preto);
   }
 
   .barra {
     position: absolute;
-    top: 3px;
-    bottom: 3px;
-    border-radius: var(--prax-raio-xs);
+    top: 0;
+    bottom: 0;
+    border-radius: var(--prax-raio-pill);
 
     &.positiva {
       left: 50%;
@@ -326,115 +438,155 @@ table {
 
   .valor {
     text-align: right;
+    font-size: 16px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
 }
 
-@media (max-width: 800px) {
-  .secao {
-    grid-template-columns: 1fr;
-  }
-
-  .banco li {
-    grid-template-columns: 110px minmax(0, 1fr) 64px;
-    gap: 10px;
-  }
-
-  .banco .trilho {
-    height: 12px;
-  }
-
-  .banco .nome {
-    overflow: hidden;
-    font-size: 13px;
-    font-weight: 500;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .banco .valor {
-    font-size: 14px;
-  }
-
-  .banco .barra {
-    top: 0;
-    bottom: 0;
-    border-radius: var(--prax-raio-pill);
-  }
-}
-
+/* Celular (kit Mobile): título e número na mesma linha, linhas de ação em duas colunas, colunas Intervalo e Retorno somem. */
 @media (max-width: 720px) {
   .hero {
-    padding-top: 16px;
-    padding-bottom: 10px;
+    gap: 18px;
+    margin-bottom: 8px;
+    padding: 24px var(--prax-margem-pagina) 0;
+
+    .texto {
+      gap: 6px;
+    }
+
+    h1 {
+      font-size: 52px;
+    }
+  }
+
+  .subtitulo {
+    font-size: 14px;
   }
 
   .numeros {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px 16px;
-    margin-top: 14px;
-    padding: 14px 0 8px;
-  }
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    padding: 0;
 
-  .numeros li {
-    display: grid;
-    gap: 2px;
-    font-size: 12px;
+    li {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 14px 0 18px;
+      font-size: 13px;
+    }
+
+    strong {
+      font-size: 34px;
+    }
   }
 
   .secao {
-    gap: 12px;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0;
     padding: 24px 0 28px;
+
+    &:last-of-type {
+      padding-bottom: 8px;
+    }
+  }
+
+  .secao + .secao {
+    margin-top: 0;
   }
 
   .titulo {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    flex: none;
+    flex-direction: row;
+    flex-wrap: wrap;
     align-items: baseline;
-    column-gap: 10px;
+    gap: 0 10px;
+    margin-bottom: 8px;
+
+    .numero {
+      font-size: 13px;
+    }
+
+    h2 {
+      font-size: 30px;
+    }
+
+    p {
+      display: none;
+    }
   }
 
-  .titulo h2 {
-    margin: 0;
+  .secao:last-of-type .titulo {
+    margin-bottom: 0;
+
+    p {
+      display: block;
+      flex-basis: 100%;
+      margin: 4px 0 12px;
+      font-size: 13px;
+    }
   }
 
-  .titulo p {
-    grid-column: 1 / -1;
-    margin-top: 4px;
+  .so-desktop {
+    display: none;
+  }
+
+  .lista,
+  .tabela-wrap,
+  .banco {
+    flex: none;
   }
 
   .lista li {
-    grid-template-columns: 40px minmax(0, 1fr);
     gap: 10px 12px;
     padding: 14px 0;
-  }
 
-  .lista .avatar-wrap {
-    grid-row: 1;
-  }
+    .quem {
+      flex: 1 1 0;
+      gap: 0;
+    }
 
-  .lista .quem {
-    min-width: 0;
-  }
+    .nome {
+      font-size: 19px;
+      letter-spacing: -0.02em;
+    }
 
-  .lista .detalhe {
-    font-size: 13px;
-  }
+    .detalhe {
+      font-size: 13px;
+    }
 
-  .lista .nome {
-    font-size: 19px;
-    letter-spacing: -0.02em;
-  }
+    .acoes {
+      flex: 1 1 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-left: 0;
 
-  .lista .acoes {
-    grid-column: 1 / -1;
-    gap: 6px;
-  }
+      &:has(.estado-decisao) {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        height: 44px;
+      }
+    }
 
-  .lista .acoes button {
-    flex: 1 1 0;
+    button {
+      height: 44px;
+      padding: 0;
+      font-size: 15px;
+    }
+
+    .acao-texto {
+      height: 44px;
+      width: auto;
+    }
+
+    .estado-decisao {
+      font-size: 15px;
+    }
   }
 
   .tabela-wrap {
@@ -443,29 +595,67 @@ table {
 
   table {
     min-width: 0;
+
+    tr {
+      grid-template-columns: 1fr 56px 64px;
+      gap: 10px;
+    }
+
+    thead tr {
+      padding: 8px 0;
+      border-top: 0;
+      font-size: 12px;
+    }
+
+    tbody tr {
+      padding: 11px 0;
+    }
+
+    th:nth-child(3),
+    td:nth-child(3),
+    th:nth-child(4),
+    td:nth-child(4) {
+      display: none;
+    }
+
+    .horas {
+      font-size: 16px;
+      white-space: nowrap;
+    }
   }
 
-  table th,
-  table td {
-    padding: 11px 4px;
+  .pessoa {
+    gap: 8px;
   }
 
-  .pessoa .situacao {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .banco li {
+    grid-template-columns: 110px minmax(0, 1fr) 40px;
+    gap: 10px;
+    padding: 7px 0;
+
+    .nome {
+      font-size: 13px;
+    }
+
+    .trilho {
+      height: 12px;
+    }
+
+    .eixo-central {
+      top: -7px;
+      bottom: -7px;
+    }
+
+    .valor {
+      font-size: 14px;
+    }
   }
 
-  table .horas {
-    white-space: nowrap;
-  }
-
-  table th:nth-child(3),
-  table td:nth-child(3),
-  table th:nth-child(4),
-  table td:nth-child(4) {
+  .banco .completo {
     display: none;
+  }
+
+  .banco .curto {
+    display: inline;
   }
 }
