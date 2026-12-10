@@ -59,8 +59,12 @@ Ação `LEU` em GET de mestre; `CRIOU`/`ALTEROU` no PUT. Recurso `MestreFolha` (
 | `POST /folha/competencias` | `{ empresaClienteId, ano, mes }`, mês de 1 a 12 | 201 competência ABERTA; duplicata 409 `competencia ja existe`; audita CRIOU |
 | `POST /folha/competencias/:id/consolidar` | — | 201 `{ competenciaId, estado, consolidadaEm, consolidacoes, avisos }`; audita REGISTROU |
 | `PATCH /folha/consolidacoes/:id` | Campos editáveis de `dados`. `ferias` (`abonoDias`, `ausenciasPeriodoAquisitivo`, `periodos`) e `afastamentos` mudam por inteiro. Dias e minutos respeitam a extensão do mês. Cada afastamento deve tocar o mês. | 200 `{ id, vinculoId, dados, corrigidoEm }`; entrada inválida 400; audita ALTEROU |
+| `POST /folha/competencias/:id/fechar` | — | 201 `{ id, estado, fechadaEm }`, só em CALCULADA; 422 `competencia com linha de liquido negativo` se qualquer linha da competência tem líquido < 0; audita CONCLUIU |
+| `POST /folha/competencias/:id/reabrir` | `{ motivo }` obrigatório, 10 a 500 caracteres depois de cortar espaços das pontas | 201 `{ id, estado, motivoReabertura, linhasReabertas }`, só em FECHADA; grava `motivoReabertura`, limpa `fechadaEm`; audita REABRIU (e REGISTROU `FolhaLinha` quando reabre com linhas) |
 
 As rotas de competência aceitam ADMIN e ANALISTA. Consolidação aceita ABERTA ou CONSOLIDADA e grava CONSOLIDADA. Reconsolidar substitui todas as linhas, inclusive correções e identificadores anteriores. Correções são aceitas só em CONSOLIDADA. Estado incompatível dá 409 `transicao invalida`. Empresa, competência e linha de outro escritório dão 404. Os recibos de escrita vêm dos registros gravados na mesma transação da auditoria.
+
+**FECHADA é imutável (task 11).** Consolidar, corrigir, calcular, adicionar adiantamento e fechar uma competência FECHADA dão todos 409 `competencia fechada` — a guarda é única, no lock `CompetenciasService.travarPara` que toda mutação já atravessa; nenhuma rota precisa de checagem própria. Só a reabertura entra na FECHADA: exige motivo (10 a 500 caracteres, aparado), devolve a competência para CALCULADA com `motivoReabertura` gravado e `fechadaEm` limpo, e arqueta REABRIU. Fechar recusa competência com linha de líquido negativo (422) — a nota que a 10-A e a 10-E delegavam à task 11 é esta. O que escapou ao fechamento não se conserta na competência fechada: lança-se na competência seguinte uma verba `ESTORNO_FOLHA` (PROVENTO ou DEDUÇÃO) para o vínculo afetado, deixando a folha fechada intocada.
 
 Uma falha de infraestrutura antes de confirmar a transação retorna 500 `gravacao nao realizada`. Se a aplicação concluiu a operação e o banco não confirmou o resultado, retorna 500 `resultado da gravacao desconhecido. confira na tela`. Nesse caso, confira o estado antes de enviar outra gravação.
 
@@ -88,7 +92,7 @@ Função pura `comporLinha(e)` em `src/folha/regras/deducoes.ts`, sem Prisma. Or
 - **VT:** desconto = menor entre o custo do VT e 6% do salário-base proporcional, ambos proporcionais aos dias com benefício (dias aplicáveis ao vínculo − faltas injustificadas). Não existe desconto manual de VT (removido em 2026-12-09).
 - **Benefício:** valor × dias com benefício ÷ dias úteis do mês.
 - **Pensão:** campo `pencao` do mestre (nome real, cifrado com AAD). `FIXO` = valor; `PERCENTUAL` = bps sobre (base INSS − INSS). Entra como dedução legal do IRRF, junto com INSS e dependentes; pensão que zera a base do IRRF deixa IRRF 0.
-- **Líquido negativo:** não lança erro. `comporLinha` devolve o valor real (negativo) e o aviso `liquido negativo`. **Quem deve impedir fechar competência com linha assim é a task 11** (fechamento; ainda não implementado — a nota original dizia "task 10", mas fechar competência é da task 11 no plano).
+- **Líquido negativo:** não lança erro. `comporLinha` devolve o valor real (negativo) e o aviso `liquido negativo`. **Quem impede fechar competência com linha assim é a task 11** (implementado: 422 `competencia com linha de liquido negativo` — ver seção 9).
 
 > **Pensão no IRRF: regra a validar com contador; não usar em folha real antes disso.**
 
@@ -252,4 +256,4 @@ Fórmulas (uma arredondagem por verba):
 
 ## 11. Próximas tarefas da fase A (este arquivo cresce com elas)
 
-Fechamento (task 11) precisa decidir o que fazer com linha de líquido negativo: as duas notas do contrato (10-A e 10-E) delegam a ela o bloqueio. Holerite em PDF (12, parte pura já em 10-D), APIs do 13º/rescisão (13), exportações (14) — cada uma documenta suas rotas aqui. O motor de 13º/rescisão (task 9) está em 10-C; a orquestração do cálculo e adiantamentos (task 10), em 10-E.
+Fechamento (task 11) integrado: o bloqueio de linha com líquido negativo está na seção 9. Holerite em PDF (12, parte pura já em 10-D), APIs do 13º/rescisão (13), exportações (14) — cada uma documenta suas rotas aqui. O motor de 13º/rescisão (task 9) está em 10-C; a orquestração do cálculo e adiantamentos (task 10), em 10-E.

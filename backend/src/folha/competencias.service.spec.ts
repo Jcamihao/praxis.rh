@@ -389,3 +389,150 @@ describe('faltas do periodo aquisitivo (janela k-1) e ferias de aquisitivos dife
     expect(dados).not.toHaveProperty('ferias');
   });
 });
+
+const MOTIVO = 'fechamento com verba lancada a maior';
+
+// tx do fechamento: conta linhas (todas ou de liquido negativo) e ecoa o update.
+type TxFechamento = ReturnType<typeof ambiente>['tx'] & {
+  folhaLinha: { count: jest.Mock };
+};
+function paraFechar(estado = 'CALCULADA', negativas = 0, linhas = 0) {
+  const amb = ambiente(estado);
+  Object.assign(amb.tx, {
+    folhaLinha: {
+      count: jest.fn((args: { where: { liquido?: unknown } }) =>
+        Promise.resolve(args.where.liquido ? negativas : linhas),
+      ),
+    },
+    competenciaFolha: {
+      update: jest.fn((args: { data: Record<string, unknown> }) =>
+        Promise.resolve({ ...args.data }),
+      ),
+    },
+  });
+  return { ...amb, tx: amb.tx as TxFechamento };
+}
+
+describe('fechar competencia (task 11)', () => {
+  it('fecha competencia calculada, grava fechadaEm e arqueta CONCLUIU', async () => {
+    const { service, prisma, tx, auditoria } = paraFechar();
+    const recibo = await service.fechar(prisma, ator, 'competencia');
+    expect(recibo).toEqual({
+      id: 'competencia',
+      estado: 'FECHADA',
+      fechadaEm: data,
+    });
+    expect(tx.folhaLinha.count).toHaveBeenCalledWith({
+      where: {
+        competenciaId: 'competencia',
+        escritorioId: 'escritorio',
+        liquido: { lt: 0 },
+      },
+    });
+    expect(auditoria.registrar).toHaveBeenCalledWith(
+      prisma,
+      ator,
+      'CONCLUIU',
+      'CompetenciaFolha',
+      'competencia',
+    );
+  });
+
+  it('linha de liquido negativo bloqueia o fechamento sem gravar nada', async () => {
+    const { service, prisma, tx, auditoria } = paraFechar('CALCULADA', 1);
+    await expect(service.fechar(prisma, ator, 'competencia')).rejects.toThrow(
+      'competencia com linha de liquido negativo',
+    );
+    expect(tx.competenciaFolha.update).not.toHaveBeenCalled();
+    expect(auditoria.registrar).not.toHaveBeenCalled();
+  });
+
+  it('fechar sem calcular (consolidada) e transicao invalida', async () => {
+    const { service, prisma } = paraFechar('CONSOLIDADA');
+    await expect(service.fechar(prisma, ator, 'competencia')).rejects.toThrow(
+      'transicao invalida',
+    );
+  });
+});
+
+describe('guarda unica de competencia fechada (task 11)', () => {
+  const mutantes: Array<'consolidar' | 'corrigir' | 'calcular' | 'fechar'> = [
+    'consolidar',
+    'corrigir',
+    'calcular',
+    'fechar',
+  ];
+  it.each(mutantes)(
+    'nenhum mutante (%s) passa por competencia FECHADA',
+    async (operacao) => {
+      const { service, prisma } = paraFechar('FECHADA');
+      await expect(
+        service.travarPara(prisma, ator, 'competencia', operacao),
+      ).rejects.toThrow('competencia fechada');
+    },
+  );
+
+  it('reabrir aceita FECHADA e recusa o resto com transicao invalida', async () => {
+    const fechada = paraFechar('FECHADA');
+    await expect(
+      fechada.service.travarPara(
+        fechada.prisma,
+        ator,
+        'competencia',
+        'reabrir',
+      ),
+    ).resolves.toMatchObject({ estado: 'FECHADA' });
+    const calculada = paraFechar('CALCULADA');
+    await expect(
+      calculada.service.travarPara(
+        calculada.prisma,
+        ator,
+        'competencia',
+        'reabrir',
+      ),
+    ).rejects.toThrow('transicao invalida');
+  });
+});
+
+describe('reabrir competencia (task 11)', () => {
+  it('reabre FECHADA com motivo, arqueta REABRIU e a contagem de linhas', async () => {
+    const { service, prisma, tx, auditoria } = paraFechar('FECHADA', 0, 2);
+    const recibo = await service.reabrir(prisma, ator, 'competencia', {
+      motivo: MOTIVO,
+    });
+    expect(recibo).toEqual({
+      id: 'competencia',
+      estado: 'CALCULADA',
+      motivoReabertura: MOTIVO,
+      linhasReabertas: 2,
+    });
+    expect(tx.competenciaFolha.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          estado: 'CALCULADA',
+          motivoReabertura: MOTIVO,
+          fechadaEm: null,
+        },
+      }),
+    );
+    expect(auditoria.registrar).toHaveBeenCalledWith(
+      prisma,
+      ator,
+      'REABRIU',
+      'CompetenciaFolha',
+      'competencia',
+    );
+    expect(auditoria.registrar).toHaveBeenCalledWith(
+      prisma,
+      ator,
+      'REGISTROU',
+      'FolhaLinha',
+    );
+  });
+
+  it('reabrir competencia sem linhas nao arqueta FolhaLinha', async () => {
+    const { service, prisma, auditoria } = paraFechar('FECHADA', 0, 0);
+    await service.reabrir(prisma, ator, 'competencia', { motivo: MOTIVO });
+    expect(auditoria.registrar).toHaveBeenCalledTimes(1);
+  });
+});

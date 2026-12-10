@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-07-folha-backend-design.md` (aprovada pelo dono em 2026-12-07).
 
-**Estado na develop (reconciliado em 2026-12-09):** tasks 1–7 integradas (task 7 no merge `8370eb7`, revisão em `docs/REVISAO-FOLHA-TASK7.md`); task 8 integrada no merge `a66c95e` (revisão em `docs/REVISAO-FOLHA-TASK8.md` — mutantes 20/20); task 9 integrada no merge `82a7d51` (regras puras em CONTRATO-FOLHA 10-C, a validar com contador; rotas são da task 13); task 10 integrada no merge `97d9ce2` (CONTRATO-FOLHA 10-E; linhas, verbas, adiantamentos e o bloqueio de pendências); da task 12 está na develop só a parte pura do holerite (CONTRATO-FOLHA 10-D — rota e e2e dependem das linhas, que agora existem). Os checkboxes abaixo não foram marcados pelas sessões executoras; guiar-se por este bloco. Pendências conhecidas: Task 11 deve bloquear fechamento com líquido negativo; validação com contador das regras de CONTRATO-FOLHA 10-B (pensão no IRRF) e 10-C (avos, multa FGTS, aviso na base do FGTS); decisões do dono sobre VT/benefício e periculosidade em afastamento e faltas do aquisitivo em dias corridos.
+**Estado na develop (reconciliado em 2026-12-09):** tasks 1–7 integradas (task 7 no merge `8370eb7`, revisão em `docs/REVISAO-FOLHA-TASK7.md`); task 8 integrada no merge `a66c95e` (revisão em `docs/REVISAO-FOLHA-TASK8.md` — mutantes 20/20); task 9 integrada no merge `82a7d51` (regras puras em CONTRATO-FOLHA 10-C, a validar com contador; rotas são da task 13); task 10 integrada no merge `97d9ce2` (CONTRATO-FOLHA 10-E; linhas, verbas, adiantamentos e o bloqueio de pendências); task 11 pronta na branch `feat/folha-fechamento` (commit `9965b25`; fechar/reabrir, FECHADA imutável, bloqueio de líquido negativo — seção 9 do contrato; merge só com aprovação do dono); da task 12 está na develop só a parte pura do holerite (CONTRATO-FOLHA 10-D — rota e e2e dependem das linhas, que agora existem). Os checkboxes abaixo não foram marcados pelas sessões executoras; guiar-se por este bloco. Pendências conhecidas: validação com contador das regras de CONTRATO-FOLHA 10-B (pensão no IRRF) e 10-C (avos, multa FGTS, aviso na base do FGTS); decisões do dono sobre VT/benefício e periculosidade em afastamento e faltas do aquisitivo em dias corridos. (A pendência "task 11 deve bloquear líquido negativo no fechamento" foi cumprida na task 11.)
 
 ## Global Constraints
 
@@ -219,8 +219,8 @@ Classes de entrada que nenhum teste isolado de tarefa cobre e que mais provavelm
 **Interfaces:**
 - Produces: `POST .../fechar` (exige CALCULADA; grava `fechadaEm`, estado FECHADA, auditoria `CONCLUIU`); `POST .../reabrir` com `motivo` obrigatório (≥10 chars) → estado CALCULADA, `motivoReabertura` guarda histórico em auditoria `REABRIU` pesada (payload com contagem de linhas alteradas); **qualquer** mutation em FECHADA → 409 `competencia fechada` (guarda única em `competencias.service` usada por calcular/corrigir/adiantamentos — Review Focus 5). Retificação: competência fechada **não** se edita; corrige-se na competência seguinte com verba `DEDUCAO`/`PROVENTO` de estorno (`ESTORNO_FOLHA` no catálogo) — documentado no contrato.
 
-- [ ] **Step 1:** Testes: fechar sem calcular 409; fechar ok; tentar consolidar/adicionar adiantamento em FECHADA → 409; reabrir sem motivo 400; reabrir ok + auditoria; fechar denovo ok.
-- [ ] **Step 2:** FAIL → **Step 3:** implementar a guarda nos três mutantes → **Step 4:** PASS → **Step 5:** contrato + commit `feat(folha): fechamento imutavel com reabertura auditada`.
+- [x] **Step 1:** Testes: fechar sem calcular 409; fechar ok; tentar consolidar/adicionar adiantamento em FECHADA → 409; reabrir sem motivo 400; reabrir ok + auditoria; fechar denovo ok.
+- [x] **Step 2:** FAIL → **Step 3:** implementar a guarda nos três mutantes → **Step 4:** PASS → **Step 5:** contrato + commit `feat(folha): fechamento imutavel com reabertura auditada`.
 
 ### Task 12: Holerite JSON + PDF determinístico
 

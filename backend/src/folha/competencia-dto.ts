@@ -1,5 +1,14 @@
 import { Transform } from 'class-transformer';
-import { Allow, IsInt, IsUUID, Max, Min } from 'class-validator';
+import {
+  Allow,
+  IsInt,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
 import type { PatchConsolidacao, SnapshotConsolidado } from './regras/entrada';
 
 export class AbrirCompetenciaDto {
@@ -67,4 +76,16 @@ export class CorrigirConsolidacaoDto implements PatchConsolidacao {
 
   @Allow()
   afastamentos?: SnapshotConsolidado['afastamentos'];
+}
+
+// Reabertura de competencia FECHADA (task 11). Motivo obrigatorio: vira motivoReabertura na
+// competencia e fica registrado na auditoria REABRIU. Espaco em volta e cortado antes da conta.
+export class ReabrirCompetenciaDto {
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @MinLength(10)
+  @MaxLength(500)
+  motivo!: string;
 }
