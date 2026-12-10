@@ -682,6 +682,42 @@ describe('especie cifrada e leitura de excecoes (rodada 2)', () => {
     expect(lista[0]).toMatchObject({ motivo: null, ilegivel: true });
   });
 
+  it('especie corrompida: PATCH de desligamento = 500 e nada e gravado', async () => {
+    const v = await vinculoComLicenca('2026-03-01', '2026-04-30', 'REGISTRADA');
+    await comoOwner(
+      (tx) =>
+        tx.$executeRaw`
+          UPDATE "Ausencia" SET "especie" = 'v1.k1.AAAA.BBBB.CCCC'
+          WHERE "vinculoId" = ${v} AND "tipo" = 'LICENCA'`,
+      A,
+    );
+    const r = await patch(sessaoAdmA, v, { dataDesligamento: '2026-09-30' });
+    expect(r.status).toBe(500);
+    const vinculo = await comoOwner(
+      (tx) =>
+        tx.$queryRaw<{ dataDesligamento: Date | null }[]>`
+          SELECT "dataDesligamento" FROM "Vinculo" WHERE "id" = ${v}`,
+      A,
+    );
+    expect(vinculo[0].dataDesligamento).toBeNull();
+    expect(await excecoesNoBanco(v)).toHaveLength(0);
+    const eventos = await comoOwner(
+      (tx) =>
+        tx.$queryRaw<{ n: number }[]>`
+          SELECT count(*)::int AS n FROM "VinculoAlteracao" WHERE "vinculoId" = ${v}`,
+      A,
+    );
+    expect(eventos[0].n).toBe(0);
+    const alterou = await comoOwner(
+      (tx) =>
+        tx.$queryRaw<{ n: number }[]>`
+          SELECT count(*)::int AS n FROM "Auditoria"
+          WHERE "escritorioId" = ${A} AND "acao" = 'ALTEROU' AND "alvo" = ${`Vinculo:${v}`}`,
+      A,
+    );
+    expect(alterou[0].n).toBe(0);
+  });
+
   it('GET excecoes com motivo legivel audita LEU no Vinculo, sem o texto do motivo', async () => {
     const v = await vinculoComLicenca();
     await patch(sessaoAdmA, v, {
@@ -697,7 +733,7 @@ describe('especie cifrada e leitura de excecoes (rodada 2)', () => {
           WHERE "escritorioId" = ${A} AND "acao" = 'LEU' AND "alvo" = ${`Vinculo:${v}`}`,
       A,
     );
-    expect(trilha.length).toBeGreaterThanOrEqual(1);
+    expect(trilha).toHaveLength(1);
     expect(JSON.stringify(trilha)).not.toContain(MOTIVO);
   });
 });
