@@ -1,0 +1,50 @@
+<!-- @dsCard group="praxis.rh · Painel" viewport="1280x900" -->
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>praxis.rh · Painel</title>
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+<script src="../../components/ds-loader.js"></script>
+
+<script src="data.js"></script>
+<script type="text/babel" src="Inicio.jsx"></script>
+<script type="text/babel" src="Pessoas.jsx"></script>
+<script type="text/babel" src="Admissoes.jsx"></script>
+<script type="text/babel" src="Detalhe.jsx"></script>
+</head><body><div id="root"></div>
+<script type="text/babel">
+function App() {
+  const { TopBar, Hero, StatRow, FilterTabs, SearchField, Button, Toast, Menu } = DS;
+  const [scr, setScr] = React.useState('inicio');
+  const [f, setF] = React.useState('todas');
+  const [t, setT] = React.useState('');
+  const [menu, setMenu] = React.useState(false);
+  const toast = m => { setT(m); clearTimeout(window.__t); window.__t = setTimeout(() => setT(''), 2400); };
+  const go = s => { setScr(s); setMenu(false); window.scrollTo(0, 0); };
+  const navActive = scr === 'det' ? 'adm' : scr;
+  const counts = k => k === 'todas' ? PX.admissions.length : PX.admissions.filter(a => a.status === k).length;
+  const hero = {
+    inicio: <Hero title="Início" subtitle={<><b style={{color:'var(--praxis-sky)'}}>Bom dia, Marina.</b> Quinta, 3 de dezembro.</>}/>,
+    pessoas: <Hero title="Pessoas" subtitle="10 pessoas em 5 áreas." actions={<><SearchField tone="dark" placeholder="Nome, cargo ou ID"/><Button icon="plus">Adicionar pessoa</Button></>}><StatRow items={[{value:6,label:'presentes'},{value:3,label:'atrasados',accent:true},{value:1,label:'em férias'}]}/></Hero>,
+    adm: <Hero title="Admissões" subtitle={PX.admissions.length + ' admissões em 6 empresas.'} actions={<Button icon="plus" onClick={() => toast('Nova admissão abre o formulário.')}>Nova admissão</Button>}>
+      <FilterTabs active={f} onChange={setF} items={['todas','aguardando','conferencia','completa','exportada','cancelada'].map(k => ({ key: k, label: { todas:'Todas', aguardando:'Aguardando candidato', conferencia:'Em conferência', completa:'Completa', exportada:'Exportada', cancelada:'Cancelada' }[k], count: counts(k) }))}/></Hero>,
+    det: <Hero title="Lucas Ferreira" back="Admissões" onBack={() => go('adm')} subtitle="Auxiliar de padeiro · Padaria Trigo Bom Ltda." actions={<><Button variant="link" style={{color:'var(--ink-text-2)'}}>Cancelar admissão</Button><Button variant="inverse" icon="link" onClick={() => toast('Link copiado.')}>Gerar novo link</Button></>}>
+      <StatRow items={[{value:'07/12',label:'início'},{value:'4 dias',label:'até o início',accent:true},{value:1,label:'link gerado'}]}/></Hero>,
+  }[scr];
+  return <div style={{minHeight:'100vh',background:'var(--bg-page)'}}>
+    <div style={{position:'relative'}}>
+      <TopBar active={navActive} onNavigate={go} notifications onLogo={() => go('inicio')} onUser={() => setMenu(!menu)} user={{name:'Marina Santos',role:'Pessoas e cultura',initials:'MS'}}
+        items={[{key:'inicio',label:'Início',icon:'house'},{key:'pessoas',label:'Pessoas',icon:'users'},{key:'adm',label:'Admissões',icon:'user-plus'}]}>{hero}</TopBar>
+      {menu && <Menu style={{position:'absolute',right:32,top:84,zIndex:30}} header={{title:'Marina Santos',subtitle:'marina@contabilbase.com.br'}} items={[{label:'Empresas e modelos',icon:'building-2'},{label:'Configurações',icon:'settings'},{label:'Sair',icon:'log-out',separator:true},{label:'Sair de todos os dispositivos',icon:'monitor'}]}/>}
+    </div>
+    <main style={{maxWidth:'var(--container-max)',margin:'0 auto',padding:'32px 32px 120px',display:'flex',flexDirection:'column',gap:24}}>
+      {scr === 'inicio' && <InicioScreen go={go}/>}
+      {scr === 'pessoas' && <PessoasScreen/>}
+      {scr === 'adm' && <AdmissoesScreen go={go} filter={f}/>}
+      {scr === 'det' && <DetalheScreen toast={toast}/>}
+    </main>
+    {t && <Toast>{t}</Toast>}
+  </div>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script></body></html>
