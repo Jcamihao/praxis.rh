@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { comparar, type Comparacao } from './comparacao';
 import { capturaReferencia, CASCO, iniciarReferencia, type ServidorReferencia } from './referencia';
-import { TELA_INICIO } from './telas';
+import { TELA_INICIO, TELAS, type Tela } from './telas';
 
 // Medição (não é gate ainda): topo e Início do app contra a referência, no viewport do projeto.
 // O app roda com a API mockada (sessão do administrador e 500 nas demais rotas): mede a moldura, não os dados.
@@ -47,8 +47,8 @@ async function cabecalhoDaReferencia(pagina: Page): Promise<Buffer> {
   return topo.screenshot();
 }
 
-async function telasDoApp(pagina: Page): Promise<{ topo: Buffer; inicio: Buffer }> {
-  await pagina.goto('/app/');
+async function telasDoApp(pagina: Page, caminho = '/app/'): Promise<{ topo: Buffer; inicio: Buffer }> {
+  await pagina.goto(caminho);
   const topo = pagina.locator('header.topo');
   await topo.waitFor();
   await pagina.waitForTimeout(1000);
@@ -74,9 +74,15 @@ test('mede topo e Início: referência x app', async ({ page }, info) => {
   const topoRef = await cabecalhoDaReferencia(page);
   const inicioRef = await capturaReferencia(page, referencia.url, TELA_INICIO);
   const app = await telasDoApp(page);
+  const pessoasRef = await capturaReferencia(page, referencia.url, TELAS.find((t) => t.id === 'pessoas') as Tela);
+  const appPessoas = await telasDoApp(page, '/app/pessoas');
 
   const topo = await comparar(page, topoRef, app.topo);
   const inicio = await comparar(page, inicioRef, app.inicio);
+  const pessoas = await comparar(page, pessoasRef, appPessoas.inicio);
+  gravar(projeto, 'pessoas-referencia', pessoasRef);
+  gravar(projeto, 'pessoas-app', appPessoas.inicio);
+  gravar(projeto, 'pessoas-diff', pessoas.diffPng);
 
   gravar(projeto, 'topo-referencia', topoRef);
   gravar(projeto, 'topo-app', app.topo);
@@ -86,7 +92,7 @@ test('mede topo e Início: referência x app', async ({ page }, info) => {
   gravar(projeto, 'inicio-diff', inicio.diffPng);
   writeFileSync(
     join(SAIDA, `medicao-${projeto}.json`),
-    JSON.stringify({ projeto, data: new Date().toISOString(), topo: resumo(topo), inicio: resumo(inicio) }, null, 2),
+    JSON.stringify({ projeto, data: new Date().toISOString(), topo: resumo(topo), inicio: resumo(inicio), pessoas: resumo(pessoas) }, null, 2),
   );
   expect(topo.pixels).toBeGreaterThan(0);
 });
