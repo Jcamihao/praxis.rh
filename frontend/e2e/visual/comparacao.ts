@@ -13,7 +13,7 @@ export type Comparacao = {
 };
 
 /** Pixels cortados do topo de cada imagem (ex.: a moldura, que não entra na comparação de conteúdo). */
-export type Corte = { a: number; b: number };
+export type Corte = { a: number; b: number; /** Limite de altura comparada (ex.: ignora o vão sob o conteúdo, que pertence à moldura). */ altura?: number };
 
 /** Limiar por canal somado (0 a 765): acima disso o pixel conta como diferente. */
 const LIMIAR = 30;
@@ -24,7 +24,7 @@ const LIMIAR = 30;
  */
 export async function comparar(pagina: Page, a: Buffer, b: Buffer, cortes: Corte = { a: 0, b: 0 }): Promise<Comparacao> {
   return pagina.evaluate(
-    async ({ da, db, limiar, cortA, cortB }) => {
+    async ({ da, db, limiar, cortA, cortB, limite }) => {
       const carrega = (src: string) =>
         new Promise<HTMLImageElement>((ok, falha) => {
           const img = new Image();
@@ -34,7 +34,7 @@ export async function comparar(pagina: Page, a: Buffer, b: Buffer, cortes: Corte
         });
       const [ia, ib] = await Promise.all([carrega(da), carrega(db)]);
       const largura = Math.max(ia.width, ib.width);
-      const altura = Math.max(ia.height - cortA, ib.height - cortB);
+      const altura = limite ?? Math.max(ia.height - cortA, ib.height - cortB);
       const pixelsDe = (img: HTMLImageElement, corte: number) => {
         const c = document.createElement('canvas');
         c.width = largura;
@@ -76,7 +76,7 @@ export async function comparar(pagina: Page, a: Buffer, b: Buffer, cortes: Corte
         diffPng: saida.toDataURL('image/png').split(',')[1],
       };
     },
-    { da: dataUrl(a), db: dataUrl(b), limiar: LIMIAR, cortA: cortes.a, cortB: cortes.b },
+    { da: dataUrl(a), db: dataUrl(b), limiar: LIMIAR, cortA: cortes.a, cortB: cortes.b, limite: cortes.altura ?? null },
   );
 }
 

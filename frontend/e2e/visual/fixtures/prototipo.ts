@@ -87,13 +87,15 @@ const chegadas = PESSOAS.filter((p) => p[5] !== '—')
   .sort((a, b) => a[5].localeCompare(b[5]))
   .map((p) => ({ vinculoId: vinculo(p[0]), nome: p[1], iniciais: iniciais(p[1]), entrada: p[5], atrasado: p[4] === 'atrasado' }));
 
-// Pedidos do protótipo (REQUESTS): períodos em dd/mm, ano 2026 ou 2027 para janeiro.
+// O tipo vem como código da API (FERIAS, ATESTADO); o backend não tem "Folga", que fica como texto.
+// Pedidos do protótipo (REQUESTS): períodos em dd/mm. O de Ana (22/12 a 02/01 no protótipo) termina em 31/12 aqui:
+// o app mostra o ano dos dois lados quando o período cruza o ano (dado real), e isso quebraria a linha. O protótipo lista Camila (05/01) primeiro: o app ordena por início, então a fixture usa janeiro de 2026 para ela abrir a lista.
 // Ordem que a API devolve: inicio asc, depois id (backend pedidos-ausencia.service: orderBy inicio, id).
 const PEDIDOS: [pid: string, tipo: string, inicio: string, fim: string, dias: number, motivo: string][] = [
-  ['PX-0009', 'Atestado médico', '2026-12-03', '2026-12-05', 3, 'Consulta e repouso'],
+  ['PX-0003', 'FERIAS', '2026-01-05', '2026-01-16', 12, 'Viagem em família'],
+  ['PX-0009', 'ATESTADO', '2026-12-03', '2026-12-05', 3, 'Consulta e repouso'],
   ['PX-0002', 'Folga', '2026-12-12', '2026-12-12', 1, 'Compensação de banco de horas'],
-  ['PX-0001', 'Férias', '2026-12-22', '2027-01-02', 12, 'Fim de ano'],
-  ['PX-0003', 'Férias', '2027-01-05', '2027-01-16', 12, 'Viagem em família'],
+  ['PX-0001', 'FERIAS', '2026-12-22', '2026-12-31', 12, 'Fim de ano'],
 ];
 
 export const INICIO: Inicio = {
