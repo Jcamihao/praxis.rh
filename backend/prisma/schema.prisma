@@ -893,3 +893,12 @@ model DesligamentoExcecao {
   @@unique([id, escritorioId])
   @@index([vinculoId, escritorioId])
 }
+
+// Tabela de prazos do afastamento (spec DP, bloco D): prazo como dado, seed em migration.
+// Global por decisao (sem escritorioId): SELECT only ao papel app, escrita so por migration.
+model TabelaPrazoAfastamento {
+  codigo     String  @id
+  descricao  String
+  calc       String
+  janelaDias Int?    @db.SmallInt
+}
