@@ -15,6 +15,7 @@ import {
 } from '../../aplicacao/folha.use-cases';
 import {
   ehLiquidoNegativo,
+  totaisDasLinhas,
   liquidoTotal,
   nomeMes,
   numeroDeLinhasComAviso,
@@ -51,6 +52,7 @@ export class TelaFolhaLinhasService {
     if (!c) return '';
     return `${nomeMes(c.mes)} ${c.ano} · ${this.empresaNome()}`;
   });
+  readonly totais = computed(() => totaisDasLinhas(this.linhas()));
   readonly semLinhas = computed(() => this.linhas().length === 0);
   readonly temNegativo = computed(() => this.linhas().some(ehLiquidoNegativo));
   readonly estatisticas = computed(() => [
