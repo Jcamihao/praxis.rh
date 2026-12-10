@@ -32,6 +32,7 @@ let adminB: Sessao;
 let semDp: Sessao;
 let vinculoA1: string;
 let vinculoA2: string;
+let vinculoA3: string;
 let afastAberto: string;
 let afastFechado: string;
 
@@ -40,7 +41,12 @@ async function entrar(email: string): Promise<Sessao> {
   return { cookie: cookiesSessao(res), csrf: csrfDe(res) };
 }
 
-function enviar(metodo: 'get' | 'post', url: string, sessao: Sessao, corpo?: object) {
+function enviar(
+  metodo: 'get' | 'post',
+  url: string,
+  sessao: Sessao,
+  corpo?: object,
+) {
   const chamada = request(app.getHttpServer())
     [metodo](url)
     .set('Origin', ORIGEM_TESTE)
@@ -52,7 +58,8 @@ function enviar(metodo: 'get' | 'post', url: string, sessao: Sessao, corpo?: obj
 }
 
 function mensagem(res: request.Response): string {
-  return (res.body as { message?: string }).message ?? '';
+  const message = (res.body as { message?: string | string[] }).message ?? '';
+  return Array.isArray(message) ? message.join('; ') : message;
 }
 
 function corpo<T>(res: request.Response): T {
@@ -75,6 +82,7 @@ beforeAll(async () => {
   const b = await criarEscritorio('DP-AF B');
   const c = await criarEscritorio('DP-AF sem DP');
   escritorios = [a, b, c];
+  escritorioA = a;
   const atorA = {
     escritorioId: a,
     usuarioId: (
@@ -84,18 +92,25 @@ beforeAll(async () => {
   const usuarioB = (
     await criarUsuario(b, { nome: 'Adm B', email: emailB, papel: 'ADMIN' })
   ).id;
-  await criarUsuario(c, { nome: 'Adm C', email: emailC, papel: 'ADMIN' });
+  const usuarioC = (
+    await criarUsuario(c, { nome: 'Adm C', email: emailC, papel: 'ADMIN' })
+  ).id;
   await tenant.run(
     a,
     async (tx) => {
       await modulos.ligar(tx, atorA, 'PESSOAS');
       await modulos.ligar(tx, atorA, 'DP');
       const empresa = await tx.empresaCliente.create({
-        data: { escritorioId: a, nome: 'Empresa DP-AF', cnpj: '11222333000247' },
+        data: {
+          escritorioId: a,
+          nome: 'Empresa DP-AF',
+          cnpj: '11222333000247',
+        },
       });
       for (const [n, cargo] of [
         ['Um', 'Auxiliar'],
         ['Dois', 'Motorista'],
+        ['Tres', 'Estoquista'],
       ] as const) {
         const pessoa = await tx.pessoa.create({
           data: { escritorioId: a, nome: `Trabalhador ${n}` },
@@ -111,7 +126,8 @@ beforeAll(async () => {
           },
         });
         if (n === 'Um') vinculoA1 = vinculo.id;
-        else vinculoA2 = vinculo.id;
+        else if (n === 'Dois') vinculoA2 = vinculo.id;
+        else vinculoA3 = vinculo.id;
       }
     },
     { usuarioId: atorA.usuarioId },
@@ -130,11 +146,11 @@ beforeAll(async () => {
     async (tx) => {
       await modulos.ligar(
         tx,
-        { escritorioId: c, usuarioId: 'sem-uso' },
+        { escritorioId: c, usuarioId: usuarioC },
         'PESSOAS',
       );
     },
-    {},
+    { usuarioId: usuarioC },
   );
   app = await criarApp();
   adminA = await entrar(emailA);
@@ -173,8 +189,10 @@ it('cria afastamento aberto e devolve o prazo da tabela (concessao acima de 15)'
 });
 
 it('a especie no banco esta cifrada (raw nao ve o texto)', async () => {
-  const [linha] = await tenant.run(escritorioA, (tx) =>
-    tx.$queryRaw<{ cifrada: string }[]>`
+  const [linha] = await tenant.run(
+    escritorioA,
+    (tx) =>
+      tx.$queryRaw<{ cifrada: string }[]>`
       SELECT "especieCifrada" AS cifrada FROM "Afastamento" WHERE id = ${afastAberto}`,
   );
   expect(linha.cifrada).not.toContain('AUXILIO');
@@ -182,29 +200,31 @@ it('a especie no banco esta cifrada (raw nao ve o texto)', async () => {
 });
 
 it('dois crias simultaneos no mesmo vinculo: um cria, o outro 409', async () => {
+  // corpos identicos: quem vencer a trava deixa a linha 08-01..08-31, e os testes de
+  // lista/prazo de baixo dependem desse intervalo estar gravado.
   const dois = await Promise.all([
     enviar('post', '/dp/afastamentos', adminA, {
-      vinculoId: vinculoA1,
+      vinculoId: vinculoA3,
       especie: 'MATERNIDADE',
       inicio: '2026-08-01',
       fim: '2026-08-31',
     }),
     enviar('post', '/dp/afastamentos', adminA, {
-      vinculoId: vinculoA1,
+      vinculoId: vinculoA3,
       especie: 'MATERNIDADE',
-      inicio: '2026-08-10',
-      fim: '2026-09-01',
+      inicio: '2026-08-01',
+      fim: '2026-08-31',
     }),
   ]);
   expect(dois.map((r) => r.status).sort()).toEqual([201, 409]);
   const rejeitado = dois.find((r) => r.status === 409);
-  expect(mensagem(rejeitado!.body ? rejeitado : ({} as request.Response))).toBe(
+  expect(mensagem(rejeitado ?? ({} as request.Response))).toBe(
     'afastamento em andamento',
   );
   const total = await tenant.run(escritorioA, (tx) =>
-    tx.afastamento.count({ where: { vinculoId: vinculoA1 } }),
+    tx.afastamento.count({ where: { vinculoId: vinculoA3 } }),
   );
-  expect(total).toBe(2);
+  expect(total).toBe(1);
 });
 
 it('observacao com conteudo clinico e especie invalida: 400', async () => {
@@ -260,9 +280,11 @@ it('lista por estado e audita a leitura; estado invalido 400', async () => {
 
 it('fechado mostra o fim de afastamento no prazo e aceita prorrogacao', async () => {
   const prazo = corpo<AfastamentoDto>(
-    await enviar('get', `/dp/afastamentos/${afastFechado}/prazo`, adminA).expect(
-      200,
-    ),
+    await enviar(
+      'get',
+      `/dp/afastamentos/${afastFechado}/prazo`,
+      adminA,
+    ).expect(200),
   );
   expect(prazo.inicio).toBe('2026-08-01');
   expect(prazo.prazo).toMatchObject({
@@ -323,13 +345,16 @@ it('retorno com nova doenca: afastamento seguinte de mesma especie dentro da jan
     }).expect(201),
   );
   const prazoAnterior = corpo<AfastamentoDto>(
-    await enviar('get', `/dp/afastamentos/${novo.id}/prazo`, adminA).expect(200),
+    await enviar('get', `/dp/afastamentos/${novo.id}/prazo`, adminA).expect(
+      200,
+    ),
   );
   expect(prazoAnterior.prazo).toMatchObject({
     codigo: 'NOVA_DOENCA_NO_PRAZO',
     venceEm: '2026-08-01',
   });
-  expect(seguinte.prazo?.codigo).toBe('CONCESSAO_MAIOR_15');
+  expect(seguinte.prazo?.codigo).toBe('FIM_AFASTAMENTO');
+  expect(seguinte.prazo?.venceEm).toBe('2026-09-15');
 });
 
 it('prazo de id inexistente: 404; id malformado: 400', async () => {

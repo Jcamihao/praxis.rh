@@ -10,11 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { type Ator } from '../comum/ator';
-import {
-  diaCivil,
-  hojeEmSaoPaulo,
-  numeroDoDia,
-} from '../comum/datas';
+import { diaCivil, hojeEmSaoPaulo, numeroDoDia } from '../comum/datas';
 import { CriptografiaService } from '../criptografia/criptografia.service';
 import type {
   CriarAfastamentoDto,
@@ -29,6 +25,7 @@ import {
 } from './campos-afastamento';
 import { RELOGIO, type Relogio } from './relogio';
 import { contemConteudoClinico } from './regras/conteudo-clinico';
+import { prazoPendente } from './regras/pendencias-afastamento';
 import {
   ESPECIES_AFASTAMENTO,
   prazoCorrente,
@@ -54,6 +51,13 @@ export type AfastamentoDto = {
 };
 
 type LinhaAfastamento = Prisma.AfastamentoGetPayload<object>;
+
+export type CandidatoPrazo = {
+  afastamentoId: string;
+  empresaClienteId: string;
+  vinculoId: string;
+  prazo: PrazoVigente;
+};
 
 const LIMITE_AFASTAMENTOS = 100;
 
@@ -101,10 +105,13 @@ export class AfastamentosService {
       where: {
         escritorioId,
         vinculoId: dto.vinculoId,
-        OR: [{ fim: null }, { fim: { gte: dto.inicio } }],
+        OR: [
+          { fim: null },
+          { fim: { gte: new Date(`${dto.inicio}T00:00:00Z`) } },
+        ],
         ...(fimNovo === null
           ? {}
-          : { inicio: { lte: fimNovo } }),
+          : { inicio: { lte: new Date(`${fimNovo}T00:00:00Z`) } }),
       },
       select: { id: true },
     });
@@ -185,11 +192,7 @@ export class AfastamentosService {
     return { itens, ilegiveis };
   }
 
-  async prazo(
-    tx: Tx,
-    ator: Ator,
-    id: string,
-  ): Promise<AfastamentoDto> {
+  async prazo(tx: Tx, ator: Ator, id: string): Promise<AfastamentoDto> {
     const linha = await tx.afastamento.findFirst({
       where: { id, escritorioId: ator.escritorioId },
     });
@@ -308,7 +311,11 @@ export class AfastamentosService {
     };
   }
 
-  private diasAcumulados(inicio: string, fim: string | null, hoje: string): number {
+  private diasAcumulados(
+    inicio: string,
+    fim: string | null,
+    hoje: string,
+  ): number {
     const ultimo = fim ?? (hoje < inicio ? inicio : hoje);
     return numeroDoDia(ultimo) - numeroDoDia(inicio) + 1;
   }
@@ -341,5 +348,45 @@ export class AfastamentosService {
     } catch {
       return null;
     }
+  }
+
+  // Candidatos da fonte AFASTAMENTO_PRAZO (motor 18): afastamentos cujo prazo vigente vence em
+  // ate 15 dias (ou ja venceu). Ilegiveis sao pulados com aviso; teto de listagem vira
+  // truncado, que o motor interpreta como "nao posso resolver ninguem desta origem".
+  async candidatosPrazo(
+    tx: Tx,
+    escritorioId: string,
+  ): Promise<{ candidatos: CandidatoPrazo[]; truncado: boolean }> {
+    const hoje = hojeEmSaoPaulo(this.relogio());
+    const linhas = await tx.afastamento.findMany({
+      where: { escritorioId },
+      orderBy: { inicio: 'desc' },
+      take: LIMITE_AFASTAMENTOS + 1,
+    });
+    const truncado = linhas.length > LIMITE_AFASTAMENTOS;
+    const candidatos: CandidatoPrazo[] = [];
+    for (const linha of linhas.slice(0, LIMITE_AFASTAMENTOS)) {
+      try {
+        const resposta = await this.paraResposta(tx, escritorioId, linha);
+        const prazo = resposta.prazo;
+        if (prazo !== null && prazoPendente(prazo, hoje)) {
+          candidatos.push({
+            afastamentoId: linha.id,
+            empresaClienteId: linha.empresaClienteId,
+            vinculoId: linha.vinculoId,
+            prazo,
+          });
+        }
+      } catch {
+        this.logger.warn(
+          JSON.stringify({
+            evento: 'afastamento_ilegivel',
+            id: linha.id,
+            contexto: 'fonte-prazo',
+          }),
+        );
+      }
+    }
+    return { candidatos, truncado };
   }
 }

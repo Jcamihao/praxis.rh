@@ -1,8 +1,11 @@
 import { Module } from '@nestjs/common';
 import { AuditoriaModule } from '../auditoria/auditoria.module';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
+import { DpModule } from '../dp/dp.module';
 import { MensageriaModule } from '../mensageria/mensageria.module';
 import { PessoasModule } from '../pessoas/pessoas.module';
+import { FonteAfastamentoPrazo } from './pendencias/fontes/fonte-afastamento-prazo';
+import { FonteAtestadoSoma } from './pendencias/fontes/fonte-atestado-soma';
 import { FonteDocumentosVencendo } from './pendencias/fontes/fonte-documentos-vencendo';
 import { PendenciasRegraController } from './pendencias/pendencias-regra.controller';
 import { PendenciasRegraRepositorio } from './pendencias/pendencias-regra.repositorio';
@@ -17,6 +20,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
   imports: [
     AuditoriaModule,
     CriptografiaModule,
+    DpModule,
     MensageriaModule,
     PessoasModule,
   ],
@@ -26,10 +30,20 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     PendenciasRegraService,
     PendenciasRegraRepositorio,
     FonteDocumentosVencendo,
+    FonteAfastamentoPrazo,
+    FonteAtestadoSoma,
     {
       provide: PENDENCIA_FONTES,
-      useFactory: (documentos: FonteDocumentosVencendo) => [documentos],
-      inject: [FonteDocumentosVencendo],
+      useFactory: (
+        documentos: FonteDocumentosVencendo,
+        prazo: FonteAfastamentoPrazo,
+        soma: FonteAtestadoSoma,
+      ) => [documentos, prazo, soma],
+      inject: [
+        FonteDocumentosVencendo,
+        FonteAfastamentoPrazo,
+        FonteAtestadoSoma,
+      ],
     },
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
