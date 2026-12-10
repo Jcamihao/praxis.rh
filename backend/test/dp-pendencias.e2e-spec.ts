@@ -40,6 +40,7 @@ let escritorios: string[];
 let adminA: Sessao;
 let adminB: Sessao;
 let usuarioA: string;
+let empresaPd: string;
 let vinculoSoma1: string;
 let vinculoSoma2: string;
 let vinculoPrazo: string;
@@ -51,7 +52,7 @@ async function entrar(email: string): Promise<Sessao> {
 }
 
 function enviar(
-  metodo: 'get' | 'post',
+  metodo: 'get' | 'post' | 'patch',
   url: string,
   sessao: Sessao,
   corpo?: object,
@@ -60,7 +61,7 @@ function enviar(
     [metodo](url)
     .set('Origin', ORIGEM_TESTE)
     .set('Cookie', sessao.cookie);
-  if (metodo === 'post') {
+  if (metodo !== 'get') {
     return chamada.set('x-csrf-token', sessao.csrf).send(corpo ?? {});
   }
   return chamada;
@@ -125,6 +126,7 @@ beforeAll(async () => {
           cnpj: '11222333000251',
         },
       });
+      empresaPd = empresa.id;
       for (const chave of ['soma1', 'soma2', 'prazo', 'quinze'] as const) {
         const pessoa = await tx.pessoa.create({
           data: { escritorioId: a, nome: `Trabalhador ${chave}` },
@@ -288,5 +290,112 @@ describe('prazo do afastamento vira pendencia', () => {
     const itens = await sugeridas(adminB);
     expect(comOrigem(itens, 'AFASTAMENTO_PRAZO')).toHaveLength(0);
     expect(comOrigem(itens, 'ATESTADO_SOMA')).toHaveLength(0);
+    expect(comOrigem(itens, 'CHECKLIST_PASSO_VENCIDO')).toHaveLength(0);
+  });
+});
+
+describe('passo de checklist vencido vira pendencia', () => {
+  // Admissao completada ha 3 dias: alvo T+0 e T+2 ficaram para tras, T+3 (hoje) e T+5 nao. A
+  // instancia do checklist nasce do GET de trabalho (task 6); a fonte so enxerga o que ja
+  // foi instanciado — listar lembretes nunca escreve no DP.
+  let admissao: string;
+  let checklistId: string;
+
+  beforeAll(async () => {
+    const hoje = hojeEmSaoPaulo(new Date());
+    const completaEm = somarDias(hoje, -3);
+    admissao = randomUUID();
+    await tenant.run(
+      escritorioA,
+      async (tx) => {
+        const pessoa = await tx.pessoa.create({
+          data: { escritorioId: escritorioA, nome: 'Novo admitido DP-PD' },
+        });
+        await tx.admissao.create({
+          data: {
+            id: admissao,
+            escritorioId: escritorioA,
+            empresaClienteId: empresaPd,
+            pessoaId: pessoa.id,
+            cargo: 'Operador',
+            dataInicio: new Date('2026-12-01T00:00:00Z'),
+            status: 'COMPLETA',
+            completaEm: new Date(`${completaEm}T12:00:00Z`),
+            criadoPorId: usuarioA,
+          },
+        });
+      },
+      { usuarioId: usuarioA },
+    );
+  });
+
+  it('instanciado o checklist, os tres passos fora do prazo sugerem cada um sua pendencia', async () => {
+    const lista = await enviar(
+      'get',
+      '/dp/checklists?evento=ADMISSAO',
+      adminA,
+    ).expect(200);
+    const item = (
+      lista.body as { itens: { id: string; eventoId: string }[] }
+    ).itens.find((i) => i.eventoId === admissao);
+    expect(item).toBeDefined();
+    checklistId = item!.id;
+    const hoje = hojeEmSaoPaulo(new Date());
+    const itens = await sugeridas(adminA);
+    const minhas = comOrigem(itens, 'CHECKLIST_PASSO_VENCIDO');
+    expect(minhas).toHaveLength(3);
+    const titulos = minhas.map((i) => i.titulo).sort();
+    expect(titulos).toEqual(
+      [
+        expect.stringContaining('ASO admissional'),
+        expect.stringContaining('Comunicacao ao gestor'),
+        expect.stringContaining('Contrato assinado'),
+      ].sort(),
+    );
+    const aso = minhas.filter((i) => i.titulo.includes('ASO admissional'));
+    expect(aso).toHaveLength(1);
+    expect(aso[0].venceEm).toBe(somarDias(hoje, -3));
+    // os dois ainda dentro do prazo nao sugerem nada
+    expect(minhas.some((i) => i.titulo.includes('Beneficios'))).toBe(false);
+    expect(
+      minhas.some((i) => i.titulo.includes('Cadastro CBO/sindicato')),
+    ).toBe(false);
+  });
+
+  it('concluir o passo resolve a pendencia dele na proxima listagem', async () => {
+    const antes = await sugeridas(adminA);
+    const alvo = antes
+      .filter((i) => i.origem === 'CHECKLIST_PASSO_VENCIDO')
+      .find((i) => i.titulo.includes('ASO admissional'));
+    expect(alvo).toBeDefined();
+    await enviar(
+      'patch',
+      `/dp/checklists/${checklistId}/passos/ASO_ADMISSIONAL`,
+      adminA,
+      { feito: true },
+    ).expect(200);
+    const depois = await sugeridas(adminA);
+    const restam = depois.filter(
+      (i) =>
+        i.origem === 'CHECKLIST_PASSO_VENCIDO' &&
+        i.titulo.includes('ASO admissional'),
+    );
+    expect(restam).toHaveLength(0);
+    // os outros dois vencidos seguem sugeridos: a chave e o id do passo, uma linha nao resolve a outra
+    expect(
+      depois.filter((i) => i.origem === 'CHECKLIST_PASSO_VENCIDO'),
+    ).toHaveLength(2);
+    const resolvidas = await enviar(
+      'get',
+      '/lembretes/sugeridos?estado=RESOLVIDA',
+      adminA,
+    ).expect(200);
+    expect(
+      (resolvidas.body as Lista).itens.some(
+        (i) =>
+          i.origem === 'CHECKLIST_PASSO_VENCIDO' &&
+          i.titulo.includes('ASO admissional'),
+      ),
+    ).toBe(true);
   });
 });

@@ -6,6 +6,7 @@ import { MensageriaModule } from '../mensageria/mensageria.module';
 import { PessoasModule } from '../pessoas/pessoas.module';
 import { FonteAfastamentoPrazo } from './pendencias/fontes/fonte-afastamento-prazo';
 import { FonteAtestadoSoma } from './pendencias/fontes/fonte-atestado-soma';
+import { FonteChecklistVencido } from './pendencias/fontes/fonte-checklist-vencido';
 import { FonteDocumentosVencendo } from './pendencias/fontes/fonte-documentos-vencendo';
 import { PendenciasRegraController } from './pendencias/pendencias-regra.controller';
 import { PendenciasRegraRepositorio } from './pendencias/pendencias-regra.repositorio';
@@ -32,17 +33,20 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     FonteDocumentosVencendo,
     FonteAfastamentoPrazo,
     FonteAtestadoSoma,
+    FonteChecklistVencido,
     {
       provide: PENDENCIA_FONTES,
       useFactory: (
         documentos: FonteDocumentosVencendo,
         prazo: FonteAfastamentoPrazo,
         soma: FonteAtestadoSoma,
-      ) => [documentos, prazo, soma],
+        checklist: FonteChecklistVencido,
+      ) => [documentos, prazo, soma, checklist],
       inject: [
         FonteDocumentosVencendo,
         FonteAfastamentoPrazo,
         FonteAtestadoSoma,
+        FonteChecklistVencido,
       ],
     },
     { provide: RELOGIO, useValue: relogioDoSistema },
