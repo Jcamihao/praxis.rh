@@ -65,3 +65,62 @@ Decisões tomadas na implementação, para o revisor e o dono:
 4. Relógio injetado por token `RELOGIO` (`src/lembretes/relogio.ts`): os unitários usam instante fixo; os e2e usam o relógio real e datas relativas a hoje em Sao Paulo.
 5. `DELETE` de outro analista: 403 só depois de achar o lembrete no escritório; id de outro escritório ou inexistente = 404.
 6. Migration: `20261204120000_lembrete`. Teste de limpeza `test/acesso-owner.ts` agora apaga `Lembrete` antes de `Admissao` e `Usuario`.
+
+## 8. Pendências sugeridas (item 18 dos conectores)
+
+Motor de pendências: uma sugestão por chave natural (origem + referência). O usuário aceita (vira `Lembrete` comum) ou dispensa. Sem notificação externa, sem agendador: a geração acontece sob demanda, quando a lista é lida.
+
+### Modelo (tabela `PendenciaRegra`, migration `20261214130000_pendencia_regra`)
+- `origem` (CHECK): hoje só `DOCUMENTO_VENCENDO`. Origem nova = entrada no CHECK (migration) + fonte nova + teste.
+- `chave`: única por escritório e origem (`ON CONFLICT DO NOTHING`). Documento: `DOC:<documentoId>:<validade>`. Renovar a validade gera chave nova.
+- `estado` (CHECK): `SUGERIDA`, `ACEITA`, `DISPENSADA`, `RESOLVIDA`. CHECKs garantem os campos de cada estado (ACEITA exige `lembreteId` e decisão; RESOLVIDA exige `resolvidoEm`).
+- Referências opcionais com FK composta por escritório: `empresaClienteId`, `pessoaId`, `vinculoId`, `lembreteId`, `decididoPorId`.
+- `titulo`: até 120 caracteres, **cifrado pelo app** (AAD `aadDe('PendenciaRegra','titulo',id,escritorioId)`), porque cita nome de pessoa como o título do Lembrete. Acima de 120 corta e marca com `...`.
+- Sem `venceEm` mutável: a data vem do documento.
+
+### Fontes (`src/lembretes/pendencias/`)
+- Interface `FontePendencia { origem; coletar(escritorioId, hoje) }`. Devolve `ColetaPendencia { candidatos, completa }`.
+- `completa = false` (teto da listagem atingido) cria o que veio, mas **não resolve** nada da origem: o que não veio não pode ser dado como resolvido.
+- Fontes entram pela lista `PENDENCIA_FONTES` (multi-provider) no módulo. O motor (`PendenciasRegraService`) não conhece nenhuma fonte concreta.
+- `FonteDocumentosVencendo`: documentos APROVADOS com validade em até 30 dias (`DocumentosVencendoService.listar`). Sem o módulo PESSOAS ligado, devolve nada e completa. Vínculo desligado ou documento sem validade saem da lista na próxima leitura.
+
+### Rotas (`/lembretes/sugeridos`, ADMIN e ANALISTA, `Cache-Control: no-store`)
+- `GET /lembretes/sugeridos?estado=`: padrão `SUGERIDA`. Estados válidos: os quatro acima (outro valor = 400). Resposta: `{ itens, total }`, até 100 itens, ordenados por vencimento. Antes de listar, sincroniza as fontes.
+- `POST /lembretes/sugeridos/:id/aceitar`: recibo `{ pendenciaId, estado: 'ACEITA', lembrete: { id, titulo, venceEm } }`.
+- `POST /lembretes/sugeridos/:id/dispensar`: recibo `{ pendenciaId, estado: 'DISPENSADA', decididoEm }`.
+- Erros: 400 id que não é UUID ou `estado` inválido; 401 sem sessão; 404 `nao encontrado` (id inexistente ou de outro escritório); 409 `pendencia ja decidida` (já aceita, dispensada ou resolvida).
+- Rota própria `lembretes/sugeridos`, declarada em controller separado: não cai em `:id` de `/lembretes` (teste e2e).
+
+### Geração sob demanda e idempotência
+- Cada leitura coleta as fontes **fora** da transação de escrita e depois grava numa transação do escritório.
+- Criação: `INSERT ... ON CONFLICT DO NOTHING` pela chave. Leituras concorrentes não duplicam nem falham.
+- Resolução: só `SUGERIDA` vira `RESOLVIDA`, e só com coleta completa. `ACEITA`, `DISPENSADA` e `RESOLVIDA` nunca voltam a `SUGERIDA` e nunca são duplicadas.
+- Por que sob demanda (decisão D5, aceita): sem agendador e sem fila, coerente com "sem RabbitMQ". Custo: a pendência só aparece quando alguém abre a lista.
+
+### Aceite e dispensa
+- Aceite numa transação só: trava a linha (`SELECT ... FOR NO KEY UPDATE`), exige `SUGERIDA`, cria o `Lembrete` pelo mesmo caminho de `POST /lembretes` (regra e auditoria reaproveitadas, sem duplicar), e marca `ACEITA` com `lembreteId`, `decididoPorId` e `decididoEm`. Falha em qualquer passo desfaz tudo (teste de falha injetada nos dois passos).
+- Duplo clique ou aceite concorrente: um 200, um 409, um lembrete só.
+- Dispensa: mesmo trava e mesma regra, vira `DISPENSADA`. Some da lista padrão e não volta enquanto a chave for a mesma.
+- Identidade (`usuarioId`, `escritorioId`) sempre do token.
+
+### Auditoria
+- Aceite: `CRIOU` em `Lembrete` (o da criação normal) e `ALTEROU` em `PendenciaRegra`.
+- Dispensa: `ALTEROU` em `PendenciaRegra`.
+- Geração (sincronização) não audita: é efeito de leitura, sem decisão humana.
+- Recurso novo `PendenciaRegra` entrou no conjunto fechado de recursos (com teste). Sem valor de campo na trilha.
+
+### Grants do papel do app (`praxis_rh_app`)
+- `SELECT` e `INSERT` na tabela. **Sem `DELETE`.**
+- `UPDATE` só em `estado`, `lembreteId`, `decididoPorId`, `decididoEm` e `resolvidoEm`. Origem, chave, título, vencimento e referências não mudam pelo app.
+- RLS `tenant_isolation` (ENABLE + FORCE), como as outras tabelas de escritório.
+
+### Limitações aceitas (não redescobrir)
+- Título é fixo na criação: "vence em" não vira "venceu em" depois que a data passa. Se o dono quiser, a sincronização passa a atualizar o título das SUGERIDAS.
+- Documento renovado: a sugestão antiga fica `RESOLVIDA` e a nova aparece como `SUGERIDA`, com nova chave.
+- Lista com mais de 100 pendências: `total` mostra a contagem real, mas só 100 itens vêm na resposta. Sem paginação nesta versão.
+- Falha de rede depois do COMMIT do aceite: o cliente deve reconsultar `GET /lembretes/sugeridos` (ou `?estado=ACEITA`), não repetir o POST. Repetir dá 409 de qualquer forma.
+
+### Fora deste item
+- Notificação externa (e-mail, push) para pendência: fora.
+- Outras origens (obrigação, folha não fechada, afastamento sem benefício): fontes futuras, cada uma com a sua.
+- Tela da aba "sugeridos" no front: fora deste backend.
