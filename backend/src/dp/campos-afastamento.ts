@@ -48,5 +48,9 @@ export function decifrarObservacao(
   id: string,
   valor: string,
 ): string {
-  return cripto.decifrar(escritorioId, valor, aadDaObservacao(id, escritorioId));
+  return cripto.decifrar(
+    escritorioId,
+    valor,
+    aadDaObservacao(id, escritorioId),
+  );
 }

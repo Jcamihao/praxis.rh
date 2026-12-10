@@ -11,7 +11,9 @@ import {
 describe('TEMPLATE_ADMISSAO', () => {
   it('sao os 5 passos da spec B com os offsets combinados', () => {
     expect(TEMPLATE_ADMISSAO.codigo).toBe('ADMISSAO');
-    expect(TEMPLATE_ADMISSAO.passos.map((p) => [p.codigo, p.offsetDias])).toEqual([
+    expect(
+      TEMPLATE_ADMISSAO.passos.map((p) => [p.codigo, p.offsetDias]),
+    ).toEqual([
       ['ASO_ADMISSIONAL', 0],
       ['CONTRATO_ASSINADO', 2],
       ['CADASTRO_CBO_SINDICATO', 3],
@@ -40,11 +42,36 @@ describe('instanciar', () => {
 
   it('parametro neutro instancia os 5 passos com alvo = evento + offset', () => {
     expect(instanciar(evento, PARAMETRO_NEUTRO)).toEqual([
-      { codigo: 'ASO_ADMISSIONAL', titulo: 'ASO admissional', alvoEm: '2026-12-10', papel: 'ANALISTA' },
-      { codigo: 'CONTRATO_ASSINADO', titulo: 'Contrato assinado', alvoEm: '2026-12-12', papel: 'ADMIN' },
-      { codigo: 'CADASTRO_CBO_SINDICATO', titulo: 'Cadastro CBO/sindicato', alvoEm: '2026-12-13', papel: 'ANALISTA' },
-      { codigo: 'BENEFICIOS', titulo: 'Beneficios', alvoEm: '2026-12-15', papel: 'ANALISTA' },
-      { codigo: 'COMUNICACAO_GESTOR', titulo: 'Comunicacao ao gestor', alvoEm: '2026-12-10', papel: 'ADMIN' },
+      {
+        codigo: 'ASO_ADMISSIONAL',
+        titulo: 'ASO admissional',
+        alvoEm: '2026-12-10',
+        papel: 'ANALISTA',
+      },
+      {
+        codigo: 'CONTRATO_ASSINADO',
+        titulo: 'Contrato assinado',
+        alvoEm: '2026-12-12',
+        papel: 'ADMIN',
+      },
+      {
+        codigo: 'CADASTRO_CBO_SINDICATO',
+        titulo: 'Cadastro CBO/sindicato',
+        alvoEm: '2026-12-13',
+        papel: 'ANALISTA',
+      },
+      {
+        codigo: 'BENEFICIOS',
+        titulo: 'Beneficios',
+        alvoEm: '2026-12-15',
+        papel: 'ANALISTA',
+      },
+      {
+        codigo: 'COMUNICACAO_GESTOR',
+        titulo: 'Comunicacao ao gestor',
+        alvoEm: '2026-12-10',
+        papel: 'ADMIN',
+      },
     ]);
   });
 
@@ -67,9 +94,9 @@ describe('instanciar', () => {
       'CADASTRO_CBO_SINDICATO',
       'COMUNICACAO_GESTOR',
     ]);
-    expect(
-      passos.find((p) => p.codigo === 'CONTRATO_ASSINADO')?.alvoEm,
-    ).toBe('2026-12-20');
+    expect(passos.find((p) => p.codigo === 'CONTRATO_ASSINADO')?.alvoEm).toBe(
+      '2026-12-20',
+    );
   });
 
   it('offset para codigo que nao existe no template e ignorado em seguranca', () => {
@@ -85,9 +112,9 @@ describe('instanciar', () => {
       desativados: [],
       offsetsDias: { CONTRATO_ASSINADO: 0 },
     });
-    expect(
-      passos.find((p) => p.codigo === 'CONTRATO_ASSINADO')?.alvoEm,
-    ).toBe('2026-12-10');
+    expect(passos.find((p) => p.codigo === 'CONTRATO_ASSINADO')?.alvoEm).toBe(
+      '2026-12-10',
+    );
   });
 
   it('virada de mes no offset: T+5 de 28-12 cai em janeiro', () => {
@@ -95,8 +122,8 @@ describe('instanciar', () => {
       { ...evento, dataEvento: '2026-12-28' },
       PARAMETRO_NEUTRO,
     );
-    expect(
-      passos.find((p) => p.codigo === 'BENEFICIOS')?.alvoEm,
-    ).toBe('2027-01-02');
+    expect(passos.find((p) => p.codigo === 'BENEFICIOS')?.alvoEm).toBe(
+      '2027-01-02',
+    );
   });
 });

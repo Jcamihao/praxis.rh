@@ -82,6 +82,11 @@ export async function apagarEscritorios(ids: string[]): Promise<void> {
         where: { escritorioId: id },
       });
       await tx.afastamento.deleteMany({ where: { escritorioId: id } });
+      // Checklist (DP fase 1): passos antes do checklist (FK RESTRICT); o checklist referencia
+      // Admissao e EmpresaCliente (RESTRICT), que dao sequencia. Parametro antes da empresa.
+      await tx.checklistPasso.deleteMany({ where: { escritorioId: id } });
+      await tx.checklist.deleteMany({ where: { escritorioId: id } });
+      await tx.checklistParametro.deleteMany({ where: { escritorioId: id } });
       // PendenciaRegra (item 18): referencia Lembrete, Vinculo, Pessoa, EmpresaCliente e Usuario (FK RESTRICT): apaga antes deles.
       await tx.pendenciaRegra.deleteMany({ where: { escritorioId: id } });
       // DesligamentoExcecao (item 9): referencia Vinculo e Usuario (FK RESTRICT): apaga antes deles.

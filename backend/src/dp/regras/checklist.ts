@@ -21,15 +21,30 @@ export type TemplateChecklist = {
 export const TEMPLATE_ADMISSAO: TemplateChecklist = {
   codigo: 'ADMISSAO',
   passos: [
-    { codigo: 'ASO_ADMISSIONAL', titulo: 'ASO admissional', offsetDias: 0, papel: 'ANALISTA' },
-    { codigo: 'CONTRATO_ASSINADO', titulo: 'Contrato assinado', offsetDias: 2, papel: 'ADMIN' },
+    {
+      codigo: 'ASO_ADMISSIONAL',
+      titulo: 'ASO admissional',
+      offsetDias: 0,
+      papel: 'ANALISTA',
+    },
+    {
+      codigo: 'CONTRATO_ASSINADO',
+      titulo: 'Contrato assinado',
+      offsetDias: 2,
+      papel: 'ADMIN',
+    },
     {
       codigo: 'CADASTRO_CBO_SINDICATO',
       titulo: 'Cadastro CBO/sindicato',
       offsetDias: 3,
       papel: 'ANALISTA',
     },
-    { codigo: 'BENEFICIOS', titulo: 'Beneficios', offsetDias: 5, papel: 'ANALISTA' },
+    {
+      codigo: 'BENEFICIOS',
+      titulo: 'Beneficios',
+      offsetDias: 5,
+      papel: 'ANALISTA',
+    },
     {
       codigo: 'COMUNICACAO_GESTOR',
       titulo: 'Comunicacao ao gestor',

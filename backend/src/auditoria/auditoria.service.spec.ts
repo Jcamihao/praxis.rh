@@ -65,6 +65,8 @@ describe('listas de auditoria', () => {
       'RescisaoCalculo',
       'Afastamento',
       'AfastamentoProrrogacao',
+      'Checklist',
+      'ChecklistPasso',
     ]);
   });
 });

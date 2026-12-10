@@ -1,4 +1,11 @@
-import { IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
+import {
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 import { ESPECIES_AFASTAMENTO } from './regras/prazos';
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
