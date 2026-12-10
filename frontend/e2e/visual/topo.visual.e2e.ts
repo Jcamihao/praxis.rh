@@ -16,6 +16,7 @@ const TELAS_MEDIDAS = [
   { nome: 'pessoa', tela: TELA('pessoa'), rota: '/app/pessoas/PES-LUCAS' },
   { nome: 'pessoa-vinculos', tela: TELA('pessoa'), rota: '/app/pessoas/PES-LUCAS', aba: /^Vínculos/ },
   { nome: 'ponto', tela: TELA('ponto'), rota: '/app/ponto', agora: new Date('2026-12-03T15:20:00-03:00') },
+  { nome: 'mes', tela: TELA('mes'), rota: '/app/ponto/VIN-0003', agora: new Date('2026-11-25T10:00:00-03:00') },
   { nome: 'pessoa-admissoes', tela: TELA('pessoa'), rota: '/app/pessoas/PES-LUCAS', aba: /^Admissões ligadas/ },
 ] as readonly { nome: string; tela: Tela; rota: string; aba?: RegExp; agora?: Date }[];
 

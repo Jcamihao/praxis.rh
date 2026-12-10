@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import type { Comparacao } from './comparacao';
-import { DETALHE_PESSOA, EMPRESAS, INICIO, PAINEL_GESTORES, PAINEL_PESSOAS, PESSOA_ID, PONTO_BANCO, PONTO_HOJE, PONTO_PENDENCIAS } from './fixtures/prototipo';
+import { AJUSTES_BANCO, DETALHE_PESSOA, EMPRESAS, FERIADOS_ANO_2026, JORNADA_PADRAO, MES_NOVEMBRO, VINCULO_MES, INICIO, PAINEL_GESTORES, PAINEL_PESSOAS, PESSOA_ID, PONTO_BANCO, PONTO_HOJE, PONTO_PENDENCIAS } from './fixtures/prototipo';
 
 // Apoio comum dos testes visuais: API mockada com os dados do protótipo, data fixa e gravação da saída.
 export const SAIDA = join(__dirname, 'saida');
@@ -27,6 +27,10 @@ export function mockarApi(pagina: Page, urlReferencia: string): Promise<void> {
     if (caminho === '/inicio') return rota.fulfill({ json: INICIO });
     if (caminho === '/empresas') return rota.fulfill({ json: EMPRESAS });
     if (caminho === '/pessoas/painel') return rota.fulfill({ json: new URL(url).searchParams.has('empresaClienteId') ? PAINEL_GESTORES : PAINEL_PESSOAS });
+    if (caminho === `/ponto/${VINCULO_MES}`) return rota.fulfill({ json: MES_NOVEMBRO });
+    if (caminho === `/ponto/${VINCULO_MES}/jornada`) return rota.fulfill({ json: JORNADA_PADRAO });
+    if (caminho === `/ponto/${VINCULO_MES}/banco-horas/ajustes`) return rota.fulfill({ json: AJUSTES_BANCO });
+    if (caminho === '/ponto/feriados') return rota.fulfill({ json: FERIADOS_ANO_2026 });
     if (caminho === '/ponto/hoje') return rota.fulfill({ json: PONTO_HOJE });
     if (caminho === '/ponto/pendencias') return rota.fulfill({ json: PONTO_PENDENCIAS });
     if (caminho === '/ponto/banco-horas') return rota.fulfill({ json: PONTO_BANCO });

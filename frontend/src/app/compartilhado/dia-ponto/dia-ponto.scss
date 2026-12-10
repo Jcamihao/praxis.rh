@@ -5,7 +5,7 @@
 
 .linha {
   display: grid;
-  grid-template-columns: 72px repeat(4, minmax(0, 1fr)) 80px 180px;
+  grid-template-columns: 72px repeat(4, minmax(0, 1fr)) 80px 150px;
   gap: 12px;
   align-items: center;
   padding: 10px 8px;
@@ -137,9 +137,4 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .ajustar {
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
-  }
 }

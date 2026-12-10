@@ -235,3 +235,66 @@ export const PONTO_BANCO = {
   equipeMin: PONTO_HOJE.bancoEquipeMin,
   itens: [...PESSOAS].sort((a, b) => minutos(b[9]) - minutos(a[9])).map((p) => ({ vinculoId: vinculo(p[0]), saldoMin: minutos(p[9]) })),
 };
+
+// Mês de novembro de Camila Duarte (Rodada 3, tela mes): mesma fórmula do protótipo (PUN0, AUS_NOV, PEND0, PREV).
+export const VINCULO_MES = vinculo('PX-0003');
+const FERIADOS_NOV = [2, 15, 20];
+const AUSENCIAS_NOV = [23, 24];
+const PENDENTES_NOV = [11, 26];
+const SALDO_ANTERIOR_MIN = 130;
+const AJUSTES_MIN = 120 - 90;
+const JORNADA_MIN = 480;
+const diaNov = (d: number): string => `2026-11-${String(d).padStart(2, '0')}`;
+
+function batidasDoDia(d: number): [number, number, number, number] | null {
+  const dow = new Date(2026, 10, d).getDay();
+  if (dow === 0 || dow === 6 || FERIADOS_NOV.includes(d) || AUSENCIAS_NOV.includes(d) || PENDENTES_NOV.includes(d)) return null;
+  const entrada = 530 + ((d * 7) % 15);
+  const saidaIntervalo = 720 + (d % 5);
+  const retorno = saidaIntervalo + 60 + (d % 3);
+  const saida = retorno + (JORNADA_MIN - (saidaIntervalo - entrada)) + ((d * 5) % 25);
+  return [entrada, saidaIntervalo, retorno, saida];
+}
+
+const marcacoesNov = Array.from({ length: 30 }, (_, i) => i + 1).flatMap((d) => {
+  const b = batidasDoDia(d);
+  if (!b) return [];
+  const trabalhado = b[1] - b[0] + (b[3] - b[2]);
+  return [{
+    vinculoId: VINCULO_MES,
+    dia: diaNov(d),
+    entrada: hhmm(b[0]),
+    saidaIntervalo: hhmm(b[1]),
+    retornoIntervalo: hhmm(b[2]),
+    saida: hhmm(b[3]),
+    atrasoMin: 0,
+    trabalhadoMin: trabalhado,
+    origem: 'MANUAL',
+    observacao: null,
+    atualizadoEm: '2026-11-30T12:00:00.000Z',
+  }];
+});
+const trabalhadoNov = marcacoesNov.reduce((t, m) => t + m.trabalhadoMin, 0);
+const excedenteNov = marcacoesNov.reduce((t, m) => t + m.trabalhadoMin - JORNADA_MIN, 0);
+
+export const MES_NOVEMBRO = {
+  dias: marcacoesNov,
+  trabalhadoMin: trabalhadoNov,
+  saldoMesMin: excedenteNov,
+  saldoBancoMin: SALDO_ANTERIOR_MIN + excedenteNov + AJUSTES_MIN,
+  pendencias: PENDENTES_NOV.map(diaNov),
+};
+
+export const JORNADA_PADRAO = { entradaPrevista: '09:00', jornadaDiariaMin: JORNADA_MIN, diasUteis: [1, 2, 3, 4, 5] };
+
+export const AJUSTES_BANCO = {
+  itens: [
+    { id: 'AJ-1', dia: '2026-11-14', minutos: 120, motivo: 'Plantão no fechamento do mês', criadoEm: '2026-11-14T12:00:00.000Z' },
+    { id: 'AJ-2', dia: '2026-11-21', minutos: -90, motivo: 'Compensação de saída antecipada', criadoEm: '2026-11-21T12:00:00.000Z' },
+  ],
+};
+
+const FERIADOS_2026: [string, string][] = [['01/01', 'Confraternização Universal'], ['16/02', 'Carnaval'], ['17/02', 'Carnaval'], ['03/04', 'Sexta-feira Santa'], ['21/04', 'Tiradentes'], ['01/05', 'Dia do Trabalho'], ['04/06', 'Corpus Christi'], ['07/09', 'Independência'], ['12/10', 'Nossa Senhora Aparecida'], ['02/11', 'Finados'], ['15/11', 'Proclamação'], ['20/11', 'Consciência Negra'], ['24/12', 'Véspera de Natal (sem expediente)'], ['25/12', 'Natal'], ['31/12', 'Véspera de Ano-Novo (sem expediente)']];
+export const FERIADOS_ANO_2026 = {
+  itens: FERIADOS_2026.map(([dm, nome], i) => ({ id: `F26-${i}`, dia: `2026-${dm.slice(3)}-${dm.slice(0, 2)}`, nome })),
+};

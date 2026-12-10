@@ -14,6 +14,7 @@
 }
 
 .titulo {
+  position: relative;
   line-height: normal; /* o design não define line-height: vale o normal da fonte */
   flex: 0 0 220px;
   display: flex;
@@ -32,6 +33,7 @@
 .numero,
 .resumo {
   margin: 0;
+  line-height: 1.45;
   font-size: 14px;
   color: var(--prax-cinza);
 }
