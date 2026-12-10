@@ -368,3 +368,37 @@ describe('grants do papel praxis_rh_app: VinculoAlteracao (historico imutavel)',
     );
   });
 });
+
+describe('grants do papel praxis_rh_app (item 18: PendenciaRegra)', () => {
+  it('SELECT e INSERT na tabela, sem DELETE', async () => {
+    expect(await temPrivilegioDeTabela('PendenciaRegra', 'SELECT')).toBe(true);
+    expect(await temPrivilegioDeTabela('PendenciaRegra', 'INSERT')).toBe(true);
+    expect(await temPrivilegioDeTabela('PendenciaRegra', 'DELETE')).toBe(false);
+  });
+
+  it('UPDATE so em estado, lembreteId, decididoPorId, decididoEm e resolvidoEm (conferido em todas as colunas)', async () => {
+    expect(await colunasComUpdate('PendenciaRegra')).toEqual([
+      'decididoEm',
+      'decididoPorId',
+      'estado',
+      'lembreteId',
+      'resolvidoEm',
+    ]);
+  });
+
+  it.each([
+    'origem',
+    'chave',
+    'titulo',
+    'venceEm',
+    'escritorioId',
+    'vinculoId',
+    'pessoaId',
+    'empresaClienteId',
+    'criadoEm',
+  ])('UPDATE negado na coluna %s', async (coluna) => {
+    expect(
+      await temPrivilegioEmColuna('PendenciaRegra', coluna, 'UPDATE'),
+    ).toBe(false);
+  });
+});
