@@ -106,3 +106,66 @@ Observações:
 - Adaptador de ERP: fora de escopo (decisão aberta nº 1).
 - Nenhum `git fetch`: o estado do remoto não foi conferido.
 - `graphify update .` não rodado (regra do brief).
+
+## Rodada 2 (2026-12-10): correções da revisão sonnet
+
+Achados tratados:
+- **A1** (ordem das verbas): JSON e CSV ordenavam `evento` por string (DEDUCAO antes de PROVENTO); o GET ordena pelo enum (PROVENTO antes). Agora o rank do enum. E2E compara verba a verba com o GET, sem `.sort()`.
+- **A2**: JSON ganha `baseCalculo` (`FolhaVerba.base`), `avisos` e `calculadaEm` (gravados, nunca `now()`). Versão segue 1. Os textos de aviso vêm de constantes fixas das regras (sem interpolação, sem nome de pessoa). Teste de chaves exatas por objeto (pega campo novo vazando, ex.: `nome`).
+- **M3** (CSV tipado): célula inteira segura sai sem neutralização (`-123` sai `-123`); texto segue neutralizado (`'-123`, `'=1+1`). Admissão continua só texto, saída igual (26/26).
+- **M1**: contrato diz que o JSON é a fonte completa e o CSV é resumo; coluna `base` = categoria única por prioridade inss > irrf > fgts. Alternativa de colunas separadas fica como decisão aberta do dono; cabeçalho não muda.
+- **M2**: CNPJ mantido no JSON; nome da empresa é decisão pendente do dono (registrado no contrato 10-I).
+- **M4**: "sem teto de tamanho" e "contador em memória por instância" registrados em Desafios e riscos do handoff.
+- **B1**: contrato diz que 404, 422 e 5xx também consomem o limite; comentário do controller trocou "pagamento" por "valores de folha".
+- **B5**: teste de chaves exatas (acima).
+- FGTS/CPP/RAT por linha e `descricao` ficam fora; registrado como pendência do dono ou de task futura.
+
+Verificação (2026-12-10):
+- Unitários tocados nos fusos UTC, America/Sao_Paulo e Asia/Tokyo, 7 arquivos cada: csv-escrita 8, csv-admissao 26, limite-exportacao 8, exportacao.service 17, exportacao-canonica 24, exportacao-folha.service 12, exportacao-folha-dto 11. Todos verdes nos 3 fusos.
+- E2E `folha-exportacao`: 19/19; repetido 15x em lotes de 5 (pausa de 5 s): 15/15.
+- E2E da admissão: exportacao 25/25; exportacao-falha 2/2 (serial); exportacao-trava 1/1 (serial); grants 53/53.
+- E2E de folha: calculo 7, consolidacao 5, fechamento 12, mestres 17, modulo 5, rescisao 14, folha 6, sem-dinheiro 7, folha-rls 18 (serial). Todos verdes.
+- eslint nos arquivos tocados, prettier --check e `nest build`: sem erro.
+- tsc: nenhum erro nos arquivos desta task. Os erros que aparecem em `test/exportacao-fixtures.ts` e `test/exportacao.e2e-spec.ts` já vêm da admissão (não estão no diff desta branch).
+- Contêiner `praxis-folha-task14b-pg` parado; porta 5621 livre (ss -ltn).
+
+Mutantes (rodada 2): 28, todos mortos. Não houve equivalente para a folha. Resultado por mutante:
+- M01 exporta CALCULADA (sem checar estado nem fechadaEm): morto por exportacao-folha.service.spec.ts, e2e.
+- M02 DEDUCAO somando em proventos: morto por exportacao-canonica.spec.ts, e2e.
+- M03 ordem de linhas instavel: morto por exportacao-canonica.spec.ts.
+- M04 comparador de evento por string (ordem diferente do enum): morto por exportacao-canonica.spec.ts, e2e.
+- M05 sem escape de aspas/virgula (RFC 4180): morto por csv-escrita.spec.ts, csv-admissao.spec.ts.
+- M06 sem protecao contra injecao de formula: morto por csv-escrita.spec.ts, csv-admissao.spec.ts.
+- M07 valor em reais float no CSV: morto por exportacao-canonica.spec.ts, csv-escrita.spec.ts, e2e (vivo so em csv-admissao.spec.ts, equivalente para a admissao, que nao tem numero).
+- M08 base trocada por tratamento (fgts antes de inss): morto por exportacao-canonica.spec.ts, e2e.
+- M09 404 de empresa virando 200: morto por exportacao-folha.service.spec.ts, e2e.
+- M10 404 de competencia virando 200: morto por exportacao-folha.service.spec.ts, e2e.
+- M11 sem limite: morto por exportacao-folha.service.spec.ts, e2e.
+- M12 limite folha 31 (fora do regime da admissao): morto por limite-exportacao.spec.ts, e2e.
+- M13 limite compartilhado com admissao (mesmo balde): morto por limite-exportacao.spec.ts.
+- M14 sem auditoria EXPOROU: morto por exportacao-folha.service.spec.ts, e2e.
+- M15 auditoria fail-open (fire and forget): morto por exportacao-folha.service.spec.ts, e2e.
+- M16 competencia sem filtro de escritorio: morto por exportacao-folha.service.spec.ts (vivo so em e2e, equivalente para a admissao, que nao tem numero).
+- M17 linhas sem filtro de escritorio: morto por exportacao-folha.service.spec.ts (vivo so em e2e, equivalente para a admissao, que nao tem numero).
+- M18 sem @RequerModulo FOLHA: morto por e2e.
+- M19 sem Cache-Control no-store: morto por e2e.
+- M20 fechadaEm com relogio do momento: morto por e2e (vivo so em exportacao-folha.service.spec.ts, equivalente para a admissao, que nao tem numero).
+- M21 regex de competencia relaxada: morto por exportacao-folha-dto.spec.ts.
+- M22 mensagem 422 trocada: morto por exportacao-folha.service.spec.ts, e2e.
+- M23 BOM removido do CSV: morto por csv-escrita.spec.ts, csv-admissao.spec.ts, e2e.
+- M24 CRLF trocado por LF: morto por csv-escrita.spec.ts, csv-admissao.spec.ts.
+- M25 NUL nao removido: morto por csv-escrita.spec.ts, csv-admissao.spec.ts.
+- M26 base removida do select (baseCalculo some): morto por e2e.
+- M27 neutralizar numero (-123 vira texto com apostrofo): morto por csv-escrita.spec.ts (vivo so em csv-admissao.spec.ts, equivalente para a admissao, que nao tem numero).
+- M28 vazamento de campo novo no JSON (nome da vinculo): morto por exportacao-canonica.spec.ts.
+
+Observação: M16 e M17 (filtro de escritório) só o unit pegou; o e2e não tem caso de colisão de id entre escritórios, e o RLS do banco também isolaria a linha.
+
+## NÃO verificado (rodada 2)
+
+- Merge com a develop atual (`b47f8d7`): a branch tem a develop `9adfff7`, não os commits novos (holerite task 12, estabilidade de maternidade). Conflito provável em `docs/CONTRATO-FOLHA.md` (10-G, 10-H). Não feito nesta rodada.
+- `git fetch`: estado do remoto não conferido.
+- `graphify update .`: não rodado (pedido do coordenador).
+- Adaptador de ERP: fora de escopo (decisão aberta nº 1 do dono).
+- Commit `9440eea`: o trailer `Co-Authored-By` ficou na mesma linha do corpo da mensagem, não numa linha própria. Não amendei (regra: nunca amend). Cosmético.
+- Limite em múltiplas instâncias: não testado (contador em memória, valerá por instância).
