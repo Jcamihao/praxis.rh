@@ -234,11 +234,15 @@ export class PendenciasRegraService {
           origem,
           coleta.candidatos.map((c) => c.chave),
         );
-        const { criar, resolver } = sincronizar(coleta.candidatos, existentes);
+        const { criar, reabrir, resolver } = sincronizar(
+          coleta.candidatos,
+          existentes,
+        );
         await this.repo.criarSugeridas(
           tx,
           criar.map((c) => this.novaPendencia(escritorioId, origem, c)),
         );
+        await this.repo.reabrir(tx, escritorioId, reabrir);
         if (coleta.completa) {
           await this.repo.resolver(tx, escritorioId, resolver, agora);
         }

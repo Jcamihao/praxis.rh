@@ -21,6 +21,8 @@ export type PendenciaExistente = {
 
 export type Sincronia = {
   criar: CandidatoPendencia[];
+  // RESOLVIDA cuja chave voltou na fonte: volta a SUGERIDA (ACEITA e DISPENSADA nunca voltam).
+  reabrir: string[];
   resolver: string[];
 };
 
@@ -35,6 +37,9 @@ export function sincronizar(
   const chavesColetadas = new Set(unicos.map((c) => c.chave));
   return {
     criar: unicos.filter((c) => !chavesExistentes.has(c.chave)),
+    reabrir: existentes
+      .filter((e) => e.estado === 'RESOLVIDA' && chavesColetadas.has(e.chave))
+      .map((e) => e.id),
     resolver: existentes
       .filter((e) => e.estado === 'SUGERIDA' && !chavesColetadas.has(e.chave))
       .map((e) => e.id),

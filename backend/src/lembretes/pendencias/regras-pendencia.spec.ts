@@ -1,4 +1,5 @@
 import {
+  type PendenciaExistente,
   podeDecidir,
   sincronizar,
   tituloDaPendencia,
@@ -51,7 +52,7 @@ describe('sincronizar', () => {
       [cand('DOC:1:2027-02-01')],
       [{ id: 'p1', chave: 'DOC:1:2027-02-01', estado: 'SUGERIDA' }],
     );
-    expect(r).toEqual({ criar: [], resolver: [] });
+    expect(r).toEqual({ criar: [], reabrir: [], resolver: [] });
   });
 
   it('SUGERIDA cuja chave sumiu da coleta vira resolver', () => {
@@ -59,10 +60,10 @@ describe('sincronizar', () => {
       [],
       [{ id: 'p1', chave: 'DOC:1:2027-02-01', estado: 'SUGERIDA' }],
     );
-    expect(r).toEqual({ criar: [], resolver: ['p1'] });
+    expect(r).toEqual({ criar: [], reabrir: [], resolver: ['p1'] });
   });
 
-  it('ACEITA, DISPENSADA e RESOLVIDA nunca sao resolvidas nem recriadas', () => {
+  it('ACEITA e DISPENSADA nunca sao resolvidas nem recriadas; RESOLVIDA com chave de volta reabre', () => {
     const existentes: { id: string; chave: string; estado: EstadoPendencia }[] =
       [
         { id: 'a', chave: 'K-A', estado: 'ACEITA' },
@@ -70,9 +71,9 @@ describe('sincronizar', () => {
         { id: 'r', chave: 'K-R', estado: 'RESOLVIDA' },
       ];
     const r = sincronizar([cand('K-A'), cand('K-D'), cand('K-R')], existentes);
-    expect(r).toEqual({ criar: [], resolver: [] });
+    expect(r).toEqual({ criar: [], reabrir: ['r'], resolver: [] });
     const semCandidatos = sincronizar([], existentes);
-    expect(semCandidatos).toEqual({ criar: [], resolver: [] });
+    expect(semCandidatos).toEqual({ criar: [], reabrir: [], resolver: [] });
   });
 
   it('chave repetida na coleta cria uma vez so', () => {
@@ -93,7 +94,7 @@ describe('sincronizar', () => {
         { id: 'p2', chave: 'K-2', estado: 'SUGERIDA' },
       ],
     );
-    expect(r).toEqual({ criar: [], resolver: ['p2'] });
+    expect(r).toEqual({ criar: [], reabrir: [], resolver: ['p2'] });
   });
 });
 
@@ -117,8 +118,48 @@ describe('sincronizar com existentes filtradas (consulta do repositorio)', () =>
     );
     expect(sincronizar(coleta, filtradas)).toEqual({
       criar: [cand('K-6')],
+      reabrir: [],
       resolver: ['s2'],
     });
+  });
+});
+
+describe('sincronizar: reabrir', () => {
+  it('RESOLVIDA cuja chave voltou na coleta volta a SUGERIDA (id em reabrir, sem criar)', () => {
+    const r = sincronizar(
+      [cand('K-1')],
+      [{ id: 'r1', chave: 'K-1', estado: 'RESOLVIDA' }],
+    );
+    expect(r).toEqual({ criar: [], reabrir: ['r1'], resolver: [] });
+  });
+
+  it('ACEITA e DISPENSADA com a chave de volta continuam fixas (nada a fazer)', () => {
+    const existentes: PendenciaExistente[] = [
+      { id: 'a1', chave: 'K-1', estado: 'ACEITA' },
+      { id: 'd1', chave: 'K-2', estado: 'DISPENSADA' },
+    ];
+    expect(sincronizar([cand('K-1'), cand('K-2')], existentes)).toEqual({
+      criar: [],
+      reabrir: [],
+      resolver: [],
+    });
+  });
+
+  it('RESOLVIDA sem a chave na coleta nao reabre', () => {
+    const r = sincronizar(
+      [],
+      [{ id: 'r1', chave: 'K-1', estado: 'RESOLVIDA' }],
+    );
+    expect(r).toEqual({ criar: [], reabrir: [], resolver: [] });
+  });
+
+  it('validade A -> B -> A: a chave A volta e reabre a pendencia antiga', () => {
+    const antiga = { id: 'A1', chave: 'DOC:1:A', estado: 'RESOLVIDA' as const };
+    const r = sincronizar(
+      [cand('DOC:1:A')],
+      [antiga, { id: 'B1', chave: 'DOC:1:B', estado: 'SUGERIDA' }],
+    );
+    expect(r).toEqual({ criar: [], reabrir: ['A1'], resolver: ['B1'] });
   });
 });
 

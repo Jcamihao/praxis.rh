@@ -4,7 +4,10 @@ import type { CriptografiaService } from '../../criptografia/criptografia.servic
 import type { TenantPrismaService } from '../../prisma/tenant-prisma.service';
 import type { LembretesService } from '../lembretes.service';
 import { aadDaPendencia } from './campos';
-import type { NovaPendencia } from './pendencias-regra.repositorio';
+import type {
+  NovaPendencia,
+  PendenciasRegraRepositorio,
+} from './pendencias-regra.repositorio';
 import {
   PendenciasRegraService,
   LIMITE_LISTA_PENDENCIAS,
@@ -69,6 +72,7 @@ type Repo = {
   existentesDaOrigem: jest.Mock;
   criarSugeridas: jest.Mock;
   resolver: jest.Mock;
+  reabrir: jest.Mock;
   listar: jest.Mock;
   contar: jest.Mock;
   travar: jest.Mock;
@@ -82,6 +86,7 @@ function montar(fontes: FontePendencia[], repoPadrao: Partial<Repo> = {}) {
     existentesDaOrigem: jest.fn().mockResolvedValue([]),
     criarSugeridas: jest.fn().mockResolvedValue(undefined),
     resolver: jest.fn().mockResolvedValue(undefined),
+    reabrir: jest.fn().mockResolvedValue(undefined),
     listar: jest.fn().mockResolvedValue([]),
     contar: jest.fn().mockResolvedValue(0),
     travar: jest.fn().mockResolvedValue(true),
@@ -107,7 +112,7 @@ function montar(fontes: FontePendencia[], repoPadrao: Partial<Repo> = {}) {
   };
   const service = new PendenciasRegraService(
     tenant as unknown as TenantPrismaService,
-    repo,
+    repo as unknown as PendenciasRegraRepositorio,
     lembretes as unknown as LembretesService,
     auditoria,
     criptografia as unknown as CriptografiaService,
@@ -162,6 +167,24 @@ describe('PendenciasRegraService.listar', () => {
     });
     expect(mensagem).not.toMatch(/Ana|RG|QUEBRADO/);
     warn.mockRestore();
+  });
+
+  it('chave de volta com RESOLVIDA: reabre pelo id, sem criar', async () => {
+    const fonte = fonteFalsa('DOCUMENTO_VENCENDO', [cand('A')]);
+    const { service, repo } = montar([fonte], {
+      existentesDaOrigem: jest
+        .fn()
+        .mockResolvedValue([{ id: 'r1', chave: 'A', estado: 'RESOLVIDA' }]),
+    });
+
+    await service.listar(ESC, 'SUGERIDA');
+
+    expect(repo.reabrir).toHaveBeenCalledWith(TX, ESC, ['r1']);
+    const [, linhas] = repo.criarSugeridas.mock.calls[0] as [
+      unknown,
+      unknown[],
+    ];
+    expect(linhas).toEqual([]);
   });
 
   it('consulta de existentes recebe so as chaves da coleta e a origem', async () => {
