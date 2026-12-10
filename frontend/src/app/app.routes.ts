@@ -25,6 +25,18 @@ const carregarTelaPontoPessoa = () =>
   import('./funcionalidades/ponto/apresentacao/tela-ponto-pessoa/tela-ponto-pessoa').then(
     (modulo) => modulo.TelaPontoPessoa,
   );
+const carregarTelaFolhaCompetencias = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-competencias/tela-folha-competencias').then(
+    (modulo) => modulo.TelaFolhaCompetencias,
+  );
+const carregarTelaFolhaCompetencia = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-competencia/tela-folha-competencia').then(
+    (modulo) => modulo.TelaFolhaCompetencia,
+  );
+const carregarTelaFolhaLinhas = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-linhas/tela-folha-linhas').then(
+    (modulo) => modulo.TelaFolhaLinhas,
+  );
 const carregarTelaAusencias = () =>
   import('./funcionalidades/ausencias/apresentacao/tela-ausencias/tela-ausencias').then(
     (modulo) => modulo.TelaAusencias,
@@ -111,6 +123,18 @@ export const routes: Routes = [
         children: [
           { path: '', loadComponent: carregarTelaPonto },
           { path: ':vinculoId', loadComponent: carregarTelaPontoPessoa },
+        ],
+      },
+      {
+        path: 'folha',
+        canActivate: [exigeModulo('FOLHA')],
+        children: [
+          { path: '', loadComponent: carregarTelaFolhaCompetencias },
+          { path: 'competencias/:id', loadComponent: carregarTelaFolhaCompetencia },
+          {
+            path: 'competencias/:id/linhas',
+            loadComponent: carregarTelaFolhaLinhas,
+          },
         ],
       },
       {

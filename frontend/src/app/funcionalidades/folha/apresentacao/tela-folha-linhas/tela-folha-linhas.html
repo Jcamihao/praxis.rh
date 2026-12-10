@@ -1,0 +1,151 @@
+<prax-cabecalho-folha
+  [titulo]="servico.titulo()"
+  [subtitulo]="servico.subtitulo()"
+  voltarTexto="Competência"
+  [voltarLink]="competenciaLink()"
+  [voltarQuery]="voltarParametros()"
+  [estatisticas]="servico.estatisticas()"
+/>
+
+@if (servico.erro(); as texto) {
+  <section class="estado">
+    <prax-aviso-erro [texto]="texto" />
+    <button type="button" class="secundario" (click)="servico.iniciar()">
+      Tentar de novo
+    </button>
+  </section>
+} @else if (servico.carregando()) {
+  <ul class="esqueleto" aria-busy="true" aria-label="Carregando as linhas">
+    <li></li>
+    <li></li>
+    <li></li>
+  </ul>
+} @else {
+  @if (servico.aviso(); as texto) {
+    @if (servico.avisoErro()) {
+      <prax-aviso-erro [texto]="texto" />
+    } @else {
+      <p class="aviso-acao" role="status">{{ texto }}</p>
+    }
+  }
+
+  @if (servico.temNegativo()) {
+    <p class="alerta" role="alert">
+      <prax-icone nome="alerta" />Há linha com líquido negativo: não dá para
+      fechar.
+    </p>
+  }
+
+  <section class="secao" aria-labelledby="titulo-linhas">
+    <header class="titulo">
+      <span class="numero">01</span>
+      <h2 id="titulo-linhas">
+        Linhas<span class="ponto" aria-hidden="true">.</span>
+      </h2>
+      <p>Uma por pessoa. Abra para ver as verbas.</p>
+    </header>
+
+    <div class="lista">
+      @if (servico.semLinhas()) {
+        <p class="vazio">
+          Competência ainda sem cálculo. Calcule na Competência do mês.
+        </p>
+      } @else {
+        @for (linha of servico.linhas(); track linha.id) {
+          <article
+            class="linha"
+            [class.aberta]="servico.abertaId() === linha.id"
+          >
+            <div class="cabeca">
+              <button
+                type="button"
+                class="pessoa"
+                [attr.aria-expanded]="servico.abertaId() === linha.id"
+                (click)="servico.alternar(linha.id)"
+              >
+                <prax-avatar [nome]="linha.nome" />
+                <span class="nome-cargo">
+                  <b>{{ linha.nome }}</b>
+                  <span>{{ linha.cargo }}</span>
+                </span>
+              </button>
+              <span class="liquido">
+                <span class="rotulo">Líquido</span>
+                <b>{{ reais(linha.liquido) }}</b>
+                @if (linha.negativo) {
+                  <span class="negativo"
+                    ><prax-icone nome="alerta" />Negativo</span
+                  >
+                }
+              </span>
+              <span class="base"
+                ><span class="rotulo">Base INSS</span
+                >{{ reais(linha.baseInss) }}</span
+              >
+              <span class="base"
+                ><span class="rotulo">Base IRRF</span
+                >{{ reais(linha.baseIrrf) }}</span
+              >
+              <span class="base"
+                ><span class="rotulo">Base FGTS</span
+                >{{ reais(linha.baseFgts) }}</span
+              >
+              @if (linha.avisos.length) {
+                <span class="aviso-pill"
+                  ><prax-icone nome="alerta" />{{ linha.avisos.length }}
+                  {{ linha.avisos.length === 1 ? 'aviso' : 'avisos' }}</span
+                >
+              }
+              <span class="acoes">
+                <button
+                  type="button"
+                  class="secundario"
+                  [disabled]="servico.baixando() === linha.id"
+                  (click)="servico.holerite(linha)"
+                >
+                  Holerite
+                </button>
+                <button
+                  type="button"
+                  class="alternar"
+                  aria-label="Ver verbas"
+                  [attr.aria-expanded]="servico.abertaId() === linha.id"
+                  (click)="servico.alternar(linha.id)"
+                >
+                  {{ servico.abertaId() === linha.id ? '−' : '+' }}
+                </button>
+              </span>
+            </div>
+
+            @if (servico.abertaId() === linha.id) {
+              <div class="detalhe">
+                @for (aviso of linha.avisos; track $index) {
+                  <div class="aviso">
+                    <prax-icone nome="alerta" />{{ aviso }}
+                  </div>
+                }
+                @for (
+                  verba of verbasOrdenadas(linha);
+                  track verba.codigo + verba.evento
+                ) {
+                  <div class="verba">
+                    <span class="codigo">{{
+                      rotuloVerba(verba.codigo).codigo
+                    }}</span>
+                    <span class="descricao">{{
+                      rotuloVerba(verba.codigo).descricao
+                    }}</span>
+                    <span class="incidencia">{{
+                      incidenciaVerba(verba.tratamento)
+                    }}</span>
+                    <span class="valor">{{ reaisComSinal(verba) }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </article>
+        }
+      }
+    </div>
+  </section>
+}
