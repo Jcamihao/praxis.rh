@@ -42,6 +42,7 @@ export const RECURSOS = [
   'AjusteBancoHoras',
   'DiaNaoUtil',
   'LembretePonto',
+  'PendenciaRegra',
   'ConfigLembreteAdmissao',
   'MestreFolha',
   'CompetenciaFolha',

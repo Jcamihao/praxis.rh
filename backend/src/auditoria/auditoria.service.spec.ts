@@ -51,6 +51,7 @@ describe('listas de auditoria', () => {
       'AjusteBancoHoras',
       'DiaNaoUtil',
       'LembretePonto',
+      'PendenciaRegra',
       'ConfigLembreteAdmissao',
       'MestreFolha',
       'CompetenciaFolha',
