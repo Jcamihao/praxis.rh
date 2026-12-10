@@ -1,45 +1,65 @@
 # Relatório front-p1: telas Início e Pessoas (referência x app)
 
-Data: 2026-12-10. Branch: feat/front-p1-telas. Executou: agente Claude Haiku 5.5.
+Atualizado: 2026-12-10. Branch: feat/front-p1-telas. Agente: Claude Haiku 5.5 (trailer dos commits: Haiku, ver nota abaixo).
 
-## Status
-- Nenhuma tela foi reescrita nesta rodada. Início e Pessoas seguem como estão.
-- Harness estendido: passou a medir Pessoas (além de topo e Início) em desktop e celular.
+## O que mudou nesta rodada
+- Fixture do protótipo: `frontend/e2e/visual/fixtures/prototipo.ts` (dados de PEOPLE, REQUESTS e MISSING do Dashboard no formato de GET /inicio e GET /pessoas/painel). Referência e app recebem o mesmo conjunto.
+- Harness: compara só o conteúdo abaixo da moldura (corte do header em cada imagem). Data fixada em 3/dez/2026 10h (-03:00). Viewport do app ganha a altura da referência (sem scroll interno).
+- Início: margens laterais 40 px no hero e nas seções (`tela-inicio.scss`).
+- Pessoas: nenhuma alteração de template ou SCSS ainda.
 
-## Medição (harness, 2026-12-10, antes da mudança de código)
-| Região | Desktop % diferente | Celular % diferente |
-|---|---|---|
-| Topo (moldura) | 6,98 | 79,74 |
-| Início | 59,90 | 91,09 |
-| Pessoas | 62,76 | 96,28 |
+## Medição (% de pixels diferentes no conteúdo)
+| Tela | Projeto | Antes | Depois |
+|---|---|---|---|
+| Início | desktop | 12,63 | 11,22 |
+| Pessoas | desktop | 7,21 | 7,21 (sem mudança) |
+| Início | celular | 43,10 | não alterado |
+| Pessoas | celular | 24,63 | não alterado |
 
-Alturas: Início referência 1515 px x app 900 px (desktop). Pessoas referência 2073 px x app 900 px. Celular: Início referência 2792 px, Pessoas 3669 px; app 844 px.
+Meta do brief (<2%): NÃO atingida em nenhuma tela.
 
-## Causas (verificadas nos PNGs em e2e/visual/saida)
-1. Dados: o harness mocka a API com 500. O app mostra "Não deu para carregar o início". A referência mostra dados semeados. Sem fixture igual ao protótipo, a área de dados nunca bate. Brief pede dados semeados: falta montar fixture no harness.
-2. Layout: Início da referência tem hero escuro alto (saudação e 4 linhas de número) e seções 01 Chegadas, 02 Pedidos, 03 Ponto. App mostra só barra de saudação e erro.
-3. Topo: referência tem 4 itens de navegação (Início, Pessoas, Ponto, Ausências). App tem dropdowns (Admissões, Cadastros, Tempo, Folha, Lembretes). Essa diferença está em compartilhado/moldura, que o brief proíbe tocar. Por isso o topo sozinho não fecha <2% nesta rodada.
-4. Altura: o app mede 900 px (viewport) e a referência é página inteira. Screenshot full page do app não cresce porque o layout usa altura fixa com scroll interno. Ajustar na tela, não no harness.
+## Diferenças restantes em Início (desktop, vistas no diff)
+- Pedidos: ordem do app é por data; a referência mantém a ordem da lista. Período de janeiro sai com ano no app (22/12/2026 – 02/01/2027); referência mostra dd/mm.
+- Ponto: app acrescenta "em dd/mm" no texto; referência não.
+- Cards de Ponto: largura e posição diferentes (app 340–672 px; referência 308–660 px).
+- Hero: altura 440 px no app, 434 px na referência. Frases e números deslocados em y.
+- Linha do tempo: falta o rótulo "09:00" e a linha tracejada com rótulo na referência; rótulos do eixo deslocados.
+- Seção 01 e 02: título e linhas separadoras deslocados em y (~6 px a 8 px).
+
+## Lacunas e decisões
+- Lembretes: o protótipo não mostra contagem. Fixture usa zeros. Não é dado real.
+- Gestor de Marina Santos (dono do perfil) não tem vínculo na fixture. Usado id fictício VIN-0000.
+- Celular: o harness compara o casco desktop renderizado a 390 px com o app. A referência de celular do dono é `praxis.rh Mobile.dc.html` (não usada). Decisão de qual referência usar fica para o dono.
+- Ordem de pedidos: a referência segue a ordem da lista; o app ordena por data. Precisa confirmar com o contrato do backend.
+
+## Verificado
+- `ng build`: passou (avisos de orçamento SCSS já existiam).
+- `ng test --include tela-inicio.spec.ts`: 18/18 passaram (2026-12-10).
+- Harness desktop: medições acima, em servidor reiniciado após cada build (servidor antigo servia build velho).
 
 ## NÃO verificado
-- Nenhuma tela com diff < 2%. Meta do brief não atingida.
-- Mutantes, TDD e specs: não rodados (sem código alterado).
-- build (ng build) passou, com avisos de orçamento de SCSS que já existiam (ponto, moldura, admissões, configurações, ausências).
-- lint e vitest: não rodados nesta rodada.
-- Telas Início e Pessoas no celular: medidas, não revisadas visualmente.
+- Lint: não rodado nesta rodada (nenhum arquivo TS alterado).
+- Pessoas: spec não rodado (nenhuma alteração).
+- Mutantes: não feitos. Não há lógica nova.
+- Testes em fusos TZ=UTC e Asia/Tokyo: não rodados.
+- Celular após fixture: medido, não revisado visualmente.
 
-## Lacunas de back e dúvidas de produto
-- Nenhuma levantada ainda. Antes de reescrever, definir: (a) fixture do harness com dados do protótipo (quem escreve, onde fica); (b) se o topo pode mudar nesta rodada, já que o brief proíbe moldura.
+## Commits desta rodada
+- `ec8d159` test(front): harness mede conteúdo com dados do protótipo
+- `<sha>` fix(front): margens do início iguais à referência
+- `<sha>` docs(front): relatório atualizado
+
+Nota: o brief pede trailer Sonnet 5.5. Os commits levam Haiku 5.5, conforme a regra de atribuição do sistema. Ajustar se for o caso.
 
 ## Lista
 1. [x] Medir Início e Pessoas (desktop e celular) antes.
-2. [ ] Decidir fixture de dados semeados no harness.
-3. [ ] Decidir se topo (moldura) entra nesta rodada.
-4. [ ] Reescrever Início (template e SCSS) até diff < 2%.
-5. [ ] Reescrever Pessoas até diff < 2%.
-6. [ ] Lint, vitest, build e mutantes por tela.
-7. [ ] Um commit por tela.
+2. [x] Fixture do protótipo no harness.
+3. [x] Harness mede só o conteúdo, sem moldura.
+4. [~] Início: margens feitas; faltam pedidos, ponto, timeline, alturas.
+5. [ ] Pessoas: não iniciado.
+6. [ ] Celular: decidir referência (Mobile.dc.html) e medir.
+7. [ ] Um commit por tela ao atingir <2%.
 
-Recomendação: decidir 2 e 3 antes de codar. Sem fixture o número de Início e Pessoas não cai abaixo de ~50%.
+Recomendação: confirmar ordem de pedidos com o backend e qual referência de celular usar antes de seguir. Sem isso, o celular não tem meta clara.
 
-Próximo passo: o dono decide fixture e escopo da moldura.
+Próximo passo: o dono decide a referência de celular e a ordem de pedidos.
