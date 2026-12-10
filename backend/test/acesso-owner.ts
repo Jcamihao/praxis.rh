@@ -78,6 +78,8 @@ export async function apagarEscritorios(ids: string[]): Promise<void> {
       await tx.convencaoFolha.deleteMany({ where: { escritorioId: id } });
       // PendenciaRegra (item 18): referencia Lembrete, Vinculo, Pessoa, EmpresaCliente e Usuario (FK RESTRICT): apaga antes deles.
       await tx.pendenciaRegra.deleteMany({ where: { escritorioId: id } });
+      // DesligamentoExcecao (item 9): referencia Vinculo e Usuario (FK RESTRICT): apaga antes deles.
+      await tx.desligamentoExcecao.deleteMany({ where: { escritorioId: id } });
       // VinculoAlteracao (item 14): historico do vinculo, apagado antes dele (FK RESTRICT).
       await tx.vinculoAlteracao.deleteMany({ where: { escritorioId: id } });
       await tx.vinculo.deleteMany({ where: { escritorioId: id } });
