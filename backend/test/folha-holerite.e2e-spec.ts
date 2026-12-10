@@ -454,6 +454,16 @@ describe('holerite de abril (previa com liquido negativo)', () => {
       '%PDF-1.4',
     );
   });
+  it('cargo na data em abril: mudanca no dia 15 vale no holerite de abril, nao no de 1 de abril', async () => {
+    await enviar('patch', `/vinculos/${vinculo1}`, admin, {
+      cargo: 'Diretor',
+      vigenteDesde: '2026-04-15',
+    }).expect(200);
+    const lista = await linhasDa(comp4, admin);
+    const linhaV1 = lista.linhas.find((l) => l.vinculoId === vinculo1)!.id;
+    const h = (await holerite(linhaV1, admin).expect(200)).body as Holerite;
+    expect(h.empregado.cargo).toBe('Diretor');
+  });
 });
 
 describe('permissoes, isolamento e erros', () => {
@@ -529,6 +539,78 @@ describe('permissoes, isolamento e erros', () => {
       await tenant.run(escritorioId, (tx) => modulos.ligar(tx, ator, 'FOLHA'), {
         usuarioId: adminId,
       });
+    }
+  });
+
+  it('id que nao e UUID: 400', async () => {
+    await ler(`${caminho}/linhas/nao-e-uuid/holerite`, admin).expect(400);
+  });
+
+  it('formato repetido (?formato=pdf&formato=pdf): 400 e nenhuma LEU', async () => {
+    const antes = await contarLeu(linhaMarco);
+    await ler(
+      `${caminho}/linhas/${linhaMarco}/holerite?formato=pdf&formato=pdf`,
+      admin,
+    ).expect(400);
+    expect(await contarLeu(linhaMarco)).toBe(antes);
+  });
+
+  it('verba com codigo fora do catalogo: 422 holerite invalido e nenhuma LEU', async () => {
+    const verbaId = await comoOwner(
+      async (tx) =>
+        (
+          await tx.folhaVerba.create({
+            data: {
+              escritorioId,
+              linhaId: linhaMarco,
+              codigo: 'CODIGO_FORA',
+              evento: 'PROVENTO',
+              valor: 1,
+              tratamento: {},
+            },
+          })
+        ).id,
+      escritorioId,
+    );
+    try {
+      const antes = await contarLeu(linhaMarco);
+      const res = await holerite(linhaMarco, admin).expect(422);
+      expect((res.body as { message: string }).message).toBe(
+        'holerite invalido',
+      );
+      expect(await contarLeu(linhaMarco)).toBe(antes);
+    } finally {
+      await comoOwner(async (tx) => {
+        await tx.folhaVerba.delete({ where: { id: verbaId } });
+      }, escritorioId);
+    }
+  });
+
+  it('CPF ausente: 422 cpf ausente e nenhuma LEU', async () => {
+    const original = await comoOwner(async (tx) => {
+      const vinc = await tx.vinculo.findFirstOrThrow({
+        where: { id: vinculo2 },
+        select: { pessoaId: true },
+      });
+      const pessoa = await tx.pessoa.findFirstOrThrow({
+        where: { id: vinc.pessoaId },
+        select: { id: true, cpf: true },
+      });
+      await tx.pessoa.update({ where: { id: pessoa.id }, data: { cpf: null } });
+      return pessoa;
+    }, escritorioId);
+    try {
+      const antes = await contarLeu(linhaAbrilNegativa);
+      const res = await holerite(linhaAbrilNegativa, admin).expect(422);
+      expect((res.body as { message: string }).message).toBe('cpf ausente');
+      expect(await contarLeu(linhaAbrilNegativa)).toBe(antes);
+    } finally {
+      await comoOwner(async (tx) => {
+        await tx.pessoa.update({
+          where: { id: original.id },
+          data: { cpf: original.cpf },
+        });
+      }, escritorioId);
     }
   });
 
