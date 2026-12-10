@@ -93,6 +93,20 @@ const patch = (s: Sessao, id: string, corpo: object) =>
     .set('x-csrf-token', s.csrf)
     .send(corpo);
 
+const post = (s: Sessao, caminho: string, corpo: object = {}) =>
+  request(app.getHttpServer())
+    .post(caminho)
+    .set('Cookie', s.cookie)
+    .set('Origin', ORIGEM_TESTE)
+    .set('x-csrf-token', s.csrf)
+    .send(corpo);
+
+async function ok<T extends { status: number }>(req: Promise<T>): Promise<T> {
+  const r = await req;
+  expect(r.status).toBeLessThan(300);
+  return r;
+}
+
 const get = (s: Sessao, caminho: string) =>
   request(app.getHttpServer()).get(caminho).set('Cookie', s.cookie);
 
@@ -129,24 +143,34 @@ async function licenca(
   situacao = 'REGISTRADA',
   tipo = 'LICENCA',
   especie: string | null = 'MATERNIDADE',
-) {
-  await tenant.run(A, (tx) =>
-    tx.ausencia.create({
-      data: {
-        id: randomUUID(),
-        escritorioId: A,
-        vinculoId,
-        tipo,
-        especie,
-        inicio: new Date(`${inicio}T00:00:00Z`),
-        fim: new Date(`${fim}T00:00:00Z`),
-        situacao,
-        origem: situacao === 'PEDIDA' ? 'PEDIDO' : 'DIRETA',
-        criadoPorId: usuarioA,
-        canceladoEm: situacao === 'CANCELADA' ? new Date() : null,
-      },
-    }),
+): Promise<string> {
+  const dados = {
+    vinculoId,
+    tipo,
+    inicio,
+    fim,
+    ...(especie === null ? {} : { especie }),
+  };
+  const pedido = situacao === 'PEDIDA' || situacao === 'RECUSADA';
+  const criada = await post(
+    sessaoAdmA,
+    pedido ? '/ausencias/pedidos' : '/ausencias',
+    dados,
   );
+  expect(criada.status).toBeLessThan(300);
+  const id = (criada.body as { id: string }).id;
+  if (situacao === 'RECUSADA') {
+    await ok(
+      post(sessaoAdmA, `/ausencias/${id}/recusar`, { motivo: 'nao aprovado' }),
+    );
+  }
+  if (situacao === 'CANCELADA') {
+    await ok(post(sessaoAdmA, `/ausencias/${id}/cancelar`));
+  }
+  if (situacao === 'REGISTRADA') {
+    await ok(post(sessaoAdmA, `/ausencias/${id}/registrar`));
+  }
+  return id;
 }
 
 async function vinculoComLicenca(
@@ -218,6 +242,12 @@ beforeAll(async () => {
     { usuarioId: usuarioA },
   );
   await tenant.run(
+    A,
+    (tx) =>
+      modulos.ligar(tx, { escritorioId: A, usuarioId: usuarioA }, 'FERIAS'),
+    { usuarioId: usuarioA },
+  );
+  await tenant.run(
     B,
     (tx) =>
       modulos.ligar(tx, { escritorioId: B, usuarioId: usuarioB }, 'PESSOAS'),
@@ -229,6 +259,9 @@ beforeAll(async () => {
       data: { id: empresaA, escritorioId: A, nome: 'EA', cnpj: CNPJ() },
     }),
   );
+  sessaoAdmA = await sessaoDe(emailAdmA);
+  sessaoAnaA = await sessaoDe(emailAnaA);
+  sessaoAdmB = await sessaoDe(emailAdmB);
   JANELA = await vinculoComLicenca();
   FORA = await vinculoComLicenca();
   CANCELADA = await vinculoComLicenca('2026-03-01', '2026-04-30', 'CANCELADA');
@@ -249,9 +282,6 @@ beforeAll(async () => {
   SEM_EXCECAO = await criarVinculo(empresaA);
   HOJE = await criarVinculo(empresaA);
   await licenca(HOJE, diaSP(-30), diaSP(-1));
-  sessaoAdmA = await sessaoDe(emailAdmA);
-  sessaoAnaA = await sessaoDe(emailAnaA);
-  sessaoAdmB = await sessaoDe(emailAdmB);
 });
 
 afterAll(async () => {
@@ -587,5 +617,87 @@ describe('isolamento e permissoes', () => {
     expect(await priv('INSERT')).toBe(true);
     expect(await priv('UPDATE')).toBe(false);
     expect(await priv('DELETE')).toBe(false);
+  });
+});
+
+// Item 9, rodada 2: especie cifrada de verdade, motivo ilegivel e LEU em /excecoes.
+describe('especie cifrada e leitura de excecoes (rodada 2)', () => {
+  it('especie da licenca no banco nao e texto puro (le como owner)', async () => {
+    const v = await vinculoComLicenca('2026-03-01', '2026-04-30', 'PREVISTA');
+    const linhas = await comoOwner(
+      (tx) =>
+        tx.$queryRaw<{ especie: string }[]>`
+          SELECT "especie" FROM "Ausencia" WHERE "vinculoId" = ${v} AND "tipo" = 'LICENCA'`,
+      A,
+    );
+    expect(linhas).toHaveLength(1);
+    expect(linhas[0].especie).not.toBe('MATERNIDADE');
+    expect(linhas[0].especie).toMatch(/^v1\./);
+  });
+
+  it('licenca PREVISTA criada pela API aciona a estabilidade (422)', async () => {
+    const v = await vinculoComLicenca('2026-03-01', '2026-04-30', 'PREVISTA');
+    const r = await patch(sessaoAdmA, v, { dataDesligamento: '2026-09-30' });
+    expect(r.status).toBe(422);
+    expect(r.body).toMatchObject({
+      message: MSG_ESTABILIDADE,
+      estabilidadeAte: '2026-09-30',
+    });
+  });
+
+  it('licenca RECUSADA nao aciona (pedido recusado pela API)', async () => {
+    const v = await vinculoComLicenca('2026-03-01', '2026-04-30', 'RECUSADA');
+    await patch(sessaoAdmA, v, { dataDesligamento: '2026-09-30' }).expect(200);
+  });
+
+  it('licenca de outra especie (AUXILIO_DOENCA) nao aciona', async () => {
+    const v = await criarVinculo(empresaA);
+    await licenca(
+      v,
+      '2026-03-01',
+      '2026-04-30',
+      'REGISTRADA',
+      'LICENCA',
+      'AUXILIO_DOENCA',
+    );
+    await patch(sessaoAdmA, v, { dataDesligamento: '2026-09-30' }).expect(200);
+  });
+
+  it('GET excecoes com motivo ilegivel (ciphertext corrompido): 200, motivo null, ilegivel true', async () => {
+    const v = await vinculoComLicenca();
+    await patch(sessaoAdmA, v, {
+      dataDesligamento: '2026-09-30',
+      justaCausa: true,
+      motivoJustaCausa: MOTIVO,
+    }).expect(200);
+    await comoOwner(
+      (tx) =>
+        tx.$executeRaw`
+          UPDATE "DesligamentoExcecao" SET "motivo" = 'v1.k1.AAAA.BBBB.CCCC' WHERE "vinculoId" = ${v}`,
+      A,
+    );
+    const r = await get(sessaoAdmA, `/vinculos/${v}/excecoes`).expect(200);
+    const lista = r.body as { motivo: string | null; ilegivel: boolean }[];
+    expect(lista).toHaveLength(1);
+    expect(lista[0]).toMatchObject({ motivo: null, ilegivel: true });
+  });
+
+  it('GET excecoes com motivo legivel audita LEU no Vinculo, sem o texto do motivo', async () => {
+    const v = await vinculoComLicenca();
+    await patch(sessaoAdmA, v, {
+      dataDesligamento: '2026-09-30',
+      justaCausa: true,
+      motivoJustaCausa: MOTIVO,
+    }).expect(200);
+    await get(sessaoAdmA, `/vinculos/${v}/excecoes`).expect(200);
+    const trilha = await comoOwner(
+      (tx) =>
+        tx.$queryRaw<{ acao: string; alvo: string }[]>`
+          SELECT "acao", "alvo" FROM "Auditoria"
+          WHERE "escritorioId" = ${A} AND "acao" = 'LEU' AND "alvo" = ${`Vinculo:${v}`}`,
+      A,
+    );
+    expect(trilha.length).toBeGreaterThanOrEqual(1);
+    expect(JSON.stringify(trilha)).not.toContain(MOTIVO);
   });
 });

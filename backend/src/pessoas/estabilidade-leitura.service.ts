@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { AuditoriaService } from '../auditoria/auditoria.service';
 import { hojeEmSaoPaulo } from '../comum/datas';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import {
@@ -22,6 +23,7 @@ export class EstabilidadeLeituraService {
   constructor(
     private readonly tenant: TenantPrismaService,
     private readonly estabilidade: EstabilidadeRepositorio,
+    private readonly auditoria: AuditoriaService,
   ) {}
 
   estabilidadeDoVinculo(
@@ -44,14 +46,34 @@ export class EstabilidadeLeituraService {
     });
   }
 
+  // Le o motivo da justa causa (dado sensivel): grava LEU no Vinculo antes de devolver; falha de trilha = sem resposta.
   excecoesDoVinculo(
     escritorioId: string,
     vinculoId: string,
+    usuarioId: string,
   ): Promise<ExcecaoLida[]> {
-    return this.tenant.run(escritorioId, async (tx) => {
-      await exigirVinculo(tx, escritorioId, vinculoId);
-      return this.estabilidade.listarExcecoes(tx, escritorioId, vinculoId);
-    });
+    return this.tenant.run(
+      escritorioId,
+      async (tx) => {
+        await exigirVinculo(tx, escritorioId, vinculoId);
+        const lidas = await this.estabilidade.listarExcecoes(
+          tx,
+          escritorioId,
+          vinculoId,
+        );
+        if (lidas.length > 0) {
+          await this.auditoria.registrar(
+            tx,
+            { escritorioId, usuarioId },
+            'LEU',
+            'Vinculo',
+            vinculoId,
+          );
+        }
+        return lidas;
+      },
+      { usuarioId },
+    );
   }
 }
 

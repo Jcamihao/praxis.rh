@@ -9,6 +9,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
+import { Papeis } from '../auth/papeis';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { AtualizarVinculoDto, NaDataVinculoDto } from './dto';
 import { EstabilidadeLeituraService } from './estabilidade-leitura.service';
@@ -27,6 +28,7 @@ export class VinculosController {
   ) {}
 
   @Patch(':id')
+  @Papeis('ADMIN', 'ANALISTA')
   @SEM_CACHE()
   atualizar(
     @UsuarioAtual() usuario: UsuarioAutenticado,
@@ -51,6 +53,7 @@ export class VinculosController {
   }
 
   @Get(':id/estabilidade')
+  @Papeis('ADMIN', 'ANALISTA')
   @SEM_CACHE()
   estabilidadeDoVinculo(
     @UsuarioAtual() usuario: UsuarioAutenticado,
@@ -64,12 +67,17 @@ export class VinculosController {
   }
 
   @Get(':id/excecoes')
+  @Papeis('ADMIN', 'ANALISTA')
   @SEM_CACHE()
   excecoesDoVinculo(
     @UsuarioAtual() usuario: UsuarioAutenticado,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.estabilidade.excecoesDoVinculo(usuario.escritorioId, id);
+    return this.estabilidade.excecoesDoVinculo(
+      usuario.escritorioId,
+      id,
+      usuario.usuarioId,
+    );
   }
 
   @Get(':id/na-data')
