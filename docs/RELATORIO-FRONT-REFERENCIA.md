@@ -59,3 +59,81 @@ Ver `git log` do branch: harness do celular (da0120b), início (9fe49f7), pessoa
 Recomendação: seguir com Nova pessoa e Pessoa, depois Ponto e Ausências (já há casos de celular no harness).
 
 Próximo passo: Nova pessoa (r3/nova), desktop e celular.
+
+## Ausências — 2026-12-10
+
+Porte de `dash/aus` da referência Dashboard no desktop e do kit Mobile no celular. Implementação por Codex GPT-6.2 Sol, esforço medium, no lugar do Haiku indisponível. Branch `feat/front-p1-telas`.
+
+| Área | Antes | Depois no harness |
+|---|---:|---:|
+| Desktop, 1440 px | 16,28% | 5,11% |
+| Celular, conteúdo de 370 px | 39,65% | 3,06% |
+
+A linha de base do desktop veio do harness preexistente da worktree às 15h48. A do celular foi medida antes das alterações às 15h53. As medições finais usaram o build de produção, a data fixa de 03/12/2026 e as mesmas fixtures. PNGs e JSONs estão em `frontend/e2e/visual/saida`, sem versionamento. O harness integral mantém a ordem de cada fonte e conta pixels fora da altura de uma das imagens. No desktop, a leitura complementar na altura compartilhada (1.472 px após a moldura) ficou em 1,24%. O desktop medido sobrou 60 px no app, correspondentes à faixa de ação. No celular, a leitura complementar dos cartões em ordem de período coincidiu em 0,80% de diferença. Essa ordenação foi usada só na comparação.
+
+- Hero, pedidos, calendário e saldos traduzidos com as medidas por viewport. O calendário mantém os períodos reais com rótulo completo para leitor de tela. Saldos usam as áreas retornadas pelo painel de Pessoas.
+- O dono aprovou manter **Novo pedido** após as três seções. O botão do app não aparece em `dash/aus` da referência. A ação abre o diálogo Novo pedido.
+- A API e o app mantêm os pedidos em ordem cronológica. O protótipo coloca Camila primeiro. O tipo `OUTRO` não identifica folga, então o app mostra **Outro** onde a fixture visual da referência mostra **Folga**.
+- Carregamento, vazio, falha e ações de decidir, desfazer e abrir pedido foram preservados. O protótipo não define telas completas de erro/espera equivalentes para esta rota.
+
+### Verificado
+
+- Build de produção passou. O SCSS da tela produziu 6,04 kB, acima do aviso de 4 kB e abaixo do erro de 8 kB. A tela permaneceu lazy.
+- Playwright visual 1/1 em desktop e 1/1 no celular. As medições integrais ficaram acima de 2%.
+- Lint e `git diff --check` passaram. Vitest em 2026-12-10, por Codex GPT-6.2 Sol: tela 14/14, domínio 20/20 e calendário 1/1.
+
+### NÃO verificado
+
+- Comparação visual dos estados de carregamento, vazio, falha e decisão.
+
+## Novo pedido — 2026-12-10
+
+Porte de `r3/ausencia` da Rodada 3, incluindo folha no celular. O diálogo abre com o formulário real, pronto para buscar uma pessoa. A referência abre com Ana e datas de exemplo. O saldo é lido após selecionar a pessoa e as mensagens de falha usam a resposta do backend quando disponível.
+
+| Projeto | Captura inicial | Captura final sem foco no campo |
+|---|---:|---:|
+| Desktop | 2,64% | 0,09% |
+| Celular | 4,00% | 0,45% |
+
+O harness `novo-pedido.visual.e2e.ts` preenche os dados da referência e mede a caixa de diálogo. Na captura inicial, o campo Fim retinha o indicador de foco. A captura final compara o estado de repouso do diálogo, com o foco do app removido só durante a captura. Os outros arquivos do harness que já tinham alterações foram preservados.
+
+### Verificado
+
+- Build, lint, Playwright visual 2/2 e Vitest do diálogo 7/7 em 2026-12-10, por Codex GPT-6.2 Sol, esforço medium.
+
+### NÃO verificado
+
+- Comparação visual dos estados de carregamento, busca vazia e falha.
+
+### Revisão de Ausências e Novo pedido — 2026-12-10
+
+- Codex GPT-6.2 Sol (medium), em substituição ao Sonnet indisponível. As datas passam para fora da barra do calendário quando o trilho estreita. Reabrir Novo pedido limpa e invalida o carregamento do saldo da seleção anterior.
+- Os dois testes de regressão falharam antes das correções. Depois, Vitest da tela passou 16/16 em UTC. Lint e build de produção passaram. O build manteve os avisos de SCSS. O harness de Ausências passou 2/2 e manteve 5,11% no desktop e 3,06% no celular na medição integral.
+- A integração real da implementação passou 4/4 no desktop. No celular, a integração apontou falha de contraste no menu P0. O teste segue registrando essa falha.
+
+**NÃO verificado nesta revisão:** integração real após as correções, medição visual de Novo pedido após a correção do saldo, fusos São Paulo e Tóquio para a suíte da tela e rodada dedicada de mutantes.
+
+- **Decisão do dono (2026-12-10):** manter a cor original do menu P0 mesmo com a falha de contraste apontada no teste móvel. A verificação permanece vermelha; não foi ocultada.
+- Grafo AST atualizado por Codex, sem extração SQL por ausência de tree-sitter-sql.
+
+## Admissões (lista) — 2026-12-10
+
+Porte de `painel/lista` (`praxis.rh Admissão · Painel.dc.html`, `?tela=lista`) no desktop e no kit Mobile no celular. Branch `feat/front-p1-telas`.
+
+| Projeto | Conteúdo | Pixels diferentes | Diferença |
+|---|---|---:|---:|
+| Desktop, 1440 px | 1440×1449 x 1440×1445 | 4.640 / 1.908.000 | 0,24% |
+| Celular, 390 px | 390×2328 x 390×2312 | 3.623 / 864.240 | 0,42% |
+
+- Cabeçalho, filtros (Abertas, Começam em até 7 dias, Com documento para conferir, Atrasadas), linha expansível com detalhe da admissão carregado sob demanda (`ObterAdmissaoUseCase`), indicadores e lista traduzidos com as medidas da referência. A tela passou a lazy (`loadComponent`) para caber no orçamento.
+- Harness `admissoes.visual.e2e.ts` com fixture `fixtures/admissoes.ts` (painel + indicadores do protótipo) e API mockada no próprio teste.
+
+### Verificado (2026-12-10)
+
+- Build de produção passou (só os avisos de orçamento de SCSS já conhecidos). Suíte unitária completa: 615/615 em 111 arquivos via `ng test`.
+- Playwright visual: admissões 1/1 desktop e 1/1 celular; novo-pedido 1/1 e 1/1 (reproduzindo as medições do relatório). Chromium exige `LD_LIBRARY_PATH` com `libasound.so.2` (pasta em `/home/caminhao/tmp-lumen/chromelibs`).
+- Prettier aplicado em `apoio.ts`, `fixtures/prototipo.ts`, `topo.visual.e2e.ts` e no SCSS da lista.
+
+### NÃO verificado
+
+- e2e de integração real da nova lista (exige backend com Postgres). Estados de carregamento, vazio e erro da linha expandida vistos só em spec (jsdom).
