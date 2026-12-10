@@ -89,6 +89,7 @@ describe('TelaAusencias', () => {
     executar.mockReset();
     decidir.mockReset();
     criar.mockReset();
+    saldo.mockReset();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -155,7 +156,9 @@ describe('TelaAusencias', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(decidir).toHaveBeenCalledWith('p1', 'aprovar');
-    expect(elemento.textContent).toContain('• Aceito');
+    expect(elemento.querySelector('.estado-decisao')?.textContent?.trim()).toBe(
+      'Aceito',
+    );
     expect(botao('Desfazer decisão do pedido de Ana Souza')).toBeDefined();
   });
 
@@ -185,14 +188,17 @@ describe('TelaAusencias', () => {
     expect(criar).not.toHaveBeenCalled();
   });
 
-  it('mostra o hero com Novo pedido e o texto da seção Pedidos', async () => {
+  it('oferece Novo pedido após o conteúdo e mostra o texto da seção Pedidos', async () => {
     executar.mockResolvedValue(painel());
     const { elemento } = await montar();
-    expect(elemento.querySelector('.hero')?.textContent).toContain(
+    expect(elemento.querySelector('.hero')?.textContent).not.toContain(
+      'Novo pedido',
+    );
+    expect(elemento.querySelector('.acoes-da-pagina')?.textContent).toContain(
       'Novo pedido',
     );
     expect(elemento.textContent).toContain(
-      'Você decide. A decisão aparece para a equipe na hora.',
+      'Você decide. A pessoa recebe o aviso na hora.',
     );
   });
 
@@ -212,6 +218,32 @@ describe('TelaAusencias', () => {
       ?.click();
     await fixture.whenStable();
     expect(saldo).toHaveBeenCalledWith('v1');
+  });
+
+  it('reabre a busca sem mostrar o saldo pendente de quem foi selecionado antes', async () => {
+    executar.mockResolvedValue(painel());
+    saldo.mockReturnValue(new Promise(() => {}));
+    const { botao, fixture, elemento } = await montar();
+    botao('Novo pedido')?.click();
+    fixture.detectChanges();
+    const busca = elemento.querySelector<HTMLInputElement>('#pedido-busca');
+    if (!busca) throw new Error('sem busca');
+    busca.value = 'ana';
+    busca.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    elemento.querySelector<HTMLButtonElement>('.resultados button')?.click();
+    fixture.detectChanges();
+    expect(
+      elemento.querySelector('[aria-label="Carregando saldo de férias"]'),
+    ).not.toBeNull();
+    botao('Fechar')?.click();
+    fixture.detectChanges();
+    botao('Novo pedido')?.click();
+    fixture.detectChanges();
+    expect(elemento.querySelector('#pedido-busca')).not.toBeNull();
+    expect(
+      elemento.querySelector('[aria-label="Carregando saldo de férias"]'),
+    ).toBeNull();
   });
 
   const clicar = async (
@@ -235,7 +267,9 @@ describe('TelaAusencias', () => {
     decidir.mockResolvedValue({});
     const { botao, fixture, elemento } = await montar();
     await clicar(fixture, botao, 'Aceitar pedido de Ana Souza');
-    expect(elemento.textContent).toContain('• Aceito');
+    expect(elemento.querySelector('.estado-decisao')?.textContent?.trim()).toBe(
+      'Aceito',
+    );
     expect(botao('Desfazer decisão do pedido de Ana Souza')).toBeUndefined();
   });
 
@@ -250,7 +284,7 @@ describe('TelaAusencias', () => {
     expect(elemento.querySelector('[role="alert"]')?.textContent).toContain(
       'Já existe uma decisão oposta. Desfaça antes.',
     );
-    expect(elemento.textContent).not.toContain('• Aceito');
+    expect(elemento.querySelector('.estado-decisao')).toBeNull();
     expect(botao('Aceitar pedido de Ana Souza')).toBeDefined();
   });
 
@@ -281,6 +315,25 @@ describe('TelaAusencias', () => {
   it('o nome no calendário mostra tipo e situação, como no design', async () => {
     executar.mockResolvedValue(painel());
     const { elemento } = await montar();
-    expect(elemento.textContent).toContain('Atestado, aprovada');
+    expect(elemento.querySelector('.linha .tipo')?.textContent).toContain(
+      'Atestado',
+    );
+    expect(
+      elemento.querySelector('.barra')?.getAttribute('aria-label'),
+    ).toContain('aprovada');
+  });
+
+  it('mostra a data fora da barra quando o trilho é estreito demais', async () => {
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(330);
+    const dados = painel();
+    dados.calendario[0].fim = somarDias(dados.calendario[0].inicio, 6);
+    executar.mockResolvedValue(dados);
+    const { elemento, fixture } = await montar();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(elemento.querySelector('.barra')?.textContent?.trim()).toBe('');
+    expect(elemento.querySelector('.rotulo.desktop')?.textContent).toContain(
+      ' – ',
+    );
   });
 });

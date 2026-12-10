@@ -1,9 +1,21 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { alturaDoPng, DATA_FIXA, fimDaMoldura, gravar, mockarApi, resumo, SAIDA } from './apoio';
+import {
+  alturaDoPng,
+  DATA_FIXA,
+  fimDaMoldura,
+  gravar,
+  mockarApi,
+  resumo,
+  SAIDA,
+} from './apoio';
 import { comparar } from './comparacao';
-import { capturaReferencia, iniciarReferencia, type ServidorReferencia } from './referencia';
+import {
+  capturaReferencia,
+  iniciarReferencia,
+  type ServidorReferencia,
+} from './referencia';
 import { TELAS, type Tela } from './telas';
 
 // Medição do CONTEÚDO (abaixo da moldura) de Início e Pessoas no desktop: referência x app.
@@ -14,16 +26,45 @@ const TELAS_MEDIDAS = [
   { nome: 'pessoas', tela: TELA('pessoas'), rota: '/app/pessoas' },
   { nome: 'nova', tela: TELA('novaPessoa'), rota: '/app/pessoas/nova' },
   { nome: 'pessoa', tela: TELA('pessoa'), rota: '/app/pessoas/PES-LUCAS' },
-  { nome: 'pessoa-vinculos', tela: TELA('pessoa'), rota: '/app/pessoas/PES-LUCAS', aba: /^Vínculos/ },
-  { nome: 'ponto', tela: TELA('ponto'), rota: '/app/ponto', agora: new Date('2026-12-03T15:20:00-03:00') },
-  { nome: 'mes', tela: TELA('mes'), rota: '/app/ponto/VIN-0003', agora: new Date('2026-11-25T10:00:00-03:00') },
-  { nome: 'pessoa-admissoes', tela: TELA('pessoa'), rota: '/app/pessoas/PES-LUCAS', aba: /^Admissões ligadas/ },
-] as readonly { nome: string; tela: Tela; rota: string; aba?: RegExp; agora?: Date }[];
+  {
+    nome: 'pessoa-vinculos',
+    tela: TELA('pessoa'),
+    rota: '/app/pessoas/PES-LUCAS',
+    aba: /^Vínculos/,
+  },
+  {
+    nome: 'ponto',
+    tela: TELA('ponto'),
+    rota: '/app/ponto',
+    agora: new Date('2026-12-03T15:20:00-03:00'),
+  },
+  {
+    nome: 'mes',
+    tela: TELA('mes'),
+    rota: '/app/ponto/VIN-0003',
+    agora: new Date('2026-11-25T10:00:00-03:00'),
+  },
+  { nome: 'ausencias', tela: TELA('ausencias'), rota: '/app/ausencias' },
+  {
+    nome: 'pessoa-admissoes',
+    tela: TELA('pessoa'),
+    rota: '/app/pessoas/PES-LUCAS',
+    aba: /^Admissões ligadas/,
+  },
+] as readonly {
+  nome: string;
+  tela: Tela;
+  rota: string;
+  aba?: RegExp;
+  agora?: Date;
+}[];
 
 /** Abre a aba (nas duas telas) antes de medir. */
-const abrirAba = (aba?: RegExp) => async (pagina: Page): Promise<void> => {
-  if (aba) await pagina.getByRole('tab', { name: aba }).click();
-};
+const abrirAba =
+  (aba?: RegExp) =>
+  async (pagina: Page): Promise<void> => {
+    if (aba) await pagina.getByRole('tab', { name: aba }).click();
+  };
 
 let referencia: ServidorReferencia;
 
@@ -36,8 +77,13 @@ test.afterAll(async () => {
 });
 
 for (const medida of TELAS_MEDIDAS) {
-  test(`mede conteúdo de ${medida.nome}: referência x app`, async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop', 'o celular é medido contra o kit Mobile');
+  test(`mede conteúdo de ${medida.nome}: referência x app`, async ({
+    page,
+  }, info) => {
+    test.skip(
+      info.project.name !== 'desktop',
+      'o celular é medido contra o kit Mobile',
+    );
     test.setTimeout(300_000);
     const projeto = info.project.name;
     const largura = page.viewportSize()?.width ?? 1440;
@@ -45,7 +91,12 @@ for (const medida of TELAS_MEDIDAS) {
     await page.clock.setFixedTime(medida.agora ?? DATA_FIXA);
     await mockarApi(page, referencia.url);
 
-    const ref = await capturaReferencia(page, referencia.url, medida.tela, abrirAba(medida.aba));
+    const ref = await capturaReferencia(
+      page,
+      referencia.url,
+      medida.tela,
+      abrirAba(medida.aba),
+    );
     const alturaRef = alturaDoPng(ref);
     const corteRef = await fimDaMoldura(page, 'header');
 
@@ -65,7 +116,17 @@ for (const medida of TELAS_MEDIDAS) {
     gravar(projeto, `${medida.nome}-diff`, c.diffPng);
     writeFileSync(
       join(SAIDA, `medicao-${projeto}-${medida.nome}.json`),
-      JSON.stringify({ projeto, tela: medida.nome, data: new Date().toISOString(), cortes: { referencia: corteRef, app: corteApp }, conteudo: resumo(c) }, null, 2),
+      JSON.stringify(
+        {
+          projeto,
+          tela: medida.nome,
+          data: new Date().toISOString(),
+          cortes: { referencia: corteRef, app: corteApp },
+          conteudo: resumo(c),
+        },
+        null,
+        2,
+      ),
     );
     expect(c.pixels).toBeGreaterThan(0);
   });

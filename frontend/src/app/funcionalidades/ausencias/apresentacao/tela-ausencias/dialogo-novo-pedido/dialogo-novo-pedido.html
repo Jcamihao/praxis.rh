@@ -3,6 +3,17 @@
   largura="min(620px, calc(100% - 32px))"
   (fechar)="fechar.emit()"
 >
+  @if (falha()) {
+    <div class="falha-geral" role="alert">
+      <span class="frase"
+        ><prax-icone nome="alerta" />Não foi possível criar o pedido. Os dados
+        continuam aqui.</span
+      >
+      <button type="button" class="contorno" (click)="enviar()">
+        Tentar de novo
+      </button>
+    </div>
+  }
   <form
     class="formulario"
     novalidate
@@ -109,10 +120,12 @@
       <span class="resumo"><prax-icone nome="ausencias" />{{ texto }}</span>
     }
 
-    <prax-painel-ferias
-      [carregando]="carregandoSaldo() && tipo() === 'FERIAS'"
-      [analise]="analise()"
-    />
+    @if (tipo() === 'FERIAS' && (carregandoSaldo() || analise())) {
+      <prax-painel-ferias
+        [carregando]="carregandoSaldo()"
+        [analise]="analise()"
+      />
+    }
 
     <label class="campo">
       <span class="rotulo com-contador">
@@ -134,17 +147,6 @@
     }
     @if (erro(); as texto) {
       <prax-aviso-erro [texto]="texto" />
-    }
-    @if (falha()) {
-      <div class="falha-geral" role="alert">
-        <span class="frase"
-          ><prax-icone nome="alerta" />Não foi possível criar o pedido. Os dados
-          continuam aqui.</span
-        >
-        <button type="button" class="contorno" (click)="enviar()">
-          Tentar de novo
-        </button>
-      </div>
     }
 
     <span class="conflito"
