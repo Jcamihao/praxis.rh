@@ -48,9 +48,3 @@
   flex: 1 1 min(100%, 520px);
   min-width: 0;
 }
-
-@media (max-width: 800px) {
-  .titulo {
-    flex-basis: 100%;
-  }
-}
