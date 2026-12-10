@@ -1,7 +1,7 @@
 # Módulo Departamento Pessoal (`DP`) — design do backend
 
 - Data: 2026-12-07
-- Status: **RASCUNHO — aguardando aprovação do dono.** Nenhum código foi escrito.
+- Status: **APROVADA pelo dono em 2026-12-10** ("sim" para iniciar a fase 1 assumindo as propostas da spec). Plan de execução: `docs/superpowers/plans/2026-12-10-dp-fase-1.md`.
 - Recorte: **só backend**; telas depois. Caminho escolhido pelo dono (2026-12-07): módulo no monolito com flag própria, domínio isolado onde há regra.
 - Blocos: seleção do dono em 2026-12-07 — **C, H, E, G, D, B**. Os rejeitados por ora (cockpit A, cobrança de insumo F) ficam registrados no fim, sem escopo.
 
@@ -109,6 +109,8 @@ A empresa assina `DP` para nunca mais descobrir atraso depois que ele virou mult
 - **5 — depois/aspira**: geração de documentos (contratos, notificações, declarações) com templates; edição livre de checklists; integração com clínicas ocupacionais; acompanhamento trabalhista (notificações/prazos/provas); transmissão de eventos SST junto da fase C da folha.
 
 ## 9. Decisões em aberto com o dono
+
+Decididas em 2026-12-10 (dono, "sim" à proposta da spec): **(1)** a fase 0 (guia com quem opera DP) corre em paralelo — a fase 1 começa sem esperar o contato, e o que a fase 0 ensinar vira ajuste de template/tabela, não revisão de motor; **(2)** "início liberado" da admissão é alerta forte + pendência, sem bloqueio de cadastro; **(5)** confirmado — flag ligada pelo comando. Seguem em aberto, sem bloquear a fase 1: **(3)** geração de documentos (continua fase 5 até o dono mover); **(4)** papel "contador externo" (o sistema só tem ADMIN/ANALISTA; decisão adiada).
 
 1. Contato real para a fase 0 (alguém que opere DP — empresa ou contador).
 2. "Início liberado" da admissão bloqueia sem ASO admissional, ou só alerta? (proposta: alerta forte + pendência, sem bloqueio de cadastro).
