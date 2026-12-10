@@ -316,6 +316,16 @@ Papéis: ADMIN e ANALISTA. Só competência **FECHADA** sai. A leitura e a audit
 
 **Fora desta entrega:** adaptador de ERP. É a decisão aberta nº 1 do dono; o formato canônico versão 1 é o contrato estável que ele vai consumir.
 
+## 10-G. Guardas da fase A (task 15)
+
+Três arquivos de teste permanente — quem mexer na folha não os quebra:
+
+- `backend/test/folha.e2e-spec.ts` — o portão. Com o módulo FOLHA desligado, as 20 rotas centrais respondem 403; outro escritório recebe 404 em todas elas; nenhuma resposta das rotas centrais tem chave de resposta que lembre pagamento (varredura recursiva); e `DINHEIRO` não existe no catalogo `MODULOS` (a rotacao de dinheiro nao pode ser ligada). O "nao-admin nao abre a rotacao" e provado pela ausencia de rota: abrir modulo so acontece pelo `ModulosService`, nunca por HTTP.
+- `backend/test/folha-rls.e2e-spec.ts` — suíte serial (registrada em `test/jest-e2e.json` e `test/jest-e2e-serial.json`), papel `praxis_rh_app` nas 11 tabelas da folha: RLS `tenant_isolation` com FORCE; sem UPDATE nas imutiveis (`FolhaLinha`, `FolhaVerba`, `AdiantamentoFolha`, `EventoDecimoTerceiro`, `RescisaoCalculo` — grant e provado tambem em execucao, com `permission denied`); sem DELETE fora de consolidacao/linha/verba; UPDATE coluna por coluna exatamente nas listas da migration; CHECKs vivos (`AdiantamentoFolha_valor_check`, `CompetenciaFolha_ano_mes_check`, checks do decimo e da rescisao) e o enum fechado — nao existe estado `PAGA`.
+- `backend/test/folha-sem-dinheiro.e2e-spec.ts` — a guarda que percorre os caminhos de codigo: rotas dos controllers lidas por metadata do Nest (nenhuma rota de pagamento, nenhuma rota `ligar`/`desligar`, nenhum `DELETE`), fontes de `src/folha` sem `PIX`/codigo de barras/digicode/QR code, `EstadoCompetencia` com os quatro valores conhecidos, e as tabelas da folha exatamente as 11 — **tabela nova na folha = auditar aqui e atualizar as listas**.
+
+Desvio da task 15: o plano nomeou a guarda `test/folha-sem-dinheiro.spec.ts`; ela virou `test/folha-sem-dinheiro.e2e-spec.ts` porque o jest unitario so percorre `src/` e o e2e so roda `*.e2e-spec.ts` — um `.spec.ts` solto em `test/` nunca executaria. O fluxo dourado completo do step 1 (batidas no Ponto → holerite PDF → soma do CSV) espera as rotas do holerite (task 12) e da exportacao (task 14); a parte de consolidacao a partir das batidas ja e coberta pelo `folha-consolidacao.e2e-spec.ts`.
+
 ## 11. Próximas tarefas da fase A (este arquivo cresce com elas)
 
-Fechamento (task 11) integrado: o bloqueio de linha com líquido negativo está na seção 9. Holerite em PDF (12, parte pura já em 10-D) e exportações (14) — cada uma documenta suas rotas aqui. O motor de 13º/rescisão (task 9) está em 10-C; a orquestração do cálculo e adiantamentos (task 10), em 10-E; as rotas de 13º/rescisão/custo (task 13), em 10-F.
+Fechamento (task 11) integrado: o bloqueio de linha com líquido negativo está na seção 9. Holerite em PDF (12, parte pura já em 10-D) e exportações (14) — cada uma documenta suas rotas aqui. O motor de 13º/rescisão (task 9) está em 10-C; a orquestração do cálculo e adiantamentos (task 10), em 10-E; as rotas de 13º/rescisão/custo (task 13), em 10-F; as guardas da fase (task 15), em 10-G.
