@@ -119,3 +119,13 @@ Data: 2026-12-10.
 - `graphify update .`: nao rodado (pedido do coordenador).
 - Suite completa do backend: nao rodada (so afetados e regressao listada).
 - Banco de teste: container descartavel na porta 5585, criado e derrubado nesta rodada.
+
+## Rodada 3 (2026-12-10): ajustes da revisao sonnet (aprovado com ressalvas)
+
+- Revisao sonnet rodada 2: aprovado com ressalvas, sem BLOQUEIA. Pedidos baratos feitos.
+- E2E: especie corrompida (ciphertext trocado via owner) = PATCH de desligamento 500, nada gravado: `dataDesligamento` null, zero `DesligamentoExcecao`, zero `VinculoAlteracao`, zero `ALTEROU`.
+- E2E: LEU em `/excecoes` com asserção de igualdade (1 por abertura).
+- PEDIDA e CANCELADA via API ja cobertas: `licenca pedida (pendente) nao bloqueia` e `licenca cancelada libera o desligamento`.
+- Contrato secao 7 e handoff: risco de dados legados (migration sem backfill; SELECT de verificacao; prefixo `v1.`) e GET estabilidade sem LEU como decisao pendente do dono.
+- Verde (2026-12-10): e2e novo 30/30 e 5/5 repeticoes; unit dos 8 specs nos 3 fusos; eslint e prettier limpos; tsc sem erro nos arquivos tocados. Contêiner `praxis-est9-5585` derrubado e porta 5585 conferida com `ss -ltn`.
+- NAO verificado: revisao sonnet final; suite completa do backend; mutantes no e2e.
