@@ -80,3 +80,15 @@ Arquivos: frontend/e2e/visual/saida/ (ignorada pelo git): desktop-topo-*.png, de
 
 Recomendação: fechar P0 depois da conferência do agente principal e das 3 decisões acima.
 Próximo passo: mapear Mobile.dc.html para medir o celular de verdade.
+
+## P0b: foco, papel e barra do celular (2026-12-10)
+Método: porte literal. Foco copiado de tokens/base.css; barra copiada do nav do praxis.rh Mobile.dc.html (grid 4 colunas, padding 8/8/26, abas min-height 48, ícone 22, rótulo 11/700, ponto 5 px #38B6FF no ativo, cor inativa #8A8A8F, ativa #0B0B0C).
+Commits: 6b0b877 (foco), 445a2b6 (barra).
+- Papel: já era "Administrador" (moldura.ts e spec). A referência diz "Administradora" por ser texto de exemplo; mantido pela decisão do dono.
+- Foco: global 3 px, folga 2 px, sem sombra; tokens --prax-foco (preto) e --prax-foco-inverso (branco). Topo preto usa branco; painéis e menu da conta voltam ao preto. Azul removido de moldura, tela-ausencias, tela-ponto e dialogo-ajuste-marcacao. Utilitário [data-inverso] criado para áreas escuras.
+- Barra: abas Início, Pessoas, Ponto, Ausências (ordem do Mobile), visibilidade por módulo mantida. Admissões e Lembretes ficam no menu da conta (o Mobile não tem aba "Mais").
+- Medido no harness (celular 390x844): barra do app 88 px, kit 89 px; aba 53 px contra 54 px; padding 8px 8px 26px igual; ícone 22 igual; fonte 11 px/700 igual. Antes: padding 6/8/24 e aba min-height 52 + 4 (não medido em px; só pelo código).
+- Foco medido (desktop): topo rgb(255,255,255) 3px/2px sem sombra; painel rgb(11,11,12) 3px/2px sem sombra.
+- Resíduo de 1 px na barra: o kit usa a fonte Red Hat Text no rótulo; o app usa a fonte dos tokens.
+- Testes: foco-css.e2e.ts 4/4; moldura.spec.ts 17/17; lint sem erros; build ok (avisos de orçamento de SCSS já existentes; moldura.scss 6,2 kB).
+- NÃO verificado: foco em áreas escuras das telas (hero e cartão preto do Início): têm regras próprias, não revisadas uma a uma; mutantes; 15x de repetição; só desktop 1440 e celular 390; Admissões/Lembretes sem atalho na barra (decisão de produto aberta).
