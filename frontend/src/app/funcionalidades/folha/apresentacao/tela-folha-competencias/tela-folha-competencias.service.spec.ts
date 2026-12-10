@@ -1,0 +1,80 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
+import {
+  AbrirCompetenciaUseCase,
+  ListarCompetenciasUseCase,
+} from '../../aplicacao/folha.use-cases';
+import type { Competencia } from '../../dominio/folha';
+import {
+  TelaFolhaCompetenciasService,
+  type LinhaMesFolha,
+} from './tela-folha-competencias.service';
+
+const competencia = (mes: number, estado: Competencia['estado']): Competencia => ({
+  id: `c${mes}`,
+  empresaClienteId: 'e1',
+  ano: new Date().getFullYear(),
+  mes,
+  estado,
+  consolidadaEm: null,
+  fechadaEm: null,
+  motivoReabertura: null,
+});
+
+describe('TelaFolhaCompetenciasService', () => {
+  let servico: TelaFolhaCompetenciasService;
+  let listar: ReturnType<typeof vi.fn>;
+  let abrir: ReturnType<typeof vi.fn>;
+  let navegar: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    listar = vi.fn(async () => [competencia(1, 'FECHADA'), competencia(2, 'CALCULADA')]);
+    abrir = vi.fn(async (_e: string, _a: number, mes: number) => competencia(mes, 'ABERTA'));
+    navegar = vi.fn(async () => true);
+    TestBed.configureTestingModule({
+      providers: [
+        TelaFolhaCompetenciasService,
+        {
+          provide: ListarEmpresasUseCase,
+          useValue: { executar: async () => ({ itens: [{ id: 'e1', nome: 'Padaria', cnpj: '', criadoEm: '' }], total: 1 }) },
+        },
+        { provide: ListarCompetenciasUseCase, useValue: { executar: listar } },
+        { provide: AbrirCompetenciaUseCase, useValue: { executar: abrir } },
+        { provide: Router, useValue: { navigate: navegar } },
+      ],
+    });
+    servico = TestBed.inject(TelaFolhaCompetenciasService);
+  });
+
+  afterEach(() => vi.clearAllMocks());
+
+  it('carrega a primeira empresa e os meses do ano', async () => {
+    await servico.iniciar();
+    expect(servico.empresaId()).toBe('e1');
+    expect(servico.meses()).toHaveLength(12);
+    expect(servico.fechadas()).toBe(1);
+    expect(servico.calculadas()).toBe(1);
+  });
+
+  it('mês sem competência cria a competência e recarrega a lista', async () => {
+    await servico.iniciar();
+    const linha = servico.meses().find((m) => m.mes === 3) as LinhaMesFolha;
+    await servico.acionar(linha);
+    expect(abrir).toHaveBeenCalledWith('e1', new Date().getFullYear(), 3);
+    expect(listar).toHaveBeenCalledTimes(2);
+    expect(navegar).not.toHaveBeenCalled();
+  });
+
+  it('mês com competência abre a tela dela com empresa e ano na query', async () => {
+    await servico.iniciar();
+    const linha = servico.meses().find((m) => m.mes === 2) as LinhaMesFolha;
+    await servico.acionar(linha);
+    expect(abrir).not.toHaveBeenCalled();
+    expect(navegar).toHaveBeenCalledWith(
+      ['/folha/competencias', 'c2'],
+      { queryParams: { empresaClienteId: 'e1', ano: String(new Date().getFullYear()) } },
+    );
+  });
+});
