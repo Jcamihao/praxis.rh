@@ -3,11 +3,7 @@ import { RouterLink } from '@angular/router';
 import { contar } from '../../../../compartilhado/contar';
 import { Avatar } from '../../../../compartilhado/avatar/avatar';
 import { formatarDataIso } from '../../../../compartilhado/data-iso';
-import {
-  formatarDuracao,
-  formatarSaldo,
-  type Batidas,
-} from '../../dominio/ponto';
+import { formatarSaldo, type Batidas } from '../../dominio/ponto';
 import { DialogoAjusteMarcacao } from './dialogo-ajuste-marcacao/dialogo-ajuste-marcacao';
 import { DialogoDesfazerAjuste } from './dialogo-desfazer-ajuste/dialogo-desfazer-ajuste';
 import { TelaPontoService, type ItemPendencia } from './tela-ponto.service';
@@ -39,12 +35,25 @@ const ROTULO_SITUACAO: Record<string, string> = {
 export class TelaPonto {
   protected readonly servico = inject(TelaPontoService);
   protected readonly contar = contar;
-  protected readonly formatarDuracao = formatarDuracao;
   protected readonly formatarSaldo = formatarSaldo;
   protected readonly formatarDataIso = formatarDataIso;
 
   constructor() {
     void this.servico.atualizar();
+  }
+
+  /** Horas de hoje no formato do design: 6h28 (sem "min"). */
+  protected horasHoje(minutos: number | null): string {
+    if (minutos === null) return '—';
+    const resto = String(minutos % 60).padStart(2, '0');
+    return `${Math.floor(minutos / 60)}h${resto}`;
+  }
+
+  /** Nome do celular: primeiro nome e inicial do último (Bruno C.). */
+  protected nomeCurto(nome: string): string {
+    const partes = nome.trim().split(/\s+/);
+    if (partes.length < 2) return nome;
+    return `${partes[0]} ${partes[partes.length - 1][0]}.`;
   }
 
   protected rotuloSituacao(situacao: string): string {

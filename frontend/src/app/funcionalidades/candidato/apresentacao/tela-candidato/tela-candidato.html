@@ -1,5 +1,5 @@
 <main class="candidato">
-  @if (admissao(); as adm) {
+  @if (mostraTopo() && admissao(); as adm) {
     <header class="topo">
       <div class="conteudo-topo">
         <h1 class="rotulo">Sua admissão</h1>
@@ -16,20 +16,24 @@
   <div class="corpo" [class.centrado]="centrado()">
     @switch (estado()) {
       @case ('carregando') {
-        <ul
-          class="esqueleto"
+        <div
+          class="carregando"
           role="status"
           aria-busy="true"
           aria-label="Carregando sua admissão"
         >
-          <li></li>
-          <li></li>
-          <li></li>
-        </ul>
+          <prax-pontos-carregando />
+          <span class="texto-carregando">Abrindo sua admissão…</span>
+        </div>
       }
       @case ('erro') {
         <div class="falha">
-          <prax-aviso-erro [texto]="mensagemAbertura() ?? ''" />
+          <prax-tela-estado
+            [titulo]="mensagemAbertura() ?? ''"
+            [tamanhoTitulo]="32"
+            icone="sem-conexao"
+            tom="claro"
+          />
           <button type="button" class="acao" (click)="abrir()">
             Tentar de novo
           </button>
@@ -53,12 +57,31 @@
         />
       }
       @case ('confirmacao') {
-        <prax-tela-estado
-          [titulo]="textoConfirmacao.titulo"
-          [texto]="textoConfirmacao.texto"
-          icone="check"
-          tom="azul"
-        />
+        <div class="confirmacao">
+          <prax-tela-estado
+            [titulo]="textoConfirmacao.titulo"
+            [tamanhoTitulo]="36"
+            icone="check"
+            tom="azul"
+          />
+          <ul class="resumo">
+            @for (documento of documentosObrigatorios(); track documento.tipo) {
+              <li>
+                <prax-icone nome="check" />
+                <span class="nome-documento">{{
+                  rotuloTipo(documento.tipo)
+                }}</span>
+                <span class="situacao-documento">{{
+                  rotuloSituacao(documento.situacao)
+                }}</span>
+              </li>
+            }
+          </ul>
+          <p class="sub">{{ textoConfirmacao.texto }}</p>
+          <button type="button" class="secundario" disabled>
+            Ver meus documentos
+          </button>
+        </div>
       }
       @case ('dados') {
         @if (admissao(); as adm) {

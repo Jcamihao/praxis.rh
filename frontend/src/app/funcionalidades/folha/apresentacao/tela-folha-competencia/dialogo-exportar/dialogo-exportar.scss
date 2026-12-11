@@ -1,0 +1,72 @@
+.texto {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.guarda {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: #0b0b0c;
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 16px 18px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+
+  prax-icone {
+    color: #38b6ff;
+  }
+}
+
+.erro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f7cdea;
+  box-shadow: inset 0 0 0 2px #0b0b0c;
+  border-radius: 16px;
+  padding: 14px 16px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.opcoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.opcao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid #c9c9c5;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  color: #0b0b0c;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ajuda {
+  font-size: 13px;
+  color: #55555a;
+}

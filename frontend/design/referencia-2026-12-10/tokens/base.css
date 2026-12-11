@@ -1,0 +1,9 @@
+html { -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg-page); color: var(--text-1); font-family: var(--font-text); }
+a { color: var(--text-1); text-decoration: underline; text-underline-offset: 3px; }
+a:hover { color: var(--text-2); }
+:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.praxis-inverse :focus-visible, [data-inverse] :focus-visible { outline-color: var(--focus-ring-inverse); }
+input::placeholder, textarea::placeholder { color: var(--text-placeholder); }
+
+@keyframes praxis-spin { to { transform: rotate(360deg); } }

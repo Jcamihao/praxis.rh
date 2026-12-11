@@ -1,0 +1,23 @@
+<!-- @dsCard group="Components" viewport="700x380" name="Overlays" -->
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+<script src="../../components/ds-loader.js"></script>
+<style>body{background:#F4F4F2;padding:20px;box-sizing:border-box}</style>
+</head><body><div id="root"></div>
+<script type="text/babel">
+const NS = window.DS || {};
+
+const { Dialog, Menu, Button, Notice } = NS;
+ReactDOM.createRoot(root).render(<div style={{display:'grid',gridTemplateColumns:'1.5fr 1fr',gap:16,alignItems:'start'}}>
+  <div style={{position:'relative',height:340,borderRadius:16,overflow:'hidden',background:'#F4F4F2'}}>
+    <Dialog position="absolute" width={380} title="Exportar CSV" onClose={()=>{}} actions={<><Button variant="secondary" size="sm">Cancelar</Button><Button size="sm" icon="download">Baixar CSV</Button></>}>
+      <Notice tone="serious">O arquivo sai com CPF, RG e endereço em texto aberto. Guarde com cuidado e apague depois de usar.</Notice>
+    </Dialog>
+  </div>
+  <Menu header={{title:'Marina Santos',subtitle:'marina@contabilbase.com.br'}} items={[{label:'Empresas e modelos',icon:'building-2'},{label:'Configurações',icon:'settings'},{label:'Sair',icon:'log-out',separator:true},{label:'Sair de todos os dispositivos',icon:'monitor'}]} style={{minWidth:0}}/>
+</div>);
+</script></body></html>

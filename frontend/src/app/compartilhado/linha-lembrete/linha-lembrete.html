@@ -17,6 +17,18 @@
   <div class="conteudo">
     <div class="texto">
       <span class="titulo" [class.feito]="concluido()">{{ titulo() }}</span>
+      @if (admissaoNome() || criadoPor()) {
+        <span class="meta">
+          @if (admissaoNome()) {
+            <button type="button" class="admissao" (click)="abrirAdmissao.emit()">
+              <prax-icone nome="user-plus" />Admissão de {{ admissaoNome() }}
+            </button>
+          }
+          @if (criadoPor()) {
+            <span>Criado por {{ criadoPor() }}</span>
+          }
+        </span>
+      }
     </div>
     <span class="etiqueta" [class]="tom()">{{ rotuloData() }}</span>
     <div class="acoes">

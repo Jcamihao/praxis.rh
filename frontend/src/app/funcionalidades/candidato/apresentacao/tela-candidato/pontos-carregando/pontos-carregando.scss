@@ -1,0 +1,34 @@
+.pontos {
+  display: flex;
+  gap: 10px;
+
+  i {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--prax-preto);
+    animation: troca-cor 1.35s steps(1) infinite;
+  }
+
+  i:nth-child(2) {
+    animation-delay: -0.45s;
+  }
+
+  i:nth-child(3) {
+    animation-delay: -0.9s;
+  }
+}
+
+@keyframes troca-cor {
+  0% {
+    background: var(--prax-preto);
+  }
+
+  33.33% {
+    background: var(--prax-azul);
+  }
+
+  66.66% {
+    background: var(--prax-apoio-2);
+  }
+}

@@ -1,31 +1,34 @@
 <section class="hero" aria-labelledby="titulo-ausencias">
-  <div class="topo">
-    <div class="texto">
-      <h1 id="titulo-ausencias">
-        Ausências<span class="ponto" aria-hidden="true">.</span>
-      </h1>
-      <p class="subtitulo">
-        Pedidos, férias e atestados de dezembro e janeiro.
-      </p>
-    </div>
-    <button type="button" class="acao-hero" (click)="servico.abrirDialogo()">
-      <prax-icone nome="mais" />Novo pedido
-    </button>
+  <div class="texto">
+    <h1 id="titulo-ausencias">
+      Ausências<span class="ponto" aria-hidden="true">.</span>
+    </h1>
+    <p class="subtitulo">
+      Pedidos, férias e atestados<span class="desktop">{{
+        textoDaJanela()
+      }}</span
+      >.
+    </p>
   </div>
   <ul class="numeros" aria-label="Resumo de ausências">
     <li>
       <strong class="azul">{{
         servico.painel() ? servico.pendentes() : '—'
       }}</strong>
-      {{ servico.pendentes() === 1 ? 'pedido para você' : 'pedidos para você' }}
+      <span class="desktop">{{
+        servico.pendentes() === 1 ? 'pedido para você' : 'pedidos para você'
+      }}</span>
+      <span class="celular">{{
+        servico.pendentes() === 1 ? 'pedido' : 'pedidos'
+      }}</span>
     </li>
     <li>
       <strong>{{ servico.painel()?.resumo?.emFeriasAgora ?? '—' }}</strong>
-      em férias agora
+      <span>em férias<span class="desktop"> agora</span></span>
     </li>
     <li>
       <strong>{{ servico.painel()?.resumo?.comAtestadoAgora ?? '—' }}</strong>
-      com atestado
+      <span><span class="desktop">com </span>atestado</span>
     </li>
   </ul>
 </section>
@@ -52,143 +55,187 @@
     <li></li>
   </ul>
 } @else {
-  <section class="secao" aria-labelledby="titulo-pedidos">
+  <section class="secao pedidos" aria-labelledby="titulo-pedidos">
     <header class="titulo">
-      <span class="numero">01</span>
-      <h2 id="titulo-pedidos">
-        Pedidos<span class="ponto" aria-hidden="true">.</span>
-      </h2>
-      <p>Você decide. A decisão aparece para a equipe na hora.</p>
+      <div class="linha-titulo">
+        <span class="numero">01</span>
+        <h2 id="titulo-pedidos">
+          Pedidos<span class="ponto" aria-hidden="true">.</span>
+        </h2>
+      </div>
+      <p class="desktop">Você decide. A pessoa recebe o aviso na hora.</p>
+      <p class="celular para-revisar">{{ rotuloDePedidos() }}</p>
     </header>
 
-    @if (servico.pedidos().length) {
-      <ul class="lista">
-        @for (item of servico.pedidos(); track item.id) {
-          <li [class.decidido]="item.status !== 'PENDENTE'">
-            <div class="quando">
-              <span class="periodo">{{
-                formatarPeriodoIso(item.inicio, item.fim)
-              }}</span>
-              <span class="detalhe">
-                {{ rotuloTipoAusencia(item.tipo) }} ·
-                {{ contar(item.dias, 'dia', 'dias') }}
-              </span>
-            </div>
-            <div class="quem">
-              <span class="nome">{{ servico.nomePessoa(item.vinculoId) }}</span>
-              @if (item.observacao) {
-                <span class="motivo">{{ item.observacao }}</span>
-              }
-            </div>
-            @if (item.status === 'PENDENTE') {
-              <div class="acoes">
-                <button
-                  type="button"
-                  class="secundario"
-                  [disabled]="servico.ocupado() === item.id"
-                  [attr.aria-label]="
-                    'Recusar pedido de ' + servico.nomePessoa(item.vinculoId)
-                  "
-                  (click)="recusar(item)"
-                >
-                  Recusar
-                </button>
-                <button
-                  type="button"
-                  class="primario"
-                  [disabled]="servico.ocupado() === item.id"
-                  [attr.aria-label]="
-                    'Aceitar pedido de ' + servico.nomePessoa(item.vinculoId)
-                  "
-                  (click)="aceitar(item)"
-                >
-                  Aceitar
-                </button>
-              </div>
-            } @else {
-              <div class="acoes">
-                <span
-                  class="estado-decisao"
-                  [class.recusado]="item.status === 'RECUSADO'"
-                >
-                  • {{ rotuloStatus(item) }}
-                </span>
-                @if (podeDesfazer(item.inicio)) {
-                  <button
-                    type="button"
-                    class="acao-texto"
-                    [disabled]="servico.ocupado() === item.id"
-                    [attr.aria-label]="
-                      'Desfazer decisão do pedido de ' +
-                      servico.nomePessoa(item.vinculoId)
-                    "
-                    (click)="desfazer(item)"
-                  >
-                    Desfazer
-                  </button>
+    <div class="corpo">
+      @if (servico.pedidos().length) {
+        <ul class="lista">
+          @for (item of servico.pedidos(); track item.id) {
+            <li>
+              <article class="pedido">
+                <div class="quando">
+                  <span class="periodo">
+                    <span aria-hidden="true">{{
+                      periodoCurto(item.inicio, item.fim)
+                    }}</span>
+                    <span class="sr-only">{{
+                      formatarPeriodoIso(item.inicio, item.fim)
+                    }}</span>
+                  </span>
+                  <span class="detalhe">
+                    {{ rotuloTipoAusencia(item.tipo) }}
+                    @if (item.tipo === 'ATESTADO') {
+                      <span class="desktop"> médico</span>
+                    }
+                    ·
+                    {{ contar(item.dias, 'dia', 'dias') }}
+                  </span>
+                </div>
+                <div class="quem">
+                  <span class="nome">{{
+                    servico.nomePessoa(item.vinculoId)
+                  }}</span>
+                  @if (item.observacao) {
+                    <span class="motivo">{{ item.observacao }}</span>
+                  }
+                </div>
+                @if (item.status === 'PENDENTE') {
+                  <div class="acoes">
+                    <button
+                      type="button"
+                      class="secundario"
+                      [disabled]="servico.ocupado() === item.id"
+                      [attr.aria-label]="
+                        'Recusar pedido de ' +
+                        servico.nomePessoa(item.vinculoId)
+                      "
+                      (click)="recusar(item)"
+                    >
+                      Recusar
+                    </button>
+                    <button
+                      type="button"
+                      class="primario"
+                      [disabled]="servico.ocupado() === item.id"
+                      [attr.aria-label]="
+                        'Aceitar pedido de ' +
+                        servico.nomePessoa(item.vinculoId)
+                      "
+                      (click)="aceitar(item)"
+                    >
+                      Aceitar
+                    </button>
+                  </div>
+                } @else {
+                  <div class="acoes feito">
+                    <span
+                      class="estado-decisao"
+                      [class.recusado]="item.status === 'RECUSADO'"
+                    >
+                      {{ rotuloStatus(item) }}
+                    </span>
+                    @if (podeDesfazer(item.inicio)) {
+                      <button
+                        type="button"
+                        class="acao-texto"
+                        [disabled]="servico.ocupado() === item.id"
+                        [attr.aria-label]="
+                          'Desfazer decisão do pedido de ' +
+                          servico.nomePessoa(item.vinculoId)
+                        "
+                        (click)="desfazer(item)"
+                      >
+                        Desfazer
+                      </button>
+                    }
+                  </div>
                 }
-              </div>
-            }
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="vazio">Nenhum pedido esperando decisão.</p>
-    }
+              </article>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="vazio">Nenhum pedido esperando decisão.</p>
+      }
+    </div>
   </section>
 
-  <section class="secao" aria-labelledby="titulo-calendario">
+  <section class="secao calendario" aria-labelledby="titulo-calendario">
     <header class="titulo">
-      <span class="numero">02</span>
-      <h2 id="titulo-calendario">
-        Calendário<span class="ponto" aria-hidden="true">.</span>
-      </h2>
-      <p>Barra preta é aprovada. Borda azul é pedido.</p>
+      <div class="linha-titulo">
+        <span class="numero">02</span>
+        <h2 id="titulo-calendario">
+          Calendário<span class="ponto" aria-hidden="true">.</span>
+        </h2>
+      </div>
+      <p class="desktop">
+        Preto está aprovado. Contorno azul ainda espera sua resposta.
+      </p>
+      <p class="celular">Preto aprovado. Contorno azul espera você.</p>
     </header>
 
-    @if (servico.linhas().length) {
-      <prax-calendario-ausencias
-        [linhas]="servico.linhas()"
-        [marcas]="marcas()"
-        [hojePct]="hojePct()"
-      />
-    } @else {
-      <p class="vazio">Nenhuma ausência neste período.</p>
-    }
+    <div class="corpo">
+      @if (servico.linhas().length) {
+        <prax-calendario-ausencias
+          [linhas]="servico.linhas()"
+          [marcas]="marcas()"
+          [hojePct]="hojePct()"
+        />
+      } @else {
+        <p class="vazio">Nenhuma ausência neste período.</p>
+      }
+    </div>
   </section>
 
-  <section class="secao" aria-labelledby="titulo-saldos">
+  <section class="secao secao-saldos" aria-labelledby="titulo-saldos">
     <header class="titulo">
-      <span class="numero">03</span>
-      <h2 id="titulo-saldos">
-        Saldos<span class="ponto" aria-hidden="true">.</span>
-      </h2>
-      <p>Quem tem mais dias de férias para tirar.</p>
+      <div class="linha-titulo">
+        <span class="numero">03</span>
+        <h2 id="titulo-saldos">
+          Saldos<span class="ponto" aria-hidden="true">.</span>
+        </h2>
+      </div>
+      <p class="desktop">Quem tem mais dias de férias para tirar.</p>
     </header>
 
-    @if (servico.saldos().length) {
-      <ul class="saldos">
-        @for (saldo of servico.saldos(); track saldo.vinculoId) {
-          <li>
-            <a
-              class="cartao"
-              routerLink="/pessoas"
-              [queryParams]="{ pessoa: saldo.vinculoId }"
-            >
-              <span class="numero-grande">{{ saldo.saldoDias }}</span>
-              <span class="unidade">dias</span>
-              <span class="nome">{{
-                servico.nomePessoa(saldo.vinculoId)
-              }}</span>
-            </a>
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="vazio">Ninguém com saldo de férias.</p>
-    }
+    <div class="corpo">
+      @if (servico.saldos().length) {
+        <ul class="saldos">
+          @for (saldo of servico.saldos(); track saldo.vinculoId) {
+            <li>
+              <a
+                class="cartao"
+                routerLink="/pessoas"
+                [queryParams]="{ pessoa: saldo.vinculoId }"
+              >
+                <span class="saldo-dias">
+                  <span class="numero-grande">{{ saldo.saldoDias }}</span>
+                  <span class="unidade">dias</span>
+                </span>
+                <span class="saldo-pessoa">
+                  <span class="nome">{{
+                    servico.nomePessoa(saldo.vinculoId)
+                  }}</span>
+                  @if (areaPorVinculo().get(saldo.vinculoId); as area) {
+                    <span class="area">{{ area }}</span>
+                  }
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="vazio">Ninguém com saldo de férias.</p>
+      }
+    </div>
   </section>
 }
+
+<div class="acoes-da-pagina">
+  <button type="button" class="novo-pedido" (click)="servico.abrirDialogo()">
+    <prax-icone nome="mais" />Novo pedido
+  </button>
+</div>
 
 @if (servico.dialogoAberto()) {
   <prax-dialogo-novo-pedido

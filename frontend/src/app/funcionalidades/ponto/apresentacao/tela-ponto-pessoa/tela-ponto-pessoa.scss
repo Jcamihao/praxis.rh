@@ -1,3 +1,8 @@
+:host {
+  display: block;
+  line-height: normal; /* o design não define line-height: vale o normal da fonte */
+}
+
 /* Hero escuro da Rodada 3: voltar, nome (72 px, 44 no celular), cargo, totais do mês e abas. */
 .hero {
   display: flex;
@@ -46,7 +51,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
+  min-height: 32px;
   color: #a0a0a5;
   font-size: 14px;
   font-weight: 500;
@@ -140,6 +145,12 @@
   flex-direction: column;
   gap: 24px;
   padding-top: 32px;
+}
+
+@media (max-width: 720px) {
+  .miolo {
+    padding-top: 24px;
+  }
 }
 
 /* Erro (ErrorNotice): cartão rosa com uma frase grande e a ação. */

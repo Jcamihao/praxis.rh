@@ -4,6 +4,7 @@ import request from 'supertest';
 import { ModulosService } from '../src/modulos/modulos.service';
 import { AdiantamentosService } from '../src/folha/adiantamentos.service';
 import { AuditoriaService } from '../src/auditoria/auditoria.service';
+import { PessoasService } from '../src/pessoas/pessoas.service';
 import { apagarEscritorios } from './acesso-owner';
 import {
   ORIGEM_TESTE,
@@ -20,6 +21,7 @@ import {
 type Sessao = { cookie: string; csrf: string };
 type Linha = {
   vinculoId: string;
+  pessoa: { nome: string; cargo: string };
   liquido: number;
   baseInss: number;
   baseIrrf: number;
@@ -114,6 +116,12 @@ beforeAll(async () => {
     },
     { usuarioId: atorB.usuarioId },
   );
+  app = await criarApp();
+  const pessoaId = (
+    await app
+      .get(PessoasService, { strict: false })
+      .criar(escritorioId, ator.usuarioId, 'Trabalhador Calculo')
+  ).id;
   await tenant.run(
     escritorioId,
     async (tx) => {
@@ -128,9 +136,7 @@ beforeAll(async () => {
         },
       });
       empresaClienteId = empresa.id;
-      const pessoa = await tx.pessoa.create({
-        data: { escritorioId, nome: 'Trabalhador Calculo' },
-      });
+      const pessoa = { id: pessoaId };
       const vinculo = await tx.vinculo.create({
         data: {
           escritorioId,
@@ -154,7 +160,6 @@ beforeAll(async () => {
     },
     { usuarioId: ator.usuarioId },
   );
-  app = await criarApp();
   admin = await entrar(emailAdmin);
   adminOutro = await entrar(emailOutro);
 
@@ -225,6 +230,11 @@ it('consolida marco e calcula: linha com INSS 2026 real e sem IRRF no teto do re
   expect(lista.body.linhas).toHaveLength(1);
   const linha = lista.body.linhas[0];
   expect(linha.vinculoId).toBe(vinculoId);
+  expect(linha.pessoa).toEqual({
+    nome: 'Trabalhador Calculo',
+    cargo: 'Auxiliar',
+  });
+  expect(JSON.stringify(linha)).not.toContain('vinculo"');
   const verba = (codigo: string) =>
     linha.verbas.find((v) => v.codigo === codigo);
   expect(verba('SALARIO_BASE')).toMatchObject({

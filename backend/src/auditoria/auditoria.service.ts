@@ -23,6 +23,7 @@ export const ACOES = [
   'EXCLUIU',
   'LEU',
   'REGISTROU',
+  'EXCECAO',
 ] as const;
 export const RECURSOS = [
   'Escritorio',

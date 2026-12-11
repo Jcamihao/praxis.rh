@@ -13,10 +13,7 @@ import {
 } from '../../aplicacao/carregar-ponto-pessoa.use-case';
 import {
   ApagarAjusteBancoUseCase,
-  ApagarFeriadoPontoUseCase,
   CriarAjusteBancoUseCase,
-  CriarFeriadoPontoUseCase,
-  ListarFeriadosPontoUseCase,
   SalvarJornadaPontoUseCase,
 } from '../../aplicacao/configuracao-ponto.use-cases';
 import { TelaPontoPessoa } from './tela-ponto-pessoa';
@@ -69,9 +66,12 @@ describe('TelaPontoPessoa', () => {
   const salvarJornada = vi.fn<(v: string, j: unknown) => Promise<unknown>>();
   const criarAjuste = vi.fn<(v: string, a: unknown) => Promise<unknown>>();
   const apagarAjuste = vi.fn<(v: string, id: string) => Promise<void>>();
-  const listarFeriados = vi.fn<(ano: number) => Promise<unknown>>();
-  const criarFeriado = vi.fn<(f: unknown) => Promise<unknown>>();
-  const apagarFeriado = vi.fn<(id: string) => Promise<void>>();
+  const rota = {
+    snapshot: {
+      paramMap: convertToParamMap({ vinculoId: 'v1' }),
+      data: {} as Record<string, unknown>,
+    },
+  };
 
   const montar = async () => {
     const fixture = TestBed.createComponent(TelaPontoPessoa);
@@ -102,6 +102,7 @@ describe('TelaPontoPessoa', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-10T15:00:00Z'));
+    rota.snapshot.data = {};
     [
       carregar,
       pessoas,
@@ -109,9 +110,6 @@ describe('TelaPontoPessoa', () => {
       salvarJornada,
       criarAjuste,
       apagarAjuste,
-      listarFeriados,
-      criarFeriado,
-      apagarFeriado,
     ].forEach((m) => m.mockReset());
     pessoas.mockResolvedValue({
       contadores: {},
@@ -124,9 +122,6 @@ describe('TelaPontoPessoa', () => {
         },
       ],
     });
-    listarFeriados.mockResolvedValue([
-      { id: 'f1', dia: '2026-12-25', nome: 'Natal' },
-    ]);
     const usar = (token: unknown, executar: unknown) => ({
       provide: token,
       useValue: { executar },
@@ -134,21 +129,13 @@ describe('TelaPontoPessoa', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            snapshot: { paramMap: convertToParamMap({ vinculoId: 'v1' }) },
-          },
-        },
+        { provide: ActivatedRoute, useValue: rota },
         usar(CarregarPainelPessoasUseCase, pessoas),
         usar(CarregarPontoPessoaUseCase, carregar),
         usar(GravarMarcacaoPontoUseCase, gravar),
         usar(SalvarJornadaPontoUseCase, salvarJornada),
         usar(CriarAjusteBancoUseCase, criarAjuste),
         usar(ApagarAjusteBancoUseCase, apagarAjuste),
-        usar(ListarFeriadosPontoUseCase, listarFeriados),
-        usar(CriarFeriadoPontoUseCase, criarFeriado),
-        usar(ApagarFeriadoPontoUseCase, apagarFeriado),
       ],
     });
   });
@@ -221,10 +208,13 @@ describe('TelaPontoPessoa', () => {
     await aba('Banco de horas');
     expect(elemento.textContent).toContain('de crédito no banco');
     expect(elemento.textContent).toContain('Compensação');
+    // A referência abre com o dia de hoje preenchido: 10/12/2026 nos relógios falsos.
+    expect(elemento.querySelector<HTMLInputElement>('#ajuste-dia')?.value).toBe(
+      '10/12/2026',
+    );
     botao('Lançar ajuste')?.click();
     fixture.detectChanges();
     expect(criarAjuste).not.toHaveBeenCalled();
-    expect(elemento.textContent).toContain('Data inválida. Use dd/mm/aaaa.');
     expect(elemento.textContent).toContain('Informe horas ou minutos.');
     expect(elemento.textContent).toContain('Escreva o motivo.');
   });
@@ -304,72 +294,20 @@ describe('TelaPontoPessoa', () => {
     });
   });
 
-  it('Feriados: lista, recusa data repetida e adiciona um novo', async () => {
+  it('Feriados não é mais aba: o hero tem só Mês, Banco de horas e Jornada (Rodada 3)', async () => {
     carregar.mockResolvedValue(painel());
-    criarFeriado.mockResolvedValue({});
-    const { fixture, elemento, botao, aba, digitar } = await montar();
-    await aba('Feriados');
-    expect(listarFeriados).toHaveBeenCalledWith(2026);
-    expect(elemento.textContent).toContain('Natal');
-    digitar('#feriado-dia', '25122026');
-    digitar('#feriado-nome', 'Outro');
-    botao('Adicionar feriado')?.click();
-    fixture.detectChanges();
-    expect(criarFeriado).not.toHaveBeenCalled();
-    expect(elemento.textContent).toContain('Já existe feriado nesta data.');
-    digitar('#feriado-dia', '24122026');
-    digitar('#feriado-nome', 'Véspera');
-    botao('Adicionar feriado')?.click();
-    await fixture.whenStable();
-    expect(criarFeriado).toHaveBeenCalledWith({
-      dia: '2026-12-24',
-      nome: 'Véspera',
-    });
+    const { elemento } = await montar();
+    const abas = [...elemento.querySelectorAll('[role="tab"]')].map((t) =>
+      t.textContent?.trim(),
+    );
+    expect(abas).toEqual(['Mês', 'Banco de horas', 'Jornada']);
   });
 
-  it('Feriados: remover mostra o toast com Desfazer', async () => {
+  it('a rota abre direto a aba combinada com a URL (/ponto/:vinculoId/banco)', async () => {
     carregar.mockResolvedValue(painel());
-    apagarFeriado.mockResolvedValue();
-    const { fixture, elemento, aba } = await montar();
-    await aba('Feriados');
-    elemento
-      .querySelector<HTMLButtonElement>(
-        'button[aria-label="Remover feriado Natal"]',
-      )
-      ?.click();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(apagarFeriado).toHaveBeenCalledWith('f1');
-    expect(elemento.querySelector('prax-toast')?.textContent).toContain(
-      'Feriado removido.',
-    );
-    expect(elemento.querySelector('prax-toast')?.textContent).toContain(
-      'Desfazer',
-    );
-  });
-
-  it('Feriados: Desfazer cadastra o mesmo feriado de volta', async () => {
-    carregar.mockResolvedValue(painel());
-    apagarFeriado.mockResolvedValue();
-    criarFeriado.mockResolvedValue({});
-    const { fixture, elemento, aba } = await montar();
-    await aba('Feriados');
-    elemento
-      .querySelector<HTMLButtonElement>(
-        'button[aria-label="Remover feriado Natal"]',
-      )
-      ?.click();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const desfazer = [
-      ...(elemento.querySelector('prax-toast')?.querySelectorAll('button') ??
-        []),
-    ].find((b) => b.textContent?.includes('Desfazer'));
-    desfazer?.click();
-    await fixture.whenStable();
-    expect(criarFeriado).toHaveBeenCalledWith({
-      dia: '2026-12-25',
-      nome: 'Natal',
-    });
+    rota.snapshot.data = { aba: 'banco' };
+    const { elemento } = await montar();
+    expect(elemento.textContent).toContain('de crédito no banco');
+    expect(elemento.querySelector('prax-aba-banco')).not.toBeNull();
   });
 });

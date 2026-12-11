@@ -38,7 +38,7 @@
         class="aba"
         [class.ativa]="servico.aba() === item.valor"
         [attr.aria-selected]="servico.aba() === item.valor"
-        (click)="servico.abrirAba(item.valor)"
+        (click)="abrirAba(item.valor)"
       >
         {{ item.rotulo }}
       </button>
@@ -76,13 +76,6 @@
       }
       @case ('jornada') {
         <prax-aba-jornada [jornada]="painel.jornada" />
-      }
-      @case ('feriados') {
-        <prax-aba-feriados
-          [ano]="servico.anoFeriados()"
-          [feriados]="servico.feriadosAno()"
-          [erroLeitura]="servico.erroFeriados()"
-        />
       }
     }
   }

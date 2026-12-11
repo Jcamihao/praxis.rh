@@ -29,6 +29,19 @@ describe('montarLinhaDoTempo', () => {
     expect(linha.entradas.map((e) => e.esquerdaPct)).toEqual([0, 100]);
   });
 
+  it('marca o limite das 09:00 na posição proporcional da janela', () => {
+    const linha = montarLinhaDoTempo([chegada('a', '08:00')]);
+    // 75 min de 135: 55,6%
+    expect(linha.limite.rotulo).toBe('09:00');
+    expect(linha.limite.esquerdaPct).toBeCloseTo(55.56, 1);
+  });
+
+  it('acompanha o limite quando a janela é ampliada', () => {
+    const linha = montarLinhaDoTempo([chegada('a', '07:20')]);
+    // janela 07:15 a 10:00: 105 min de 165
+    expect(linha.limite.esquerdaPct).toBeCloseTo(63.64, 1);
+  });
+
   it('põe cada entrada na posição proporcional ao horário', () => {
     const linha = montarLinhaDoTempo([chegada('a', '08:52')]);
     // 67 min de 135: 49,6%

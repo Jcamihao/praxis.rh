@@ -19,4 +19,6 @@ export class TelaEstado {
   readonly icone = input<NomeIcone | null>(null);
   /** Cor do círculo: claro (branco), preto ou azul (com ícone preto). */
   readonly tom = input<'claro' | 'preto' | 'azul'>('claro');
+  /** Tamanho da frase em px: 34 (padrão), 32 (erro de rede) ou 36 (confirmação), como na referência. */
+  readonly tamanhoTitulo = input<32 | 34 | 36>(34);
 }

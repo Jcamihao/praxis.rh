@@ -61,6 +61,7 @@ function ambiente(
     salarioErro?: Error;
     primeira?: number;
     conflitoCreate?: boolean;
+    parcelas?: object[];
   } = {},
 ) {
   const auditoria = { registrar: jest.fn() };
@@ -107,7 +108,9 @@ function ambiente(
             ? null
             : { valorParcela: opcoes.primeira },
         ),
-
+      findMany: jest.fn((): Promise<unknown> =>
+        Promise.resolve(opcoes.parcelas ?? []),
+      ),
       create: jest.fn(
         ({ data }: { data: Record<string, unknown> }): Promise<unknown> => {
           if (opcoes.conflitoCreate) {
@@ -338,5 +341,59 @@ describe('lancamento de parcela', () => {
     await expect(service.lancar(prisma, ator, dto)).rejects.toThrow(
       'decimo sem vinculo no ano',
     );
+  });
+});
+
+describe('parcelas lancadas no ano', () => {
+  const consulta = { empresaClienteId: 'empresa', ano: 2026 };
+  const recibo = {
+    id: 'evento',
+    vinculoId: 'vinculo',
+    ano: 2026,
+    parcela: 1,
+    avos: 3,
+    valorBruto: 1_250_000,
+    valorParcela: 625_000,
+    inss: 0,
+    irrf: 0,
+    liquido: 625_000,
+  };
+
+  it('devolve as parcelas do ano da empresa e audita LEU', async () => {
+    const { service, prisma, tx, auditoria } = ambiente({
+      parcelas: [recibo],
+    });
+    const lista = await service.parcelas(prisma, ator, consulta);
+    expect(tx.eventoDecimoTerceiro.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          escritorioId: 'escritorio',
+          empresaClienteId: 'empresa',
+          ano: 2026,
+        },
+      }),
+    );
+    expect(lista).toEqual({
+      empresaClienteId: 'empresa',
+      ano: 2026,
+      itens: [recibo],
+    });
+    expect(auditoria.registrar).toHaveBeenCalledWith(
+      expect.anything(),
+      ator,
+      'LEU',
+      'EventoDecimoTerceiro',
+    );
+  });
+
+  it('empresa de outro escritorio: 404 sem ler parcelas', async () => {
+    const { service, prisma, tx } = ambiente({
+      empresa: null,
+      parcelas: [recibo],
+    });
+    await expect(service.parcelas(prisma, ator, consulta)).rejects.toThrow(
+      NotFoundException,
+    );
+    expect(tx.eventoDecimoTerceiro.findMany).not.toHaveBeenCalled();
   });
 });

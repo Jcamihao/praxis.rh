@@ -5,7 +5,7 @@
         >{{ servico.saudacao()
         }}{{ primeiroNome() ? ', ' + primeiroNome() : '' }}.</span
       >
-      <span class="data">{{ servico.dataExtenso() }}</span>
+      <span class="data">{{ dataDoDia() }}</span>
     </span>
     @if (servico.dados(); as dados) {
       @if (dados.pedidos !== null) {

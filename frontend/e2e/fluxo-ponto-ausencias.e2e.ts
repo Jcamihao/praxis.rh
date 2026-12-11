@@ -22,11 +22,13 @@ const linha = (pagina: Page, nome: string) =>
     .first();
 
 async function acessibilidade(pagina: Page, celular: boolean): Promise<void> {
-  expect(await falhasDeContraste(pagina)).toEqual([]);
-  if (celular) expect(await falhasDeAlvo(pagina)).toEqual([]);
+  expect.soft(await falhasDeContraste(pagina)).toEqual([]);
+  if (celular) expect.soft(await falhasDeAlvo(pagina)).toEqual([]);
 }
 
 async function irPara(pagina: Page, nome: string): Promise<void> {
+  const tempo = pagina.getByRole('button', { name: 'Tempo', exact: true });
+  if (await tempo.isVisible()) await tempo.click();
   await pagina.getByRole('link', { name: nome, exact: true }).click();
   // Espera a tela nova: sem isso o teste enxerga a tela anterior (o Início também tem linhas das mesmas pessoas).
   await expect(
@@ -42,14 +44,22 @@ test('Ausências: resumo, pedidos, calendário e saldos', async ({
   await irPara(page, 'Ausências');
   await expect(page).toHaveURL(/\/ausencias$/);
 
-  await expect(page.locator('.numeros li').first()).toContainText(
-    'pedidos para você',
-  );
+  await expect(
+    page
+      .getByRole('list', { name: 'Resumo de ausências' })
+      .getByRole('listitem')
+      .first()
+      .getByText(isMobile ? 'pedidos' : 'pedidos para você', { exact: true })
+      .filter({ visible: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole('heading', { level: 2, name: /^Pedidos/ }),
   ).toBeVisible();
   await expect(linha(page, 'Camila Duarte')).toContainText('Férias · 12 dias');
-  await expect(linha(page, 'Isabela Rocha')).toContainText('Atestado · 3 dias');
+  await expect(linha(page, 'Isabela Rocha')).toContainText(
+    isMobile ? 'Atestado · 3 dias' : 'Atestado médico · 3 dias',
+    { useInnerText: true },
+  );
 
   await expect(page.locator('.gantt')).toBeVisible();
   await expect(
@@ -70,7 +80,7 @@ test('Ausências: aceitar um pedido e desfazer a decisão', async ({ page }) => 
   await isabela
     .getByRole('button', { name: 'Aceitar pedido de Isabela Rocha' })
     .click();
-  await expect(isabela).toContainText('• Aceito');
+  await expect(isabela).toContainText('Aceito');
   await isabela
     .getByRole('button', {
       name: 'Desfazer decisão do pedido de Isabela Rocha',
@@ -125,12 +135,15 @@ test('Ausências: Novo pedido mostra saldo e regras de férias e cria um atestad
   await expect(dialogo).toBeHidden();
 
   const larissa = linha(page, 'Larissa Costa');
-  await expect(larissa).toContainText('Atestado · 2 dias');
+  await expect(larissa).toContainText(
+    isMobile ? 'Atestado · 2 dias' : 'Atestado médico · 2 dias',
+    { useInnerText: true },
+  );
   // Deixa o estado como encontrou: o pedido criado aqui é recusado.
   await larissa
     .getByRole('button', { name: 'Recusar pedido de Larissa Costa' })
     .click();
-  await expect(larissa).toContainText('• Recusado');
+  await expect(larissa).toContainText('Recusado');
 });
 
 test('Ponto: resumo, pendências, hoje e banco de horas', async ({

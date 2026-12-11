@@ -239,7 +239,7 @@ Fórmulas (uma arredondagem por verba):
 | Rota | Corpo / query | Resposta |
 |---|---|---|
 | `POST /folha/competencias/:id/calcular` | — | 201 `{ linhas, recalculei }`; audita REGISTROU `CompetenciaFolha:<id>` e REGISTROU `FolhaLinha` |
-| `GET /folha/competencias/:id/linhas` | — | 200 `{ competenciaId, estado, linhas }`; audita LEU `FolhaLinha` |
+| `GET /folha/competencias/:id/linhas` | — | 200 `{ competenciaId, estado, linhas }`; cada linha traz `pessoa: { nome, cargo }` (nome decifrado pelo módulo Pessoas, cargo do vínculo; sem CPF nem e-mail); audita LEU `FolhaLinha` |
 | `POST /folha/competencias/:id/adiantamentos` | `{ vinculoId, valorCentavos, diaPlanejado? }` | 201 recibo `{ id, competenciaId, vinculoId, valor, diaPlanejado }`; audita CRIOU `AdiantamentoFolha:<id>` |
 
 **Calcular exige CONSOLIDADA ou CALCULADA** (409 `transicao invalida` nos demais estados) e trava a competência (`FOR NO KEY UPDATE`) durante a transação. Antes de compor, todo snapshot precisa estar sem `pendencias` (422 `snapshot de folha com pendencias`) — a tarefa 9 previa esse bloqueio. A partir daí a linha de cada vínculo é montada com leituras do próprio vínculo consolidado: dias úteis da jornada e feriados do mês (a mesma escala usada na consolidação — se divergirem do `diasUteisMes` do snapshot, o motor rejeita e a competência não muda), vigências salariais decifradas que tocam o mês, parâmetros e deduções cifradas do mestre, convenção resolvida pelo `ConvencoesService.resolver`, dependentes vigentes (IRRF e salário-família) e a soma dos adiantamentos da competência. A composição roda em `comporLinha` de `regras/deducoes.ts`. Dependente com vigência em todo o mês entra quando habilitado para IRRF ou salário-família. Dependente encerrado antes do mês ou com início após seu fim fica fora. Os limites são inclusivos em dia civil. Vigência parcial retorna 422 `dependente com vigencia parcial na competencia` até validação do critério com contador.
@@ -259,6 +259,7 @@ Fórmulas (uma arredondagem por verba):
 | Rota | Corpo / query | Resposta |
 |---|---|---|
 | `GET /folha/decimo-terceiro/progressao` | `empresaClienteId` UUID, `ano` de 4 dígitos | 200 `{ empresaClienteId, ano, itens }` — um item por vínculo com linha de competência FECHADA no ano (`vinculoId`, `avos`, `valor`, `pendencias`, `erro`); 404 `empresa nao encontrada`; audita LEU |
+| `GET /folha/decimo-terceiro/parcelas` | `empresaClienteId` UUID, `ano` de 4 dígitos | 200 `{ empresaClienteId, ano, itens }` — uma linha por parcela lançada no ano (`id`, `vinculoId`, `ano`, `parcela`, `avos`, `valorBruto`, `valorParcela`, `inss`, `irrf`, `liquido`, `criadoEm`), por vínculo e parcela; 404 `empresa nao encontrada`; audita LEU |
 | `POST /folha/decimo-terceiro/parcelas` | `{ vinculoId, ano, parcela }` (1 ou 2) | 201 `{ id, vinculoId, ano, parcela, avos, valorBruto, valorParcela, inss, irrf, liquido }`; 404 vínculo/mestre; 409 `decimo ja lancado`; 422 mensagem estável da regra; audita CRIOU `EventoDecimoTerceiro:<id>` |
 | `POST /folha/rescisoes/simular` | `RescisaoDto` (abaixo) | 201 `ResultadoRescisao` de 10-C, sem gravar nada |
 | `POST /folha/rescisoes` | `RescisaoDto` | 201 `{ id, tipo, dataDesligamento, resultado }`; audita CRIOU `RescisaoCalculo:<id>` |
@@ -274,6 +275,53 @@ Fórmulas (uma arredondagem por verba):
 
 **Desvios da task 13:** (a) o plano previa migration do perfil contábil aqui — suprimida pela decisão do dono (lê do item 17, já na develop); (b) a rota `fechar` é da task 11 e ainda não estava na base do branch: o e2e monta competências FECHADA gravando direto o estado que o fechar grava, sem empilhar branch; (c) DTOs das rotas novas entram como **valor** (não `import type`) no controller: com `import type` o metatype vira `Object` e o ValidationPipe global é pulado em silêncio — pego pelo e2e; 400 é do pipe, 422 é da regra.
 
+## 10-I. Exportação canônica da folha (task 14)
+
+| Rota | Corpo | Resposta |
+|---|---|---|
+| `POST /folha/exportacao` | `{ empresaClienteId: UUID, competencia: 'AAAA-MM' }` (mês 01 a 12; campo a mais = 400) | 200 `{ json: string, csv: string }` com `Cache-Control: no-store`; 422 `competencia nao fechada` (qualquer estado que não seja FECHADA); 404 `empresa nao encontrada` (empresa de outro escritório) e `competencia nao encontrada`; 429 com `Retry-After` (limite); 403 sem módulo FOLHA; audita EXPOROU `CompetenciaFolha:<id>` |
+
+Papéis: ADMIN e ANALISTA. Só competência **FECHADA** sai. A leitura e a auditoria rodam na mesma transação: se a auditoria falhar, a rota responde 5xx e nenhum arquivo vai no corpo (fail-closed).
+
+**JSON canônico, versão 1** (string, 2 espaços, chaves em ordem fixa, valores em centavos inteiros, sem float):
+
+```
+{ versao: 1,
+  empresa: { id, nome, cnpj },
+  competencia: 'AAAA-MM',
+  fechadaEm,                      // gravado na FECHADA (ISO 8601 UTC); nunca o relógio da exportação
+  linhas: [ { vinculoId, pessoaId,
+              verbas: [ { codigo, evento, tratamento: {tributavelInss, tributavelIrrf, baseFgts, indenizavel, compensavel}, valor, baseCalculo } ],
+              bases: { inss, irrf, fgts },
+              liquido,
+              avisos: [ texto fixo de código ],
+              calculadaEm } ],
+  totais: { proventos, deducoes, liquido } }
+```
+
+- Linhas ordenadas por `vinculoId` (comparação de string em JS). Verbas pelo **rank do enum** `evento` (PROVENTO antes de DEDUCAO, a mesma ordem do `GET /linhas`, que ordena pelo enum do banco e não por string), depois `codigo`.
+- `baseCalculo` = `FolhaVerba.base` gravada (inteiro, ou `null` quando não houver). `avisos` = lista gravada na linha (textos fixos das regras, sem dado pessoal). `calculadaEm` = gravado na linha, nunca o relógio da exportação. Versão do JSON continua 1.
+- `totais.proventos` e `totais.deducoes` somam as verbas por evento; `totais.liquido` soma o `liquido` gravado de cada linha. Liquido negativo sai negativo.
+- A exportação **não recalcula** nada: lê o que o cálculo (10-E) gravou.
+- **Fonte x resumo:** o JSON é a **fonte completa**. O CSV é **resumo**: perde informação (ver regra da coluna `base` abaixo). Quem precisa de conferência fina usa o JSON.
+
+**CSV:** BOM UTF-8, CRLF, escritor compartilhado com a admissão (`src/exportacao/csv-escrita.ts`: aspas RFC 4180, NUL removido, fórmula neutralizada com apostrofo). Cabeçalho fixo `empresa,competencia,vinculo,codigo,evento,valor,base`, **uma linha por verba**. `empresa` = id da empresa; `vinculo` = `vinculoId`; `valor` = centavos inteiros.
+
+**Regra da coluna `base`** (a validar com o contador): a coluna recebe **uma categoria só** por prioridade: `inss` (tributável INSS), depois `irrf` (tributável IRRF), depois `fgts` (base FGTS). Sem nenhuma delas, fica vazia (INSS, IRRF, VT, ADIANTAMENTO etc.). Verba que compõe várias bases aparece só como a primeira: essa informação some do CSV e continua no JSON (`baseCalculo`, `bases`). Somar por `evento` no CSV fecha com os `totais` do JSON porque cada verba sai em uma linha só.
+- **Decisão aberta do dono:** colunas separadas por base (`base_inss`, `base_irrf`, `base_fgts`) em vez de uma categoria. **Nesta versão o cabeçalho não muda.**
+
+**O que o arquivo NÃO tem:** nome, CPF, e-mail, telefone, endereço, RG, dados bancários e nada de pessoa além dos ids (`vinculoId`, `pessoaId`). O ERP cruza pelos ids. Dados da **empresa** (id, nome, CNPJ) saem, porque são do cadastro da empresa. CNPJ mantido. **Decisão pendente do dono:** o nome da empresa sai ou não (risco: o nome de um MEI pode ser o nome de uma pessoa).
+
+**Fora do arquivo nesta versão (não gravado, não inventado; pendência do dono ou de task futura):** `descricao` da verba (o banco guarda só o código); FGTS, CPP e RAT por linha (o custo é apurado por ano em 10-F, sem gravação por linha); verbas informativas (`TipoEventoVerba` tem só PROVENTO e DEDUCAO).
+
+**Limite:** recurso `FOLHA` em `src/exportacao/limite-exportacao.ts`: 30 exportações por hora por usuário, mesma janela e mesma resposta 429 da admissão. O contador é separado do da admissão (decisão de implementação; o dono pode unir os dois baldes). **404, 422 e 5xx também consomem o limite** (a conta roda antes de qualquer leitura). O contador é em memória, por instância.
+
+**Auditoria:** EXPOROU em `CompetenciaFolha` com o id da competência. Sem valor de campo, sem nome, sem CPF. Cada download grava um registro.
+
+**NOTA DE GUARDA DO ARQUIVO:** o arquivo tem valores de pagamento (líquido, bases, verbas) por id, de uma competência fechada. Quem baixa é responsável por guardá-lo: acesso restrito, não anexar em e-mail ou chat sem controle, não deixar em pasta compartilhada aberta. O front avisa antes do primeiro download (como na exportação da admissão, `docs/CONTRATO-R2.md` seção 7).
+
+**Fora desta entrega:** adaptador de ERP. É a decisão aberta nº 1 do dono; o formato canônico versão 1 é o contrato estável que ele vai consumir.
+
 ## 10-G. Guardas da fase A (task 15)
 
 Três arquivos de teste permanente — quem mexer na folha não os quebra:
@@ -284,6 +332,56 @@ Três arquivos de teste permanente — quem mexer na folha não os quebra:
 
 Desvio da task 15: o plano nomeou a guarda `test/folha-sem-dinheiro.spec.ts`; ela virou `test/folha-sem-dinheiro.e2e-spec.ts` porque o jest unitario so percorre `src/` e o e2e so roda `*.e2e-spec.ts` — um `.spec.ts` solto em `test/` nunca executaria. O fluxo dourado completo do step 1 (batidas no Ponto → holerite PDF → soma do CSV) espera as rotas do holerite (task 12) e da exportacao (task 14); a parte de consolidacao a partir das batidas ja e coberta pelo `folha-consolidacao.e2e-spec.ts`.
 
+## 10-H. Holerite: rota, formatos, mapeamento e auditoria (task 12)
+
+**Rota:** `GET /folha/linhas/:id/holerite` (papéis ADMIN e ANALISTA, módulo FOLHA). Resposta sem cache: `Cache-Control: no-store` e `Pragma: no-cache`.
+
+| Formato | Resposta |
+|---|---|
+| sem `formato`, ou `formato=json` | 200 `HoleriteJson` (10-D) |
+| `formato=pdf` | 200 `application/pdf`, `Content-Disposition: attachment; filename="holerite-AAAA-MM-<8 primeiros caracteres do id da linha>.pdf"`. O nome não tem dado pessoal. |
+| outro valor (`xml`, `PDF`...), ou o parâmetro repetido (`?formato=pdf&formato=pdf`) | 400 `formato invalido`, sem eco do valor |
+
+**Erros:**
+- 404 `linha nao encontrada`: id inexistente ou de outro escritório (a busca sempre filtra pelo escritório do token).
+- 409 `competencia sem calculo`: competência em ABERTA ou CONSOLIDADA.
+- 422 `cpf ausente`: CPF da pessoa ausente ou sem 11 dígitos. Mensagem distinta, sem eco de dado.
+- 422 `holerite invalido`: validação de 10-D recusou (resumo diferente da soma das verbas, mais de 300 verbas, texto fora do limite), verba com código fora do catálogo, CNPJ sem 14 dígitos, ou PDF que não cabe. Não ecoa dado pessoal.
+- 400 do pipe (id que não é UUID): nenhuma leitura feita.
+- Em todos os 422 e 400 acima não há LEU. A entrega (JSON ou PDF) é montada dentro da transação, antes da LEU.
+- 5xx: falha ao gravar a LEU. Nada é devolvido (fail-closed).
+- 404 também para pessoa da linha que não existe mais; erro de decifragem do CPF ou do nome vira 5xx sem LEU.
+
+**Estados que geram holerite:** CALCULADA (prévia) e FECHADA. A prévia é **decisão a confirmar pelo dono**: se ele não aceitar, a rota responde 409 em CALCULADA.
+
+**Mensagem fixa (`mensagem`):**
+- FECHADA: `Holerite da competência fechada.`
+- CALCULADA: `PRÉVIA: competência ainda não fechada; valores podem mudar.`
+
+**Mapeamento** (regra pura em `src/folha/holerite-mapa.ts`):
+- `competencia`: `AAAA-MM`.
+- `empresa`: nome da empresa e CNPJ formatado `XX.XXX.XXX/XXXX-XX` (o banco guarda 14 dígitos).
+- `empregado`: nome da Pessoa e `cpfMascarado` no formato `***.ddd.ddd-**` (dígitos 4 a 9 do CPF). Os dados vêm pela porta `PessoasService.dadosParaHolerite`, que decifra só nome e CPF.
+- `empregado.cargo`: cargo do vínculo **na data final da competência** (`VinculosLeituraService.valoresNaData`). Não é o cargo atual. Sem matrícula.
+- `verbas`: só linhas com evento `PROVENTO` ou `DEDUCAO`. Qualquer outro evento fica fora de verbas e do resumo. `codigo` é o rótulo curto do catálogo (até 12 caracteres, `holerite-rotulos.ts`) e `descricao` é fixa. Ordem: proventos antes das deduções; dentro de cada grupo, pelo código do catálogo. Valores em centavos inteiros.
+- `resumo`: `proventos` = soma dos PROVENTO; `deducoes` = soma dos DEDUCAO; `liquido` = `FolhaLinha.liquido` **gravado**, não recalculado. Líquido negativo é válido (o PDF avisa).
+- `bases`: `baseInss`, `baseIrrf`, `baseFgts` da linha.
+
+**Auditoria:** cada abertura, em JSON ou em PDF, grava `LEU` com alvo `FolhaLinha:<linhaId>`, na mesma transação da leitura. Não grava valor de campo. Não há "próprio usuário" nesta fase (não existe login de colaborador), então toda abertura é auditada. Se a LEU falhar, a leitura cai e nada é devolvido.
+
+**Limites:** até 300 verbas; textos e CPF conforme 10-D.
+
+**Fora desta fase:** holerite para o colaborador (sem login de colaborador), assinatura, envio por e-mail, versões do holerite.
+
+**Desvios da task 12:**
+(a) `codigo` da verba é o rótulo curto (limite de 12 caracteres do validador); o código do banco pode ser maior.
+(b) O catálogo de verbas não tem verba informativa. O mapa filtra pelo evento, e o teste cobre um evento fora de PROVENTO/DEDUCAO.
+(c) `PessoasService` não tinha leitura mínima para o holerite. Foi criado `dadosParaHolerite`, que lê só nome e CPF.
+(d) O PDF sai como `StreamableFile`. Um `Buffer` devolvido direto virava JSON no fio; o e2e pegou isso.
+(e) O brief da task 12 citava uma seção 10-G; a 10-G é a guarda da task 15 (seção própria). O holerite usa 10-D.
+(f) O e2e cria a linha em competência CONSOLIDADA direto no banco como dono, porque nenhuma rota gera linha nesse estado.
+
+
 ## 11. Próximas tarefas da fase A (este arquivo cresce com elas)
 
-Fechamento (task 11) integrado: o bloqueio de linha com líquido negativo está na seção 9. Holerite em PDF (12, parte pura já em 10-D) e exportações (14) — cada uma documenta suas rotas aqui. O motor de 13º/rescisão (task 9) está em 10-C; a orquestração do cálculo e adiantamentos (task 10), em 10-E; as rotas de 13º/rescisão/custo (task 13), em 10-F; as guardas da fase (task 15), em 10-G.
+Fechamento (task 11) integrado: o bloqueio de linha com líquido negativo está na seção 9. Holerite (12): parte pura em 10-D; rota, formatos e auditoria em 10-H. Exportações (14) — cada uma documenta suas rotas aqui. O motor de 13º/rescisão (task 9) está em 10-C; a orquestração do cálculo e adiantamentos (task 10), em 10-E; as rotas de 13º/rescisão/custo (task 13), em 10-F; as guardas da fase (task 15), em 10-G.

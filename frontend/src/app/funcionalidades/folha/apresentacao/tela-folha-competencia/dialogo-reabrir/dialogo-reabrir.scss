@@ -1,0 +1,71 @@
+@use '../../botoes-folha' as botoes;
+
+.texto {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  textarea {
+    border: 1.5px solid #d6d6d2;
+    border-radius: 12px;
+    padding: 14px;
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.5;
+    resize: vertical;
+  }
+}
+
+.rotulo {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.contador {
+  font-weight: 500;
+  color: #55555a;
+  font-variant-numeric: tabular-nums;
+}
+
+.ajuda {
+  font-size: 13px;
+  color: #55555a;
+}
+
+.erro {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+
+  prax-icone {
+    font-size: 12px;
+  }
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.contorno {
+  @include botoes.botao-contorno;
+}
+
+.preto {
+  @include botoes.botao-preto;
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}

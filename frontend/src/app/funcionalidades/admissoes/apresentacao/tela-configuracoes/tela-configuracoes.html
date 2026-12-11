@@ -1,6 +1,8 @@
 <section class="hero">
-  <h1>Configurações<span>.</span></h1>
-  <p>{{ escritorio() }} · só administradores veem esta área.</p>
+  <div class="titulo">
+    <h1>Configurações<span aria-hidden="true">.</span></h1>
+    <p>{{ escritorio() }} · só administradores veem esta área.</p>
+  </div>
   <div class="abas" role="tablist" aria-label="Configurações">
     <button
       type="button"
@@ -24,7 +26,7 @@
 </section>
 @if (aba() === 'regras') {
   @if (carregando()) {
-    <p aria-busy="true">Carregando configurações…</p>
+    <p class="estado" aria-busy="true">Carregando configurações…</p>
   } @else if (!carregada()) {
     <div class="aviso" role="alert">
       {{ erro() }}
@@ -36,14 +38,10 @@
         {{ erro() }}
       </div>
     }
-    <p class="aviso" role="status">
-      O envio automático de lembretes ainda não está disponível. As regras são
-      salvas para uso futuro.
-    </p>
-    <section class="secao">
+    <section class="secao secao-01">
       <div class="descricao">
         <span>01</span>
-        <h2>Lembretes<span>.</span></h2>
+        <h2>Lembretes<span aria-hidden="true">.</span></h2>
         <p>Vale para todas as admissões do escritório.</p>
       </div>
       <div class="conteudo">
@@ -54,25 +52,25 @@
           [attr.aria-checked]="config().ativo"
           (click)="atualizar({ ativo: !config().ativo })"
         >
-          <span class="trilho" [class.ligado]="config().ativo"><i></i></span
-          ><span
-            ><strong>{{
+          <span class="trilho" [class.ligado]="config().ativo"><i></i></span>
+          <span class="rotulo">
+            <strong>{{
               config().ativo ? 'Lembretes ligados' : 'Lembretes desligados'
-            }}</strong
-            ><small>{{
+            }}</strong>
+            <small>{{
               config().ativo
-                ? 'Regra ativada para uso futuro.'
-                : 'Ninguém recebe aviso automático.'
-            }}</small></span
-          >
+                ? 'O praxis.rh avisa o candidato sozinho quando falta algo.'
+                : 'Ninguém recebe aviso automático. Você ainda pode cobrar pelo link.'
+            }}</small>
+          </span>
         </button>
       </div>
     </section>
     <div class="ajustes" [class.desligados]="!config().ativo">
-      <section class="secao">
+      <section class="secao secao-8">
         <div class="descricao">
           <span>02</span>
-          <h2>Canal<span>.</span></h2>
+          <h2>Canal<span aria-hidden="true">.</span></h2>
           <p class="revisar">REVISAR · o dono ainda escolhe o canal</p>
         </div>
         <div
@@ -80,54 +78,61 @@
           role="radiogroup"
           aria-label="Canal de envio"
         >
-          <button
-            type="button"
-            class="canal"
-            role="radio"
-            [attr.aria-checked]="config().canal === 'EMAIL'"
-            [class.selecionado]="config().canal === 'EMAIL'"
-            (click)="atualizar({ canal: 'EMAIL' })"
-          >
-            <span class="simbolo">✉</span><strong>E-mail</strong
-            ><span class="tag">Não configurado</span
-            ><small>Mais simples de auditar.</small>
-          </button>
-          <button
-            type="button"
-            class="canal"
-            role="radio"
-            [attr.aria-checked]="config().canal === 'WHATSAPP'"
-            [class.selecionado]="config().canal === 'WHATSAPP'"
-            (click)="atualizar({ canal: 'WHATSAPP' })"
-          >
-            <span class="simbolo">☏</span><strong>WhatsApp</strong
-            ><span class="tag">Não configurado</span
-            ><small>Precisa de uma conta comercial verificada.</small>
-          </button>
-          <button
-            type="button"
-            class="canal"
-            role="radio"
-            aria-checked="false"
-            disabled
-          >
-            <span class="simbolo">✉</span><strong>SMS</strong
-            ><span class="tag">Indisponível</span
-            ><small>Ainda não está disponível no praxis.rh.</small>
-          </button>
+          @for (cartao of cartoes; track cartao.rotulo) {
+            <button
+              type="button"
+              class="canal"
+              role="radio"
+              [attr.aria-checked]="
+                cartao.chave && config().canal === cartao.chave
+              "
+              [attr.aria-disabled]="!cartao.chave"
+              [class.selecionado]="
+                cartao.chave && config().canal === cartao.chave
+              "
+              [class.indisponivel]="!cartao.chave"
+              [disabled]="!cartao.chave"
+              (click)="selecionarCanal(cartao)"
+            >
+              <span class="canal-topo">
+                <span class="simbolo" aria-hidden="true">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path [attr.d]="cartao.icone" />
+                  </svg>
+                </span>
+                <span class="radio" aria-hidden="true"><i></i></span>
+              </span>
+              <strong>{{ cartao.rotulo }}</strong>
+              <span class="status">
+                <span class="chip" [class]="'chip-' + cartao.estado">{{
+                  cartao.selo
+                }}</span>
+              </span>
+              <small>{{ cartao.descricao }}</small>
+            </button>
+          }
         </div>
       </section>
       <section class="secao">
         <div class="descricao">
           <span>03</span>
-          <h2>Regras<span>.</span></h2>
+          <h2>Regras<span aria-hidden="true">.</span></h2>
           <p>Só avisa quem ainda tem pendência.</p>
         </div>
         <div class="conteudo regras">
           <div class="regra">
             <span>Avisar quando faltar</span>
             <div class="prazos">
-              @for (dia of config().dias; track dia) {
+              @for (dia of prazos(); track dia) {
                 <span class="prazo"
                   >{{ dia }} {{ dia === 1 ? 'dia' : 'dias'
                   }}<button
@@ -137,37 +142,46 @@
                     "
                     (click)="removerDia(dia)"
                   >
-                    ×
-                  </button></span
-                >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.4"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg></button
+                ></span>
               }
-              <form (ngSubmit)="adicionarDia()">
-                <label class="sr-only" for="novo-dia"
-                  >Adicionar prazo em dias</label
-                ><input
-                  id="novo-dia"
-                  name="novoDia"
-                  type="number"
-                  min="1"
-                  max="30"
-                  [(ngModel)]="novoDia"
-                  placeholder="Dias"
-                /><button type="submit" class="adicionar">+ Adicionar</button>
+              <form class="novo-dia" (ngSubmit)="adicionarDia()">
+                <input
+                  name="novo-dia"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="2"
+                  placeholder="+ dia"
+                  aria-label="Novo prazo em dias"
+                  [ngModel]="novoDia"
+                  (ngModelChange)="novoDia = somenteDigitos($event)"
+                />
               </form>
             </div>
             <span>para o início e ainda houver pendência.</span>
             @if (erroDia()) {
-              <p role="alert">{{ erroDia() }}</p>
+              <p class="erro-dia" role="alert">{{ erroDia() }}</p>
             }
           </div>
           <label class="regra inline"
             >Repetir a cada
             <input
-              type="number"
-              min="1"
-              max="30"
+              type="text"
+              inputmode="numeric"
+              maxlength="2"
               [ngModel]="config().repetirACadaDias"
-              (ngModelChange)="atualizar({ repetirACadaDias: $event })"
+              (ngModelChange)="mudarRepeticao($event)"
             />
             dias depois do primeiro aviso.</label
           >
@@ -184,30 +198,71 @@
           >
         </div>
       </section>
-      <section class="secao previa">
+      <section class="secao secao-8 secao-final">
         <div class="descricao">
           <span>04</span>
-          <h2>Prévia<span>.</span></h2>
+          <h2>Prévia<span aria-hidden="true">.</span></h2>
           <p>
             O que o candidato recebe. Nunca leva CPF nem a palavra “aprovado”.
           </p>
           <p class="revisar">REVISAR · texto final</p>
         </div>
-        <div class="conteudo">
+        <div class="conteudo previa">
           <div class="mensagem">
-            <strong>{{
-              config().canal === 'EMAIL' ? 'E-mail' : 'WhatsApp'
-            }}</strong>
-            <p>
-              Olá, <b>nome</b>! Para sua admissão na <b>empresa</b> ainda falta:
-              <b>o que falta</b>. Envie por aqui: <b>link</b>
+            <span class="canal-label">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path [attr.d]="canalPrevia().icone" />
+              </svg>
+              {{ canalPrevia().rotulo }}
+            </span>
+            <p class="texto">
+              @for (trecho of previa(); track trecho.texto) {
+                <span [class.variavel]="trecho.variavel">{{
+                  trecho.texto
+                }}</span>
+              }
             </p>
-            <small>Campo variável · nome · empresa · o que falta · link</small>
+            <div class="legenda">
+              <span class="campo"
+                ><i aria-hidden="true"></i>Campo variável</span
+              >
+              <span>nome · empresa · o que falta · link</span>
+            </div>
           </div>
-          <button class="secundario" type="button" disabled>
-            Enviar um teste para mim
-          </button>
-          <p class="observacao">O envio de teste ainda não está disponível.</p>
+          <div class="acoes">
+            <button
+              class="teste"
+              type="button"
+              disabled
+              title="O envio de teste ainda não está disponível no praxis.rh."
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m22 2-7 20-4-9-9-4Z" />
+                <path d="M22 2 11 13" />
+              </svg>
+              Enviar um teste para mim
+            </button>
+          </div>
         </div>
       </section>
     </div>
@@ -221,25 +276,40 @@
         {{ salvando() ? 'Salvando…' : 'Salvar' }}
       </button>
       @if (sucesso()) {
-        <span role="status">Configurações salvas.</span>
+        <span class="salvo" role="status">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          Configurações salvas.
+        </span>
       }
     </div>
   }
 } @else {
-  <section class="secao">
+  <section class="secao secao-01 secao-final">
     <div class="descricao">
       <span>01</span>
-      <h2>Enviados<span>.</span></h2>
+      <h2>Enviados<span aria-hidden="true">.</span></h2>
       <p>Últimos 30 dias, de todas as admissões.</p>
     </div>
     <div class="conteudo historico">
       @if (carregandoHistorico()) {
-        <p aria-busy="true">Carregando histórico…</p>
+        <p class="estado" aria-busy="true">Carregando histórico…</p>
       } @else if (erroHistorico()) {
-        <p role="alert">Não foi possível carregar o histórico.</p>
+        <p class="aviso" role="alert">Não foi possível carregar o histórico.</p>
         <button
           type="button"
-          class="secundario"
+          class="teste"
           (click)="carregarHistorico(pagina())"
         >
           Tentar de novo
@@ -261,9 +331,10 @@
                 fill="none"
                 stroke="currentColor"
                 stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
               >
-                <rect x="3" y="5" width="18" height="14" rx="2" />
-                <path d="m3 7 9 6 9-6" /></svg
+                <path [attr.d]="iconeCanal(item.canal)" /></svg
               >{{ canal(item.canal) }}</span
             >
             <span class="hist-resultado"
@@ -282,7 +353,7 @@
           <p>Nenhum lembrete enviado ainda.</p>
         }
         @if (lista.total > 20) {
-          <div class="paginacao">
+          <nav class="paginacao" aria-label="Paginação">
             <button
               type="button"
               [disabled]="pagina() <= 1"
@@ -297,7 +368,7 @@
             >
               Próxima
             </button>
-          </div>
+          </nav>
         }
       }
     </div>

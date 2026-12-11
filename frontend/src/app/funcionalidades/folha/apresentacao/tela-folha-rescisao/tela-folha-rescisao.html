@@ -1,0 +1,197 @@
+<prax-cabecalho-folha
+  titulo="Rescisão"
+  [subtitulo]="servico.subtitulo()"
+  voltarTexto="Folha"
+  [voltarLink]="['/folha']"
+/>
+
+<div class="pagina">
+  @if (servico.erro(); as texto) {
+    <prax-aviso-erro [texto]="texto" />
+  } @else if (servico.carregando()) {
+    <div class="carregando" aria-busy="true">Carregando a rescisão…</div>
+  } @else {
+    <div class="aviso-cartao">
+      <prax-icone nome="info" />Este cálculo não desliga a pessoa. O desligamento continua em Pessoas.
+    </div>
+
+    <section class="secao">
+      <div class="cabeca">
+        <span class="numero">01</span>
+        <h2>Dados<span class="ponto">.</span></h2>
+        <span class="explicacao">Simular não grava nada.</span>
+      </div>
+      <div class="corpo">
+        <label class="campo-largo">
+          <span class="rotulo">Pessoa</span>
+          <select [value]="servico.formulario().vinculoId" (change)="escolherVinculo($event)">
+            <option value="">Escolha a pessoa</option>
+            @for (pessoa of servico.pessoas(); track pessoa.vinculoId) {
+              <option [value]="pessoa.vinculoId">{{ pessoa.rotulo }}</option>
+            }
+          </select>
+        </label>
+
+        <div class="grupo">
+          <span class="rotulo">Tipo de rescisão</span>
+          <div role="radiogroup" class="opcoes">
+            @for (tipo of tipos; track tipo.valor) {
+              <button
+                type="button"
+                role="radio"
+                class="opcao"
+                [class.ativa]="servico.formulario().tipo === tipo.valor"
+                [attr.aria-checked]="servico.formulario().tipo === tipo.valor"
+                [disabled]="tipo.indisponivel"
+                (click)="escolherTipo(tipo.valor)"
+              >
+                {{ tipo.rotulo }}
+              </button>
+            }
+          </div>
+          <span class="ajuda">Acordo: aguardando definição do contador.</span>
+        </div>
+
+        <div class="grupo">
+          <span class="rotulo">Aviso prévio</span>
+          <div role="radiogroup" class="opcoes">
+            @for (aviso of avisos; track aviso.valor) {
+              <button
+                type="button"
+                role="radio"
+                class="opcao"
+                [class.ativa]="servico.formulario().aviso === aviso.valor"
+                [attr.aria-checked]="servico.formulario().aviso === aviso.valor"
+                (click)="escolherAviso(aviso.valor)"
+              >
+                {{ aviso.rotulo }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="grade">
+          <label class="campo">
+            <span class="rotulo">Data de desligamento</span>
+            <input
+              [value]="servico.formulario().dataDesligamento"
+              (input)="lerData($event)"
+              placeholder="dd/mm/aaaa"
+              inputmode="numeric"
+            />
+          </label>
+          <label class="campo">
+            <span class="rotulo">Dias de saldo de salário</span>
+            <input
+              [value]="servico.formulario().saldoSalariosDias"
+              (input)="lerTexto('saldoSalariosDias', $event)"
+              inputmode="numeric"
+            />
+          </label>
+          <label class="campo">
+            <span class="rotulo">Férias vencidas</span>
+            <input
+              [value]="servico.formulario().feriasVencidasDias"
+              (input)="lerTexto('feriasVencidasDias', $event)"
+              inputmode="numeric"
+            />
+            <span class="ajuda">Em dias.</span>
+          </label>
+          <label class="campo">
+            <span class="rotulo">Avos de férias proporcionais</span>
+            <input
+              [value]="servico.formulario().avosFeriasProporcionais"
+              (input)="lerTexto('avosFeriasProporcionais', $event)"
+              inputmode="numeric"
+            />
+          </label>
+          <label class="campo">
+            <span class="rotulo">Saldo de FGTS informado</span>
+            <input
+              [value]="servico.formulario().saldoFgts"
+              (input)="lerTexto('saldoFgts', $event)"
+              placeholder="R$ 0,00"
+              inputmode="decimal"
+            />
+          </label>
+        </div>
+
+        <label class="marcacao">
+          <input
+            type="checkbox"
+            [checked]="servico.formulario().feriasForaDoConcessivo"
+            (change)="alternarConcessivo($event)"
+          />
+          As férias vencidas passaram do prazo de concessão.
+        </label>
+
+        @if (servico.erroFormulario(); as texto) {
+          <span class="erro" role="alert"><prax-icone nome="alerta" />{{ texto }}</span>
+        }
+        @if (servico.erroCalculo(); as texto) {
+          <span class="erro" role="alert"><prax-icone nome="alerta" />{{ texto }}</span>
+        }
+
+        <div class="acoes">
+          <button
+            type="button"
+            class="contorno"
+            [disabled]="servico.ocupado() !== null"
+            (click)="servico.simularAgora()"
+          >
+            {{ servico.ocupado() === 'simular' ? 'Simulando…' : 'Simular' }}
+          </button>
+          <button
+            type="button"
+            class="azul"
+            [disabled]="servico.ocupado() !== null"
+            (click)="servico.gravarAgora()"
+          >
+            {{ servico.ocupado() === 'gravar' ? 'Gravando…' : 'Gravar cálculo' }}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="secao">
+      <div class="cabeca">
+        <span class="numero">02</span>
+        <h2>Resultado<span class="ponto">.</span></h2>
+      </div>
+      <div class="corpo">
+        @if (servico.resultado(); as resultado) {
+          <span class="estado">
+            <prax-icone [nome]="servico.gravado() ? 'check' : 'flask-conical'" />
+            {{ servico.gravado() ? 'Cálculo gravado.' : 'Simulação. Nada foi gravado.' }}
+          </span>
+          <div class="verbas">
+            @for (linha of servico.linhas(); track $index) {
+              <div class="verba">
+                <span>{{ linha.descricao }}</span>
+                <b>{{ linha.valor }}</b>
+              </div>
+            }
+          </div>
+          <div class="liquido">
+            <span>Líquido da rescisão</span>
+            <b>{{ servico.liquido() }}</b>
+          </div>
+          @if (resultado.multaFgts40 > 0) {
+            <div class="multa">
+              <prax-icone nome="info" />
+              <span><b>Multa de 40% do FGTS: {{ servico.multa() }}.</b> Depositada na conta do FGTS, não paga na rescisão.</span>
+            </div>
+          }
+          @for (aviso of resultado.avisos; track $index) {
+            <span class="ajuda">{{ aviso }}</span>
+          }
+        } @else {
+          <span class="vazio">Preencha os dados e toque em Simular.</span>
+        }
+        <span class="aviso-regras">
+          <prax-icone nome="info" />Valores calculados por regras ainda em validação.
+        </span>
+      </div>
+    </section>
+  }
+</div>

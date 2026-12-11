@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { ModulosService } from '../src/modulos/modulos.service';
 import { AuditoriaService } from '../src/auditoria/auditoria.service';
+import { PessoasService } from '../src/pessoas/pessoas.service';
 import { apagarEscritorios } from './acesso-owner';
 import {
   ORIGEM_TESTE,
@@ -111,6 +112,12 @@ beforeAll(async () => {
     },
     { usuarioId: atorB.usuarioId },
   );
+  app = await criarApp();
+  const pessoaId = (
+    await app
+      .get(PessoasService, { strict: false })
+      .criar(escritorioId, ator.usuarioId, 'Trabalhador Fechamento')
+  ).id;
   await tenant.run(
     escritorioId,
     async (tx) => {
@@ -125,9 +132,7 @@ beforeAll(async () => {
         },
       });
       empresaClienteId = empresa.id;
-      const pessoa = await tx.pessoa.create({
-        data: { escritorioId, nome: 'Trabalhador Fechamento' },
-      });
+      const pessoa = { id: pessoaId };
       const vinculo = await tx.vinculo.create({
         data: {
           escritorioId,
@@ -151,7 +156,6 @@ beforeAll(async () => {
     },
     { usuarioId: ator.usuarioId },
   );
-  app = await criarApp();
   admin = await entrar(emailAdmin);
   adminOutro = await entrar(emailOutro);
 

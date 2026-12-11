@@ -1,0 +1,28 @@
+// Medidas de página do protótipo da Folha: conteúdo de até 1360 px com 40 px de cada lado (20 px no celular).
+// A moldura do app dá margem de 72 px no desktop; a faixa preta e o corpo devolvem essa margem e aplicam a do protótipo.
+@mixin lateral-folha {
+  --folha-lateral: max(40px, calc((100vw - 1360px) / 2 + 40px));
+
+  @media (max-width: 720px) {
+    --folha-lateral: 20px;
+  }
+}
+
+@mixin sangrar-folha {
+  margin-inline: calc(var(--prax-margem-pagina) * -1);
+}
+
+@mixin corpo-folha {
+  @include sangrar-folha;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px var(--folha-lateral) 40px;
+  line-height: normal;
+  @include lateral-folha;
+
+  @media (max-width: 720px) {
+    padding-bottom: 110px;
+  }
+}

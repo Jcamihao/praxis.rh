@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { AuditoriaService } from '../src/auditoria/auditoria.service';
+import { PessoasService } from '../src/pessoas/pessoas.service';
 import { MODULOS, ModulosService } from '../src/modulos/modulos.service';
 import { apagarEscritorios } from './acesso-owner';
 import {
@@ -95,6 +96,7 @@ function coletarChaves(obj: unknown, vistas: string[] = []): string[] {
 }
 
 beforeAll(async () => {
+  app = await criarApp();
   const emailA = `gate-a-${randomUUID()}@teste.com`;
   const emailAnalista = `gate-analista-${randomUUID()}@teste.com`;
   const emailB = `gate-b-${randomUUID()}@teste.com`;
@@ -137,9 +139,13 @@ beforeAll(async () => {
         data: { escritorioId: a, nome: 'Empresa Gate', cnpj: '11222333000220' },
       });
       empresaA = empresa.id;
-      const pessoa = await tx.pessoa.create({
-        data: { escritorioId: a, nome: 'Trabalhador Gate' },
-      });
+      const pessoa = {
+        id: (
+          await app
+            .get(PessoasService, { strict: false })
+            .criar(a, usuarioA, 'Trabalhador Gate')
+        ).id,
+      };
       const vinculo = await tx.vinculo.create({
         data: {
           escritorioId: a,
@@ -187,7 +193,6 @@ beforeAll(async () => {
     { usuarioId: usuarioB },
   );
   // C so tem PESSOAS: e o escritorio com o portao do modulo fechado.
-  app = await criarApp();
   adminA = await entrar(emailA);
   analistaA = await entrar(emailAnalista);
   adminB = await entrar(emailB);
@@ -239,6 +244,7 @@ const ROTAS_CENTRAIS: ['get' | 'post' | 'patch' | 'put', string][] = [
     'get',
     `/folha/decimo-terceiro/progressao?empresaClienteId=${uuid}&ano=2026`,
   ],
+  ['get', `/folha/decimo-terceiro/parcelas?empresaClienteId=${uuid}&ano=2026`],
   ['post', '/folha/decimo-terceiro/parcelas'],
   ['post', '/folha/rescisoes/simular'],
   ['post', '/folha/rescisoes'],

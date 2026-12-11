@@ -22,6 +22,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+input,
+select,
+button,
+textarea {
+  font-family: inherit;
+}
+
 h1,
 h2,
 h3 {
@@ -29,12 +36,15 @@ h3 {
   color: var(--prax-preto);
 }
 
-/* Foco visível com 3:1 ou mais: contorno preto (17,9:1 sobre o fundo claro) e anel
- * branco por fora, que aparece sobre o preto (19,7:1). Nunca remover. */
+/* Foco visível igual à referência (tokens/base.css): anel de 3 px, preto sobre fundo claro
+ * (17,9:1) e branco sobre fundo escuro (19,7:1; troca em --prax-foco-inverso). Nunca remover. */
 :focus-visible {
-  outline: 2px solid var(--prax-preto);
+  outline: 3px solid var(--prax-foco);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px var(--prax-branco);
+}
+
+[data-inverso] :focus-visible {
+  outline-color: var(--prax-foco-inverso);
 }
 
 /* Placeholder com 4,5:1 ou mais sobre branco (5,07:1) e sobre o fundo claro (4,61:1). */
