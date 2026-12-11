@@ -20,7 +20,7 @@ test('Início: frases, linha do tempo, pedidos e ponto pendente', async ({
   isMobile,
 }) => {
   await entrar(page, ADMIN);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/inicio$/);
 
   const primeiroNome = (await nomeDoUsuario(ADMIN)).split(' ')[0];
   await expect(page.locator('.saudacao')).toHaveText(
@@ -219,7 +219,7 @@ test('Pessoas: contadores, áreas numeradas, filtros, busca e linha aberta', asy
 
 test('ANALISTA também entra no Início e vê Pessoas', async ({ page }) => {
   await entrar(page, ANALISTA);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/inicio$/);
   await expect(page.locator('.frases a').first()).toContainText('na empresa.');
   await expect(
     page.getByRole('link', { name: 'Pessoas', exact: true }),

@@ -31,7 +31,7 @@ async function abrirApp(pagina: Page): Promise<void> {
   await pagina.route(/\/api\/(inicio|pessoas|admissoes|ponto|ausencias|lembretes|empresas|folha)(\/|$|\?)/, (rota) =>
     rota.fulfill({ status: 500, json: {} }),
   );
-  await pagina.goto('/');
+  await pagina.goto('/inicio');
   await pagina.locator('header.topo').waitFor();
   await pagina.waitForTimeout(500);
 }

@@ -22,7 +22,7 @@ import { TELAS, type Tela } from './telas';
 // O celular tem teste próprio (celular.visual.e2e.ts), contra o kit "praxis.rh Mobile.dc.html".
 const TELA = (id: string): Tela => TELAS.find((t) => t.id === id) as Tela;
 const TELAS_MEDIDAS = [
-  { nome: 'inicio', tela: TELA('inicio'), rota: '/' },
+  { nome: 'inicio', tela: TELA('inicio'), rota: '/inicio' },
   { nome: 'pessoas', tela: TELA('pessoas'), rota: '/pessoas' },
   { nome: 'nova', tela: TELA('novaPessoa'), rota: '/pessoas/nova' },
   { nome: 'pessoa', tela: TELA('pessoa'), rota: '/pessoas/PES-LUCAS' },

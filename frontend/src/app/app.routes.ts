@@ -108,9 +108,9 @@ export const routes: Routes = [
     component: Moldura,
     canActivate: [exigeSessao],
     children: [
+      { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       {
-        path: '',
-        pathMatch: 'full',
+        path: 'inicio',
         canActivate: [rotaInicial],
         loadComponent: carregarTelaInicio,
       },

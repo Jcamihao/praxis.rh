@@ -10,7 +10,7 @@ import { iniciarReferencia, type ServidorReferencia } from './referencia';
 // só o conteúdo rolável de cada celular (abaixo do topo com logo e sino) entra na comparação.
 const KIT = 'praxis.rh Mobile.dc.html';
 const CELULARES = [
-  { nome: 'inicio', rotulo: 'Início', rota: '/' },
+  { nome: 'inicio', rotulo: 'Início', rota: '/inicio' },
   { nome: 'pessoas', rotulo: 'Pessoas', rota: '/pessoas' },
   { nome: 'ponto', rotulo: 'Ponto', rota: '/ponto' },
   { nome: 'ausencias', rotulo: 'Ausências', rota: '/ausencias' },

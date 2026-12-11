@@ -1,12 +1,12 @@
 <header class="topo">
-  <a class="logo" routerLink="/" aria-label="praxis.rh, ir para o início"
+  <a class="logo" routerLink="/inicio" aria-label="praxis.rh, ir para o início"
     >praxis<span class="separador" aria-hidden="true"></span>rh</a
   >
 
   <nav class="pill" aria-label="Navegação principal">
     @if (sessao.temModulo('PESSOAS')) {
       <a
-        routerLink="/"
+        routerLink="/inicio"
         [routerLinkActiveOptions]="{ exact: true }"
         routerLinkActive="ativa"
       >
@@ -186,7 +186,7 @@
   <nav class="barra" aria-label="Navegação principal">
     @if (sessao.temModulo('PESSOAS')) {
       <a
-        routerLink="/"
+        routerLink="/inicio"
         [routerLinkActiveOptions]="{ exact: true }"
         routerLinkActive="ativa"
       >
