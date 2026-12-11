@@ -25,6 +25,7 @@ import {
   type FormatoExportacao,
 } from '../../dominio/exportacao';
 import { BaixadorArquivo } from '../baixador-arquivo';
+import { mensagemDeCalculo } from '../mensagem-folha';
 import { formatarCnpj } from '../../../empresas/dominio/empresa';
 import {
   dataHoraCurta,
@@ -50,6 +51,7 @@ export type AcaoCompetencia =
   | 'exportar';
 export type ModalCompetencia = 'reabrir' | 'adiantamento' | 'exportar' | null;
 export type PessoaAdiantamento = { vinculoId: string; nome: string };
+type TraduzirFalha = (falha: unknown, padrao: string) => string;
 
 /** Competência do mês (F2). Só age quando o backend responde; pendências por pessoa não têm leitura (ver relatório). */
 @Injectable()
@@ -185,6 +187,7 @@ export class TelaFolhaCompetenciaService {
       () => this.calcular.executar(this.competenciaId),
       'Folha calculada.',
       'Não foi possível calcular.',
+      mensagemDeCalculo,
     );
   }
 
@@ -299,6 +302,7 @@ export class TelaFolhaCompetenciaService {
     chamada: () => Promise<unknown>,
     sucesso: string,
     padrao: string,
+    traduzirFalha: TraduzirFalha = mensagemDeFalha,
   ): Promise<void> {
     this.ocupado.set(acao);
     this.aviso.set(null);
@@ -309,7 +313,7 @@ export class TelaFolhaCompetenciaService {
       this.aviso.set(sucesso);
     } catch (falha) {
       this.avisoErro.set(true);
-      this.aviso.set(mensagemDeFalha(falha, padrao));
+      this.aviso.set(traduzirFalha(falha, padrao));
     } finally {
       this.ocupado.set(null);
     }

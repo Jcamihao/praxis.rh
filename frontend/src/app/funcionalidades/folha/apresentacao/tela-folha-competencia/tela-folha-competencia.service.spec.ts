@@ -47,6 +47,7 @@ describe('TelaFolhaCompetenciaService', () => {
   let servico: TelaFolhaCompetenciaService;
   let estado: Competencia['estado'];
   let liquido: number;
+  const calcular = vi.fn(async () => ({}));
   const reabrir = vi.fn(async () => ({}));
   const adiantar = vi.fn(async () => ({}));
   const exportarArquivos = vi.fn(async () => ({ json: '{}', csv: 'x' }));
@@ -55,6 +56,7 @@ describe('TelaFolhaCompetenciaService', () => {
   beforeEach(() => {
     estado = 'CALCULADA';
     liquido = 100;
+    calcular.mockClear();
     reabrir.mockClear();
     adiantar.mockClear();
     exportarArquivos.mockClear();
@@ -87,7 +89,7 @@ describe('TelaFolhaCompetenciaService', () => {
         },
         {
           provide: CalcularCompetenciaUseCase,
-          useValue: { executar: vi.fn() },
+          useValue: { executar: calcular },
         },
         { provide: FecharCompetenciaUseCase, useValue: { executar: vi.fn() } },
         { provide: ReabrirCompetenciaUseCase, useValue: { executar: reabrir } },
@@ -134,6 +136,19 @@ describe('TelaFolhaCompetenciaService', () => {
     await servico.iniciar();
     expect(servico.temNegativo()).toBe(true);
     expect(servico.passos()[3].situacao).toBe('bloqueado');
+  });
+
+  it('calcular com vínculo sem mestre mostra a frase de cadastro', async () => {
+    calcular.mockRejectedValueOnce({
+      status: 404,
+      mensagem: 'mestre nao encontrado',
+    });
+    await servico.iniciar();
+    await servico.calcularAgora();
+    expect(servico.avisoErro()).toBe(true);
+    expect(servico.aviso()).toBe(
+      'Há pessoas sem cadastro de folha (mestre). Complete o cadastro de todas antes de calcular.',
+    );
   });
 
   it('adiantamento só em CONSOLIDADA ou CALCULADA', async () => {
