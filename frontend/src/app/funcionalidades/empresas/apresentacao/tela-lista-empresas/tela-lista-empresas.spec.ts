@@ -63,7 +63,7 @@ describe('TelaListaEmpresas', () => {
   it('lista a empresa com CNPJ formatado e link para o modelo', async () => {
     const t = await montar('ADMIN');
 
-    expect(listar).toHaveBeenCalledWith(1, 20);
+    expect(listar).toHaveBeenCalledWith(1, 50);
     expect(t.texto()).toContain('Acme Ltda');
     expect(t.texto()).toContain('11.222.333/0001-81');
     expect(
@@ -87,7 +87,7 @@ describe('TelaListaEmpresas', () => {
     listar.mockResolvedValue({ itens: [], total: 0 });
     const t = await montar('ADMIN');
 
-    expect(t.texto()).toContain('Nenhuma empresa ainda. Cadastre a primeira.');
+    expect(t.texto()).toContain('Nenhuma empresa cadastrada.');
   });
 
   it('Nova empresa abre o formulário inline e Cancelar fecha', async () => {
@@ -107,7 +107,7 @@ describe('TelaListaEmpresas', () => {
   it('mostra o resumo de posição da paginação', async () => {
     const t = await montar('ADMIN');
 
-    expect(t.texto()).toContain('Mostrando 1–1 de 1 · até 20 por página');
+    expect(t.texto()).toContain('Mostrando 1–1 de 1 · até 50 por página');
   });
 
   it('erro mostra mensagem genérica e tentar de novo recarrega', async () => {

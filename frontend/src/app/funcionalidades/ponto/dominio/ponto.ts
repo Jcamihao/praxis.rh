@@ -72,6 +72,8 @@ export type AjustePonto = {
   minutos: number;
   motivo: string;
   criadoEm: string;
+  /** Opcional: o backend ainda não devolve quem lançou o ajuste. */
+  criadoPorNome?: string;
 };
 
 export type FeriadoPonto = { id: string; dia: string; nome: string };

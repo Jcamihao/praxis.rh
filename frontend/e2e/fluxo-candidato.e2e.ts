@@ -356,7 +356,7 @@ const DADOS_PREENCHIDOS = {
 const DOCUMENTO_FALTANTE = [
   { tipo: 'CPF', obrigatorio: true, situacao: 'FALTA' },
 ];
-const MENSAGEM_ABRIR = 'Não deu para abrir agora. Tente de novo.';
+const MENSAGEM_ABRIR = 'Não foi possível abrir agora. Tente de novo.';
 const MENSAGEM_MUITOS_ENVIOS = 'Muitos envios. Tente mais tarde.';
 const TITULO_FECHADA = 'Recebemos seus dados.';
 

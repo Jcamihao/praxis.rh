@@ -20,3 +20,12 @@ export function rotuloTipo(tipo: string): string {
     tipo.charAt(0).toUpperCase() + tipo.slice(1).toLowerCase()
   );
 }
+
+/** Código do tipo padrão cujo rótulo é o texto (para gravar o que foi renomeado); null se não é padrão. */
+export function codigoDoRotulo(rotulo: string): string | null {
+  const alvo = rotulo.trim();
+  if (!alvo) return null;
+  for (const [codigo, rotuloPadrao] of Object.entries(ROTULOS_TIPO))
+    if (rotuloPadrao === alvo) return codigo;
+  return null;
+}

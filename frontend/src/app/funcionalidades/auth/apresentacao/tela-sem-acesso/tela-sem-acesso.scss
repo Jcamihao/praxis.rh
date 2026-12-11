@@ -1,14 +1,62 @@
-.hero {
-  padding: 24px 0;
+/* Faixa preta do hero 403 da referência ("praxis.rh Admissão · Rodada 2", tela=bloq). */
+:host {
+  display: block;
+  line-height: normal;
+}
 
-  h1 {
-    font-weight: 900;
-    font-size: clamp(44px, 5.6vw, 76px);
-    line-height: 0.92;
-    letter-spacing: -0.05em;
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin: -28px calc(var(--prax-margem-pagina) * -1) 0;
+  padding: 36px var(--prax-margem-pagina) 48px;
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+
+  .cadeado {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #1a1a1c;
   }
 
-  .ponto {
-    color: var(--prax-azul);
+  h1 {
+    margin: 0;
+    max-width: 820px;
+    color: var(--prax-branco);
+    font: 900 clamp(36px, 5.4vw, 64px)/0.98 var(--prax-fonte-titulo);
+    letter-spacing: -0.05em;
+    text-wrap: pretty;
+  }
+
+  p {
+    margin: 0;
+    color: var(--prax-texto-2);
+    font-size: 18px;
+  }
+}
+
+.inicio {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .hero {
+    padding: 22px var(--prax-margem-pagina) 30px;
   }
 }

@@ -38,16 +38,22 @@ export class SecaoDados {
     const d = this.servico.detalhe();
     if (!d) return [];
     const ou = (valor: string | null) => valor ?? 'Não informado';
+    // O design mostra só nome, CPF, telefone e e-mail. RG, nascimento e endereço entram quando existem.
+    const extras = [
+      { rotulo: 'RG', valor: d.rg },
+      {
+        rotulo: 'Nascimento',
+        valor: d.nascimento ? isoParaBr(d.nascimento) : null,
+      },
+      { rotulo: 'Endereço', valor: d.endereco },
+    ].flatMap(({ rotulo, valor }) => (valor ? [{ rotulo, valor }] : []));
     return [
       { rotulo: 'Nome', valor: d.nome },
       { rotulo: 'CPF', valor: ou(formatarCpf(d.cpf)) },
       { rotulo: 'Telefone', valor: ou(formatarTelefone(d.telefone)) },
-      { rotulo: 'RG', valor: ou(d.rg) },
-      {
-        rotulo: 'Nascimento',
-        valor: ou(d.nascimento ? isoParaBr(d.nascimento) : null),
-      },
-      { rotulo: 'Endereço', valor: ou(d.endereco) },
+      // O backend ainda não guarda e-mail da pessoa.
+      { rotulo: 'E-mail', valor: 'Não informado' },
+      ...extras,
     ];
   });
 

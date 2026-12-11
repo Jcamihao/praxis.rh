@@ -12,6 +12,9 @@ import {
   Min,
 } from 'class-validator';
 import {
+  ABONO_MAXIMO_DIAS,
+  ESPECIES_LICENCA,
+  type EspecieLicenca,
   SITUACOES_AUSENCIA,
   type SituacaoAusencia,
   TAMANHO_MOTIVO_RECUSA,
@@ -45,6 +48,16 @@ export class CriarAusenciaDto {
   fim!: string;
 
   @IsOptional()
+  @IsInt({ message: 'abonoDias invalido' })
+  @Min(0, { message: 'abonoDias invalido' })
+  @Max(ABONO_MAXIMO_DIAS, { message: 'abonoDias invalido' })
+  abonoDias?: number;
+
+  @IsOptional()
+  @IsIn(ESPECIES_LICENCA, { message: 'especie invalida' })
+  especie?: EspecieLicenca;
+
+  @IsOptional()
   @Transform(aparado)
   @IsString({ message: 'observacao invalida' })
   @MaxLength(TAMANHO_OBSERVACAO, {
@@ -64,6 +77,16 @@ export class AtualizarAusenciaDto {
   @IsString({ message: 'fim invalido' })
   @Matches(DATA_FORMATO, { message: 'fim invalido' })
   fim?: string;
+
+  @IsOptional()
+  @IsInt({ message: 'abonoDias invalido' })
+  @Min(0, { message: 'abonoDias invalido' })
+  @Max(ABONO_MAXIMO_DIAS, { message: 'abonoDias invalido' })
+  abonoDias?: number | null;
+
+  @IsOptional()
+  @IsIn(ESPECIES_LICENCA, { message: 'especie invalida' })
+  especie?: EspecieLicenca | null;
 
   @IsOptional()
   @Transform(aparado)

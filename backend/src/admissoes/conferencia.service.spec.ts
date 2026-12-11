@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import type { ArmazenamentoDocumento } from '../armazenamento/armazenamento-documento';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { ModelosService } from '../modelos/modelos.service';
@@ -15,6 +20,7 @@ const empresaId = randomUUID();
 const pessoaId = randomUUID();
 const admissaoId = randomUUID();
 const AGORA = new Date('2026-12-01T12:00:00.000Z');
+const ENVIO_PADRAO = new Date('2026-12-01T12:00:00.000Z');
 const DTO = {
   empresaClienteId: empresaId,
   pessoaId,
@@ -40,6 +46,8 @@ type DocEstado = {
   arquivoId: string | null;
   conferidoPor: string | null;
   conferidoEm: Date | null;
+  enviadoEm: Date | null;
+  validade: Date | null;
 };
 
 type EstadoConferencia = { status: string | null; documentos: DocEstado[] };
@@ -74,6 +82,8 @@ function documento(
     arquivoId: enviado ? randomUUID() : null,
     conferidoPor: null,
     conferidoEm: null,
+    enviadoEm: enviado ? ENVIO_PADRAO : null,
+    validade: null,
   };
 }
 
@@ -129,11 +139,13 @@ function montarConferencia(
           where,
           data,
         }: {
-          where: { id: string; status: { in: string[] } };
+          where: { id: string; status: string | { in: string[] } };
           data: Partial<DocEstado>;
         }) => {
           const alvo = estado.documentos.find((d) => d.id === where.id);
-          if (!alvo || !where.status.in.includes(alvo.status)) {
+          const origens =
+            typeof where.status === 'string' ? [where.status] : where.status.in;
+          if (!alvo || !origens.includes(alvo.status)) {
             return Promise.resolve({ count: 0 });
           }
           Object.assign(alvo, data);
@@ -593,4 +605,251 @@ describe('ConferenciaService.cancelar', () => {
       expect(linkUpdateMany).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('ConferenciaService: validade do documento', () => {
+  it('trava a admissao com FOR NO KEY UPDATE antes de ler o documento', async () => {
+    const { service, tx } = montarConferencia({
+      status: 'EM_CONFERENCIA',
+      documentos: [documento(DOC_CPF, 'CPF', 'ENVIADO')],
+    });
+    await service.aprovar(
+      escritorioId,
+      usuarioId,
+      admissaoId,
+      DOC_CPF,
+      '2027-06-30',
+    );
+    const chamadas = tx.$queryRaw.mock.calls as unknown as Array<
+      [TemplateStringsArray]
+    >;
+    expect(chamadas[0][0].join(' ')).toContain('FOR NO KEY UPDATE');
+  });
+
+  const comDocumento = (doc: DocEstado) =>
+    montarConferencia({ status: 'EM_CONFERENCIA', documentos: [doc] });
+  const doDocumento = (estado: EstadoConferencia) =>
+    estado.documentos.find((d) => d.id === DOC_CPF) as DocEstado;
+
+  it('aprovar com validade grava o dia civil e o recibo traz a validade relida', async () => {
+    const { service, estado } = comDocumento(
+      documento(DOC_CPF, 'CPF', 'ENVIADO'),
+    );
+    const recibo = await service.aprovar(
+      escritorioId,
+      usuarioId,
+      admissaoId,
+      DOC_CPF,
+      '2027-06-30',
+    );
+    expect(doDocumento(estado).validade).toEqual(
+      new Date('2027-06-30T00:00:00.000Z'),
+    );
+    expect(recibo.documentos.find((d) => d.id === DOC_CPF)?.validade).toBe(
+      '2027-06-30',
+    );
+  });
+
+  it('validade null limpa a validade gravada', async () => {
+    const doc = {
+      ...documento(DOC_CPF, 'CPF', 'ENVIADO'),
+      validade: new Date('2027-06-30T00:00:00.000Z'),
+    };
+    const { service, estado } = comDocumento(doc);
+    const recibo = await service.aprovar(
+      escritorioId,
+      usuarioId,
+      admissaoId,
+      DOC_CPF,
+      null,
+    );
+    expect(doDocumento(estado).validade).toBeNull();
+    expect(
+      recibo.documentos.find((d) => d.id === DOC_CPF)?.validade,
+    ).toBeNull();
+  });
+
+  it('sem validade no corpo a validade gravada nao muda', async () => {
+    const doc = {
+      ...documento(DOC_CPF, 'CPF', 'ENVIADO'),
+      validade: new Date('2027-06-30T00:00:00.000Z'),
+    };
+    const { service, estado } = comDocumento(doc);
+    await service.aprovar(escritorioId, usuarioId, admissaoId, DOC_CPF);
+    expect(doDocumento(estado).validade).toEqual(
+      new Date('2027-06-30T00:00:00.000Z'),
+    );
+  });
+
+  it('documento sem arquivo (PENDENTE) com validade: 422 e nada gravado', async () => {
+    const { service, estado } = comDocumento(
+      documento(DOC_CPF, 'CPF', 'PENDENTE'),
+    );
+    await expect(
+      service.aprovar(
+        escritorioId,
+        usuarioId,
+        admissaoId,
+        DOC_CPF,
+        '2027-06-30',
+      ),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect(doDocumento(estado).status).toBe('PENDENTE');
+    expect(doDocumento(estado).validade).toBeNull();
+  });
+
+  it('validade anterior ao envio: 400 e nada gravado', async () => {
+    const { service, estado } = comDocumento(
+      documento(DOC_CPF, 'CPF', 'ENVIADO'),
+    );
+    await expect(
+      service.aprovar(
+        escritorioId,
+        usuarioId,
+        admissaoId,
+        DOC_CPF,
+        '2026-11-30',
+      ),
+    ).rejects.toThrow(BadRequestException);
+    expect(doDocumento(estado).status).toBe('ENVIADO');
+    expect(doDocumento(estado).validade).toBeNull();
+  });
+
+  it('validade alem de 20 anos: 400', async () => {
+    const { service } = comDocumento(documento(DOC_CPF, 'CPF', 'ENVIADO'));
+    await expect(
+      service.aprovar(
+        escritorioId,
+        usuarioId,
+        admissaoId,
+        DOC_CPF,
+        '2046-12-02',
+      ),
+    ).rejects.toThrow('validade alem de 20 anos');
+  });
+
+  it('grava ALTEROU em Admissao quando a validade muda, sem valor de campo na trilha', async () => {
+    const { service, auditoriaCreate } = comDocumento(
+      documento(DOC_CPF, 'CPF', 'ENVIADO'),
+    );
+    await service.aprovar(
+      escritorioId,
+      usuarioId,
+      admissaoId,
+      DOC_CPF,
+      '2027-06-30',
+    );
+    const gravados = (
+      auditoriaCreate.mock.calls as unknown as Array<[{ data: unknown }]>
+    ).map((c) => c[0].data);
+    expect(gravados).toContainEqual(
+      expect.objectContaining({
+        acao: 'ALTEROU',
+        alvo: `Admissao:${admissaoId}`,
+      }),
+    );
+    expect(JSON.stringify(gravados)).not.toContain('2027-06-30');
+  });
+});
+
+describe('ConferenciaService.definirValidade (rota propria)', () => {
+  const OBRIGATORIOS_APROVADOS: DocEstado[] = [
+    documento(DOC_CPF, 'CPF', 'APROVADO'),
+    documento(DOC_RG, 'RG_CNH', 'APROVADO'),
+    documento(randomUUID(), 'COMPROVANTE_RESIDENCIA', 'APROVADO'),
+    documento(randomUUID(), 'CTPS', 'APROVADO'),
+    documento(randomUUID(), 'CERTIDAO', 'APROVADO'),
+  ];
+
+  it('trava a admissao com FOR NO KEY UPDATE antes de ler o documento', async () => {
+    const { service, tx } = montarConferencia({
+      status: 'COMPLETA',
+      documentos: [documento(DOC_CPF, 'CPF', 'APROVADO')],
+    });
+    await service.definirValidade(
+      escritorioId,
+      usuarioId,
+      admissaoId,
+      DOC_CPF,
+      '2027-06-30',
+    );
+    const chamadas = tx.$queryRaw.mock.calls as unknown as Array<
+      [TemplateStringsArray]
+    >;
+    expect(chamadas[0][0].join(' ')).toContain('FOR NO KEY UPDATE');
+  });
+
+  it('admissao CANCELADA = 409 "admissao cancelada", sem gravar', async () => {
+    const { service, estado, auditoriaCreate } = montarConferencia({
+      status: 'CANCELADA',
+      documentos: [documento(DOC_CPF, 'CPF', 'APROVADO')],
+    });
+    await expect(
+      service.definirValidade(
+        escritorioId,
+        usuarioId,
+        admissaoId,
+        DOC_CPF,
+        '2027-06-30',
+      ),
+    ).rejects.toThrow(new ConflictException('admissao cancelada'));
+    expect(estado.documentos[0].validade).toBeNull();
+    expect(auditoriaCreate).not.toHaveBeenCalled();
+  });
+
+  it('nao muda o status da admissao, mesmo com todos os obrigatorios aprovados (sem recalcularEstado)', async () => {
+    const { service, estado } = montarConferencia({
+      status: 'EM_CONFERENCIA',
+      documentos: OBRIGATORIOS_APROVADOS,
+    });
+    await service.definirValidade(
+      escritorioId,
+      usuarioId,
+      admissaoId,
+      DOC_CPF,
+      '2027-06-30',
+    );
+    expect(estado.status).toBe('EM_CONFERENCIA');
+  });
+
+  it('nao altera conferidoPor nem conferidoEm do documento', async () => {
+    const doc = {
+      ...documento(DOC_CPF, 'CPF', 'APROVADO'),
+      conferidoPor: 'outro',
+      conferidoEm: ENVIO_PADRAO,
+    };
+    const { service, estado } = montarConferencia({
+      status: 'COMPLETA',
+      documentos: [doc],
+    });
+    await service.definirValidade(
+      escritorioId,
+      usuarioId,
+      admissaoId,
+      DOC_CPF,
+      '2027-06-30',
+    );
+    expect(estado.documentos[0].conferidoPor).toBe('outro');
+    expect(estado.documentos[0].conferidoEm).toEqual(ENVIO_PADRAO);
+  });
+});
+
+describe('ConferenciaService.definirValidade: escopo do UPDATE', () => {
+  it('o UPDATE da validade filtra por escritorioId (alem da RLS)', async () => {
+    const { service, tx } = montarConferencia({
+      status: 'COMPLETA',
+      documentos: [documento(DOC_CPF, 'CPF', 'APROVADO')],
+    });
+    await service.definirValidade(
+      escritorioId,
+      usuarioId,
+      admissaoId,
+      DOC_CPF,
+      '2027-06-30',
+    );
+    const args = tx.documentoEnviado.updateMany.mock.calls[0] as unknown as [
+      { where: { escritorioId: string } },
+    ];
+    expect(args[0].where.escritorioId).toBe(escritorioId);
+  });
 });

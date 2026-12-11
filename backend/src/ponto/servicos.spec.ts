@@ -325,7 +325,7 @@ describe('consultas em lote e teto', () => {
     expect(grande.chamadas.length).toBe(pequeno.chamadas.length);
   });
 
-  it('teto: 500 vinculos passam, 501 = 422 (a consulta pede teto + 1)', async () => {
+  it('teto: LIMITE_VINCULOS vinculos passam, um a mais = 422 (a consulta pede teto + 1)', async () => {
     await expect(
       montar({ vinculos: LIMITE_VINCULOS }).painel.hoje(ESC),
     ).resolves.toBeDefined();

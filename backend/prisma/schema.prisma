@@ -29,6 +29,7 @@ model Escritorio {
   pessoas                   Pessoa[]
   admissoes                 Admissao[]
   lembretes                 Lembrete[]
+  pendenciasRegra           PendenciaRegra[]
   documentosEnviados        DocumentoEnviado[]
   linksCandidato            LinkCandidato[]
   vinculos                  Vinculo[]
@@ -40,6 +41,12 @@ model Escritorio {
   lembretesPonto            LembretePonto[]
   configLembreteAdmissao    ConfigLembreteAdmissao?
   lembretesAdmissaoEnviados LembreteAdmissaoEnviado[]
+  mestresFolha              MestreFolha[]
+  competenciasFolha         CompetenciaFolha[]
+  convencoesFolha           ConvencaoFolha[]
+  alteracoesVinculo         VinculoAlteracao[]
+  excecoesDesligamento      DesligamentoExcecao[]
+  mensagemEmails            MensagemEmail[]
 }
 
 model Usuario {
@@ -61,6 +68,7 @@ model Usuario {
   admissoesExportadas   Admissao[]         @relation("AdmissaoExportadaPor")
   documentosConferidos  DocumentoEnviado[]
   lembretesCriados      Lembrete[]         @relation("LembreteCriadoPor")
+  pendenciasDecididas   PendenciaRegra[]   @relation("PendenciaDecididaPor")
   lembretesConcluidos   Lembrete[]         @relation("LembreteConcluidoPor")
   vinculosCriados       Vinculo[]          @relation("VinculoCriadoPor")
   ausenciasCriadas      Ausencia[]         @relation("AusenciaCriadaPor")
@@ -68,6 +76,12 @@ model Usuario {
   marcacoesCriadas      MarcacaoPonto[]    @relation("MarcacaoCriadaPor")
   ajustesBancoCriados   AjusteBancoHoras[] @relation("AjusteCriadoPor")
   lembretesPontoCriados LembretePonto[]    @relation("LembretePontoLembradoPor")
+  mestresFolhaCriados   MestreFolha[]      @relation("MestreFolhaCriadoPor")
+  alteracoesVinculoCriadas VinculoAlteracao[] @relation("VinculoAlteracaoCriadaPor")
+  excecoesDesligamentoCriadas DesligamentoExcecao[] @relation("DesligamentoExcecaoCriadaPor")
+  adiantamentosFolhaCriados AdiantamentoFolha[] @relation("AdiantamentoFolhaCriadoPor")
+  decimoCriados             EventoDecimoTerceiro[] @relation("EventoDecimoCriadoPor")
+  rescisoesCriadas          RescisaoCalculo[] @relation("RescisaoCriadoPor")
 
   @@unique([id, escritorioId])
 }
@@ -97,6 +111,7 @@ model Arquivo {
   local           String             @default("POSTGRES")
   criadoEm        DateTime           @default(now())
   documentos      DocumentoEnviado[]
+  convencoes      ConvencaoFolha[]   @relation("ConvencaoArquivo")
 
   @@unique([id, escritorioId])
   @@index([escritorioId])
@@ -144,8 +159,18 @@ model EmpresaCliente {
   criadoEm     DateTime           @default(now())
   modelos      ModeloDocumentos[]
 
-  admissoes Admissao[]
-  vinculos  Vinculo[]
+  // Perfil contabil (item 17): nullable; a regra de faixa esta na API e repetida em CHECK no banco.
+  regimeTributario   String?
+  grauRisco          Int?             @db.SmallInt
+  fap                Decimal?         @db.Decimal(5, 4)
+  convencaoPadraoId  String?
+  convencaoPadrao    ConvencaoFolha?  @relation("ConvencaoPadraoEmpresa", fields: [convencaoPadraoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  pendenciasRegra    PendenciaRegra[]
+
+  admissoes         Admissao[]
+  vinculos          Vinculo[]
+  competenciasFolha CompetenciaFolha[]
+  convencoes        ConvencaoFolha[]
 
   @@unique([escritorioId, cnpj])
   @@unique([id, escritorioId])
@@ -190,9 +215,11 @@ model Pessoa {
   nascimento   String?
   endereco     String?
   telefone     String?
+  email        String?
   criadoEm     DateTime   @default(now())
   admissoes    Admissao[]
   vinculos     Vinculo[]
+  pendenciasRegra PendenciaRegra[]
 
   @@unique([id, escritorioId])
   @@index([escritorioId, criadoEm])
@@ -215,6 +242,7 @@ model Admissao {
   criadoPor         Usuario                   @relation("AdmissaoCriadaPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
   criadoEm          DateTime                  @default(now())
   exportadoEm       DateTime?
+  completaEm        DateTime?
   exportadoPorId    String?
   exportadoPor      Usuario?                  @relation("AdmissaoExportadaPor", fields: [exportadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
   documentos        DocumentoEnviado[]
@@ -246,6 +274,8 @@ model DocumentoEnviado {
   conferidoPor String?
   conferidor   Usuario?   @relation(fields: [conferidoPor, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
   conferidoEm  DateTime?
+  // Validade do documento (item 13): dia civil, nao antes do envio e no maximo 20 anos a frente (src/documentos/validade.ts).
+  validade     DateTime?  @db.Date
 
   @@unique([id, escritorioId])
   @@unique([admissaoId, tipo])
@@ -286,48 +316,112 @@ model Lembrete {
   concluidoPorId String?
   concluidoPor   Usuario?   @relation("LembreteConcluidoPor", fields: [concluidoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
 
+  pendenciasRegra PendenciaRegra[] @relation("PendenciaLembrete")
+
   @@unique([id, escritorioId])
   @@index([escritorioId, concluidoEm, venceEm])
+}
+
+// Pendencia sugerida por regra (item 18 dos conectores). Gerada sob demanda ao listar; a decisao e do usuario.
+// titulo cifrado pelo app (AAD aadDe('PendenciaRegra', 'titulo', id, escritorioId)): cita nome de pessoa.
+model PendenciaRegra {
+  id               String          @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio      @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  origem           String
+  chave            String
+  empresaClienteId String?
+  empresa          EmpresaCliente? @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  pessoaId         String?
+  pessoa           Pessoa?         @relation(fields: [pessoaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId        String?
+  vinculo          Vinculo?        @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  titulo           String
+  venceEm          DateTime        @db.Date
+  estado           String
+  lembreteId       String?
+  lembrete         Lembrete?       @relation("PendenciaLembrete", fields: [lembreteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime        @default(now())
+  decididoPorId    String?
+  decididoPor      Usuario?        @relation("PendenciaDecididaPor", fields: [decididoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  decididoEm       DateTime?
+  resolvidoEm      DateTime?
+
+  @@unique([escritorioId, origem, chave])
+  @@unique([id, escritorioId])
+  @@index([escritorioId, estado, venceEm])
 }
 
 // Vinculo de trabalho (pessoas): a pessoa trabalha na empresa-cliente de dataAdmissao ate dataDesligamento.
 // A situacao (ATIVO/DESLIGADO) e derivada da data em src/pessoas/regras.ts. Cargo e texto puro.
 model Vinculo {
-  id               String             @id @default(uuid())
-  escritorioId     String
-  escritorio       Escritorio         @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  pessoaId         String
-  pessoa           Pessoa             @relation(fields: [pessoaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
-  empresaClienteId String
-  empresa          EmpresaCliente     @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
-  cargo            String
-  dataAdmissao     DateTime           @db.Date
-  dataDesligamento DateTime?          @db.Date
-  admissaoId       String?
-  admissao         Admissao?          @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
-  area             String?
-  gestorVinculoId  String?
-  gestor           Vinculo?           @relation("VinculoGestor", fields: [gestorVinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
-  subordinados     Vinculo[]          @relation("VinculoGestor")
-  ausencias        Ausencia[]
-  jornada          JornadaVinculo?
-  marcacoes        MarcacaoPonto[]
-  ajustesBanco     AjusteBancoHoras[]
-  lembretesPonto   LembretePonto[]
-  criadoPorId      String
-  criadoPor        Usuario            @relation("VinculoCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
-  criadoEm         DateTime           @default(now())
+  id                 String                @id @default(uuid())
+  escritorioId       String
+  escritorio         Escritorio            @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  pessoaId           String
+  pessoa             Pessoa                @relation(fields: [pessoaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId   String
+  empresa            EmpresaCliente        @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  cargo              String
+  dataAdmissao       DateTime              @db.Date
+  dataDesligamento   DateTime?             @db.Date
+  admissaoId         String?
+  admissao           Admissao?             @relation(fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  area               String?
+  gestorVinculoId    String?
+  gestor             Vinculo?              @relation("VinculoGestor", fields: [gestorVinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  subordinados       Vinculo[]             @relation("VinculoGestor")
+  ausencias          Ausencia[]
+  jornada            JornadaVinculo?
+  mestreFolha        MestreFolha?
+  consolidacoesFolha ConsolidacaoVinculo[]
+  alteracoes         VinculoAlteracao[]
+  excecoesDesligamento DesligamentoExcecao[]
+  linhasFolha        FolhaLinha[]
+  adiantamentosFolha AdiantamentoFolha[]
+  decimosDecimo      EventoDecimoTerceiro[] @relation("VinculoDecimosDecimo")
+  rescisoesFolha     RescisaoCalculo[] @relation("VinculoRescisoes")
+  marcacoes          MarcacaoPonto[]
+  ajustesBanco       AjusteBancoHoras[]
+  pendenciasRegra    PendenciaRegra[]
+  lembretesPonto     LembretePonto[]
+  criadoPorId        String
+  criadoPor          Usuario               @relation("VinculoCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm           DateTime              @default(now())
 
   // Uma admissao gera no maximo um vinculo (NULL nao conta: vinculo manual fica sem admissao).
   @@unique([id, escritorioId])
   @@unique([admissaoId, escritorioId])
+  @@unique([id, escritorioId, empresaClienteId])
   @@index([escritorioId, pessoaId])
   @@index([escritorioId, empresaClienteId])
+}
+
+// Alteracao contratual (item 14): um evento por campo alterado de cargo, area ou gestor.
+// Historico imutavel (grants so SELECT e INSERT). Ordem: vigenteDesde, depois sequencia (identidade do banco).
+model VinculoAlteracao {
+  id            String     @id @default(uuid())
+  sequencia     BigInt     @unique @default(autoincrement())
+  escritorioId  String
+  escritorio    Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId     String
+  vinculo       Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  campo         String
+  valorAnterior String?
+  valorNovo     String?
+  vigenteDesde  DateTime   @db.Date
+  criadoPorId   String
+  criadoPor     Usuario    @relation("VinculoAlteracaoCriadaPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm      DateTime   @default(now())
+
+  @@unique([id, escritorioId])
+  @@index([vinculoId, campo, vigenteDesde])
 }
 
 // Ausencia de um vinculo (ferias e ausencias): periodo inclusivo [inicio, fim] em dia civil.
 // Observacao cifrada (AAD aadDe('Ausencia', 'observacao', id, escritorioId)). Sem sobreposicao no mesmo vinculo (service + lock).
 // Ver migrations 20261206110000_ausencia e docs/CONTRATO-FERIAS.md.
+
 model Ausencia {
   id            String     @id @default(uuid())
   escritorioId  String
@@ -348,6 +442,8 @@ model Ausencia {
   decididoEm    DateTime?
   motivoRecusa  String?
   canceladoEm   DateTime?
+  abonoDias     Int?       @db.SmallInt
+  especie       String?
 
   @@unique([id, escritorioId])
   @@index([vinculoId, escritorioId])
@@ -460,4 +556,340 @@ model LembreteAdmissaoEnviado {
   enviadoEm    DateTime   @default(now())
 
   @@index([escritorioId, enviadoEm])
+}
+
+// Tabelas legais como dado versionado (design da folha, seção 7): tabela nova do ano é migration
+// nova, o motor nunca decide alíquota. Rows nacionais (escritorioId NULL); escritorioId fica o
+// gancho para futuro override por empresa-mãe. O papel do runtime só LÊ (sem grant de escrita):
+// mudar tabela é migration do dono. Seed 2026 na migration 20261211010000_tabelas_legais, com as
+// fontes oficiais citadas lá. `parametros` guarda os extras tipados por tipo (teto do INSS,
+// redutor do IRRF, cota do salário-família, valor do mínimo).
+model TabelaLegal {
+  id           String        @id
+  escritorioId String?
+  tipo         String
+  de           DateTime      @db.Date
+  ate          DateTime?     @db.Date
+  parametros   Json?
+  criadoEm     DateTime      @default(now())
+  faixas       FaixaTabela[]
+
+  // Uma linha por tipo e data de início: retificação do ano entra com vigência nova, não edita a antiga.
+  @@unique([tipo, de])
+  @@index([escritorioId, tipo])
+}
+
+// Faixa progressiva: "até `ateCentavos` (null = sem teto), aplica `aliquotaBps` sobre a base em
+// centavos e deduz `deducaoCentavos`" — o formato que o motor resolve sem conhecer nenhuma lei.
+model FaixaTabela {
+  id              String      @id
+  tabelaId        String
+  tabela          TabelaLegal @relation(fields: [tabelaId], references: [id], onDelete: Cascade)
+  ordem           Int
+  ateCentavos     Int?
+  aliquotaBps     Int
+  deducaoCentavos Int         @default(0)
+
+  @@unique([tabelaId, ordem])
+}
+
+// Mestre de folha de um vinculo (design da folha, secao 6): o cadastro que o motor le. Um por
+// vinculo; criado por PUT (upsert). Parametros de HE/noturno/DSR moram aqui e a convencao (task 4)
+// por cima. Salario NUNCA e sobrescrito: historico por vigencia em SalarioVigencia (a folha le
+// "como era na competencia"). Cifras com AAD canônico: salario (por vigencia), pensao, dados
+// bancarios (informativos de destino — so saem na exportacao) e dependentes (nome/CPF).
+model MestreFolha {
+  id                    String            @id @default(uuid())
+  escritorioId          String
+  escritorio            Escritorio        @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId             String
+  vinculo               Vinculo           @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  cbo                   String
+  sindicato             String?
+  minutosMensais        Int               @default(13200)
+  adicionalHe50Bps      Int               @default(5000)
+  adicionalHe100Bps     Int               @default(10000)
+  adicionalNoturnoBps   Int               @default(2000)
+  horaNoturnaMinutos    Int               @default(53)
+  noturnoDas            String            @default("22:00")
+  noturnoAte            String            @default("05:00")
+  limiteHeMensalMinutos Int?
+  insalubridadeBps      Int?
+  periculosidadeBps     Int?
+  pencao                String?
+  dadosBancarios        String?
+  vtValorCentavos       String?
+  beneficioValorCentavos String?
+  // Convencao escolhida para o calculo (task 4). Sem FK para empresa aqui: a validacao de que a
+  // convenio e da mesma empresa do vinculo e do service (422), nao do schema.
+  convencaoFolhaId      String?
+  convencaoFolha        ConvencaoFolha?   @relation(fields: [convencaoFolhaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoPorId           String
+  criadoPor             Usuario           @relation("MestreFolhaCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm              DateTime          @default(now())
+  atualizadoEm          DateTime          @default(now())
+  salarios              SalarioVigencia[]
+  dependentes           DependenteFolha[]
+
+  @@unique([id, escritorioId])
+  @@unique([vinculoId, escritorioId])
+  @@index([escritorioId])
+}
+
+// Salario com vigencia (mesma mecânica "regra como dado" das tabelas): PUT com desde novo fecha a
+// vigencia aberta no dia anterior e abre a nova; PUT com o mesmo `desde` corrige o valor.
+// valorCifrado: AAD aadDe('SalarioVigencia', 'valorCifrado', id, escritorioId).
+model SalarioVigencia {
+  id           String      @id @default(uuid())
+  escritorioId String
+  mestreId     String
+  mestre       MestreFolha @relation(fields: [mestreId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  desde        DateTime    @db.Date
+  ate          DateTime?   @db.Date
+  valorCifrado String
+  criadoEm     DateTime    @default(now())
+
+  @@unique([id, escritorioId])
+  @@unique([mestreId, desde])
+  @@index([escritorioId, mestreId])
+}
+
+// Dependente do mestre: nome e CPF cifrados. paraIrrf / paraSalarioFamilia separam as duas
+// elegibilidades (filho menor conta para as duas; conjuge so para IRRF). Sem diagnostico/CID
+// nunca: a invalidade que gera elegibilidade fica no cadastro da empresa, nao aqui (LGPD).
+model DependenteFolha {
+  id                 String      @id @default(uuid())
+  escritorioId       String
+  mestreId           String
+  mestre             MestreFolha @relation(fields: [mestreId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  nomeCifrado        String
+  cpfCifrado         String
+  paraIrrf           Boolean     @default(true)
+  paraSalarioFamilia Boolean     @default(false)
+  desde              DateTime    @db.Date
+  ate                DateTime?   @db.Date
+  criadoEm           DateTime    @default(now())
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, mestreId])
+}
+
+enum EstadoCompetencia {
+  ABERTA
+  CONSOLIDADA
+  CALCULADA
+  FECHADA
+}
+
+model CompetenciaFolha {
+  id               String                @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio            @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId String
+  empresa          EmpresaCliente        @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  ano              Int
+  mes              Int
+  estado           EstadoCompetencia     @default(ABERTA)
+  consolidadaEm    DateTime?
+  fechadaEm        DateTime?
+  motivoReabertura String?
+  consolidacoes    ConsolidacaoVinculo[]
+  linhasFolha      FolhaLinha[]
+  adiantamentos    AdiantamentoFolha[]
+
+  @@unique([empresaClienteId, ano, mes, escritorioId])
+  @@unique([id, escritorioId, empresaClienteId])
+}
+
+model ConsolidacaoVinculo {
+  id               String           @id @default(uuid())
+  escritorioId     String
+  empresaClienteId String
+  competenciaId    String
+  competencia      CompetenciaFolha @relation(fields: [competenciaId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId        String
+  vinculo          Vinculo          @relation(fields: [vinculoId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  dados            Json
+  corrigidoEm      DateTime?
+
+  @@unique([competenciaId, vinculoId])
+  @@index([vinculoId, escritorioId, empresaClienteId])
+}
+
+enum TipoEventoVerba {
+  PROVENTO
+  DEDUCAO
+}
+
+// Linha da folha por vinculo e competencia (task 10). Dinheiro em centavos inteiros; `liquido`
+// pode ser NEGATIVO (aviso do contrato, nao erro: caber ou nao fechar e decisao da task 11).
+// Recalcular substitui a linha (deleteMany + create): sem UPDATE para o papel app.
+model FolhaLinha {
+  id               String            @id @default(uuid())
+  escritorioId     String
+  empresaClienteId String
+  competenciaId    String
+  competencia      CompetenciaFolha  @relation(fields: [competenciaId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId        String
+  vinculo          Vinculo           @relation(fields: [vinculoId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  liquido          Int
+  baseInss         Int
+  baseIrrf         Int
+  baseFgts         Int
+  avisos           Json
+  calculadaEm      DateTime
+  verbas           FolhaVerba[]
+
+  @@unique([id, escritorioId])
+  @@unique([competenciaId, vinculoId])
+  @@index([vinculoId, escritorioId, empresaClienteId])
+}
+
+// Verba de uma linha. `tratamento` e o snapshot do catalogo no momento do calculo: mes fechado
+// exibe o que valeu no calculo, mesmo se o catalogo de codigo evoluir.
+model FolhaVerba {
+  id           String          @id @default(uuid())
+  escritorioId String
+  linhaId      String
+  linha        FolhaLinha      @relation(fields: [linhaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  codigo       String
+  evento       TipoEventoVerba
+  valor        Int
+  base         Int?
+  tratamento   Json
+
+  @@index([linhaId])
+}
+
+// Adiantamento lancado numa competencia (entra na proxima composicao da linha como
+// adiantamentosCentavos). Sem rota de apagar: lance errado se corrige com outro valor a menor.
+model AdiantamentoFolha {
+  id               String           @id @default(uuid())
+  escritorioId     String
+  empresaClienteId String
+  competenciaId    String
+  competencia      CompetenciaFolha @relation(fields: [competenciaId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId        String
+  vinculo          Vinculo          @relation(fields: [vinculoId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  valor            Int
+  diaPlanejado     DateTime?        @db.Date
+  criadoPorId      String
+  criadoPor        Usuario          @relation("AdiantamentoFolhaCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime         @default(now())
+
+  @@index([competenciaId, vinculoId])
+  @@index([vinculoId, escritorioId, empresaClienteId])
+}
+
+// 13o lancado fora da folha do mes (task 13): uma linha por (vinculo, ano, parcela). Imutavel:
+// o papel app so le e insere — o historico de estornos fica em outras competencias e na auditoria.
+model EventoDecimoTerceiro {
+  id               String   @id @default(uuid())
+  escritorioId     String
+  empresaClienteId String
+  vinculoId        String
+  vinculo          Vinculo  @relation("VinculoDecimosDecimo", fields: [vinculoId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  ano              Int
+  parcela          Int
+  avos             Int
+  valorBruto       Int
+  valorParcela     Int
+  inss             Int
+  irrf             Int
+  liquido          Int
+  criadoPorId      String
+  criadoPor        Usuario  @relation("EventoDecimoCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime @default(now())
+
+  @@unique([escritorioId, vinculoId, ano, parcela])
+  @@index([empresaClienteId, ano, escritorioId])
+}
+
+// Rescisao calculada pela folha (task 13): snapshot puro (tipo, aviso e resultado no Json).
+// Ninguem e desligado aqui — dataDesligamento em Vinculo continua sendo do modulo Pessoas.
+model RescisaoCalculo {
+  id               String   @id @default(uuid())
+  escritorioId     String
+  empresaClienteId String
+  vinculoId        String
+  vinculo          Vinculo  @relation("VinculoRescisoes", fields: [vinculoId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  tipo             String
+  dataDesligamento DateTime @db.Date
+  resultado        Json
+  criadoPorId      String
+  criadoPor        Usuario  @relation("RescisaoCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime @default(now())
+
+  @@index([escritorioId, vinculoId, criadoEm])
+}
+
+// Convencao coletiva do escritorio para uma empresa cliente (task 4): parametros NOMEADOS que o
+// motor confronta com a lei (o mais benéfico ao empregado vence). Json validado no service contra
+// ParametrosConvencao — chave desconhecida = 422 (nada de parametro inventado). Sem DELETE de
+// rota: vigencia se encerra com `ate`. Sobreposicao de periodo na mesma empresa = 422 no service.
+model ConvencaoFolha {
+  id               String         @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio     @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId String
+  empresaCliente   EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  nome             String
+  de               DateTime       @db.Date
+  ate              DateTime?      @db.Date
+  parametros       Json
+  arquivoId        String?
+  arquivo          Arquivo?       @relation("ConvencaoArquivo", fields: [arquivoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime       @default(now())
+  atualizadoEm     DateTime       @default(now())
+  mestres          MestreFolha[]
+  empresasComPadrao EmpresaCliente[] @relation("ConvencaoPadraoEmpresa")
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, empresaClienteId, de])
+}
+
+// Outbox de e-mail transacional (mensageria). Conteudo cifrado por linha (AAD canonico); a API
+// so expoe a mascara. Envio tentado no request que enfileira + POST /mensagens/reenviar por
+// escritorio (sem cron na fase atual). DELETE nao existe por rota: historico de envio fica.
+model MensagemEmail {
+  id                  String     @id @default(uuid())
+  escritorioId        String
+  escritorio          Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  origem              String
+  referenciaId        String?
+  diaChave            String?    @db.VarChar(10)
+  destinatarioCifrado String
+  destinatarioMascara String
+  assuntoCifrado      String
+  corpoCifrado        String
+  estado              String     @default("FILA")
+  tentativas          Int        @default(0)
+  ultimoErro          String?
+  enviadoEm           DateTime?
+  criadoEm            DateTime   @default(now())
+  atualizadoEm        DateTime   @default(now())
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, estado])
+  @@index([escritorioId, criadoEm])
+}
+
+// Excecao de desligamento em estabilidade de maternidade (item 9): registro imutavel do bypass por justa causa.
+// motivo CIFRADO pelo app (AAD aadDe('DesligamentoExcecao', 'motivo', id, escritorioId)).
+model DesligamentoExcecao {
+  id               String     @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId        String
+  vinculo          Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  tipo             String
+  motivo           String
+  dataDesligamento DateTime   @db.Date
+  janelaFim        DateTime   @db.Date
+  criadoPorId      String
+  criadoPor        Usuario    @relation("DesligamentoExcecaoCriadaPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime   @default(now()) @db.Timestamp(3)
+
+  @@unique([id, escritorioId])
+  @@index([vinculoId, escritorioId])
 }

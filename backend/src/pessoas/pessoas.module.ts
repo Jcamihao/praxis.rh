@@ -3,12 +3,16 @@ import { AuditoriaModule } from '../auditoria/auditoria.module';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
 import { FeriasModule } from '../ferias/ferias.module';
 import { PontoModule } from '../ponto/ponto.module';
+import { DocumentosVencendoService } from './documentos-vencendo.service';
+import { EstabilidadeLeituraService } from './estabilidade-leitura.service';
+import { EstabilidadeRepositorio } from './estabilidade.repositorio';
 import { PainelPessoasService } from './painel-pessoas.service';
 import { PessoasController } from './pessoas.controller';
 import { PessoasCadastroService } from './pessoas-cadastro.service';
 import { PessoasService } from './pessoas.service';
 import { relogioDoSistema, RELOGIO } from './relogio';
 import { VinculosController } from './vinculos.controller';
+import { VinculoHistoricoService } from './vinculo-historico.service';
 import { VinculosLeituraService } from './vinculos-leitura.service';
 import { VinculosService } from './vinculos.service';
 
@@ -20,9 +24,13 @@ import { VinculosService } from './vinculos.service';
     PessoasCadastroService,
     VinculosService,
     VinculosLeituraService,
+    VinculoHistoricoService,
+    EstabilidadeRepositorio,
+    EstabilidadeLeituraService,
     PainelPessoasService,
+    DocumentosVencendoService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
-  exports: [PessoasService, VinculosLeituraService],
+  exports: [PessoasService, VinculosLeituraService, DocumentosVencendoService],
 })
 export class PessoasModule {}

@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   BadRequestException,
   ForbiddenException,
   Inject,
@@ -8,11 +9,13 @@ import {
 import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { AuditoriaService } from '../auditoria/auditoria.service';
-import { diaCivil } from '../comum/datas';
+import { diaCivil, hojeEmSaoPaulo } from '../comum/datas';
 import { faixaComecaAte } from '../admissoes/painel';
 import { CriptografiaService } from '../criptografia/criptografia.service';
+import { MensagensService } from '../mensageria/mensagens.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { aadDoLembrete } from './campos';
+import { PendenciasRegraRepositorio } from './pendencias/pendencias-regra.repositorio';
 import {
   AtualizarLembreteDto,
   CriarLembreteDto,
@@ -84,6 +87,8 @@ export class LembretesService {
     private readonly auditoria: AuditoriaService,
     private readonly criptografia: CriptografiaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
+    private readonly mensagens: MensagensService,
+    private readonly pendenciasRegra: PendenciasRegraRepositorio,
   ) {}
 
   // O id e gerado antes de cifrar: ele entra no AAD do titulo.
@@ -95,36 +100,50 @@ export class LembretesService {
     const titulo = tituloValido(dto.titulo);
     const venceEm = diaCivilValido(dto.venceEm, 'venceEm');
     const admissaoId = dto.admissaoId ?? null;
-    const id = randomUUID();
-    const agora = this.relogio();
     return this.tenant.run(
       escritorioId,
-      async (tx) => {
-        if (admissaoId !== null) {
-          await this.exigirAdmissao(tx, escritorioId, admissaoId);
-        }
-        const criado = await tx.lembrete.create({
-          data: {
-            id,
-            escritorioId,
-            titulo: this.cifrar(escritorioId, id, titulo),
-            venceEm: diaComoData(venceEm),
-            admissaoId,
-            criadoPorId: usuarioId,
-          },
-          select: SELECAO,
-        });
-        await this.auditoria.registrar(
-          tx,
-          { escritorioId, usuarioId },
-          'CRIOU',
-          'Lembrete',
-          id,
-        );
-        return this.paraDto(escritorioId, criado, agora);
-      },
+      (tx) =>
+        this.criarEm(tx, escritorioId, usuarioId, {
+          titulo,
+          venceEm,
+          admissaoId,
+        }),
       { usuarioId },
     );
+  }
+
+  // Mesma regra e mesma trilha de criar, dentro da transacao de quem chama (ex.: aceite de pendencia).
+  // Titulo e dia civil chegam validados.
+  async criarEm(
+    tx: Tx,
+    escritorioId: string,
+    usuarioId: string,
+    dados: { titulo: string; venceEm: string; admissaoId?: string | null },
+  ): Promise<LembreteDto> {
+    const admissaoId = dados.admissaoId ?? null;
+    const id = randomUUID();
+    if (admissaoId !== null) {
+      await this.exigirAdmissao(tx, escritorioId, admissaoId);
+    }
+    const criado = await tx.lembrete.create({
+      data: {
+        id,
+        escritorioId,
+        titulo: this.cifrar(escritorioId, id, dados.titulo),
+        venceEm: diaComoData(dados.venceEm),
+        admissaoId,
+        criadoPorId: usuarioId,
+      },
+      select: SELECAO,
+    });
+    await this.auditoria.registrar(
+      tx,
+      { escritorioId, usuarioId },
+      'CRIOU',
+      'Lembrete',
+      id,
+    );
+    return this.paraDto(escritorioId, criado, this.relogio());
   }
 
   // Abertos por vencimento (padrao), concluidos por conclusao mais recente, ou todos. Teto de 200.
@@ -294,6 +313,13 @@ export class LembretesService {
             'sem permissao para apagar este lembrete',
           );
         }
+        if (
+          await this.pendenciasRegra.temPendenciaAceita(tx, escritorioId, id)
+        ) {
+          throw new ConflictException(
+            'lembrete veio de uma sugestao: conclua em vez de apagar',
+          );
+        }
         await tx.lembrete.deleteMany({ where: { id, escritorioId } });
         await this.auditoria.registrar(
           tx,
@@ -305,6 +331,104 @@ export class LembretesService {
       },
       { usuarioId },
     );
+  }
+
+  // POST /lembretes/avisar-vencidos (ADMIN, mensageria M3): um e-mail por usuario agregando
+  // seus lembretes abertos vencidos (venceEm <= hoje). Dedupe pelo dia (origem LEMBRETE +
+  // referenciaId = usuarioId + diaChave): rodar duas vezes no mesmo dia nao reavisa. Quem nao
+  // tem e-mail (linha de usuario sumida) conta semEmail e nao trava os demais.
+  async avisarVencidos(
+    escritorioId: string,
+    usuarioId: string,
+  ): Promise<{ avisados: number; jaAvisados: number; semEmail: number }> {
+    const hoje = hojeEmSaoPaulo(this.relogio());
+    type Item = { titulo: string; dia: string };
+    const plano = await this.tenant.run(
+      escritorioId,
+      async (tx) => {
+        const vencidos = await tx.lembrete.findMany({
+          where: {
+            escritorioId,
+            concluidoEm: null,
+            venceEm: { lte: diaComoData(hoje) },
+          },
+          select: { id: true, titulo: true, venceEm: true, criadoPorId: true },
+          orderBy: [{ venceEm: 'asc' }],
+        });
+        const grupos = new Map<string, Item[]>();
+        for (const linha of vencidos) {
+          const itens = grupos.get(linha.criadoPorId) ?? [];
+          itens.push({
+            titulo: this.decifrar(escritorioId, linha.id, linha.titulo),
+            dia: diaCivil(linha.venceEm),
+          });
+          grupos.set(linha.criadoPorId, itens);
+        }
+        const saida = { avisados: 0, jaAvisados: 0, semEmail: 0 };
+        if (grupos.size === 0) return { saida, envios: [] };
+        const donos = await tx.usuario.findMany({
+          where: { escritorioId, id: { in: [...grupos.keys()] } },
+          select: { id: true, nome: true, email: true },
+        });
+        const envios: {
+          donoId: string;
+          email: string;
+          nome: string;
+          itens: Item[];
+        }[] = [];
+        for (const [donoId, itens] of grupos) {
+          const jaAvisado = await tx.mensagemEmail.findFirst({
+            where: {
+              escritorioId,
+              origem: 'LEMBRETE',
+              referenciaId: donoId,
+              diaChave: hoje,
+            },
+            select: { id: true },
+          });
+          if (jaAvisado) {
+            saida.jaAvisados += 1;
+            continue;
+          }
+          const dono = donos.find((u) => u.id === donoId);
+          if (!dono?.email) {
+            saida.semEmail += 1;
+            continue;
+          }
+          envios.push({ donoId, email: dono.email, nome: dono.nome, itens });
+        }
+        return { saida, envios };
+      },
+      { usuarioId },
+    );
+    for (const envio of plano.envios) {
+      const corpo = [
+        `Olá, ${envio.nome}!`,
+        '',
+        ...envio.itens.map(
+          (i) =>
+            `- ${i.titulo} (vence ${i.dia.slice(8, 10)}/${i.dia.slice(5, 7)}/${i.dia.slice(0, 4)})`,
+        ),
+        '',
+        'Praxis.rh',
+      ].join('\n');
+      try {
+        await this.mensagens.encaminhar(escritorioId, usuarioId, {
+          origem: 'LEMBRETE',
+          destinatario: envio.email,
+          assunto: `Lembretes vencendo (${envio.itens.length})`,
+          corpo,
+          referenciaId: envio.donoId,
+          diaChave: hoje,
+          aguardar: false,
+        });
+        plano.saida.avisados += 1;
+      } catch {
+        // fila fora do ar: o proximo POST nao reavisa quem ja foi; quem falhou aqui pode ser
+        // avisado depois (nenhuma linha foi criada).
+      }
+    }
+    return plano.saida;
   }
 
   private async obter(

@@ -1,21 +1,43 @@
 <main class="nova">
   <header class="topo">
-    <a class="voltar" routerLink="/admissoes">Voltar para admissões</a>
-    <h1>Nova admissão<span class="ponto" aria-hidden="true">.</span></h1>
-    <p>Cadastre a admissão e mande o link para o candidato.</p>
+    <a class="voltar" routerLink="/admissoes">
+      <prax-icone nome="seta-esquerda" />Admissões
+    </a>
+    <h1>{{ titulo() }}<span class="ponto" aria-hidden="true">.</span></h1>
+    <p>{{ subtitulo() }}</p>
   </header>
 
   @if (link(); as resultado) {
-    <section class="cartao link-criado" aria-labelledby="link-titulo">
-      <h2 id="link-titulo">Link criado</h2>
-      <p class="aviso">
-        O link aparece só uma vez. Ao sair desta tela, ele não volta.
-      </p>
-      <pre class="mensagem">{{ resultado.mensagem }}</pre>
-      <button type="button" class="acao" (click)="copiarLink()">
-        {{ resultado.copiado ? 'Copiado' : 'Copiar link' }}
-      </button>
+    <section class="secao" aria-labelledby="link-titulo">
+      <div class="rotulo">
+        <span class="numero">01</span>
+        <h2 id="link-titulo">
+          Link<span class="ponto" aria-hidden="true">.</span>
+        </h2>
+        <p>O endereço que o candidato abre no celular.</p>
+      </div>
+      <div class="campos">
+        <div class="cartao-link">
+          <pre class="mensagem">{{ resultado.mensagem }}</pre>
+          <button type="button" class="acao-secundaria" (click)="copiarLink()">
+            <prax-icone nome="copiar" />
+            {{ resultado.copiado ? 'Copiado' : 'Copiar link' }}
+          </button>
+        </div>
+        <p class="nota" role="note">
+          <prax-icone nome="olho" />Este link aparece só agora. Se perder, gere
+          um novo no detalhe da admissão.
+        </p>
+      </div>
     </section>
+    <div class="acoes">
+      <a class="acao" [routerLink]="['/admissoes', resultado.admissaoId]"
+        >Ver admissão</a
+      >
+      <button type="button" class="acao-secundaria" (click)="criarOutra()">
+        Criar outra admissão
+      </button>
+    </div>
   } @else {
     <form
       class="formulario"
@@ -30,14 +52,18 @@
           <p>A empresa-cliente que está contratando.</p>
         </div>
         <div class="campos">
-          <label>
+          <label for="nova-empresa">
             Empresa-cliente
             @if (carregandoEmpresas()) {
-              <select formControlName="empresaClienteId" [attr.disabled]="true">
+              <select
+                id="nova-empresa"
+                formControlName="empresaClienteId"
+                [attr.disabled]="true"
+              >
                 <option value="">Carregando…</option>
               </select>
             } @else {
-              <select formControlName="empresaClienteId">
+              <select id="nova-empresa" formControlName="empresaClienteId">
                 <option value="">Escolha a empresa</option>
                 @for (empresa of empresasDisponiveis(); track empresa.id) {
                   <option [value]="empresa.id">{{ empresa.nome }}</option>
@@ -52,7 +78,11 @@
           }
           @if (erroEmpresas(); as mensagem) {
             <prax-aviso-erro [texto]="mensagem" />
-            <button type="button" (click)="carregarEmpresas()">
+            <button
+              type="button"
+              class="acao-secundaria"
+              (click)="carregarEmpresas()"
+            >
               Tentar de novo
             </button>
           }
@@ -70,18 +100,24 @@
           <div class="busca-pessoa">
             <input
               type="search"
-              placeholder="Buscar pessoa pelo nome"
+              placeholder="Nome da pessoa"
               aria-label="Buscar pessoa pelo nome"
               (input)="aoDigitarPessoa($event)"
             />
             <button type="button" (click)="buscarPessoa()">Buscar</button>
           </div>
           @if (opcoesPessoa().length > 0) {
-            <ul class="resultados">
+            <ul
+              class="resultados"
+              role="listbox"
+              aria-label="Pessoas encontradas"
+            >
               @for (opcao of opcoesPessoa(); track opcao.id) {
                 <li>
                   <button
                     type="button"
+                    role="option"
+                    [attr.aria-selected]="pessoaEscolhida()?.id === opcao.id"
                     [class.escolhida]="pessoaEscolhida()?.id === opcao.id"
                     (click)="escolherPessoa(opcao)"
                   >
@@ -94,7 +130,7 @@
           <div class="nova-pessoa">
             <input
               type="text"
-              placeholder="Ou crie uma pessoa nova pelo nome"
+              placeholder="Como está no documento"
               aria-label="Nome da nova pessoa"
               [value]="nomeNovaPessoa()"
               (input)="nomeNovaPessoa.set($any($event.target).value)"
@@ -114,12 +150,18 @@
         </div>
         <div class="campos linha">
           <label>
-            Cargo
+            <span class="rotulo-campo">
+              Cargo
+              <span class="contagem"
+                >{{ form.controls.cargo.value.length }}/80</span
+              >
+            </span>
             <input
               type="text"
               formControlName="cargo"
               aria-label="Cargo"
               maxlength="80"
+              placeholder="Ex.: Auxiliar administrativo"
               required
             />
           </label>
@@ -140,8 +182,9 @@
 
       <div class="acoes">
         <button type="submit" class="acao" [disabled]="salvando()">
-          {{ salvando() ? 'Salvando…' : 'Salvar admissão' }}
+          {{ salvando() ? 'Criando…' : 'Criar admissão' }}
         </button>
+        <a class="cancelar" routerLink="/admissoes">Cancelar</a>
       </div>
     </form>
   }

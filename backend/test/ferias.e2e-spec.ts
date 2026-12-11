@@ -26,9 +26,11 @@ const emailAdmC = `adm-fc-${sufixo}@escritorio.com`;
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const CHAVES_DTO = [
+  'abonoDias',
   'criadoEm',
   'decididoEm',
   'dias',
+  'especie',
   'fim',
   'id',
   'inicio',
@@ -739,5 +741,85 @@ describe('PATCH, registrar e cancelar', () => {
     );
     await enviar('post', sB, `/ausencias/${randomUUID()}/cancelar`).expect(404);
     await ler(sB, `/vinculos/${vinculoA}/saldo-ferias`).expect(404);
+  });
+});
+
+describe('abono de ferias e especie de licenca (campos da folha)', () => {
+  it('ferias aceita abono de 0 a 10 e devolve o campo; licenca aceita especie e devolve o campo', async () => {
+    const s = await sessaoDe(emailAna);
+    const vin = await criarVinculo(A, admA, empresaA, {
+      dataAdmissao: '2020-01-10',
+    });
+    const ferias = await criarAusencia(s, {
+      vinculoId: vin,
+      tipo: 'FERIAS',
+      inicio: '2021-02-08',
+      fim: '2021-02-21',
+      abonoDias: 2,
+    });
+    expect(ferias.abonoDias).toBe(2);
+    expect(ferias.especie).toBeNull();
+    const licenca = await criarAusencia(s, {
+      vinculoId: vin,
+      tipo: 'LICENCA',
+      inicio: '2021-03-01',
+      fim: '2021-03-02',
+      especie: 'AUXILIO_DOENCA',
+    });
+    expect(licenca.especie).toBe('AUXILIO_DOENCA');
+    expect(licenca.abonoDias).toBeNull();
+  });
+
+  it('recusa abono fora de tipo FERIAS e especie fora de LICENCA, com texto fixo', async () => {
+    const s = await sessaoDe(emailAna);
+    const vin = await criarVinculo(A, admA, empresaA, {
+      dataAdmissao: '2020-01-10',
+    });
+    const falta = await criarAusencia(
+      s,
+      {
+        vinculoId: vin,
+        tipo: 'FALTA',
+        inicio: '2021-03-01',
+        fim: '2021-03-01',
+      },
+      201,
+    );
+    const r1 = await enviar('patch', s, `/ausencias/${falta.id}`, {
+      abonoDias: 1,
+    }).expect(400);
+    expect(JSON.stringify(r1.body)).toContain('abono so vale para ferias');
+    const r2 = await enviar('post', s, '/ausencias', {
+      vinculoId: vin,
+      tipo: 'FERIAS',
+      inicio: '2021-04-01',
+      fim: '2021-04-03',
+      especie: 'OUTRA',
+    }).expect(400);
+    expect(JSON.stringify(r2.body)).toContain('especie so vale para licenca');
+    expect(JSON.stringify(r2.body)).not.toContain('OUTRA');
+  });
+
+  it('recusa abono acima de 10 e especie fora da lista, sem ecoar o valor', async () => {
+    const s = await sessaoDe(emailAna);
+    const vin = await criarVinculo(A, admA, empresaA, {
+      dataAdmissao: '2020-01-10',
+    });
+    const r = await enviar('post', s, '/ausencias', {
+      vinculoId: vin,
+      tipo: 'FERIAS',
+      inicio: '2021-05-03',
+      fim: '2021-05-05',
+      abonoDias: 11,
+    }).expect(400);
+    expect(JSON.stringify(r.body)).toContain('abonoDias invalido');
+    expect(JSON.stringify(r.body)).not.toContain('11');
+    await enviar('post', s, '/ausencias', {
+      vinculoId: vin,
+      tipo: 'LICENCA',
+      inicio: '2021-06-01',
+      fim: '2021-06-02',
+      especie: 'FERIAS_EXTRA',
+    }).expect(400);
   });
 });

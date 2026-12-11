@@ -90,7 +90,7 @@ describe('TelaPessoaDetalhe', () => {
     return { fixture, el };
   }
 
-  it('hero: voltar, nome com ponto, "cargo · empresa" e as três abas com contagem real', async () => {
+  it('hero: voltar, nome com ponto, "cargo · empresa" e as abas com contagem real', async () => {
     casos.obter.mockResolvedValue(
       detalheExemplo({
         admissoes: [
@@ -114,7 +114,7 @@ describe('TelaPessoaDetalhe', () => {
     const abas = [...el.querySelectorAll('[role=tab]')].map((a) =>
       a.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(abas).toEqual(['Dados', 'Vínculos1', 'Admissões ligadas1']);
+    expect(abas).toEqual(['Dados', 'Vínculos1', 'Admissões ligadas1', 'Folha']);
     expect(
       el.querySelector('[role=tab][aria-selected=true]')?.textContent,
     ).toContain('Dados');

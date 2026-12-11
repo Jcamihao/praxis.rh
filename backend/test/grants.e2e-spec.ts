@@ -106,9 +106,10 @@ describe('grants do papel praxis_rh_app (R1: pessoa)', () => {
       expect(await temPrivilegioDeTabela('Pessoa', 'INSERT')).toBe(true);
     });
 
-    it('UPDATE so em nome, cpf, rg, nascimento, endereco e telefone (conferido em todas as colunas)', async () => {
+    it('UPDATE so em nome, cpf, rg, nascimento, endereco, telefone e email (conferido em todas as colunas)', async () => {
       expect(await colunasComUpdate('Pessoa')).toEqual([
         'cpf',
+        'email',
         'endereco',
         'nascimento',
         'nome',
@@ -132,11 +133,22 @@ describe('grants do papel praxis_rh_app (R1: pessoa)', () => {
 
 describe('grants do papel praxis_rh_app (R1: empresa e modelo)', () => {
   describe('EmpresaCliente', () => {
-    it('UPDATE negado na tabela e em nenhuma coluna', async () => {
+    it('UPDATE so em regimeTributario, grauRisco, fap e convencaoPadraoId (conferido em todas as colunas)', async () => {
+      expect(await colunasComUpdate('EmpresaCliente')).toEqual([
+        'convencaoPadraoId',
+        'fap',
+        'grauRisco',
+        'regimeTributario',
+      ]);
+    });
+
+    it('UPDATE negado na tabela inteira e na coluna nome', async () => {
       expect(await temPrivilegioDeTabela('EmpresaCliente', 'UPDATE')).toBe(
         false,
       );
-      expect(await colunasComUpdate('EmpresaCliente')).toEqual([]);
+      expect(
+        await temPrivilegioEmColuna('EmpresaCliente', 'nome', 'UPDATE'),
+      ).toBe(false);
     });
 
     it('DELETE negado', async () => {
@@ -183,8 +195,9 @@ describe('grants do papel praxis_rh_app (R1: admissao, documento e link)', () =>
       expect(await temPrivilegioDeTabela('Admissao', 'DELETE')).toBe(false);
     });
 
-    it('UPDATE so em status, exportadoEm e exportadoPorId (conferido em todas as colunas)', async () => {
+    it('UPDATE so em status, completaEm, exportadoEm e exportadoPorId (conferido em todas as colunas)', async () => {
       expect(await colunasComUpdate('Admissao')).toEqual([
+        'completaEm',
         'exportadoEm',
         'exportadoPorId',
         'status',
@@ -214,6 +227,7 @@ describe('grants do papel praxis_rh_app (R1: admissao, documento e link)', () =>
         'mime',
         'status',
         'tamanho',
+        'validade',
       ]);
     });
   });
@@ -279,11 +293,13 @@ describe('grants do papel praxis_rh_app (ferias: Ausencia)', () => {
     expect(await temPrivilegioDeTabela('Ausencia', 'DELETE')).toBe(false);
   });
 
-  it('UPDATE so em inicio, fim, situacao, observacao, canceladoEm e a decisao do pedido (origem nao muda; conferido em todas as colunas)', async () => {
+  it('UPDATE so em inicio, fim, situacao, observacao, canceladoEm, abonoDias, especie e a decisao do pedido (origem nao muda; conferido em todas as colunas)', async () => {
     expect(await colunasComUpdate('Ausencia')).toEqual([
+      'abonoDias',
       'canceladoEm',
       'decididoEm',
       'decididoPorId',
+      'especie',
       'fim',
       'inicio',
       'motivoRecusa',
@@ -311,5 +327,78 @@ describe('grants do papel praxis_rh_app (pessoas: Vinculo)', () => {
 
   it('UPDATE negado na tabela inteira', async () => {
     expect(await temPrivilegioDeTabela('Vinculo', 'UPDATE')).toBe(false);
+  });
+});
+
+describe('grants do papel praxis_rh_app (guarda: convencao padrao)', () => {
+  it('ConvencaoFolha: sem UPDATE em empresaClienteId nem em escritorioId', async () => {
+    expect(
+      await temPrivilegioEmColuna(
+        'ConvencaoFolha',
+        'empresaClienteId',
+        'UPDATE',
+      ),
+    ).toBe(false);
+    expect(
+      await temPrivilegioEmColuna('ConvencaoFolha', 'escritorioId', 'UPDATE'),
+    ).toBe(false);
+  });
+});
+
+describe('grants do papel praxis_rh_app: VinculoAlteracao (historico imutavel)', () => {
+  it('SELECT e INSERT na tabela inteira', async () => {
+    expect(await temPrivilegioDeTabela('VinculoAlteracao', 'SELECT')).toBe(
+      true,
+    );
+    expect(await temPrivilegioDeTabela('VinculoAlteracao', 'INSERT')).toBe(
+      true,
+    );
+  });
+
+  it('UPDATE negado na tabela inteira e em nenhuma coluna', async () => {
+    expect(await temPrivilegioDeTabela('VinculoAlteracao', 'UPDATE')).toBe(
+      false,
+    );
+    expect(await colunasComUpdate('VinculoAlteracao')).toEqual([]);
+  });
+
+  it('DELETE negado na tabela inteira', async () => {
+    expect(await temPrivilegioDeTabela('VinculoAlteracao', 'DELETE')).toBe(
+      false,
+    );
+  });
+});
+
+describe('grants do papel praxis_rh_app (item 18: PendenciaRegra)', () => {
+  it('SELECT e INSERT na tabela, sem DELETE', async () => {
+    expect(await temPrivilegioDeTabela('PendenciaRegra', 'SELECT')).toBe(true);
+    expect(await temPrivilegioDeTabela('PendenciaRegra', 'INSERT')).toBe(true);
+    expect(await temPrivilegioDeTabela('PendenciaRegra', 'DELETE')).toBe(false);
+  });
+
+  it('UPDATE so em estado, lembreteId, decididoPorId, decididoEm e resolvidoEm (conferido em todas as colunas)', async () => {
+    expect(await colunasComUpdate('PendenciaRegra')).toEqual([
+      'decididoEm',
+      'decididoPorId',
+      'estado',
+      'lembreteId',
+      'resolvidoEm',
+    ]);
+  });
+
+  it.each([
+    'origem',
+    'chave',
+    'titulo',
+    'venceEm',
+    'escritorioId',
+    'vinculoId',
+    'pessoaId',
+    'empresaClienteId',
+    'criadoEm',
+  ])('UPDATE negado na coluna %s', async (coluna) => {
+    expect(
+      await temPrivilegioEmColuna('PendenciaRegra', coluna, 'UPDATE'),
+    ).toBe(false);
   });
 });

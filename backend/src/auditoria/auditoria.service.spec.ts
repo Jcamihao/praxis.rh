@@ -10,7 +10,7 @@ function montar() {
 }
 
 describe('listas de auditoria', () => {
-  it('ACOES e RECURSOS têm exatamente os valores da tarefa 4', () => {
+  it('ACOES e RECURSOS têm exatamente as listas fechadas de recursos auditaveis', () => {
     expect([...ACOES]).toEqual([
       'LOGIN',
       'SAIU',
@@ -32,6 +32,7 @@ describe('listas de auditoria', () => {
       'EXCLUIU',
       'LEU',
       'REGISTROU',
+      'EXCECAO',
     ]);
     expect([...RECURSOS]).toEqual([
       'Escritorio',
@@ -51,7 +52,17 @@ describe('listas de auditoria', () => {
       'AjusteBancoHoras',
       'DiaNaoUtil',
       'LembretePonto',
+      'PendenciaRegra',
       'ConfigLembreteAdmissao',
+      'MestreFolha',
+      'CompetenciaFolha',
+      'ConsolidacaoVinculo',
+      'ConvencaoFolha',
+      'MensagemEmail',
+      'FolhaLinha',
+      'AdiantamentoFolha',
+      'EventoDecimoTerceiro',
+      'RescisaoCalculo',
     ]);
   });
 });

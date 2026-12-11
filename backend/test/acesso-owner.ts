@@ -36,6 +36,7 @@ export async function apagarEscritorios(ids: string[]): Promise<void> {
     await comoOwner(async (tx) => {
       await tx.$queryRaw`SELECT set_config('app.limpeza_de_teste', '1', true)`;
       await tx.auditoria.deleteMany({ where: { escritorioId: id } });
+      await tx.mensagemEmail.deleteMany({ where: { escritorioId: id } });
       await tx.$queryRaw`SELECT set_config('app.limpeza_de_teste', '', true)`;
       // Admissao, documento e link (R1, Task 4): link -> documento -> admissao, antes de Arquivo
       // (documento aponta para arquivo), de Usuario (criadoPor) e de Pessoa e Empresa (FK RESTRICT).
@@ -56,6 +57,31 @@ export async function apagarEscritorios(ids: string[]): Promise<void> {
       await tx.jornadaVinculo.deleteMany({ where: { escritorioId: id } });
       await tx.diaNaoUtil.deleteMany({ where: { escritorioId: id } });
       await tx.ausencia.deleteMany({ where: { escritorioId: id } });
+      // Folha: mestre referencia Vinculo e Usuario (FK RESTRICT); filhos do mestre antes dele.
+      await tx.dependenteFolha.deleteMany({ where: { escritorioId: id } });
+      await tx.salarioVigencia.deleteMany({ where: { escritorioId: id } });
+      await tx.mestreFolha.deleteMany({ where: { escritorioId: id } });
+      await tx.consolidacaoVinculo.deleteMany({ where: { escritorioId: id } });
+      await tx.folhaVerba.deleteMany({ where: { escritorioId: id } });
+      await tx.folhaLinha.deleteMany({ where: { escritorioId: id } });
+      await tx.adiantamentoFolha.deleteMany({ where: { escritorioId: id } });
+      // Decimo e rescisao (task 13): FK RESTRICT em Vinculo e Usuario; apagam antes dos dois.
+      await tx.eventoDecimoTerceiro.deleteMany({ where: { escritorioId: id } });
+      await tx.rescisaoCalculo.deleteMany({ where: { escritorioId: id } });
+      await tx.competenciaFolha.deleteMany({ where: { escritorioId: id } });
+      // Convencao: referenciada por MestreFolha e por Arquivo/Empresa (FK RESTRICT).
+      // Empresa aponta para convencao padrao (FK RESTRICT): zera antes de apagar as convencoes.
+      await tx.empresaCliente.updateMany({
+        where: { escritorioId: id },
+        data: { convencaoPadraoId: null },
+      });
+      await tx.convencaoFolha.deleteMany({ where: { escritorioId: id } });
+      // PendenciaRegra (item 18): referencia Lembrete, Vinculo, Pessoa, EmpresaCliente e Usuario (FK RESTRICT): apaga antes deles.
+      await tx.pendenciaRegra.deleteMany({ where: { escritorioId: id } });
+      // DesligamentoExcecao (item 9): referencia Vinculo e Usuario (FK RESTRICT): apaga antes deles.
+      await tx.desligamentoExcecao.deleteMany({ where: { escritorioId: id } });
+      // VinculoAlteracao (item 14): historico do vinculo, apagado antes dele (FK RESTRICT).
+      await tx.vinculoAlteracao.deleteMany({ where: { escritorioId: id } });
       await tx.vinculo.deleteMany({ where: { escritorioId: id } });
       await tx.lembrete.deleteMany({ where: { escritorioId: id } });
       await tx.linkCandidato.deleteMany({ where: { escritorioId: id } });

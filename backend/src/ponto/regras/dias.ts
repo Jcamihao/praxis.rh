@@ -23,6 +23,7 @@ export function diasDoIntervalo(de: string, ate: string): string[] {
     if (dias.length > MAX_DIAS_CONSULTA) {
       throw new Error('intervalo de dias acima do limite');
     }
+    if (atual === ate) break;
     atual = somarDias(atual, 1);
   }
   return dias;

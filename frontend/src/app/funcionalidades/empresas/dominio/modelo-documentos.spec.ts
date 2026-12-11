@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   LIMITE_ITENS_MODELO,
+  codificarTipo,
+  validarItens,
   validarModelo,
   validarNovoItem,
 } from './modelo-documentos';
@@ -63,5 +65,42 @@ describe('validarNovoItem', () => {
     expect(validarNovoItem(itens(20), 'EXTRA')).toBe(
       'Use no máximo 20 itens no modelo.',
     );
+  });
+});
+
+describe('validarItens', () => {
+  it('marca linha vazia e repetida na posição, sem diferenciar maiúsculas', () => {
+    expect(
+      validarItens([
+        { tipo: 'CPF', obrigatorio: true },
+        { tipo: '  ', obrigatorio: false },
+        { tipo: 'cpf', obrigatorio: false },
+      ]),
+    ).toEqual([
+      null,
+      'Informe o tipo do documento.',
+      'Esse tipo já está na lista. Escolha outro.',
+    ]);
+  });
+
+  it('não marca lista correta', () => {
+    expect(
+      validarItens([
+        { tipo: 'CPF', obrigatorio: true },
+        { tipo: 'CTPS', obrigatorio: false },
+      ]),
+    ).toEqual([null, null]);
+  });
+});
+
+describe('codificarTipo', () => {
+  it('texto livre vira código do contrato (sem acento, espaços viram _)', () => {
+    expect(codificarTipo('Comprovante de residência')).toBe(
+      'COMPROVANTE_DE_RESIDENCIA',
+    );
+    expect(codificarTipo('  Foto 3x4 ')).toBe('FOTO_3X4');
+    expect(codificarTipo('Acordo — salarial!!!')).toBe('ACORDO_SALARIAL');
+    expect(codificarTipo('   ')).toBe('');
+    expect(codificarTipo('a'.repeat(50))).toBe('A'.repeat(40));
   });
 });

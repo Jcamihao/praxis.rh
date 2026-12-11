@@ -2,6 +2,7 @@
   display: block;
   container-type: inline-size;
   min-height: 100dvh;
+  line-height: normal;
   background: var(--prax-fundo);
 }
 
@@ -17,6 +18,8 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 64px;
+  /* Como na referência: min-height de 320px vale só para o conteúdo (content-box), sem o padding. */
+  box-sizing: content-box;
   min-height: 320px;
   padding: 40px 48px 110px;
   background: var(--prax-preto);
@@ -136,9 +139,17 @@ input {
   color: var(--prax-branco);
 }
 
-/* O aviso de erro já traz a margem de cima; no formulário o gap cuida disso. */
-prax-aviso-erro {
-  margin-top: -12px;
+/* Erro em linha, como na referência: ícone + mensagem em negrito, sem cartão. */
+.erro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+
+  svg {
+    flex: none;
+  }
 }
 
 .acao {

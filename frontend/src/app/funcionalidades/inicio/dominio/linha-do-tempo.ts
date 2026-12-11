@@ -5,6 +5,7 @@ const FIM_PADRAO_MIN = 10 * 60; // 10:00
 const AFASTAMENTO_MINIMO_PCT = 7;
 const FAIXAS_PX = [64, 18, 110];
 const MARCAS = 4;
+const LIMITE_ATRASO_MIN = 9 * 60; // 09:00
 
 export type EntradaNaLinha = {
   chegada: ChegadaInicio;
@@ -18,6 +19,8 @@ export type LinhaDoTempo = {
   entradas: EntradaNaLinha[];
   /** Quatro marcas da escala, de ponta a ponta. */
   marcas: { esquerdaPct: number; rotulo: string }[];
+  /** Linha tracejada das 09:00: quem chega depois dela aparece em azul. */
+  limite: { esquerdaPct: number; rotulo: string };
 };
 
 export function minutosDoDia(horario: string): number {
@@ -66,5 +69,9 @@ export function montarLinhaDoTempo(chegadas: ChegadaInicio[]): LinhaDoTempo {
     esquerdaPct: (i / (MARCAS - 1)) * 100,
     rotulo: rotuloHorario(inicio + (duracao * i) / (MARCAS - 1)),
   }));
-  return { entradas, marcas };
+  const limite = {
+    esquerdaPct: ((LIMITE_ATRASO_MIN - inicio) / duracao) * 100,
+    rotulo: rotuloHorario(LIMITE_ATRASO_MIN),
+  };
+  return { entradas, marcas, limite };
 }

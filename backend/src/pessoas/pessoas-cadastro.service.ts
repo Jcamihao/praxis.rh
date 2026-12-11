@@ -4,14 +4,22 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { diaCivil, hojeEmSaoPaulo } from '../comum/datas';
 import { normalizarParaBusca } from '../comum/normalizar-busca';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
-import { CAMPOS_CIFRADOS, type CampoCifrado } from './campos';
+import { CAMPOS_CIFRADOS } from './campos';
 import {
   AtualizarPessoaDto,
   ListarPessoasDto,
   type SituacaoPessoa,
 } from './dto';
-import { PessoasService, type PessoaResumo } from './pessoas.service';
+import {
+  type CamposPessoa,
+  PessoasService,
+  type PessoaResumo,
+} from './pessoas.service';
 import { diaComoData } from './regras';
+import {
+  type ContagemVencimento,
+  DocumentosVencendoService,
+} from './documentos-vencendo.service';
 import {
   SELECAO_VINCULO,
   vinculoParaDto,
@@ -48,6 +56,7 @@ export type DetalhePessoa = {
   telefone: string | null;
   vinculos: VinculoDto[];
   admissoes: AdmissaoResumo[];
+  documentosVencimento: ContagemVencimento;
 };
 
 const SELECAO_ADMISSAO = {
@@ -79,11 +88,11 @@ export function filtroSituacao(
   return empresaClienteId ? { vinculos: { some: naEmpresa } } : {};
 }
 
-// Campos de texto enviados no PATCH. Ausente = nao mexe; so os presentes entram.
-function camposEnviados(dto: AtualizarPessoaDto) {
-  const campos: Partial<Record<CampoCifrado, string>> = {};
+// Campos de texto enviados no PATCH. Ausente = nao mexe; null explicito limpa; texto troca.
+function camposEnviados(dto: AtualizarPessoaDto): CamposPessoa {
+  const campos: CamposPessoa = {};
   for (const campo of CAMPOS_CIFRADOS) {
-    if (dto[campo] !== undefined) campos[campo] = dto[campo];
+    if (dto[campo] !== undefined) campos[campo] = dto[campo] ?? null;
   }
   return campos;
 }
@@ -95,6 +104,7 @@ export class PessoasCadastroService {
     private readonly tenant: TenantPrismaService,
     private readonly auditoria: AuditoriaService,
     private readonly pessoas: PessoasService,
+    private readonly vencimentos: DocumentosVencendoService,
   ) {}
 
   // So o nome sai decifrado. Filtra pela busca depois de decifrar (cifra nao permite filtrar no banco).
@@ -208,6 +218,12 @@ export class PessoasCadastroService {
       orderBy: [{ criadoEm: 'desc' }, { id: 'asc' }],
       select: SELECAO_ADMISSAO,
     });
+    const documentosVencimento = await this.vencimentos.contagemDaPessoa(
+      tx,
+      escritorioId,
+      id,
+      agora,
+    );
     return {
       id: dados.id,
       nome: dados.nome,
@@ -223,6 +239,7 @@ export class PessoasCadastroService {
         status: a.status,
         dataInicio: diaCivil(a.dataInicio),
       })),
+      documentosVencimento,
     };
   }
 }

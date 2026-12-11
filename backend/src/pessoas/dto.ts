@@ -1,6 +1,8 @@
 import { Transform } from 'class-transformer';
+import { ehDiaCivil } from './regras';
 import { SITUACOES_PAINEL, type SituacaoPainel } from './painel-regras';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -8,8 +10,10 @@ import {
   IsUUID,
   Length,
   Matches,
+  Max,
   MaxLength,
   Min,
+  ValidateBy,
   ValidateIf,
 } from 'class-validator';
 
@@ -22,6 +26,13 @@ const DATA_FORMATO = /^\d{4}-\d{2}-\d{2}$/;
 // Campo opcional: so e validado quando veio no corpo (null vem e e recusado pelo tipo).
 const Enviado = (campo: string) =>
   ValidateIf((o: Record<string, unknown>) => o[campo] !== undefined);
+
+// PATCH de dados da pessoa: null explicito limpa o campo (passa sem validar e chega cru ao service);
+// texto valida como antes; ausente nao mexe. Nome nunca usa isto: obrigatorio, null e recusado.
+const EnviadoOuNulo = (campo: string) =>
+  ValidateIf(
+    (o: Record<string, unknown>) => o[campo] !== undefined && o[campo] !== null,
+  );
 
 export class CriarPessoaDto {
   @Transform(aparado)
@@ -59,7 +70,7 @@ export class PainelPessoasDto {
 }
 
 // Pagina vem como texto na query: converte para numero antes de validar (so digitos).
-const numeroDaQuery = ({ value }: { value: unknown }) =>
+export const numeroDaQuery = ({ value }: { value: unknown }) =>
   typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
 
 export class ListarPessoasDto {
@@ -91,30 +102,30 @@ export class AtualizarPessoaDto {
   @IsString({ message: 'nome invalido' })
   nome?: string;
 
-  @Enviado('cpf')
+  @EnviadoOuNulo('cpf')
   @Transform(aparado)
   @IsString({ message: 'cpf invalido' })
-  cpf?: string;
+  cpf?: string | null;
 
-  @Enviado('rg')
+  @EnviadoOuNulo('rg')
   @Transform(aparado)
   @IsString({ message: 'rg invalido' })
-  rg?: string;
+  rg?: string | null;
 
-  @Enviado('nascimento')
+  @EnviadoOuNulo('nascimento')
   @Transform(aparado)
   @IsString({ message: 'nascimento invalido' })
-  nascimento?: string;
+  nascimento?: string | null;
 
-  @Enviado('endereco')
+  @EnviadoOuNulo('endereco')
   @Transform(aparado)
   @IsString({ message: 'endereco invalido' })
-  endereco?: string;
+  endereco?: string | null;
 
-  @Enviado('telefone')
+  @EnviadoOuNulo('telefone')
   @Transform(aparado)
   @IsString({ message: 'telefone invalido' })
-  telefone?: string;
+  telefone?: string | null;
 }
 
 export class CriarVinculoDto {
@@ -144,7 +155,25 @@ export class CriarVinculoDto {
   gestorVinculoId?: string | null;
 }
 
+// Leitura na data (GET na-data): data AAAA-MM-DD obrigatoria; validade de calendario no service.
+// Calendario real: 2026-02-30 e recusado aqui, antes do service.
+const DIA_CIVIL_REAL = ValidateBy({
+  name: 'diaCivilReal',
+  validator: {
+    validate: (valor: unknown) => ehDiaCivil(valor),
+    defaultMessage: () => 'data invalido',
+  },
+});
+
+export class NaDataVinculoDto {
+  @IsString({ message: 'data invalido' })
+  @Matches(DATA_FORMATO, { message: 'data invalido' })
+  @DIA_CIVIL_REAL
+  data!: string;
+}
+
 // cargo e dataDesligamento. dataDesligamento null = reativar (desfaz o desligamento). Ausente = nao mexe.
+// vigenteDesde (AAAA-MM-DD): vigencia da alteracao de cargo, area ou gestor. Ausente = hoje (Sao Paulo).
 export class AtualizarVinculoDto {
   @Enviado('cargo')
   @Transform(aparado)
@@ -159,6 +188,15 @@ export class AtualizarVinculoDto {
   @Matches(DATA_FORMATO, { message: 'dataDesligamento invalido' })
   dataDesligamento?: string | null;
 
+  // Justa causa (item 9): so vale dentro da janela de estabilidade e com motivo (10 a 500, validado no service).
+  @IsOptional()
+  @IsBoolean({ message: 'justaCausa invalida' })
+  justaCausa?: boolean;
+
+  @IsOptional()
+  @IsString({ message: 'motivoJustaCausa invalido' })
+  motivoJustaCausa?: string;
+
   // area null limpa; gestorVinculoId null tira o gestor. Ausente = nao mexe.
   @IsOptional()
   @Transform(aparado)
@@ -168,4 +206,19 @@ export class AtualizarVinculoDto {
   @IsOptional()
   @IsUUID('all', { message: 'gestorVinculoId invalido' })
   gestorVinculoId?: string | null;
+
+  @Enviado('vigenteDesde')
+  @IsString({ message: 'vigenteDesde invalido' })
+  @Matches(DATA_FORMATO, { message: 'vigenteDesde invalido' })
+  vigenteDesde?: string;
+}
+
+// Documentos que vencem: dias inteiro de 1 a 365 (texto da query vira numero antes de validar). Ausente = padrao do service.
+export class VencendoDto {
+  @IsOptional()
+  @Transform(numeroDaQuery)
+  @IsInt({ message: 'dias invalido' })
+  @Min(1, { message: 'dias invalido' })
+  @Max(365, { message: 'dias invalido' })
+  dias?: number;
 }

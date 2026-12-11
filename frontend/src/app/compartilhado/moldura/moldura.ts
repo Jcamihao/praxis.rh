@@ -29,6 +29,8 @@ import {
  * Moldura do painel: topo preto com logo, navegação em pílula (só módulos
  * ativos), nome/papel e sair. O conteúdo das rotas filhas sai no outlet.
  */
+type GrupoNavegacao = 'admissoes' | 'cadastros' | 'tempo' | 'folha';
+
 @Component({
   selector: 'prax-moldura',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,7 +54,7 @@ export class Moldura {
   private readonly sair = inject(SairUseCase);
   private readonly router = inject(Router);
   protected readonly menuAberto = signal(false);
-  protected readonly grupoAberto = signal<'cadastros' | 'tempo' | null>(null);
+  protected readonly grupoAberto = signal<GrupoNavegacao | null>(null);
 
   protected readonly nome = computed(() => this.sessao.perfil()?.nome ?? '');
   protected readonly iniciais = computed(() => iniciais(this.nome()));
@@ -61,7 +63,7 @@ export class Moldura {
     this.sessao.ehAdmin() ? 'Administrador' : 'Analista',
   );
 
-  protected alternarGrupo(grupo: 'cadastros' | 'tempo'): void {
+  protected alternarGrupo(grupo: GrupoNavegacao): void {
     this.grupoAberto.update((atual) => (atual === grupo ? null : grupo));
   }
 

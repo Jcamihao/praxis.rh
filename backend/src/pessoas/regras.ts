@@ -10,13 +10,16 @@ export type SituacaoVinculo = 'ATIVO' | 'DESLIGADO';
 
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-// AAAA-MM-DD que existe no calendario (2026-02-30 nao existe). A mensagem nunca ecoa o valor.
-export function diaCivilValido(valor: unknown, campo: string): string {
-  if (typeof valor !== 'string' || !DATA_RE.test(valor)) {
-    throw new BadRequestException(`${campo} invalido`);
-  }
+// AAAA-MM-DD que existe no calendario (2026-02-30 nao existe).
+export function ehDiaCivil(valor: unknown): valor is string {
+  if (typeof valor !== 'string' || !DATA_RE.test(valor)) return false;
   const data = new Date(`${valor}T00:00:00Z`);
-  if (Number.isNaN(data.getTime()) || diaCivil(data) !== valor) {
+  return !Number.isNaN(data.getTime()) && diaCivil(data) === valor;
+}
+
+// A mensagem nunca ecoa o valor.
+export function diaCivilValido(valor: unknown, campo: string): string {
+  if (!ehDiaCivil(valor)) {
     throw new BadRequestException(`${campo} invalido`);
   }
   return valor;

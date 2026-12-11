@@ -23,6 +23,7 @@ export const ACOES = [
   'EXCLUIU',
   'LEU',
   'REGISTROU',
+  'EXCECAO',
 ] as const;
 export const RECURSOS = [
   'Escritorio',
@@ -42,7 +43,17 @@ export const RECURSOS = [
   'AjusteBancoHoras',
   'DiaNaoUtil',
   'LembretePonto',
+  'PendenciaRegra',
   'ConfigLembreteAdmissao',
+  'MestreFolha',
+  'CompetenciaFolha',
+  'ConsolidacaoVinculo',
+  'ConvencaoFolha',
+  'MensagemEmail',
+  'FolhaLinha',
+  'AdiantamentoFolha',
+  'EventoDecimoTerceiro',
+  'RescisaoCalculo',
 ] as const;
 export type AcaoAuditoria = (typeof ACOES)[number];
 export type RecursoAuditado = (typeof RECURSOS)[number];

@@ -1,5 +1,4 @@
 import { brParaIso } from '../../../compartilhado/data-br';
-import type { DadosPessoais } from './cadastro';
 
 /** Mensagens por campo; campo sem entrada não tem erro. */
 export type ErrosCampos = Partial<Record<string, string>>;
@@ -85,33 +84,20 @@ export type DadosForm = {
   endereco: string;
 };
 
-const ROTULOS_CAMPO: Record<keyof DadosForm, string> = {
-  nome: 'nome',
-  cpf: 'CPF',
-  telefone: 'telefone',
-  rg: 'RG',
-  nascimento: 'nascimento',
-  endereco: 'endereço',
-};
-
-/** Edição dos dados: dado já salvo pode mudar, mas não pode ficar vazio (a API recusa null). */
-export function validarEdicaoDados(
-  atual: DadosPessoais,
-  novo: DadosForm,
-): ErrosCampos {
+/** Edição dos dados: só o nome não pode ficar vazio; os outros campos podem ser esvaziados
+ * (a API recebe null e limpa o valor salvo). Formato só é conferido quando o campo vem preenchido. */
+export function validarEdicaoDados(novo: DadosForm): ErrosCampos {
   const e: ErrosCampos = {};
-  for (const campo of Object.keys(ROTULOS_CAMPO) as (keyof DadosForm)[]) {
-    if (!novo[campo].trim() && atual[campo]) {
-      e[campo] = 'Este dado já foi salvo e não pode ficar vazio.';
-    }
+  if (!novo.nome.trim()) {
+    e['nome'] = 'O nome não pode ficar vazio.';
   }
-  if (!e['cpf'] && novo.cpf && soDigitos(novo.cpf).length !== 11) {
+  if (novo.cpf && soDigitos(novo.cpf).length !== 11) {
     e['cpf'] = MENSAGEM_CPF;
   }
-  if (!e['telefone'] && novo.telefone && soDigitos(novo.telefone).length < 10) {
+  if (novo.telefone && soDigitos(novo.telefone).length < 10) {
     e['telefone'] = MENSAGEM_TELEFONE;
   }
-  if (!e['nascimento'] && novo.nascimento && !brParaIso(novo.nascimento)) {
+  if (novo.nascimento && !brParaIso(novo.nascimento)) {
     e['nascimento'] = 'Data inválida. Use dd/mm/aaaa.';
   }
   return e;

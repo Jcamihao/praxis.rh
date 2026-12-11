@@ -42,8 +42,14 @@ function montar(ativos: Partial<Record<string, boolean>> = {}) {
 }
 
 describe('lista de modulos', () => {
-  it('MODULOS tem exatamente PESSOAS, ADMISSAO, FERIAS e PONTO', () => {
-    expect([...MODULOS]).toEqual(['PESSOAS', 'ADMISSAO', 'FERIAS', 'PONTO']);
+  it('MODULOS tem exatamente PESSOAS, ADMISSAO, FERIAS, PONTO e FOLHA', () => {
+    expect([...MODULOS]).toEqual([
+      'PESSOAS',
+      'ADMISSAO',
+      'FERIAS',
+      'PONTO',
+      'FOLHA',
+    ]);
   });
 
   it('criacao do escritorio liga so PESSOAS e ADMISSAO (FERIAS e ligado depois)', () => {
@@ -147,6 +153,31 @@ describe('ModulosService.ligar', () => {
           escritorioId_modulo: {
             escritorioId: ator.escritorioId,
             modulo: 'ADMISSAO',
+          },
+        },
+        update: { ativo: true },
+      }),
+    );
+  });
+
+  it('FOLHA sem PESSOAS ativo: ConflictException, nada gravado', async () => {
+    const { service, tx, upsert, auditCreate } = montar({ PESSOAS: false });
+    await expect(service.ligar(tx, ator, 'FOLHA')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(upsert).not.toHaveBeenCalled();
+    expect(auditCreate).not.toHaveBeenCalled();
+  });
+
+  it('FOLHA com PESSOAS ativo: liga (assinatura liga depois da criacao)', async () => {
+    const { service, tx, upsert } = montar({ PESSOAS: true });
+    await service.ligar(tx, ator, 'FOLHA');
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          escritorioId_modulo: {
+            escritorioId: ator.escritorioId,
+            modulo: 'FOLHA',
           },
         },
         update: { ativo: true },

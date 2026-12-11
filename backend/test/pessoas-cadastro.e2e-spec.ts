@@ -427,14 +427,26 @@ describe('PATCH /pessoas/:id', () => {
     expect(resposta<Detalhe>(r).nome).toBe('Carla Lima Souza');
   });
 
-  it('corpo vazio, campo null, campo a mais ou de outro escritorio = 400', async () => {
+  it('corpo vazio, campo a mais ou de outro escritorio = 400', async () => {
     await enviar(sessaoA(), 'patch', `/pessoas/${carla}`, {}).expect(400);
-    await enviar(sessaoA(), 'patch', `/pessoas/${carla}`, {
-      telefone: null,
-    }).expect(400);
     await enviar(sessaoA(), 'patch', `/pessoas/${carla}`, {
       nome: 'X',
       escritorioId: B,
+    }).expect(400);
+  });
+
+  it('null explicito limpa o campo salvo; null no nome = 400', async () => {
+    await enviar(sessaoA(), 'patch', `/pessoas/${carla}`, {
+      telefone: '11900001111',
+    }).expect(200);
+    const limpo = await enviar(sessaoA(), 'patch', `/pessoas/${carla}`, {
+      telefone: null,
+    }).expect(200);
+    expect(resposta<Detalhe>(limpo).telefone).toBeNull();
+    const conferido = await ler(sessaoA(), `/pessoas/${carla}`);
+    expect(resposta<Detalhe>(conferido).telefone).toBeNull();
+    await enviar(sessaoA(), 'patch', `/pessoas/${carla}`, {
+      nome: null,
     }).expect(400);
   });
 

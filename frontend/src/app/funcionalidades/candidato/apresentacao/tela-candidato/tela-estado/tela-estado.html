@@ -1,4 +1,4 @@
-<section class="estado">
+<section class="estado" [style.--tamanho-titulo.px]="tamanhoTitulo()">
   @if (icone(); as nome) {
     <span class="circulo" [class]="'circulo ' + tom()">
       <prax-icone [nome]="nome" />
