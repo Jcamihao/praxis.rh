@@ -59,10 +59,8 @@ export const RECURSOS = [
   'Checklist',
   'ChecklistPasso',
   'Aso',
-  'AsoPostergacao',
   'Cat',
   'PgrResumo',
-  'PendenciaVinculo',
   'PeriodicidadeOverride',
 ] as const;
 export type AcaoAuditoria = (typeof ACOES)[number];

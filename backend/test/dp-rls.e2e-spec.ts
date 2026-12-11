@@ -2,17 +2,22 @@ import { randomUUID } from 'node:crypto';
 import { apagarEscritorios } from './acesso-owner';
 import { criarEscritorio, criarUsuario, prisma, tenant } from './auth-fixtures';
 
-// RLS, grants e constraints das seis tabelas do DP, como praxis_rh_app (DATABASE_URL).
-// Cobre o contrato de banco da fase 1: isolamento por escritorio nas cinco tabelas tenant,
-// UPDATE apenas em Afastamento.fim/atualizadoEm e ChecklistPasso.feitoEm/feitoPorId, nada de
-// DELETE, ChecklistParametro e TabelaPrazoAfastamento somente leitura (o seed da tabela de
-// prazos e global e imutavel para o app).
+// RLS, grants e constraints das tabelas do DP, como praxis_rh_app (DATABASE_URL).
+// Fase 1: isolamento por escritorio nas tabelas tenant, UPDATE apenas em
+// Afastamento.fim/atualizadoEm e ChecklistPasso.feitoEm/feitoPorId, nada de DELETE,
+// ChecklistParametro e TabelaPrazoAfastamento somente leitura. Fase 2 soma o bloco de
+// saude (Aso, Cat, PeriodicidadeOverride, PgrResumo) com grants colunares proprios e a
+// TabelaPeriodicidade global imutavel.
 const TABELAS_TENANT = [
   'Afastamento',
   'AfastamentoProrrogacao',
   'Checklist',
   'ChecklistPasso',
   'ChecklistParametro',
+  'Aso',
+  'Cat',
+  'PeriodicidadeOverride',
+  'PgrResumo',
 ];
 const sufixo = randomUUID().slice(0, 8);
 let A: string;
@@ -27,6 +32,8 @@ let admissaoA: string;
 let afastamentoA: string;
 let checklistA: string;
 let passoA: string;
+let asoA: string;
+let pgrA: string;
 
 async function vinculoDe(
   escritorioId: string,
@@ -95,6 +102,8 @@ beforeAll(async () => {
   admissaoA = randomUUID();
   checklistA = randomUUID();
   passoA = randomUUID();
+  asoA = randomUUID();
+  pgrA = randomUUID();
   await tenant.run(
     A,
     async (tx) => {
@@ -136,6 +145,29 @@ beforeAll(async () => {
           eventoId: admissaoA,
         },
       });
+      await tx.aso.create({
+        data: {
+          id: asoA,
+          escritorioId: A,
+          empresaClienteId: empresaA,
+          vinculoId: vinculoA,
+          tipo: 'PERIODICO',
+          realizadaEm: new Date('2026-12-01T00:00:00Z'),
+          resultadoCifrada: 'ResultadoCifrada',
+          emissorCifrada: 'EmissorCifrada',
+          criadoPorId: usuarioA,
+        },
+      });
+      await tx.pgrResumo.create({
+        data: {
+          id: pgrA,
+          escritorioId: A,
+          empresaClienteId: empresaA,
+          risco: 'GRAU_1',
+          agentesCifrada: 'AgentesCifrada',
+          atualizadoPorId: usuarioA,
+        },
+      });
       await tx.checklistPasso.create({
         data: {
           id: passoA,
@@ -175,6 +207,12 @@ describe('catalogo de RLS das tabelas do DP', () => {
     },
   );
 
+  it('TabelaPeriodicidade e global: sem politica, grant SELECT-only ja coberto em dp-saude', async () => {
+    const politicas = await prisma.$queryRaw<{ policyname: string }[]>`
+      SELECT policyname FROM pg_policies WHERE tablename = 'TabelaPeriodicidade'`;
+    expect(politicas).toEqual([]);
+  });
+
   it('TabelaPrazoAfastamento e global: sem politica de tenant, o que segura o app e o grant', async () => {
     const politicas = await prisma.$queryRaw<{ policyname: string }[]>`
       SELECT policyname FROM pg_policies WHERE tablename = 'TabelaPrazoAfastamento'`;
@@ -197,6 +235,8 @@ describe('isolamento por escritorio', () => {
   it('sem contexto, nenhuma linha do DP e visivel', async () => {
     expect(await prisma.afastamento.findMany()).toEqual([]);
     expect(await prisma.checklist.findMany()).toEqual([]);
+    expect(await prisma.aso.findMany()).toEqual([]);
+    expect(await prisma.pgrResumo.findMany()).toEqual([]);
   });
 
   it('com contexto do B, o afastamento e o checklist do A nao aparecem', async () => {
@@ -208,6 +248,32 @@ describe('isolamento por escritorio', () => {
       tx.checklist.findMany({ select: { id: true } }),
     );
     expect(checklists.map((c) => c.id)).not.toContain(checklistA);
+  });
+
+  it('com contexto do B, o ASO do A nao aparece', async () => {
+    const asos = await tenant.run(B, (tx) =>
+      tx.aso.findMany({ select: { id: true } }),
+    );
+    expect(asos.map((a) => a.id)).not.toContain(asoA);
+  });
+
+  it('gravar ASO com vinculo de outro escritorio (FK composta): recusado', async () => {
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.aso.create({
+          data: {
+            escritorioId: A,
+            empresaClienteId: empresaB,
+            vinculoId: vinculoB,
+            tipo: 'PERIODICO',
+            realizadaEm: new Date('2026-12-01T00:00:00Z'),
+            resultadoCifrada: 'E',
+            emissorCifrada: 'E',
+            criadoPorId: usuarioA,
+          },
+        }),
+      ),
+    ).rejects.toThrow();
   });
 
   it('gravar afastamento com vinculo de outro escritorio (FK composta): recusado', async () => {
@@ -307,6 +373,56 @@ describe('grants do papel do app', () => {
         (tx) =>
           tx.$executeRaw`UPDATE "Afastamento" SET "inicio" = DATE '2026-01-01' WHERE "id" = ${afastamentoA}`,
       ),
+    ).rejects.toThrow();
+  });
+
+  it('UPDATE de Aso fora de arquivoId: negado; a coluna liberada (arquivoId) passa', async () => {
+    await expect(
+      tenant.run(
+        A,
+        (tx) =>
+          tx.$executeRaw`UPDATE "Aso" SET "tipo" = 'X' WHERE "id" = ${asoA}`,
+      ),
+    ).rejects.toThrow();
+    const alteradas = await tenant.run(
+      A,
+      (tx) =>
+        tx.$executeRaw`UPDATE "Aso" SET "arquivoId" = NULL WHERE "id" = ${asoA}`,
+    );
+    expect(alteradas).toBe(1);
+  });
+
+  it('UPDATE de Cat fora de enviadoEm: negado', async () => {
+    await expect(
+      tenant.run(A, (tx) => tx.$executeRaw`UPDATE "Cat" SET "tipo" = 'X'`),
+    ).rejects.toThrow();
+  });
+
+  it('PeriodicidadeOverride nao aceita UPDATE nem DELETE do app', async () => {
+    await expect(
+      tenant.run(
+        A,
+        (tx) =>
+          tx.$executeRaw`UPDATE "PeriodicidadeOverride" SET "codigo" = 'X'`,
+      ),
+    ).rejects.toThrow();
+    await expect(
+      tenant.run(
+        A,
+        (tx) => tx.$executeRaw`DELETE FROM "PeriodicidadeOverride"`,
+      ),
+    ).rejects.toThrow();
+  });
+
+  it('PgrResumo aceita UPDATE nos campos de revisao mas nunca DELETE', async () => {
+    const alteradas = await tenant.run(
+      A,
+      (tx) =>
+        tx.$executeRaw`UPDATE "PgrResumo" SET "risco" = 'GRAU_3' WHERE "id" = ${pgrA}`,
+    );
+    expect(alteradas).toBe(1);
+    await expect(
+      tenant.run(A, (tx) => tx.$executeRaw`DELETE FROM "PgrResumo"`),
     ).rejects.toThrow();
   });
 

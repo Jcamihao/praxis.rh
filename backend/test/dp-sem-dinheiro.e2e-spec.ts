@@ -33,9 +33,14 @@ const PROIBIDAS = [
 const TABELAS_DP = [
   'Afastamento',
   'AfastamentoProrrogacao',
+  'Aso',
+  'Cat',
   'Checklist',
   'ChecklistParametro',
   'ChecklistPasso',
+  'PeriodicidadeOverride',
+  'PgrResumo',
+  'TabelaPeriodicidade',
   'TabelaPrazoAfastamento',
 ];
 
@@ -179,11 +184,15 @@ describe('nenhum caminho do dp leva a dinheiro', () => {
 });
 
 describe('o banco do dp nao tem espaco para dinheiro', () => {
-  it('as tabelas do dp sao exatamente as 6 conhecidas (tabela nova = auditar aqui)', async () => {
+  it('as tabelas do dp sao exatamente as 11 conhecidas (tabela nova = auditar aqui)', async () => {
     const tabela = await prisma.$queryRaw<{ nome: string }[]>`
       SELECT relname AS nome FROM pg_class
       WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace
-        AND (relname ~* '(afastamento)' OR relname ~* '^Checklist')`;
+        AND (
+          relname ~* '(afastamento)'
+          OR relname ~* '^Checklist'
+          OR relname IN ('Aso', 'Cat', 'PeriodicidadeOverride', 'PgrResumo', 'TabelaPeriodicidade')
+        )`;
     expect(tabela.map((t) => t.nome).sort()).toEqual(TABELAS_DP);
   });
 
@@ -192,7 +201,8 @@ describe('o banco do dp nao tem espaco para dinheiro', () => {
       const colunas = await prisma.$queryRaw<{ coluna: string }[]>`
         SELECT column_name AS coluna FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = ${tabela}`;
-      expect(colunas.length).toBeGreaterThan(3);
+      // tabela encontrada de verdade: ate a tabela-semente global tem 3 colunas
+      expect(colunas.length).toBeGreaterThan(2);
       const sujas = colunas
         .map((c) => c.coluna)
         .filter((c) =>
@@ -203,7 +213,7 @@ describe('o banco do dp nao tem espaco para dinheiro', () => {
   });
 
   it('nada no dp guarda numero que nao seja dia: as unicas colunas numericas sao contagem de dias de prazo', async () => {
-    const PERMITIDAS = ['dias', 'diasprazo', 'version'];
+    const PERMITIDAS = ['dias', 'diasprazo', 'mesesvalidade', 'version'];
     for (const tabela of TABELAS_DP) {
       const numericas = await prisma.$queryRaw<
         { coluna: string; tipo: string }[]

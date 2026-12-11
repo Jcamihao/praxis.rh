@@ -68,10 +68,8 @@ describe('listas de auditoria', () => {
       'Checklist',
       'ChecklistPasso',
       'Aso',
-      'AsoPostergacao',
       'Cat',
       'PgrResumo',
-      'PendenciaVinculo',
       'PeriodicidadeOverride',
     ]);
   });
