@@ -18,7 +18,6 @@ import { ListaDocumentos } from './lista-documentos/lista-documentos';
 import { PontosCarregando } from './pontos-carregando/pontos-carregando';
 import { TelaDadosPessoais } from './tela-dados-pessoais/tela-dados-pessoais';
 import { TelaEstado } from './tela-estado/tela-estado';
-import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 import { rotuloTipo } from '../../../../compartilhado/rotulos-documento';
 import { rotuloSituacaoDocumento } from '../../dominio/documentos-publicos';
 
@@ -66,7 +65,6 @@ const ESTADOS_COM_TOPO: readonly EstadoTela[] = [
   selector: 'prax-candidato',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    AvisoErro,
     TelaDadosPessoais,
     ListaDocumentos,
     TelaEstado,
