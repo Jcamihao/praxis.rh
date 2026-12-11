@@ -30,6 +30,8 @@ import {
   decifrarObservacao,
 } from './campos-afastamento';
 import { RELOGIO, type Relogio } from './relogio';
+import { SITUACOES_QUE_OCUPAM } from '../ferias/regras';
+import { bloqueioParaAfastamento } from './regras/bloqueios';
 import { contemConteudoClinico } from './regras/conteudo-clinico';
 import { prazoPendente } from './regras/pendencias-afastamento';
 import {
@@ -127,6 +129,12 @@ export class AfastamentosService {
     if (concomitante) {
       throw new ConflictException('afastamento em andamento');
     }
+    await this.exigirSemFerias(
+      tx,
+      escritorioId,
+      dto.vinculoId,
+      { inicio: dto.inicio, fim: dto.fim ?? null },
+    );
     const id = randomUUID();
     const criadoEm = new Date();
     await tx.afastamento.create({
@@ -162,6 +170,30 @@ export class AfastamentosService {
     const linha = await tx.afastamento.findUniqueOrThrow({ where: { id } });
     await this.auditoria.registrar(tx, ator, 'LEU', 'Afastamento');
     return this.paraResposta(tx, escritorioId, linha);
+  }
+
+  // Bloqueio duro no sentido DP (plano fase 2, task 11): nem criar, nem o periodo
+  // resultante de encerrar/prorrogar pode alcancar ferias que ocupa o vinculo.
+  private async exigirSemFerias(
+    tx: Tx,
+    escritorioId: string,
+    vinculoId: string,
+    periodo: { inicio: string; fim: string | null },
+  ): Promise<void> {
+    const ferias = await tx.ausencia.findMany({
+      where: {
+        escritorioId,
+        vinculoId,
+        tipo: 'FERIAS',
+        situacao: { in: SITUACOES_QUE_OCUPAM },
+      },
+      select: { inicio: true, fim: true },
+    });
+    const bloqueio = bloqueioParaAfastamento(
+      periodo,
+      ferias.map((f) => ({ inicio: diaCivil(f.inicio), fim: diaCivil(f.fim) })),
+    );
+    if (bloqueio) throw new ConflictException(bloqueio);
   }
 
   async listar(
@@ -268,6 +300,12 @@ export class AfastamentosService {
     if (dto.fim <= fimAtual) {
       throw new BadRequestException('prorrogacao nao avanca o fim');
     }
+    await this.exigirSemFerias(
+      tx,
+      escritorioId,
+      linha.vinculoId,
+      { inicio: diaCivil(atual.inicio), fim: dto.fim },
+    );
     await tx.afastamentoProrrogacao.create({
       data: {
         id: randomUUID(),
@@ -322,6 +360,12 @@ export class AfastamentosService {
       select: { id: true },
     });
     if (seguinte) throw new ConflictException('afastamento sobreposto');
+    await this.exigirSemFerias(
+      tx,
+      escritorioId,
+      linha.vinculoId,
+      { inicio, fim: dto.fim },
+    );
     await tx.afastamento.update({
       where: { id },
       data: {
