@@ -3,6 +3,7 @@ import {
   provideZoneChangeDetection,
   type ApplicationConfig,
 } from '@angular/core';
+import { provideClientHydration } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { environment } from '../environments/environment';
 import { EM_PRODUCAO } from './nucleo/formularios/modo-producao';
@@ -13,6 +14,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
+    provideClientHydration(),
     { provide: EM_PRODUCAO, useValue: environment.producao },
   ],
 };
