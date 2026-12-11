@@ -137,3 +137,33 @@ Porte de `painel/lista` (`praxis.rh Admissão · Painel.dc.html`, `?tela=lista`)
 ### NÃO verificado
 
 - e2e de integração real da nova lista (exige backend com Postgres). Estados de carregamento, vazio e erro da linha expandida vistos só em spec (jsdom).
+
+## Rodada de telas P1 (visão geral, configurações, login, sem acesso, empresas, modelo, feriados, banco, jornada, lembretes) — 2026-12-11
+
+Medição integral do harness visual (`e2e/visual`, uma rodada por tela, Chromium sem rede para fontes e ícones da referência). Conferido por Claude Sonnet 5.5.
+
+| Tela | Desktop | Celular |
+|---|---:|---:|
+| Login | 0,80% | 25,41% |
+| Sem acesso | 0,00% | 0,00% |
+| Configurações | 16,71% | 28,23% |
+| Empresas (lista) | 6,77% | 16,03% |
+| Feriados | 0,21% | 20,46% |
+| Banco de horas | 10,24% | 28,41% |
+| Jornada | 1,03% | 25,69% |
+| Lembretes | 7,92% | 13,74% |
+| Visão geral de admissões | sem número | sem número |
+| Modelo de documentos | sem número | sem número |
+
+- Os testes de Empresas, Configurações, Banco e Lembretes (desktop) e de Login (celular) reprovaram o limite de 2% do próprio harness. As medições acima são as gravadas em `saida/medicao-*.json`.
+- Visão geral e Modelo não geraram número: no Modelo o harness não acha o título "Documentos exigidos" na página da referência (o texto não bate com o DOM da referência); na Visão geral o app não renderiza o nome esperado da fila no harness. Ficam como pendência de ajuste do harness.
+
+### Correções desta rodada
+
+- Bug real: o Desfazer de Feriados passava o callback no argumento errado e recadastrava o feriado na hora da remoção, sem oferecer Desfazer no aviso. Corrigido em `tela-feriados.service.ts`.
+- Specs desatualizados: Modelo (texto dos nomes agora vive em campos de entrada; o mock de salvar devolve a lista) e Visão geral ("2" e "exportadas nesta semana" estão em nós separados).
+- ESLint limpo; Vitest dos 10 specs tocados verdes (um por vez); `ng build` sem erro.
+
+### NÃO verificado
+
+- Medição de Visão geral e Modelo. Integração real contra backend. Fusos São Paulo e Tóquio. Rodada de mutantes.
