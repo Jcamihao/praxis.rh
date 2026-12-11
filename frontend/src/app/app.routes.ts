@@ -24,6 +24,10 @@ const carregarTelaPontoPessoa = () =>
   import('./funcionalidades/ponto/apresentacao/tela-ponto-pessoa/tela-ponto-pessoa').then(
     (modulo) => modulo.TelaPontoPessoa,
   );
+const carregarTelaFeriados = () =>
+  import('./funcionalidades/ponto/apresentacao/tela-feriados/tela-feriados').then(
+    (modulo) => modulo.TelaFeriados,
+  );
 const carregarTelaAusencias = () =>
   import('./funcionalidades/ausencias/apresentacao/tela-ausencias/tela-ausencias').then(
     (modulo) => modulo.TelaAusencias,
@@ -115,7 +119,20 @@ export const routes: Routes = [
         canActivate: [exigeModulo('PONTO')],
         children: [
           { path: '', loadComponent: carregarTelaPonto },
+          // "feriados" antes de ":vinculoId": senão cairia no ponto da pessoa.
+          { path: 'feriados', loadComponent: carregarTelaFeriados },
           { path: ':vinculoId', loadComponent: carregarTelaPontoPessoa },
+          // Rodada 3: jornada e banco de horas são abas da tela da pessoa, cada uma com URL própria.
+          {
+            path: ':vinculoId/jornada',
+            loadComponent: carregarTelaPontoPessoa,
+            data: { aba: 'jornada' },
+          },
+          {
+            path: ':vinculoId/banco',
+            loadComponent: carregarTelaPontoPessoa,
+            data: { aba: 'banco' },
+          },
         ],
       },
       {
