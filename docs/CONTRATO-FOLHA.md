@@ -239,7 +239,7 @@ Fórmulas (uma arredondagem por verba):
 | Rota | Corpo / query | Resposta |
 |---|---|---|
 | `POST /folha/competencias/:id/calcular` | — | 201 `{ linhas, recalculei }`; audita REGISTROU `CompetenciaFolha:<id>` e REGISTROU `FolhaLinha` |
-| `GET /folha/competencias/:id/linhas` | — | 200 `{ competenciaId, estado, linhas }`; audita LEU `FolhaLinha` |
+| `GET /folha/competencias/:id/linhas` | — | 200 `{ competenciaId, estado, linhas }`; cada linha traz `pessoa: { nome, cargo }` (nome decifrado pelo módulo Pessoas, cargo do vínculo; sem CPF nem e-mail); audita LEU `FolhaLinha` |
 | `POST /folha/competencias/:id/adiantamentos` | `{ vinculoId, valorCentavos, diaPlanejado? }` | 201 recibo `{ id, competenciaId, vinculoId, valor, diaPlanejado }`; audita CRIOU `AdiantamentoFolha:<id>` |
 
 **Calcular exige CONSOLIDADA ou CALCULADA** (409 `transicao invalida` nos demais estados) e trava a competência (`FOR NO KEY UPDATE`) durante a transação. Antes de compor, todo snapshot precisa estar sem `pendencias` (422 `snapshot de folha com pendencias`) — a tarefa 9 previa esse bloqueio. A partir daí a linha de cada vínculo é montada com leituras do próprio vínculo consolidado: dias úteis da jornada e feriados do mês (a mesma escala usada na consolidação — se divergirem do `diasUteisMes` do snapshot, o motor rejeita e a competência não muda), vigências salariais decifradas que tocam o mês, parâmetros e deduções cifradas do mestre, convenção resolvida pelo `ConvencoesService.resolver`, dependentes vigentes (Irrf e salário-família) e a soma dos adiantamentos da competência. Regra alguma roda aqui: quem compõe é `comporLinha` de `regras/deducoes.ts`.

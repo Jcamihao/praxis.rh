@@ -165,6 +165,9 @@ function ambiente(
       })),
     },
   };
+  const pessoas = {
+    decifrarNome: (_e: string, _p: string, valor: string) => `nome:${valor}`,
+  };
   const servico = new CalculoService(
     auditoria,
     criptografia as never,
@@ -173,6 +176,7 @@ function ambiente(
     tabelasSvc,
     ponto as never,
     () => calculadaEm,
+    pessoas as never,
   );
   const txSimulada = tx as unknown as Prisma.TransactionClient;
   return {
@@ -349,12 +353,18 @@ describe('CalculoService.listar', () => {
         baseFgts: 500_000,
         avisos: [],
         calculadaEm,
+        vinculo: { cargo: 'Padeiro', pessoa: { id: 'p1', nome: 'cifrado' } },
         verbas: [],
       },
     ]);
     const lista = await servico.listar(tx, ator, 'competencia');
     expect(lista.estado).toBe('CALCULADA');
     expect(lista.linhas).toHaveLength(1);
+    expect(lista.linhas[0]).toMatchObject({
+      vinculoId: 'a',
+      pessoa: { nome: 'nome:cifrado', cargo: 'Padeiro' },
+    });
+    expect(lista.linhas[0]).not.toHaveProperty('vinculo');
     expect(auditoria.registrar).toHaveBeenCalledWith(
       tx,
       ator,
