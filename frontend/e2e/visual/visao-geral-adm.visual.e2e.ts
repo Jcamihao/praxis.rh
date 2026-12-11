@@ -78,17 +78,27 @@ test('mede a Visão geral de Admissões com os dados do protótipo', async ({
     await page
       .locator('div[style*="width: 390px"]')
       .first()
-      .evaluate((el) => {
-        const caixa = el as HTMLElement;
-        caixa.style.height = 'auto';
-        caixa.style.overflow = 'visible';
-        caixa.style.borderRadius = '0';
-        caixa.style.boxShadow = 'none';
-        const interior = caixa.firstElementChild as HTMLElement;
+      .evaluate((dispositivo) => {
+        // Remove a caixa do aparelho e o recorte do scroll: fica o conteúdo do modo Celular a 390 px.
+        dispositivo.setAttribute('style', 'width:390px;flex:none');
+        const interior = dispositivo.firstElementChild as HTMLElement;
         interior.style.height = 'auto';
+        interior.style.borderRadius = '0';
         interior.style.overflow = 'visible';
+        const rolagem = interior.querySelector<HTMLElement>(
+          ':scope > div[style*="overflow-y"]',
+        )!;
+        rolagem.style.overflow = 'visible';
+        const barra = [...rolagem.children].find(
+          (filho) => (filho as HTMLElement).style?.height === '48px',
+        );
+        barra?.setAttribute('hidden', '');
+        rolagem
+          .querySelector('nav:last-of-type[style*="position: absolute"]')
+          ?.setAttribute('hidden', '');
       });
-    caixaReferencia = 'div[style*="width: 390px"]';
+    await page.addStyleTag({ content: '[hidden] { display: none !important; }' });
+    caixaReferencia = 'div[style*="width:390px"]';
   } else {
     await page.addStyleTag({ content: OCULTA_CONTROLES });
   }

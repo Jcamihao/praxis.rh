@@ -15,6 +15,7 @@
 
   h1 {
     margin: 0;
+    color: var(--prax-branco);
     font: 900 clamp(48px, 5.6vw, 76px)/0.92 var(--prax-fonte-titulo);
     letter-spacing: -0.05em;
 
@@ -371,6 +372,7 @@
 }
 
 .etiqueta {
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   padding: 3px 8px;
@@ -413,6 +415,7 @@
 
 .exportadas {
   display: flex;
+  margin: 0;
   align-items: baseline;
   gap: 12px;
   padding: 16px 20px;
