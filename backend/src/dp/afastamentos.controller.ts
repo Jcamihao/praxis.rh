@@ -3,8 +3,10 @@ import {
   Controller,
   Get,
   Header,
+  HttpCode,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -15,6 +17,7 @@ import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { AfastamentosService } from './afastamentos.service';
 import {
   CriarAfastamentoDto,
+  EncerrarAfastamentoDto,
   ListarAfastamentosDto,
   ProrrogarAfastamentoDto,
 } from './dto-afastamento';
@@ -65,6 +68,19 @@ export class AfastamentosController {
       ator.escritorioId,
       (tx) => this.afastamentos.prazo(tx, ator, id),
       { usuarioId: ator.usuarioId },
+    );
+  }
+
+  @HttpCode(200)
+  @Patch(':id/fim')
+  @Header('Cache-Control', 'no-store')
+  encerrar(
+    @UsuarioAtual() ator: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: EncerrarAfastamentoDto,
+  ) {
+    return gravarFolha(this.tenant, ator, (tx) =>
+      this.afastamentos.encerrar(tx, ator, id, dto),
     );
   }
 

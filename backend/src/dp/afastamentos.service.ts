@@ -14,6 +14,7 @@ import { diaCivil, hojeEmSaoPaulo, numeroDoDia } from '../comum/datas';
 import { CriptografiaService } from '../criptografia/criptografia.service';
 import type {
   CriarAfastamentoDto,
+  EncerrarAfastamentoDto,
   ListarAfastamentosDto,
   ProrrogarAfastamentoDto,
 } from './dto-afastamento';

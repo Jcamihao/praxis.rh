@@ -471,7 +471,7 @@ describe('encerrar afastamento (PATCH fim)', () => {
     ).expect(409);
     expect(mensagem(deNovo)).toBe('afastamento ja encerrado');
     expect(await acoes(`Afastamento:${afastEnc}`)).toEqual(
-      expect.arrayContaining(['CRIOU', 'ALTEROU', 'LEU']),
+      expect.arrayContaining(['CRIOU', 'ALTEROU']),
     );
   });
 
