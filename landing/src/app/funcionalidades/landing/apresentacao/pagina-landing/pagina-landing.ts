@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ServicoSeo } from '../../../../nucleo/seo/servico-seo';
+import { SEO_LANDING } from '../../dominio/seo-landing';
 import { ChamadaFinal } from '../chamada-final/chamada-final';
 import { ComoFunciona } from '../como-funciona/como-funciona';
 import { EmBreve } from '../em-breve/em-breve';
@@ -28,4 +30,8 @@ import { Topo } from '../topo/topo';
   templateUrl: './pagina-landing.html',
   styleUrl: './pagina-landing.scss',
 })
-export class PaginaLanding {}
+export class PaginaLanding {
+  constructor() {
+    inject(ServicoSeo).aplicar(SEO_LANDING);
+  }
+}
