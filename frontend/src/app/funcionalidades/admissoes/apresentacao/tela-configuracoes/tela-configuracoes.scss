@@ -1,6 +1,8 @@
 /* Portação fiel de "praxis.rh Admissão · Rodada 2" (tela=config, hero + abas, seções 01–04 e Histórico). */
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   line-height: normal;
 }
 
@@ -8,7 +10,7 @@
   display: flex;
   flex-direction: column;
   gap: 22px;
-  margin: -28px calc(var(--prax-margem-pagina) * -1) 0;
+  margin: -28px calc(var(--prax-margem-pagina) * -1) 8px;
   padding: 28px var(--prax-margem-pagina) 0;
   background: var(--prax-preto);
   color: var(--prax-branco);
@@ -117,7 +119,7 @@
   gap: 8px;
 }
 
-.revisar {
+.descricao .revisar {
   align-self: flex-start;
   display: inline-flex;
   padding: 3px 10px;
@@ -405,7 +407,7 @@
 }
 
 .regra.inline input {
-  box-sizing: border-box;
+  box-sizing: content-box;
   width: 64px;
   height: 44px;
   border: 1.5px solid #d6d6d2;
@@ -703,10 +705,6 @@
 @media (max-width: 600px) {
   .hero {
     padding-top: 8px;
-  }
-
-  .descricao {
-    flex-basis: 100%;
   }
 
   .canais {
