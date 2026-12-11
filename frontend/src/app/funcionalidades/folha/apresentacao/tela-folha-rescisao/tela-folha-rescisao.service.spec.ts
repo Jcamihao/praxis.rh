@@ -40,7 +40,7 @@ describe('TelaFolhaRescisaoService', () => {
   let servico: TelaFolhaRescisaoService;
   let simulados: CorpoRescisao[];
   let gravados: CorpoRescisao[];
-  let falhaNaGravacao: unknown;
+  let falhaNaGravacao: Error | null;
 
   beforeEach(() => {
     simulados = [];
@@ -59,7 +59,11 @@ describe('TelaFolhaRescisaoService', () => {
                   total: 1,
                   naEmpresa: 1,
                   itens: [
-                    { vinculoId: 'v1', nome: 'Lucas Ferreira', cargo: 'Auxiliar' },
+                    {
+                      vinculoId: 'v1',
+                      nome: 'Lucas Ferreira',
+                      cargo: 'Auxiliar',
+                    },
                   ],
                 },
               ],
@@ -68,7 +72,9 @@ describe('TelaFolhaRescisaoService', () => {
         },
         {
           provide: ListarEmpresasUseCase,
-          useValue: { executar: async () => ({ itens: [{ id: 'e1', nome: 'Padaria' }] }) },
+          useValue: {
+            executar: async () => ({ itens: [{ id: 'e1', nome: 'Padaria' }] }),
+          },
         },
         {
           provide: SimularRescisaoUseCase,
@@ -145,11 +151,16 @@ describe('TelaFolhaRescisaoService', () => {
   });
 
   it('mostra a frase do backend quando a regra recusa a gravação', async () => {
-    falhaNaGravacao = { status: 422, mensagem: 'decimo com meses sem dado de variaveis' };
+    falhaNaGravacao = Object.assign(new Error('422'), {
+      status: 422,
+      mensagem: 'decimo com meses sem dado de variaveis',
+    });
 
     await servico.gravarAgora();
 
-    expect(servico.erroCalculo()).toBe('decimo com meses sem dado de variaveis');
+    expect(servico.erroCalculo()).toBe(
+      'decimo com meses sem dado de variaveis',
+    );
     expect(servico.gravado()).toBeNull();
     expect(servico.ocupado()).toBeNull();
   });

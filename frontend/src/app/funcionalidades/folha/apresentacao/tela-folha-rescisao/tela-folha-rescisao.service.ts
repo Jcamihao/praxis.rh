@@ -71,10 +71,15 @@ export class TelaFolhaRescisaoService {
       this.pessoas.set(
         painel.areas
           .flatMap((area) => area.itens)
-          .map((p) => ({ vinculoId: p.vinculoId, rotulo: `${p.nome} · ${p.cargo}` })),
+          .map((p) => ({
+            vinculoId: p.vinculoId,
+            rotulo: `${p.nome} · ${p.cargo}`,
+          })),
       );
     } catch (falha) {
-      this.erro.set(mensagemDeErro(falha, 'Não foi possível carregar a rescisão.'));
+      this.erro.set(
+        mensagemDeErro(falha, 'Não foi possível carregar a rescisão.'),
+      );
     } finally {
       this.carregando.set(false);
     }
@@ -94,19 +99,27 @@ export class TelaFolhaRescisaoService {
   async simularAgora(): Promise<void> {
     const corpo = this.corpoValido();
     if (!corpo) return;
-    await this.executar('simular', async () => {
-      this.resultado.set(await this.simular.executar(corpo));
-    }, 'Não foi possível simular a rescisão.');
+    await this.executar(
+      'simular',
+      async () => {
+        this.resultado.set(await this.simular.executar(corpo));
+      },
+      'Não foi possível simular a rescisão.',
+    );
   }
 
   async gravarAgora(): Promise<void> {
     const corpo = this.corpoValido();
     if (!corpo) return;
-    await this.executar('gravar', async () => {
-      const recibo = await this.gravar.executar(corpo);
-      this.gravado.set(recibo);
-      this.resultado.set(recibo.resultado);
-    }, 'Não foi possível gravar o cálculo.');
+    await this.executar(
+      'gravar',
+      async () => {
+        const recibo = await this.gravar.executar(corpo);
+        this.gravado.set(recibo);
+        this.resultado.set(recibo.resultado);
+      },
+      'Não foi possível gravar o cálculo.',
+    );
   }
 
   private corpoValido(): CorpoRescisao | null {

@@ -11,9 +11,12 @@ export class RepositorioCustosFolhaHttp extends RepositorioCustosFolha {
 
   custos(empresaClienteId: string, ano: number): Promise<CustosEmpresa> {
     return firstValueFrom(
-      this.http.get<CustosEmpresa>(`/folha/empresas/${empresaClienteId}/custos`, {
-        params: { ano: String(ano) },
-      }),
+      this.http.get<CustosEmpresa>(
+        `/folha/empresas/${empresaClienteId}/custos`,
+        {
+          params: { ano: String(ano) },
+        },
+      ),
     );
   }
 }

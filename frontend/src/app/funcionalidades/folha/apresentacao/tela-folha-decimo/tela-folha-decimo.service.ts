@@ -64,7 +64,9 @@ export class TelaFolhaDecimoService {
         pagina.itens.find((e) => e.id === this.empresaClienteId)?.nome ?? '',
       );
       this.linhas.set(
-        dados.itens.map((item) => linhaDecimo(item, pessoas.get(item.vinculoId))),
+        dados.itens.map((item) =>
+          linhaDecimo(item, pessoas.get(item.vinculoId)),
+        ),
       );
     } catch (falha) {
       this.erro.set(mensagemDeErro(falha, 'Não foi possível carregar o 13º.'));
@@ -73,17 +75,27 @@ export class TelaFolhaDecimoService {
     }
   }
 
-  recibo(vinculoId: string, parcela: ParcelaDecimo): ReciboParcelaDecimo | undefined {
+  recibo(
+    vinculoId: string,
+    parcela: ParcelaDecimo,
+  ): ReciboParcelaDecimo | undefined {
     return this.recibos().find(
       (r) => r.vinculoId === vinculoId && r.parcela === parcela,
     );
   }
 
-  async lancarParcela(linha: LinhaDecimo, parcela: ParcelaDecimo): Promise<void> {
+  async lancarParcela(
+    linha: LinhaDecimo,
+    parcela: ParcelaDecimo,
+  ): Promise<void> {
     this.ocupado.set(`${linha.vinculoId}:${parcela}`);
     this.erroLancamento.set(null);
     try {
-      const recibo = await this.lancar.executar(linha.vinculoId, this.ano, parcela);
+      const recibo = await this.lancar.executar(
+        linha.vinculoId,
+        this.ano,
+        parcela,
+      );
       this.recibos.update((lista) => [...lista, recibo]);
     } catch (falha) {
       this.erroLancamento.set(

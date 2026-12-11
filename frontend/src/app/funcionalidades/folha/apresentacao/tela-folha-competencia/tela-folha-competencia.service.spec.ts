@@ -62,7 +62,10 @@ describe('TelaFolhaCompetenciaService', () => {
     TestBed.configureTestingModule({
       providers: [
         TelaFolhaCompetenciaService,
-        { provide: ExportarFolhaUseCase, useValue: { executar: exportarArquivos } },
+        {
+          provide: ExportarFolhaUseCase,
+          useValue: { executar: exportarArquivos },
+        },
         { provide: BaixadorArquivo, useValue: { baixar } },
         {
           provide: ObterCompetenciaUseCase,
@@ -203,17 +206,26 @@ describe('TelaFolhaCompetenciaService', () => {
       empresaClienteId: 'e1',
       competencia: '2026-11',
     });
-    expect(baixar).toHaveBeenCalledWith('x', 'folha-2026-11.csv', 'text/csv;charset=utf-8');
+    expect(baixar).toHaveBeenCalledWith(
+      'x',
+      'folha-2026-11.csv',
+      'text/csv;charset=utf-8',
+    );
   });
 
   it('mostra a espera do limite (429) no modal e não baixa nada', async () => {
     estado = 'FECHADA';
     await servico.iniciar();
-    exportarArquivos.mockRejectedValueOnce({ status: 429, retryAfterSegundos: 720 });
+    exportarArquivos.mockRejectedValueOnce({
+      status: 429,
+      retryAfterSegundos: 720,
+    });
 
     await servico.exportarAgora('json');
 
-    expect(servico.erroModal()).toBe('Muitas tentativas. Tente de novo em 720 segundos.');
+    expect(servico.erroModal()).toBe(
+      'Muitas tentativas. Tente de novo em 720 segundos.',
+    );
     expect(baixar).not.toHaveBeenCalled();
   });
 });

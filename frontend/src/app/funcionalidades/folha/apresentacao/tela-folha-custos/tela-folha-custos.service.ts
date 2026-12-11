@@ -21,7 +21,9 @@ export class TelaFolhaCustosService {
   readonly empresaNome = signal('');
   readonly custos = signal<CustosEmpresa | null>(null);
 
-  readonly semFechadas = computed(() => (this.custos()?.competenciasFechadas ?? 0) === 0);
+  readonly semFechadas = computed(
+    () => (this.custos()?.competenciasFechadas ?? 0) === 0,
+  );
   readonly subtitulo = computed(() => {
     const nome = this.empresaNome();
     return nome ? `${nome} · ${this.ano}` : String(this.ano);
@@ -29,7 +31,10 @@ export class TelaFolhaCustosService {
   readonly estatisticas = computed(() => {
     const dados = this.custos();
     return [
-      { valor: String(dados?.competenciasFechadas ?? 0), rotulo: 'competências fechadas' },
+      {
+        valor: String(dados?.competenciasFechadas ?? 0),
+        rotulo: 'competências fechadas',
+      },
       { valor: reais(dados?.totais.proventos ?? 0), rotulo: 'proventos' },
     ];
   });
@@ -64,7 +69,9 @@ export class TelaFolhaCustosService {
         pagina.itens.find((e) => e.id === this.empresaClienteId)?.nome ?? '',
       );
     } catch (falha) {
-      this.erro.set(mensagemDeErro(falha, 'Não foi possível carregar os custos.'));
+      this.erro.set(
+        mensagemDeErro(falha, 'Não foi possível carregar os custos.'),
+      );
     } finally {
       this.carregando.set(false);
     }

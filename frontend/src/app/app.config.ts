@@ -77,9 +77,15 @@ export const appConfig: ApplicationConfig = {
       useClass: RepositorioConvencoesFolhaHttp,
     },
     { provide: RepositorioDecimoFolha, useClass: RepositorioDecimoFolhaHttp },
-    { provide: RepositorioRescisaoFolha, useClass: RepositorioRescisaoFolhaHttp },
+    {
+      provide: RepositorioRescisaoFolha,
+      useClass: RepositorioRescisaoFolhaHttp,
+    },
     { provide: RepositorioCustosFolha, useClass: RepositorioCustosFolhaHttp },
-    { provide: RepositorioExportacaoFolha, useClass: RepositorioExportacaoFolhaHttp },
+    {
+      provide: RepositorioExportacaoFolha,
+      useClass: RepositorioExportacaoFolhaHttp,
+    },
     {
       provide: RepositorioCadastroPessoas,
       useClass: RepositorioCadastroPessoasHttp,

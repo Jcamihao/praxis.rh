@@ -3,7 +3,11 @@ import { ActivatedRoute } from '@angular/router';
 import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 import { Icone } from '../../../../compartilhado/icone/icone';
 import { CabecalhoFolha } from '../cabecalho-folha/cabecalho-folha';
-import type { LinhaDecimo, ParcelaDecimo, ReciboParcelaDecimo } from '../../dominio/decimo-terceiro';
+import type {
+  LinhaDecimo,
+  ParcelaDecimo,
+  ReciboParcelaDecimo,
+} from '../../dominio/decimo-terceiro';
 import { reais } from '../../dominio/folha';
 import { TelaFolhaDecimoService } from './tela-folha-decimo.service';
 
@@ -35,7 +39,10 @@ export class TelaFolhaDecimo {
     void this.servico.iniciar();
   }
 
-  protected recibo(linha: LinhaDecimo, parcela: ParcelaDecimo): ReciboParcelaDecimo | undefined {
+  protected recibo(
+    linha: LinhaDecimo,
+    parcela: ParcelaDecimo,
+  ): ReciboParcelaDecimo | undefined {
     return this.servico.recibo(linha.vinculoId, parcela);
   }
 

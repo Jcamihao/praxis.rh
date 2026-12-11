@@ -13,10 +13,7 @@ import type {
 export class RepositorioDecimoFolhaHttp extends RepositorioDecimoFolha {
   private readonly http = inject(HttpClient);
 
-  progressao(
-    empresaClienteId: string,
-    ano: number,
-  ): Promise<ProgressaoDecimo> {
+  progressao(empresaClienteId: string, ano: number): Promise<ProgressaoDecimo> {
     return firstValueFrom(
       this.http.get<ProgressaoDecimo>('/folha/decimo-terceiro/progressao', {
         params: { empresaClienteId, ano: String(ano) },

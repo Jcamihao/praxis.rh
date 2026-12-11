@@ -4,13 +4,14 @@ import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 import { Icone } from '../../../../compartilhado/icone/icone';
 import { mascararData } from '../../../../compartilhado/data-br';
 import { CabecalhoFolha } from '../cabecalho-folha/cabecalho-folha';
-import type {
-  AvisoRescisao,
-  TipoRescisao,
-} from '../../dominio/rescisao';
+import type { AvisoRescisao, TipoRescisao } from '../../dominio/rescisao';
 import { TelaFolhaRescisaoService } from './tela-folha-rescisao.service';
 
-type OpcaoRescisao<T extends string> = { valor: T; rotulo: string; indisponivel?: boolean };
+type OpcaoRescisao<T extends string> = {
+  valor: T;
+  rotulo: string;
+  indisponivel?: boolean;
+};
 
 /** Folha F8 (Rescisão): simular e gravar o cálculo das verbas rescisórias de um vínculo. */
 @Component({
@@ -38,12 +39,17 @@ export class TelaFolhaRescisao {
   ];
 
   constructor() {
-    this.servico.preparar(this.rota.snapshot.queryParamMap.get('empresaClienteId') ?? '');
+    this.servico.preparar(
+      this.rota.snapshot.queryParamMap.get('empresaClienteId') ?? '',
+    );
     void this.servico.iniciar();
   }
 
   protected escolherVinculo(evento: Event): void {
-    this.servico.definir('vinculoId', (evento.target as HTMLSelectElement).value);
+    this.servico.definir(
+      'vinculoId',
+      (evento.target as HTMLSelectElement).value,
+    );
   }
 
   protected escolherTipo(tipo: TipoRescisao): void {
@@ -55,17 +61,27 @@ export class TelaFolhaRescisao {
   }
 
   protected lerData(evento: Event): void {
-    this.servico.definir('dataDesligamento', mascararData((evento.target as HTMLInputElement).value));
+    this.servico.definir(
+      'dataDesligamento',
+      mascararData((evento.target as HTMLInputElement).value),
+    );
   }
 
   protected lerTexto(
-    campo: 'saldoSalariosDias' | 'feriasVencidasDias' | 'avosFeriasProporcionais' | 'saldoFgts',
+    campo:
+      | 'saldoSalariosDias'
+      | 'feriasVencidasDias'
+      | 'avosFeriasProporcionais'
+      | 'saldoFgts',
     evento: Event,
   ): void {
     this.servico.definir(campo, (evento.target as HTMLInputElement).value);
   }
 
   protected alternarConcessivo(evento: Event): void {
-    this.servico.definir('feriasForaDoConcessivo', (evento.target as HTMLInputElement).checked);
+    this.servico.definir(
+      'feriasForaDoConcessivo',
+      (evento.target as HTMLInputElement).checked,
+    );
   }
 }

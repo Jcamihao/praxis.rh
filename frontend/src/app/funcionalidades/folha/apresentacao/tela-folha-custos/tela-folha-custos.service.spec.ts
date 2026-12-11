@@ -18,7 +18,13 @@ const custos = (extra: Partial<CustosEmpresa> = {}): CustosEmpresa => ({
     baseIrrf: 38000000,
     baseFgts: 40000000,
   },
-  encargos: { simples: false, fgts8: 3200000, cpp20: 8000000, rat: 1200000, total: 12400000 },
+  encargos: {
+    simples: false,
+    fgts8: 3200000,
+    cpp20: 8000000,
+    rat: 1200000,
+    total: 12400000,
+  },
   ...extra,
 });
 
@@ -31,10 +37,15 @@ describe('TelaFolhaCustosService', () => {
     TestBed.configureTestingModule({
       providers: [
         TelaFolhaCustosService,
-        { provide: ObterCustosUseCase, useValue: { executar: async () => resposta } },
+        {
+          provide: ObterCustosUseCase,
+          useValue: { executar: async () => resposta },
+        },
         {
           provide: ListarEmpresasUseCase,
-          useValue: { executar: async () => ({ itens: [{ id: 'e1', nome: 'Padaria' }] }) },
+          useValue: {
+            executar: async () => ({ itens: [{ id: 'e1', nome: 'Padaria' }] }),
+          },
         },
       ],
     });
@@ -55,12 +66,26 @@ describe('TelaFolhaCustosService', () => {
   });
 
   it('empresa do Simples: CPP e RAT zerados com a nota do DAS', async () => {
-    resposta = custos({ encargos: { simples: true, fgts8: 1054741, cpp20: 0, rat: 0, total: 1054741 } });
+    resposta = custos({
+      encargos: {
+        simples: true,
+        fgts8: 1054741,
+        cpp20: 0,
+        rat: 0,
+        total: 1054741,
+      },
+    });
     await servico.iniciar();
 
     expect(servico.simples()).toBe(true);
-    expect(servico.encargos()[1]).toMatchObject({ valor: 'R$ 0,00', ajuda: 'Dentro do DAS.' });
-    expect(servico.encargos()[2]).toMatchObject({ valor: 'R$ 0,00', ajuda: 'Dentro do DAS.' });
+    expect(servico.encargos()[1]).toMatchObject({
+      valor: 'R$ 0,00',
+      ajuda: 'Dentro do DAS.',
+    });
+    expect(servico.encargos()[2]).toMatchObject({
+      valor: 'R$ 0,00',
+      ajuda: 'Dentro do DAS.',
+    });
   });
 
   it('sem competência fechada, marca o estado vazio', async () => {

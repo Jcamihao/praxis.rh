@@ -35,17 +35,47 @@ export type CartaoCusto = {
 
 export function cartoesTotais(totais: TotaisCustos): CartaoCusto[] {
   return [
-    { rotulo: 'Proventos', valor: reais(totais.proventos), ajuda: null, escuro: false },
-    { rotulo: 'Deduções', valor: reais(totais.deducoes), ajuda: null, escuro: false },
-    { rotulo: 'Líquido', valor: reais(totais.liquido), ajuda: null, escuro: true },
+    {
+      rotulo: 'Proventos',
+      valor: reais(totais.proventos),
+      ajuda: null,
+      escuro: false,
+    },
+    {
+      rotulo: 'Deduções',
+      valor: reais(totais.deducoes),
+      ajuda: null,
+      escuro: false,
+    },
+    {
+      rotulo: 'Líquido',
+      valor: reais(totais.liquido),
+      ajuda: null,
+      escuro: true,
+    },
   ];
 }
 
 export function cartoesEncargos(encargos: EncargosCustos): CartaoCusto[] {
   const ajudaDoSimples = encargos.simples ? 'Dentro do DAS.' : null;
   return [
-    { rotulo: 'FGTS (8%)', valor: reais(encargos.fgts8), ajuda: '8% sobre a base.', escuro: false },
-    { rotulo: 'CPP (20%)', valor: reais(encargos.cpp20), ajuda: ajudaDoSimples ?? '20% sobre a base.', escuro: false },
-    { rotulo: 'RAT', valor: reais(encargos.rat), ajuda: ajudaDoSimples ?? 'Grau de risco × FAP sobre a base.', escuro: false },
+    {
+      rotulo: 'FGTS (8%)',
+      valor: reais(encargos.fgts8),
+      ajuda: '8% sobre a base.',
+      escuro: false,
+    },
+    {
+      rotulo: 'CPP (20%)',
+      valor: reais(encargos.cpp20),
+      ajuda: ajudaDoSimples ?? '20% sobre a base.',
+      escuro: false,
+    },
+    {
+      rotulo: 'RAT',
+      valor: reais(encargos.rat),
+      ajuda: ajudaDoSimples ?? 'Grau de risco × FAP sobre a base.',
+      escuro: false,
+    },
   ];
 }

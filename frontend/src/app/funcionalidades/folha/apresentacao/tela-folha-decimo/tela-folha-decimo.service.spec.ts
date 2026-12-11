@@ -7,10 +7,16 @@ import {
   ProgressaoDecimoUseCase,
 } from '../../aplicacao/decimo.use-cases';
 import { PessoasDaFolha } from '../../aplicacao/pessoas-da-folha';
-import type { ItemDecimo, ReciboParcelaDecimo } from '../../dominio/decimo-terceiro';
+import type {
+  ItemDecimo,
+  ReciboParcelaDecimo,
+} from '../../dominio/decimo-terceiro';
 import { TelaFolhaDecimoService } from './tela-folha-decimo.service';
 
-const item = (vinculoId: string, extra: Partial<ItemDecimo> = {}): ItemDecimo => ({
+const item = (
+  vinculoId: string,
+  extra: Partial<ItemDecimo> = {},
+): ItemDecimo => ({
   vinculoId,
   avos: 12,
   valor: 215000,
@@ -35,7 +41,7 @@ const recibo = (vinculoId: string, parcela: 1 | 2): ReciboParcelaDecimo => ({
 describe('TelaFolhaDecimoService', () => {
   let servico: TelaFolhaDecimoService;
   let lancamentos: { vinculoId: string; parcela: number }[];
-  let falhaNoLancamento: unknown;
+  let falhaNoLancamento: Error | null;
 
   beforeEach(() => {
     lancamentos = [];
@@ -60,7 +66,11 @@ describe('TelaFolhaDecimoService', () => {
         {
           provide: LancarParcelaDecimoUseCase,
           useValue: {
-            executar: async (vinculoId: string, _ano: number, parcela: 1 | 2) => {
+            executar: async (
+              vinculoId: string,
+              _ano: number,
+              parcela: 1 | 2,
+            ) => {
               if (falhaNoLancamento) throw falhaNoLancamento;
               lancamentos.push({ vinculoId, parcela });
               return recibo(vinculoId, parcela);
@@ -96,7 +106,10 @@ describe('TelaFolhaDecimoService', () => {
     expect(lucas.valor).toBe('R$ 2.150,00');
     expect(pendente).toMatchObject({ nome: 'Pessoa', podeLancar: false });
     expect(pendente.mensagem).toBe('Sem dado de variáveis nos meses 3, 4.');
-    expect(erro).toMatchObject({ podeLancar: false, mensagem: 'vinculo sem salario' });
+    expect(erro).toMatchObject({
+      podeLancar: false,
+      mensagem: 'vinculo sem salario',
+    });
     expect(servico.empresaNome()).toBe('Padaria Trigo');
   });
 
@@ -113,7 +126,10 @@ describe('TelaFolhaDecimoService', () => {
 
   it('mostra a mensagem do backend quando a parcela já foi lançada', async () => {
     await servico.iniciar();
-    falhaNoLancamento = { status: 409, mensagem: 'decimo ja lancado' };
+    falhaNoLancamento = Object.assign(new Error('409'), {
+      status: 409,
+      mensagem: 'decimo ja lancado',
+    });
 
     await servico.lancarParcela(servico.linhas()[0], 1);
 

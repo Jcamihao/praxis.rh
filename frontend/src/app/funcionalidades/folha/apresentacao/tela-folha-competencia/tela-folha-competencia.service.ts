@@ -42,7 +42,12 @@ import {
 } from '../../dominio/folha';
 
 export type AcaoCompetencia =
-  'consolidar' | 'calcular' | 'fechar' | 'reabrir' | 'adiantamento' | 'exportar';
+  | 'consolidar'
+  | 'calcular'
+  | 'fechar'
+  | 'reabrir'
+  | 'adiantamento'
+  | 'exportar';
 export type ModalCompetencia = 'reabrir' | 'adiantamento' | 'exportar' | null;
 export type PessoaAdiantamento = { vinculoId: string; nome: string };
 
