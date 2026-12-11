@@ -44,6 +44,8 @@ export type NomeIcone =
   | 'triangle-alert'
   | 'shield-alert'
   | 'file-json'
+  | 'olho-fechado'
+  | 'clipe'
   | 'file-spreadsheet'
   | 'gift'
   | 'file-minus'
