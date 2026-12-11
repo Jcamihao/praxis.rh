@@ -13,6 +13,44 @@
         <prax-icone nome="inicio" /><span>Início</span>
       </a>
     }
+    @if (sessao.temModulo('ADMISSAO')) {
+      <div class="grupo" routerLinkActive="ativa">
+        <button
+          type="button"
+          aria-controls="grupo-admissoes"
+          [attr.aria-expanded]="grupoAberto() === 'admissoes'"
+          (click)="alternarGrupo('admissoes')"
+        >
+          <prax-icone nome="clipboard-list" /><span>Admissões</span
+          ><prax-icone class="seta" nome="seta-baixo" />
+        </button>
+        <div
+          id="grupo-admissoes"
+          class="painel"
+          [class.aberto]="grupoAberto() === 'admissoes'"
+        >
+          <a
+            routerLink="/admissoes/inicio"
+            routerLinkActive="ativa"
+            (click)="fecharGrupo()"
+            ><prax-icone nome="layout-dashboard" />Visão geral</a
+          >
+          <a
+            routerLink="/admissoes"
+            [routerLinkActiveOptions]="{ exact: true }"
+            routerLinkActive="ativa"
+            (click)="fecharGrupo()"
+            ><prax-icone nome="clipboard-list" />Todas as admissões</a
+          >
+          <a
+            routerLink="/admissoes/nova"
+            routerLinkActive="ativa"
+            (click)="fecharGrupo()"
+            ><prax-icone nome="file-plus" />Nova admissão</a
+          >
+        </div>
+      </div>
+    }
     @if (sessao.temModulo('PESSOAS') || sessao.temModulo('ADMISSAO')) {
       <div class="grupo" routerLinkActive="ativa">
         <button
@@ -32,24 +70,19 @@
           @if (sessao.temModulo('PESSOAS')) {
             <a
               routerLink="/pessoas"
+              [routerLinkActiveOptions]="{ exact: true }"
               routerLinkActive="ativa"
               (click)="fecharGrupo()"
               ><prax-icone nome="pessoas" />Pessoas</a
             >
+            <a
+              routerLink="/pessoas/nova"
+              routerLinkActive="ativa"
+              (click)="fecharGrupo()"
+              ><prax-icone nome="user-plus" />Nova pessoa</a
+            >
           }
           @if (sessao.temModulo('ADMISSAO')) {
-            <a
-              routerLink="/admissoes/inicio"
-              routerLinkActive="ativa"
-              (click)="fecharGrupo()"
-              ><prax-icone nome="inicio" />Início de admissões</a
-            >
-            <a
-              routerLink="/admissoes"
-              routerLinkActive="ativa"
-              (click)="fecharGrupo()"
-              ><prax-icone nome="admissoes" />Admissões</a
-            >
             <a
               routerLink="/empresas"
               routerLinkActive="ativa"
@@ -95,8 +128,30 @@
         </div>
       </div>
     }
+    @if (sessao.temModulo('FOLHA')) {
+      <div class="grupo" routerLinkActive="ativa">
+        <button
+          type="button"
+          aria-controls="grupo-folha"
+          [attr.aria-expanded]="grupoAberto() === 'folha'"
+          (click)="alternarGrupo('folha')"
+        >
+          <prax-icone nome="wallet" /><span>Folha</span
+          ><prax-icone class="seta" nome="seta-baixo" />
+        </button>
+        <div
+          id="grupo-folha"
+          class="painel"
+          [class.aberto]="grupoAberto() === 'folha'"
+        >
+          <a routerLink="/folha" routerLinkActive="ativa" (click)="fecharGrupo()"
+            ><prax-icone nome="wallet" />Folha</a
+          >
+        </div>
+      </div>
+    }
     <a routerLink="/lembretes" routerLinkActive="ativa">
-      <prax-icone nome="lembretes" /><span>Lembretes</span>
+      <prax-icone nome="bell-ring" /><span>Lembretes</span>
     </a>
   </nav>
 
@@ -113,14 +168,6 @@
         <prax-icone nome="pessoas" /><span>Pessoas</span>
       </a>
     }
-    @if (sessao.temModulo('ADMISSAO')) {
-      <a class="extra" routerLink="/admissoes" routerLinkActive="ativa">
-        <prax-icone nome="admissoes" /><span>Admissões</span>
-      </a>
-      <a class="extra" routerLink="/empresas" routerLinkActive="ativa">
-        <prax-icone nome="empresas" /><span>Empresas</span>
-      </a>
-    }
     @if (sessao.temModulo('PONTO')) {
       <a routerLink="/ponto" routerLinkActive="ativa">
         <prax-icone nome="ponto" /><span>Ponto</span>
@@ -131,9 +178,6 @@
         <prax-icone nome="ausencias" /><span>Ausências</span>
       </a>
     }
-    <a class="extra" routerLink="/lembretes" routerLinkActive="ativa">
-      <prax-icone nome="lembretes" /><span>Lembretes</span>
-    </a>
   </nav>
 
   <div class="usuario">
@@ -167,17 +211,10 @@
         @if (sessao.temModulo('ADMISSAO')) {
           <a
             class="so-celular"
-            routerLink="/admissoes/inicio"
-            role="menuitem"
-            (click)="fecharMenu()"
-            ><prax-icone nome="inicio" />Início de admissões</a
-          >
-          <a
-            class="so-celular"
             routerLink="/admissoes"
             role="menuitem"
             (click)="fecharMenu()"
-            ><prax-icone nome="admissoes" />Admissões</a
+            ><prax-icone nome="clipboard-list" />Admissões</a
           >
         }
         <a
@@ -185,14 +222,14 @@
           routerLink="/lembretes"
           role="menuitem"
           (click)="fecharMenu()"
-          ><prax-icone nome="lembretes" />Lembretes</a
+          ><prax-icone nome="bell-ring" />Lembretes</a
         >
         @if (sessao.ehAdmin() && sessao.temModulo('ADMISSAO')) {
-          <a routerLink="/empresas" role="menuitem" (click)="fecharMenu()"
-            ><prax-icone nome="empresas" />Empresas e modelos</a
-          >
           <a routerLink="/configuracoes" role="menuitem" (click)="fecharMenu()"
-            >Configurações</a
+            ><prax-icone nome="settings" />Configurações</a
+          >
+          <a routerLink="/empresas" role="menuitem" (click)="fecharMenu()"
+            ><prax-icone nome="file-cog" />Empresas e modelos</a
           >
         }
         <button
