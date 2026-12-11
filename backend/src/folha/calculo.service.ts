@@ -13,6 +13,7 @@ import {
 } from '../criptografia/criptografia.service';
 import { type Ator } from '../comum/ator';
 import { diaCivil } from '../comum/datas';
+import { PessoasService } from '../pessoas/pessoas.service';
 import { PontoLeitura } from '../ponto/ponto-leitura';
 import { ehDiaDeTrabalho } from '../ponto/regras/calendario';
 import { diasDoIntervalo } from '../ponto/regras/dias';
@@ -67,6 +68,7 @@ export class CalculoService {
     private readonly tabelas: TabelasFolhaService,
     private readonly ponto: PontoLeitura,
     @Inject(RELOGIO) private readonly relogio: Relogio,
+    private readonly pessoas: PessoasService,
   ) {}
 
   async calcular(
@@ -183,6 +185,12 @@ export class CalculoService {
         baseFgts: true,
         avisos: true,
         calculadaEm: true,
+        vinculo: {
+          select: {
+            cargo: true,
+            pessoa: { select: { id: true, nome: true } },
+          },
+        },
         verbas: {
           orderBy: [{ evento: 'asc' }, { codigo: 'asc' }],
           select: {
@@ -199,9 +207,17 @@ export class CalculoService {
     return {
       competenciaId: competencia.id,
       estado: competencia.estado,
-      linhas: gravadas.map((linha) => ({
+      linhas: gravadas.map(({ vinculo, ...linha }) => ({
         ...linha,
         avisos: linha.avisos as string[],
+        pessoa: {
+          nome: this.pessoas.decifrarNome(
+            ator.escritorioId,
+            vinculo.pessoa.id,
+            vinculo.pessoa.nome,
+          ),
+          cargo: vinculo.cargo,
+        },
       })),
     };
   }

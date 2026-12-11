@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { ModulosService } from '../src/modulos/modulos.service';
 import { AuditoriaService } from '../src/auditoria/auditoria.service';
+import { PessoasService } from '../src/pessoas/pessoas.service';
 import { apagarEscritorios, comoOwner } from './acesso-owner';
 import {
   ORIGEM_TESTE,
@@ -127,8 +128,14 @@ async function criarVinculo(
   return tenant.run(
     escritorio,
     async (tx) => {
-      const pessoa = await tx.pessoa.create({
-        data: { escritorioId: escritorio, nome, cpf, email },
+      const pessoaId = (
+        await app
+          .get(PessoasService, { strict: false })
+          .criar(escritorio, usuarioId, nome)
+      ).id;
+      const pessoa = await tx.pessoa.update({
+        where: { id: pessoaId },
+        data: { cpf, email },
       });
       const vinculo = await tx.vinculo.create({
         data: {
@@ -210,6 +217,7 @@ function csvLinhas(csv: string): string[][] {
 }
 
 beforeAll(async () => {
+  app = await criarApp();
   const sufixo = randomUUID().slice(0, 8);
   escritorioA = await criarEscritorio('Exportacao Folha A');
   escritorioB = await criarEscritorio('Exportacao Folha B');
@@ -286,7 +294,6 @@ beforeAll(async () => {
   vinculo1Id = v1.vinculoId;
   vinculo2Id = v2.vinculoId;
   pessoa1Id = v1.pessoaId;
-  app = await criarApp();
   adminA = await entrar(`expf-admin-${sufixo}@teste.com`);
   analistaA = await entrar(`expf-ana-${sufixo}@teste.com`);
   analistaLimite = await entrar(`expf-lim-${sufixo}@teste.com`);
