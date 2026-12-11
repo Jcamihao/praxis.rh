@@ -128,7 +128,7 @@ for (const projeto of ['desktop', 'celular'] as const) {
         ? { width: viewport.width, height: alturaDoPng(ref) + 200 }
         : viewport,
     );
-    await page.goto('/app/ponto/feriados');
+    await page.goto('/ponto/feriados');
     await page.addStyleTag({
       content: 'nav.barra { display: none !important; }',
     });

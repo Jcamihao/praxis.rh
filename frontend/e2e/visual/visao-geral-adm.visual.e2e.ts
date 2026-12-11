@@ -18,7 +18,7 @@ import {
 import { TELAS } from './telas';
 import { INICIO_ADMISSOES } from './fixtures/visao-geral-adm';
 
-// Visão geral de Admissões (Início): protótipo "Rodada 2" (?tela=inicio) x /app/admissoes/inicio.
+// Visão geral de Admissões (Início): protótipo "Rodada 2" (?tela=inicio) x /admissoes/inicio.
 const tela = TELAS.find((item) => item.id === 'inicioAdm')!;
 const OCULTA_CONTROLES =
   '[aria-label="Controles de revisão"], div[style*="position: fixed"][style*="z-index: 100"] { display: none !important; }';
@@ -63,7 +63,7 @@ test('mede a Visão geral de Admissões com os dados do protótipo', async ({
   const celular = info.project.name === 'celular';
   await page.clock.setFixedTime(DATA_FIXA);
   await mockarApi(page, referencia.url);
-  await page.route((url) => url.pathname === '/admissoes/inicio', (rota) =>
+  await page.route((url) => url.pathname === '/api/admissoes/inicio', (rota) =>
     rota.fulfill({ json: INICIO_ADMISSOES }),
   );
 
@@ -129,7 +129,7 @@ test('mede a Visão geral de Admissões com os dados do protótipo', async ({
       ? { width: 390, height: alturaJanela }
       : { width: 1440, height: alturaJanela },
   );
-  await page.goto('/app/admissoes/inicio');
+  await page.goto('/admissoes/inicio');
   await page.addStyleTag({ content: OCULTA_BARRA_INFERIOR });
   await expect(
     page.getByText('Beatriz Lopes', { exact: true }).filter({ visible: true }),

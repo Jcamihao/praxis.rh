@@ -66,12 +66,12 @@ export const FERIADOS_DA_TELA_2027 = feriadosDoAno(2027, 'F27', F27);
 /**
  * Regra registrada depois de mockarApi: vence a dela e devolve o ano pedido.
  * apoio.ts só conhece 2026 e responderia a lista de 2026 também para ?ano=2027.
- * A rota do app (/app/ponto/feriados) passa: só o caminho de API é interceptado.
+ * A rota do app (/ponto/feriados) passa: só o caminho de API é interceptado.
  */
 export async function mockarFeriadosPorAno(pagina: Page): Promise<void> {
-  await pagina.route('**/ponto/feriados*', (rota) => {
+  await pagina.route('**/api/ponto/feriados*', (rota) => {
     const caminho = new URL(rota.request().url()).pathname;
-    if (caminho !== '/ponto/feriados') return rota.continue();
+    if (caminho !== '/api/ponto/feriados') return rota.continue();
     const ano = new URL(rota.request().url()).searchParams.get('ano');
     const json =
       ano === '2027'

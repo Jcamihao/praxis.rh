@@ -62,7 +62,7 @@ test('mede a tela Lembretes com os dados do protótipo', async ({
   // O app agrupa pelo "hoje" do relógio; a referência tem 3 de dezembro fixo.
   await page.clock.setFixedTime(DATA_FIXA);
   await mockarApi(page, referencia.url);
-  await page.route('**/lembretes?*', (rota) => {
+  await page.route('**/api/lembretes?*', (rota) => {
     const situacao = new URL(rota.request().url()).searchParams.get('situacao');
     const itens =
       situacao === 'CONCLUIDOS' ? LEMBRETES_CONCLUIDOS : LEMBRETES_ABERTOS;
@@ -116,7 +116,7 @@ test('mede a tela Lembretes com os dados do protótipo', async ({
       height: alturaDoPng(ref) + 200,
     });
   else await page.setViewportSize(viewport);
-  await page.goto('/app/lembretes');
+  await page.goto('/lembretes');
   await page.addStyleTag({
     content: 'nav.barra { display: none !important; }',
   });

@@ -95,7 +95,7 @@ test('mede a tela Sem acesso (403) contra o hero bloq', async ({
     : await page.screenshot({ fullPage: true });
 
   await page.setViewportSize(viewport);
-  await page.goto('/app/sem-acesso');
+  await page.goto('/sem-acesso');
   await page.addStyleTag({
     content: 'nav.barra { display: none !important; }',
   });

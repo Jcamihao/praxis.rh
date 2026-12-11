@@ -21,17 +21,8 @@ const PERFIL = {
   escritorio: { id: 'ref', nome: 'Contabilbase' },
   modulos: ['PESSOAS', 'ADMISSAO', 'PONTO', 'FERIAS', 'FOLHA'],
 };
-const PREFIXOS_DA_API = [
-  '/inicio',
-  '/pessoas',
-  '/admissoes',
-  '/ponto',
-  '/ausencias',
-  '/lembretes',
-  '/empresas',
-  '/configuracoes',
-  '/folha',
-];
+
+const PREFIXO_API = '/api';
 
 function resposta(
   caminho: string,
@@ -56,15 +47,14 @@ export function mockarApi(pagina: Page, urlReferencia: string): Promise<void> {
   return pagina.route('**/*', (rota) => {
     const url = rota.request().url();
     const alvo = new URL(url);
-    if (url.startsWith(urlReferencia) || alvo.pathname.startsWith('/app/'))
+    if (url.startsWith(urlReferencia) || !alvo.pathname.startsWith(PREFIXO_API))
       return rota.continue();
-    const json = resposta(alvo.pathname, alvo.searchParams);
+    const json = resposta(
+      alvo.pathname.slice(PREFIXO_API.length),
+      alvo.searchParams,
+    );
     if (json !== undefined) return rota.fulfill({ json });
-    const ehApi =
-      PREFIXOS_DA_API.some(
-        (p) => alvo.pathname === p || alvo.pathname.startsWith(`${p}/`),
-      ) || alvo.pathname.startsWith('/auth/');
-    return ehApi ? rota.fulfill({ status: 500, json: {} }) : rota.continue();
+    return rota.fulfill({ status: 500, json: {} });
   });
 }
 

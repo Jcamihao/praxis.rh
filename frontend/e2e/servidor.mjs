@@ -1,5 +1,6 @@
-// Servidor do e2e: o app de produção em /app/ e a API na MESMA origem (cookies SameSite=Strict).
-// Sem dependências: só módulos do Node. Caminhos da API vão para o Nest; o resto é arquivo estático.
+// Servidor do e2e, imitando o nginx de produção: o app na raiz e a API na MESMA origem, em /api
+// (cookies SameSite=Strict). Sem dependências: só módulos do Node. /api/* vai para o Nest sem o
+// prefixo; o resto é arquivo estático.
 import { createServer, request as httpRequest } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -10,23 +11,7 @@ const API = new URL(process.env.E2E_URL_API ?? 'http://127.0.0.1:3210');
 const RAIZ = resolve(
   fileURLToPath(new URL('../dist/frontend/browser/', import.meta.url)),
 );
-const PREFIXOS_API = [
-  '/auth',
-  '/admissoes',
-  '/configuracao-lembretes',
-  '/lembretes-enviados',
-  '/empresas',
-  '/pessoas',
-  '/vinculos',
-  '/inicio',
-  '/ponto',
-  '/ausencias',
-  '/lembretes',
-  '/folha',
-  '/publico',
-  '/saude',
-];
-const PREFIXO_APP = '/app/';
+const PREFIXO_API = '/api';
 const TIPOS = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -41,9 +26,25 @@ const TIPOS = {
 };
 
 const ehApi = (url) =>
-  PREFIXOS_API.some(
-    (p) => url === p || url.startsWith(`${p}/`) || url.startsWith(`${p}?`),
-  );
+  url === PREFIXO_API ||
+  url.startsWith(`${PREFIXO_API}/`) ||
+  url.startsWith(`${PREFIXO_API}?`);
+
+// Como o proxy_cookie_path do nginx: o cookie de renovação (Path=/auth) passa a valer em /api/auth.
+const reescreverPathDoCookie = (cookie) =>
+  cookie.replace(/;\s*Path=\/auth(?=;|$)/i, '; Path=/api/auth');
+
+function cabecalhosDaResposta(cabecalhos) {
+  const cookies = cabecalhos['set-cookie'];
+  return cookies
+    ? { ...cabecalhos, 'set-cookie': cookies.map(reescreverPathDoCookie) }
+    : cabecalhos;
+}
+
+const caminhoSemPrefixo = (url) => {
+  const resto = url.slice(PREFIXO_API.length);
+  return resto.startsWith('/') ? resto : `/${resto}`;
+};
 
 function encaminharParaApi(req, res) {
   const saida = httpRequest(
@@ -51,11 +52,14 @@ function encaminharParaApi(req, res) {
       host: API.hostname,
       port: API.port,
       method: req.method,
-      path: req.url,
+      path: caminhoSemPrefixo(req.url),
       headers: req.headers,
     },
     (resposta) => {
-      res.writeHead(resposta.statusCode ?? 502, resposta.headers);
+      res.writeHead(
+        resposta.statusCode ?? 502,
+        cabecalhosDaResposta(resposta.headers),
+      );
       resposta.pipe(res);
     },
   );
@@ -68,9 +72,7 @@ function encaminharParaApi(req, res) {
 
 // Arquivo existente sob RAIZ; caminho sem extensão que não existe cai no index.html (rota do Angular).
 async function resolverArquivo(url) {
-  const relativo = decodeURIComponent(
-    new URL(url, 'http://local').pathname,
-  ).slice(PREFIXO_APP.length);
+  const relativo = decodeURIComponent(new URL(url, 'http://local').pathname);
   const alvo = normalize(join(RAIZ, relativo));
   if (!alvo.startsWith(RAIZ)) return null;
   try {
@@ -93,19 +95,13 @@ const servidor = createServer(async (req, res) => {
   }
   const url = req.url ?? '/';
   if (ehApi(url)) return encaminharParaApi(req, res);
-  if (url === '/' || url === '') {
-    res.writeHead(302, { location: PREFIXO_APP });
+  let alvo;
+  try {
+    alvo = await resolverArquivo(url);
+  } catch {
+    res.writeHead(400);
     return res.end();
   }
-  if (url === '/app') {
-    res.writeHead(302, { location: PREFIXO_APP });
-    return res.end();
-  }
-  if (!url.startsWith(PREFIXO_APP)) {
-    res.writeHead(404);
-    return res.end();
-  }
-  const alvo = await resolverArquivo(url);
   if (!alvo) {
     res.writeHead(404);
     return res.end();
@@ -120,6 +116,6 @@ const servidor = createServer(async (req, res) => {
 
 servidor.listen(PORTA, '127.0.0.1', () => {
   console.log(
-    `e2e front em http://127.0.0.1:${PORTA}/app/ -> API ${API.origin}`,
+    `e2e front em http://127.0.0.1:${PORTA}/ -> API ${API.origin} (via /api)`,
   );
 });

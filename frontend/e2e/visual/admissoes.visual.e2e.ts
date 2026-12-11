@@ -36,10 +36,10 @@ test('mede a lista de Admissões com os dados do protótipo', async ({
   const viewport = page.viewportSize()!;
   const celular = info.project.name === 'celular';
   await mockarApi(page, referencia.url);
-  await page.route('**/admissoes/indicadores', (rota) =>
+  await page.route('**/api/admissoes/indicadores', (rota) =>
     rota.fulfill({ json: INDICADORES_ADMISSOES }),
   );
-  await page.route('**/admissoes?*', (rota) =>
+  await page.route('**/api/admissoes?*', (rota) =>
     rota.fulfill({ json: { itens: ADMISSOES, total: ADMISSOES.length } }),
   );
 
@@ -86,7 +86,7 @@ test('mede a lista de Admissões com os dados do protótipo', async ({
     : await page.screenshot({ fullPage: true });
 
   await page.setViewportSize(viewport);
-  await page.goto('/app/admissoes');
+  await page.goto('/admissoes');
   await page.addStyleTag({
     content: 'nav.barra { display: none !important; }',
   });

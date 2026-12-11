@@ -10,10 +10,10 @@ import { TELAS, type Tela } from './telas';
 // Só o conteúdo abaixo do topo (logo, lembretes e avatar) entra na comparação.
 const TELA = (id: string): Tela => TELAS.find((t) => t.id === id) as Tela;
 const CELULARES = [
-  { nome: 'nova', tela: TELA('novaPessoa'), rota: '/app/pessoas/nova' },
-  { nome: 'pessoa', tela: TELA('pessoa'), rota: '/app/pessoas/PES-LUCAS' },
-  { nome: 'mes', tela: TELA('mes'), rota: '/app/ponto/VIN-0003', agora: new Date('2026-11-25T10:00:00-03:00') },
-  { nome: 'novoPedido', tela: TELA('novoPedido'), rota: '/app/ausencias?novo=1' },
+  { nome: 'nova', tela: TELA('novaPessoa'), rota: '/pessoas/nova' },
+  { nome: 'pessoa', tela: TELA('pessoa'), rota: '/pessoas/PES-LUCAS' },
+  { nome: 'mes', tela: TELA('mes'), rota: '/ponto/VIN-0003', agora: new Date('2026-11-25T10:00:00-03:00') },
+  { nome: 'novoPedido', tela: TELA('novoPedido'), rota: '/ausencias?novo=1' },
 ] as readonly { nome: string; tela: Tela; rota: string; agora?: Date }[];
 const LARGURA = 390;
 const OCULTA_CONTROLES = `[aria-label="Controles de revisão"], div[style*="position: fixed"][style*="z-index: 100"] { display: none !important; }`;

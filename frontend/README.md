@@ -54,9 +54,8 @@ Rota `/admissao/<token>`, fora da moldura e sem login. O token fica só em memó
 
 - Executor: `@playwright/test` pinado em 1.65.2 (sem `^`), só Chromium, um worker, sem paralelismo.
 - Config: `playwright.config.ts`, dois projetos: `desktop` (1440x900) e `celular` (390x844, `isMobile`). Fluxo do analista: `e2e/fluxo-analista.e2e.ts` (só desktop: dados compartilhados). Fluxo do candidato: `e2e/fluxo-candidato.e2e.ts` (roda nos dois, cada um com empresa e admissão próprias). Helpers comuns: `e2e/comum.ts`.
-- Servidor do front: `e2e/servidor.mjs`. Serve o build de produção em `/app/` e faz proxy de
-  `/auth`, `/admissoes`, `/empresas`, `/pessoas`, `/publico` e `/saude` para o Nest, na mesma origem
-  (cookies SameSite=Strict). Sem dependências além do Node.
+- Servidor do front: `e2e/servidor.mjs`. Serve o build de produção na raiz (`/`) e repassa `/api/*` ao Nest sem o prefixo `/api`, na mesma
+  origem (cookies SameSite=Strict), reescrevendo o `Path` do cookie `/auth` para `/api/auth` como o nginx. Sem dependências além do Node.
 - Chromium: `npx playwright install chromium`. No Linux, se faltar `libasound.so.2` e não houver
   root, `apt-get download libasound2t64`, `dpkg -x` numa pasta própria e `LD_LIBRARY_PATH` só para o teste.
 

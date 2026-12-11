@@ -82,7 +82,7 @@ test('mede a tela de Login (entrar) contra o Painel', async ({
   await page.setViewportSize(
     celular ? { width: 390, height: alturaRef } : viewport,
   );
-  await page.goto('/app/login');
+  await page.goto('/login');
   await expect(
     page.getByRole('heading', { level: 2, name: /Entrar/ }),
   ).toBeVisible();

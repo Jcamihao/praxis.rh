@@ -10,10 +10,10 @@ import { iniciarReferencia, type ServidorReferencia } from './referencia';
 // só o conteúdo rolável de cada celular (abaixo do topo com logo e sino) entra na comparação.
 const KIT = 'praxis.rh Mobile.dc.html';
 const CELULARES = [
-  { nome: 'inicio', rotulo: 'Início', rota: '/app/' },
-  { nome: 'pessoas', rotulo: 'Pessoas', rota: '/app/pessoas' },
-  { nome: 'ponto', rotulo: 'Ponto', rota: '/app/ponto' },
-  { nome: 'ausencias', rotulo: 'Ausências', rota: '/app/ausencias' },
+  { nome: 'inicio', rotulo: 'Início', rota: '/' },
+  { nome: 'pessoas', rotulo: 'Pessoas', rota: '/pessoas' },
+  { nome: 'ponto', rotulo: 'Ponto', rota: '/ponto' },
+  { nome: 'ausencias', rotulo: 'Ausências', rota: '/ausencias' },
 ] as const;
 // Tela do aparelho: 390 px menos 10 px de moldura de cada lado.
 const LARGURA_TELA = 370;
