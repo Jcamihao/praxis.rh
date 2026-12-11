@@ -1,0 +1,30 @@
+# Plano: app na raiz do domínio, landing em "/" e API em "/api" (2026-12-11)
+
+Decisões do dono (2026-12-11): (1) tirar o `/app/` das rotas do app; `rh.praxishq.com.br/` serve a landing, `/login` o login e as demais rotas do app continuam iguais, sem o prefixo; (2) a API passa a ficar em `/api/`, com o nginx tirando o prefixo antes de repassar ao backend (backend sem mudança de rotas); (3) `/app/*` redireciona para `/*` (links de e-mail já enviados continuam valendo); (4) a landing ganha um link "Entrar" para `/login` na navbar; (5) domínio da landing: `rh.praxishq.com.br` (assumido pelo handoff; o dono não corrigiu).
+
+## Por que /api
+As rotas do app e as da API têm os mesmos nomes (`/pessoas`, `/admissoes`, `/ponto`, `/ausencias`, `/lembretes`, `/folha`, `/empresas`, `/inicio`). Sem prefixo, abrir a tela e chamar a API caem no mesmo endereço. `/api/` separa os dois sem mexer no backend.
+
+## Mudanças
+1. **Front (`frontend/`).** `angular.json` `baseHref` de `/app/` para `/`; as chamadas HTTP passam a usar base `/api` (ponto único no núcleo HTTP; nenhuma tela monta URL de API sozinha); `proxy.conf.json` do `ng serve` com o prefixo `/api` (reescrevendo para a raiz do backend); trechos com `/app/` fixo (`main.ts`, `montar-mensagem-link.ts` e specs); `playwright.config.ts`, `e2e/servidor.mjs` e os 57 pontos do harness e2e/visual.
+2. **Backend.** Só o link do e-mail de admissão em `backend/src/admissoes/email-admissao.ts`: `${base}/app/admissao/${token}` vira `${base}/admissao/${token}`; ajustar specs e `backend/test/mensageria-admissoes.e2e-spec.ts`. O `Path` do cookie de renovação continua `/auth`; o nginx reescreve com `proxy_cookie_path /auth /api/auth`.
+3. **nginx.** `frontend/nginx.conf` e o da VPS (repositório `Jcamihao/infra-vps`, `apps/praxis-rh`, aplicado pelo dono): `location = /` e `/contratar` servem a landing estática (build separado em `landing/`); `location /api/` com `proxy_pass http://backend:3000/` (barra final tira o prefixo) e cabeçalhos como hoje; `location ^~ /app/` com `return 301` para a mesma rota sem `/app`; o resto cai no `index.html` do app. Resolver colisão de arquivos entre os dois builds (nomes iguais em `assets/` ou ícones): conferir as listas de arquivos e, se houver nome repetido, mover os da landing para uma pasta própria.
+4. **Landing.** Link "Entrar" para `/login` na navbar e no menu do celular (muda a referência aprovada: atualizar a referência versionada, o texto-contrato e o harness de pixel, com o dono ciente); canonical, Open Graph, JSON-LD e sitemap para o domínio `rh.praxishq.com.br`.
+5. **Docs e scripts.** `README.md`, `docker-compose.yml`, `frontend/Dockerfile`, `scripts/`, `docs/HANDOFF.md`, `docs/PLANO-LANDING.md`.
+
+## Ordem
+Branch `feat/rotas-sem-app` a partir da `develop`. A etapa 5 da landing (SEO) termina antes, em `feat/landing-angular`. 1) backend (link) com testes; 2) front (baseHref, base `/api`, proxy) com specs; 3) nginx do repositório; 4) e2e/harness atualizados e rodados; 5) landing: "Entrar" e domínio, depois do merge das duas branches; 6) docs. Subagentes: haiku para trocas mecânicas, sonnet para nginx e para o harness; revisor obrigatório no nginx e no cookie de renovação (sessão).
+
+## Critério de pronto
+- Rotas do app abrem sem `/app`; `/` mostra a landing; `/login` mostra o login; `/app/x` redireciona para `/x`.
+- Login, renovação de sessão (cookie de refresh enviado a `/api/auth/renovar`) e logout funcionam em pilha real; CSRF e CORS continuam valendo; link de admissão do candidato abre sem `/app`.
+- Specs do front e do backend, e2e do app e harness visual passando.
+
+## Riscos e limitações
+- Cookie de refresh: se o `proxy_cookie_path` falhar, a sessão não renova (testar em pilha real com nginx).
+- Colisão de nomes entre a landing e o app no mesmo domínio (assets).
+- Links de e-mail antigos dependem do redirecionamento `/app/*`.
+- Marcadores e favoritos de `/app/...` dependem do mesmo redirecionamento.
+
+## Não verificado
+Nada foi implementado. O nginx da VPS não foi lido (só o do repositório); a aplicação na VPS é do dono.
