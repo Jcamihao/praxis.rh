@@ -4,8 +4,8 @@ import { CarregarPainelPessoasUseCase } from '../../pessoas/aplicacao/carregar-p
 export type PessoaDaFolha = { nome: string; cargo: string };
 
 /**
- * Adaptador da lacuna do GET /folha/competencias/:id/linhas, que só devolve vinculoId.
- * Quando o backend passar a devolver pessoa {nome, cargo}, apague esta classe e leia direto da linha.
+ * Nome e cargo por vínculo para telas que não vêm das linhas (13º, consolidação).
+ * As linhas da folha já trazem pessoa {nome, cargo}.
  */
 @Injectable({ providedIn: 'root' })
 export class PessoasDaFolha {
