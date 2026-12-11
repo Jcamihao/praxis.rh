@@ -220,3 +220,7 @@
   font-size: 13px;
   color: #55555a;
 }
+
+.tentar-novamente {
+  @include botoes.botao-tentar-novamente;
+}

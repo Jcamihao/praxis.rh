@@ -48,8 +48,8 @@
   @if (servico.erro(); as texto) {
     <section class="estado">
       <prax-aviso-erro [texto]="texto" />
-      <button type="button" class="secundario" (click)="servico.recarregar()">
-        Tentar de novo
+      <button type="button" class="tentar-novamente" (click)="servico.recarregar()">
+        <prax-icone nome="recarregar" />Tentar de novo
       </button>
     </section>
   } @else if (servico.carregando()) {
