@@ -95,6 +95,19 @@ describe('TelaFolhaHoleriteService', () => {
     expect(servico.erro()).toBe('competencia sem calculo');
   });
 
+  it('422 cpf ausente mostra a frase clara de CPF', async () => {
+    configurar(async () => {
+      throw Object.assign(new Error('x'), {
+        status: 422,
+        mensagem: 'cpf ausente',
+      });
+    });
+    await servico.iniciar();
+    expect(servico.erro()).toBe(
+      'Esta pessoa está sem CPF no cadastro. Complete o CPF para gerar o holerite.',
+    );
+  });
+
   it('baixa o PDF da linha com o nome do arquivo do contrato', async () => {
     await servico.iniciar();
     await servico.baixarPdfDoHolerite();

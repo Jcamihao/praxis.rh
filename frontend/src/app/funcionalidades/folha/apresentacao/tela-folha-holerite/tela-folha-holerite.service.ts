@@ -5,6 +5,7 @@ import {
   BaixarHoleritePdfUseCase,
   ObterHoleriteUseCase,
 } from '../../aplicacao/folha.use-cases';
+import { mensagemDeHolerite } from '../mensagem-folha';
 import { ehLiquidoNegativo } from '../../dominio/folha';
 import {
   ehPrevia,
@@ -60,7 +61,7 @@ export class TelaFolhaHoleriteService {
       this.holerite.set(await this.obter.executar(this.linhaId));
     } catch (falha) {
       this.erro.set(
-        mensagemDeFalha(falha, 'Não foi possível carregar o holerite.'),
+        mensagemDeHolerite(falha, 'Não foi possível carregar o holerite.'),
       );
     } finally {
       this.carregando.set(false);
