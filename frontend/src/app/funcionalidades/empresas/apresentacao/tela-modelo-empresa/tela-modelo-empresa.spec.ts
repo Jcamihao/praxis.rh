@@ -55,7 +55,15 @@ describe('TelaModeloEmpresa', () => {
     return {
       elemento,
       estabilizar,
-      texto: () => elemento.textContent ?? '',
+      texto: () =>
+        [
+          elemento.textContent ?? '',
+          ...[
+            ...elemento.querySelectorAll<HTMLInputElement>(
+              'input[aria-label="Nome do documento"]',
+            ),
+          ].map((campo) => campo.value),
+        ].join(' '),
       botao,
       clicar: async (rotulo: string) => {
         botao(rotulo)!.click();
@@ -69,8 +77,16 @@ describe('TelaModeloEmpresa', () => {
         ).servico.salvar(),
       digitarTipo: async (valor: string) => {
         const campo = elemento.querySelector<HTMLInputElement>(
-          'input[aria-label="Tipo de documento"]',
+          'input[aria-label="Novo documento"]',
         )!;
+        campo.value = valor;
+        campo.dispatchEvent(new Event('input'));
+        await estabilizar();
+      },
+      renomearLinha: async (i: number, valor: string) => {
+        const campo = elemento.querySelectorAll<HTMLInputElement>(
+          'input[aria-label="Nome do documento"]',
+        )[i];
         campo.value = valor;
         campo.dispatchEvent(new Event('input'));
         await estabilizar();
@@ -81,6 +97,9 @@ describe('TelaModeloEmpresa', () => {
   beforeEach(() => {
     ler.mockReset();
     salvar.mockReset();
+    salvar.mockImplementation((_empresaId: string, itens: unknown) =>
+      Promise.resolve(itens),
+    );
     ler.mockResolvedValue(modeloInicial);
     TestBed.configureTestingModule({
       providers: [
@@ -144,9 +163,45 @@ describe('TelaModeloEmpresa', () => {
     expect(t.botao('Adicionar')!.disabled).toBe(true);
     expect(
       t.elemento.querySelector<HTMLInputElement>(
-        'input[aria-label="Tipo de documento"]',
+        'input[aria-label="Novo documento"]',
       )!.disabled,
     ).toBe(true);
+  });
+
+  it('ANALISTA não vê o campo de renomear as linhas', async () => {
+    const t = await montar('ANALISTA');
+
+    expect(
+      t.elemento.querySelector('input[aria-label="Nome do documento"]'),
+    ).toBeNull();
+  });
+
+  it('ADMIN renomeia uma linha e o rótulo padrão vira código ao salvar', async () => {
+    const t = await montar('ADMIN');
+
+    await t.renomearLinha(1, 'Comprovante de residência');
+
+    expect(t.texto()).toContain('Alterações não salvas.');
+    await t.clicar('Salvar modelo');
+    expect(salvar).toHaveBeenCalledWith('e1', [
+      { tipo: 'CPF', obrigatorio: true },
+      { tipo: 'COMPROVANTE_RESIDENCIA', obrigatorio: false },
+    ]);
+  });
+
+  it('renomear para um nome repetido barra o salvar e marca a linha', async () => {
+    const t = await montar('ADMIN');
+
+    await t.renomearLinha(1, 'CPF');
+    await t.clicar('Salvar modelo');
+
+    expect(t.elemento.querySelector('[role="alert"]')?.textContent).toContain(
+      'Esse tipo já está na lista. Escolha outro.',
+    );
+    expect(salvar).not.toHaveBeenCalled();
+
+    await t.renomearLinha(1, 'Foto 3x4');
+    expect(t.elemento.querySelector('[role="alert"]')).toBeNull();
   });
 
   it('mostra Alterações não salvas depois de mudar', async () => {
@@ -192,17 +247,22 @@ describe('TelaModeloEmpresa', () => {
     expect(salvar).toHaveBeenCalledWith('e1', modeloInicial);
   });
 
-  it('lista vazia não vai ao servidor e mostra a mensagem', async () => {
+  it('não deixa apagar a última linha e barra salvar sem conferência', async () => {
     const t = await montar('ADMIN');
-    await t.clicar('Remover');
-    await t.clicar('Remover');
 
-    await t.clicar('Salvar modelo');
+    await t.clicar('Remover'); // sobra 1
+    await t.clicar('Remover'); // barrado
 
     expect(t.elemento.querySelector('[role="alert"]')?.textContent).toContain(
       'Adicione pelo menos um documento ao modelo.',
     );
-    expect(salvar).not.toHaveBeenCalled();
+    expect(t.texto()).toContain('Foto 3x4');
+
+    await t.clicar('Salvar modelo');
+
+    expect(salvar).toHaveBeenCalledWith('e1', [
+      { tipo: 'FOTO_3X4', obrigatorio: false },
+    ]);
   });
 
   it('422 do servidor mantém o item digitado na lista e mostra a mensagem', async () => {

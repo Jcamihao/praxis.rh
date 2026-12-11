@@ -29,7 +29,7 @@ describe('CalendarioAusencias', () => {
     ]);
     fixture.detectChanges();
     const elemento = fixture.nativeElement as HTMLElement;
-    expect(elemento.textContent).toContain('Férias, pendente');
+    expect(elemento.textContent).toMatch(/Férias\s+· pendente/);
     expect(elemento.querySelector('.barra')?.getAttribute('aria-label')).toBe(
       'Férias, 05/12 – 11/12, pedida',
     );

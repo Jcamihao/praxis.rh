@@ -1,22 +1,70 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { comparar, type Comparacao } from './comparacao';
-import { capturaReferencia, CASCO, iniciarReferencia, type ServidorReferencia } from './referencia';
-import { TELA_INICIO } from './telas';
+import {
+  alturaDoPng,
+  DATA_FIXA,
+  fimDaMoldura,
+  gravar,
+  mockarApi,
+  resumo,
+  SAIDA,
+} from './apoio';
+import { comparar } from './comparacao';
+import {
+  capturaReferencia,
+  iniciarReferencia,
+  type ServidorReferencia,
+} from './referencia';
+import { TELAS, type Tela } from './telas';
 
-// Medição (não é gate ainda): topo e Início do app contra a referência, no viewport do projeto.
-// O app roda com a API mockada (sessão do administrador e 500 nas demais rotas): mede a moldura, não os dados.
-const SAIDA = join(__dirname, 'saida');
-const PERFIL = {
-  id: 'ref-admin',
-  nome: 'Marina Santos',
-  email: 'marina@contabilbase.com.br',
-  papel: 'ADMIN',
-  escritorio: { id: 'ref', nome: 'Contabilbase' },
-  modulos: ['PESSOAS', 'ADMISSAO', 'PONTO', 'FERIAS', 'FOLHA'],
-};
-const PREFIXOS_DA_API = ['/inicio', '/pessoas', '/admissoes', '/ponto', '/ausencias', '/lembretes', '/empresas', '/configuracoes', '/folha'];
+// Medição do CONTEÚDO (abaixo da moldura) de Início e Pessoas no desktop: referência x app.
+// O celular tem teste próprio (celular.visual.e2e.ts), contra o kit "praxis.rh Mobile.dc.html".
+const TELA = (id: string): Tela => TELAS.find((t) => t.id === id) as Tela;
+const TELAS_MEDIDAS = [
+  { nome: 'inicio', tela: TELA('inicio'), rota: '/app/' },
+  { nome: 'pessoas', tela: TELA('pessoas'), rota: '/app/pessoas' },
+  { nome: 'nova', tela: TELA('novaPessoa'), rota: '/app/pessoas/nova' },
+  { nome: 'pessoa', tela: TELA('pessoa'), rota: '/app/pessoas/PES-LUCAS' },
+  {
+    nome: 'pessoa-vinculos',
+    tela: TELA('pessoa'),
+    rota: '/app/pessoas/PES-LUCAS',
+    aba: /^Vínculos/,
+  },
+  {
+    nome: 'ponto',
+    tela: TELA('ponto'),
+    rota: '/app/ponto',
+    agora: new Date('2026-12-03T15:20:00-03:00'),
+  },
+  {
+    nome: 'mes',
+    tela: TELA('mes'),
+    rota: '/app/ponto/VIN-0003',
+    agora: new Date('2026-11-25T10:00:00-03:00'),
+  },
+  { nome: 'ausencias', tela: TELA('ausencias'), rota: '/app/ausencias' },
+  {
+    nome: 'pessoa-admissoes',
+    tela: TELA('pessoa'),
+    rota: '/app/pessoas/PES-LUCAS',
+    aba: /^Admissões ligadas/,
+  },
+] as readonly {
+  nome: string;
+  tela: Tela;
+  rota: string;
+  aba?: RegExp;
+  agora?: Date;
+}[];
+
+/** Abre a aba (nas duas telas) antes de medir. */
+const abrirAba =
+  (aba?: RegExp) =>
+  async (pagina: Page): Promise<void> => {
+    if (aba) await pagina.getByRole('tab', { name: aba }).click();
+  };
 
 let referencia: ServidorReferencia;
 
@@ -28,65 +76,58 @@ test.afterAll(async () => {
   await referencia.fechar();
 });
 
-function mockarApi(pagina: Page): Promise<void> {
-  return pagina.route('**/*', (rota) => {
-    const url = rota.request().url();
-    const caminho = new URL(url).pathname;
-    if (url.startsWith(referencia.url) || caminho.startsWith('/app/')) return rota.continue();
-    if (caminho === '/auth/eu') return rota.fulfill({ json: PERFIL });
-    const ehApi = PREFIXOS_DA_API.some((p) => caminho === p || caminho.startsWith(`${p}/`)) || caminho.startsWith('/auth/');
-    return ehApi ? rota.fulfill({ status: 500, json: {} }) : rota.continue();
+for (const medida of TELAS_MEDIDAS) {
+  test(`mede conteúdo de ${medida.nome}: referência x app`, async ({
+    page,
+  }, info) => {
+    test.skip(
+      info.project.name !== 'desktop',
+      'o celular é medido contra o kit Mobile',
+    );
+    test.setTimeout(300_000);
+    const projeto = info.project.name;
+    const largura = page.viewportSize()?.width ?? 1440;
+    mkdirSync(SAIDA, { recursive: true });
+    await page.clock.setFixedTime(medida.agora ?? DATA_FIXA);
+    await mockarApi(page, referencia.url);
+
+    const ref = await capturaReferencia(
+      page,
+      referencia.url,
+      medida.tela,
+      abrirAba(medida.aba),
+    );
+    const alturaRef = alturaDoPng(ref);
+    const corteRef = await fimDaMoldura(page, 'header');
+
+    // O app tem scroll interno: a altura do viewport vai à altura da referência para a página inteira caber.
+    await page.setViewportSize({ width: largura, height: alturaRef });
+    await page.goto(medida.rota);
+    await page.locator('header.topo').waitFor();
+    await page.waitForTimeout(1000);
+    await abrirAba(medida.aba)(page);
+    await page.waitForTimeout(500);
+    const app = await page.screenshot({ fullPage: true });
+    const corteApp = await fimDaMoldura(page, 'header.topo');
+
+    const c = await comparar(page, ref, app, { a: corteRef, b: corteApp });
+    gravar(projeto, `${medida.nome}-referencia`, ref);
+    gravar(projeto, `${medida.nome}-app`, app);
+    gravar(projeto, `${medida.nome}-diff`, c.diffPng);
+    writeFileSync(
+      join(SAIDA, `medicao-${projeto}-${medida.nome}.json`),
+      JSON.stringify(
+        {
+          projeto,
+          tela: medida.nome,
+          data: new Date().toISOString(),
+          cortes: { referencia: corteRef, app: corteApp },
+          conteudo: resumo(c),
+        },
+        null,
+        2,
+      ),
+    );
+    expect(c.pixels).toBeGreaterThan(0);
   });
 }
-
-async function cabecalhoDaReferencia(pagina: Page): Promise<Buffer> {
-  await pagina.goto(`${referencia.url}/${encodeURI(CASCO)}`);
-  const topo = pagina.locator('header').first();
-  await topo.waitFor();
-  await pagina.waitForTimeout(2000);
-  return topo.screenshot();
-}
-
-async function telasDoApp(pagina: Page): Promise<{ topo: Buffer; inicio: Buffer }> {
-  await pagina.goto('/app/');
-  const topo = pagina.locator('header.topo');
-  await topo.waitFor();
-  await pagina.waitForTimeout(1000);
-  return { topo: await topo.screenshot(), inicio: await pagina.screenshot({ fullPage: true }) };
-}
-
-function gravar(projeto: string, nome: string, png: Buffer | string): void {
-  const bytes = typeof png === 'string' ? Buffer.from(png, 'base64') : png;
-  writeFileSync(join(SAIDA, `${projeto}-${nome}.png`), bytes);
-}
-
-function resumo(c: Comparacao): Omit<Comparacao, 'diffPng'> {
-  const { diffPng: _descartado, ...dados } = c;
-  return dados;
-}
-
-test('mede topo e Início: referência x app', async ({ page }, info) => {
-  test.setTimeout(300_000);
-  const projeto = info.project.name;
-  mkdirSync(SAIDA, { recursive: true });
-  await mockarApi(page);
-
-  const topoRef = await cabecalhoDaReferencia(page);
-  const inicioRef = await capturaReferencia(page, referencia.url, TELA_INICIO);
-  const app = await telasDoApp(page);
-
-  const topo = await comparar(page, topoRef, app.topo);
-  const inicio = await comparar(page, inicioRef, app.inicio);
-
-  gravar(projeto, 'topo-referencia', topoRef);
-  gravar(projeto, 'topo-app', app.topo);
-  gravar(projeto, 'topo-diff', topo.diffPng);
-  gravar(projeto, 'inicio-referencia', inicioRef);
-  gravar(projeto, 'inicio-app', app.inicio);
-  gravar(projeto, 'inicio-diff', inicio.diffPng);
-  writeFileSync(
-    join(SAIDA, `medicao-${projeto}.json`),
-    JSON.stringify({ projeto, data: new Date().toISOString(), topo: resumo(topo), inicio: resumo(inicio) }, null, 2),
-  );
-  expect(topo.pixels).toBeGreaterThan(0);
-});

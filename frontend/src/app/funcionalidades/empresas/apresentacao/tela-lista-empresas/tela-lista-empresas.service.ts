@@ -4,7 +4,8 @@ import { mensagemDeErro } from '../../../../compartilhado/mensagem-erro';
 import { ListarEmpresasUseCase } from '../../aplicacao/listar-empresas.use-case';
 import type { Empresa } from '../../dominio/empresa';
 
-const TAMANHO_PAGINA = 20;
+/** Página de 50 (design Painel: "até 50 por página"). */
+const TAMANHO_PAGINA = 50;
 
 /** Estado da tela Empresas: página atual, formulário inline aberto e aviso de cadastro. */
 @Injectable()

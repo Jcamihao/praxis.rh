@@ -1,14 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 import { TelaLoginService } from './tela-login.service';
 
 /** Tela de login (Painel do design): uma mensagem só, sem dizer qual campo errou. */
 @Component({
   selector: 'prax-tela-login',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoErro, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   providers: [TelaLoginService],
   templateUrl: './tela-login.html',
   styleUrl: './tela-login.scss',

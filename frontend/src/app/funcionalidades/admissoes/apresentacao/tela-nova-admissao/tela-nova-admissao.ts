@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import type { ErroApi } from '../../../../nucleo/http/erro-api';
 import { RepositorioEmpresas } from '../../../empresas/aplicacao/repositorio-empresas';
 import { CriarAdmissaoUseCase } from '../../aplicacao/criar-admissao.use-case';
@@ -15,6 +17,7 @@ import {
 } from '../../aplicacao/repositorio-pessoas';
 import { dataInicioValida } from '../../dominio/data-inicio';
 import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
+import { Icone } from '../../../../compartilhado/icone/icone';
 
 const LIMITE_EMPRESAS = 50;
 
@@ -25,7 +28,7 @@ const LIMITE_EMPRESAS = 50;
 @Component({
   selector: 'prax-nova-admissao',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoErro, ReactiveFormsModule],
+  imports: [AvisoErro, Icone, ReactiveFormsModule, RouterLink],
   templateUrl: './tela-nova-admissao.html',
   styleUrl: './tela-nova-admissao.scss',
 })
@@ -58,7 +61,17 @@ export class TelaNovaAdmissao {
   protected readonly link = signal<{
     mensagem: string;
     copiado: boolean;
+    admissaoId: string;
   } | null>(null);
+
+  protected readonly titulo = computed(() =>
+    this.link() ? 'Admissão criada' : 'Nova admissão',
+  );
+  protected readonly subtitulo = computed(() =>
+    this.link()
+      ? 'Copie o link e mande para o candidato.'
+      : 'Cadastre a admissão e mande o link para o candidato.',
+  );
 
   protected readonly tentouSalvar = signal(false);
 
@@ -157,6 +170,7 @@ export class TelaNovaAdmissao {
           criada.linkExpiraEm,
         ),
         copiado: false,
+        admissaoId: criada.id,
       });
     } catch (falha) {
       const erro = falha as ErroApi;
@@ -176,6 +190,17 @@ export class TelaNovaAdmissao {
     if (!atual) return;
     await navigator.clipboard?.writeText(atual.mensagem);
     this.link.set({ ...atual, copiado: true });
+  }
+
+  protected criarOutra(): void {
+    this.link.set(null);
+    this.form.reset();
+    this.termoPessoa.set('');
+    this.opcoesPessoa.set([]);
+    this.pessoaEscolhida.set(null);
+    this.nomeNovaPessoa.set('');
+    this.erros.set([]);
+    this.tentouSalvar.set(false);
   }
 
   protected aoDigitarPessoa(evento: Event): void {

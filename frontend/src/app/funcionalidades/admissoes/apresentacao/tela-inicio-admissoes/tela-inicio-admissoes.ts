@@ -9,9 +9,16 @@ import {
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { SessaoStore } from '../../../auth/aplicacao/sessao.store';
-import { saudacao } from '../../../inicio/dominio/saudacao';
+import { dataPorExtenso, saudacao } from '../../../inicio/dominio/saudacao';
+import { Icone } from '../../../../compartilhado/icone/icone';
+import { pluralizar } from '../../dominio/plural';
+import {
+  rotuloStatus,
+  type StatusAdmissao,
+} from '../../dominio/status-admissao';
 
-interface InicioAdmissoes {
+/** Resposta de GET /admissoes/inicio (Visão geral do Início de admissões). */
+export interface InicioAdmissoes {
   total: number;
   exportadasSemana: number;
   indicadores: {
@@ -35,7 +42,7 @@ interface InicioAdmissoes {
 
 @Component({
   selector: 'prax-inicio-admissoes',
-  imports: [RouterLink],
+  imports: [Icone, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tela-inicio-admissoes.html',
   styleUrl: './tela-inicio-admissoes.scss',
@@ -50,20 +57,16 @@ export class TelaInicioAdmissoes {
     () => (this.sessao.perfil()?.nome ?? '').split(' ')[0],
   );
   protected readonly saudacao = saudacao(new Date());
-  protected readonly data = new Intl.DateTimeFormat('pt-BR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'America/Sao_Paulo',
-  })
-    .format(new Date())
-    .replace(/^./, (letra) => letra.toUpperCase());
-  protected readonly status = [
-    ['AGUARDANDO_CANDIDATO', 'Aguardando candidato'],
-    ['EM_CONFERENCIA', 'Em conferência'],
-    ['COMPLETA', 'Completa'],
-    ['EXPORTADA', 'Exportada'],
+  protected readonly data = dataPorExtenso(new Date());
+  /** Etapas da seção 03, na ordem do protótipo. */
+  protected readonly etapas: readonly StatusAdmissao[] = [
+    'AGUARDANDO_CANDIDATO',
+    'EM_CONFERENCIA',
+    'COMPLETA',
+    'EXPORTADA',
   ];
+  protected readonly rotuloStatus = rotuloStatus;
+  protected readonly pluralizar = pluralizar;
 
   constructor() {
     void this.carregar();
@@ -85,24 +88,35 @@ export class TelaInicioAdmissoes {
     }
   }
 
-  protected quantidade(status: string): number {
+  protected quantidade(status: StatusAdmissao): number {
     return (
       this.dados()?.estados.find((item) => item.status === status)?.total ?? 0
     );
   }
-  protected proporcao(status: string): number {
+
+  /** A barra mais cheia da seção é a de maior quantidade (100%). */
+  protected proporcao(status: StatusAdmissao): number {
     const maior = Math.max(
       0,
-      ...this.status.map(([codigo]) => this.quantidade(codigo)),
+      ...this.etapas.map((etapa) => this.quantidade(etapa)),
     );
     return maior ? (this.quantidade(status) / maior) * 100 : 0;
   }
 
   protected prazo(dias: number): string {
     return dias < 0
-      ? `atrasada há ${Math.abs(dias)} ${dias === -1 ? 'dia' : 'dias'}`
+      ? `atrasada há ${pluralizar(Math.abs(dias), 'dia', 'dias')}`
       : dias === 0
-        ? 'Começa hoje'
-        : `começa em ${dias} ${dias === 1 ? 'dia' : 'dias'}`;
+        ? 'começa hoje'
+        : `começa em ${pluralizar(dias, 'dia', 'dias')}`;
+  }
+
+  /** Só ganha pílula o prazo de quem ainda age no prazo: em até 7 dias. */
+  protected prazoDestaque(dias: number): boolean {
+    return dias <= 7;
+  }
+
+  protected prazoAtrasado(dias: number): boolean {
+    return dias < 0;
   }
 }

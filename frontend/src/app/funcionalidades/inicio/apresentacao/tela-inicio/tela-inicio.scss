@@ -1,3 +1,9 @@
+/* Referência: line-height normal (o app usa 1.5 no corpo). */
+:host {
+  display: block;
+  line-height: normal;
+}
+
 /* Topo preto (kit Dashboard): continua a barra preta da moldura, com a saudação e as quatro frases. */
 .hero {
   display: flex;
@@ -6,7 +12,7 @@
   background: var(--prax-preto);
   color: var(--prax-branco);
   margin: -28px calc(var(--prax-margem-pagina) * -1) 32px;
-  padding: 32px var(--prax-margem-pagina) 40px;
+  padding: 32px calc(var(--prax-margem-pagina) - 32px) 40px;
 }
 
 .cabeca {
@@ -46,7 +52,6 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 0.22em;
-  min-height: var(--prax-alvo-toque);
   color: var(--prax-branco);
   font-family: var(--prax-fonte-titulo);
   font-weight: 900;
@@ -69,6 +74,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
+  margin-inline: -32px;
 }
 
 .erro {
@@ -92,10 +98,9 @@
 /* Celular (kit Mobile): saudação em duas linhas, frases de 36 px, sem o texto de pedidos à direita. */
 @media (max-width: 720px) {
   .hero {
-    gap: 8px;
+    gap: 16px;
     margin-bottom: 8px;
-    padding-top: 8px;
-    padding-bottom: 16px;
+    padding: 24px var(--prax-margem-pagina) 32px;
   }
 
   .cabeca {
@@ -108,7 +113,7 @@
   }
 
   .saudacao {
-    font-size: 20px;
+    font-size: 22px;
   }
 
   .data {
@@ -120,15 +125,16 @@
   }
 
   .frases {
-    font-size: 28px;
+    font-size: 36px;
   }
 
   .frase {
-    min-height: var(--prax-alvo-toque);
-    line-height: 1;
+    gap: 0.22em;
+    line-height: 1.1;
   }
 
   .secoes {
     gap: 0;
+    margin-inline: 0;
   }
 }

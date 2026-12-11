@@ -6,6 +6,7 @@ import {
   hojeSaoPaulo,
   inicioJanela,
   maioresSaldos,
+  marcasDoEixo,
   mesesDeVinculo,
   montarGantt,
   periodoValido,
@@ -37,6 +38,20 @@ describe('datas de Ausências', () => {
 
   it('janela começa no dia 1 do mês de hoje', () => {
     expect(inicioJanela('2026-12-05')).toBe('2026-12-01');
+  });
+
+  it('marca as quatro semanas do primeiro mês e o dia 11 do mês seguinte', () => {
+    const marcas = marcasDoEixo('2026-12-01');
+    expect(marcas.map(({ rotulo }) => rotulo)).toEqual([
+      '1 dez',
+      '7',
+      '14',
+      '21',
+      '28',
+      '1 jan',
+      '11',
+    ]);
+    expect(marcas[5].esquerdaPct).toBeCloseTo((31 / 49) * 100);
   });
 
   it('valida período: formato e fim não antes do início', () => {

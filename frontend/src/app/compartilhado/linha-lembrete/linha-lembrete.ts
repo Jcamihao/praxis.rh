@@ -29,6 +29,9 @@ export class LinhaLembrete {
   readonly rotuloData = input.required<string>();
   readonly tom = input<TomLinhaLembrete>('proximo');
   readonly concluido = input(false);
+  /** Opcionais: o backend ainda não devolve o nome da pessoa da admissão nem quem criou o lembrete. */
+  readonly admissaoNome = input<string | null>(null);
+  readonly criadoPor = input<string | null>(null);
   readonly ocupado = input(false);
   readonly editando = input(false);
   readonly salvando = input(false);
@@ -41,6 +44,7 @@ export class LinhaLembrete {
   readonly mascara = input<(valor: string) => string>((valor) => valor);
 
   readonly alternar = output<void>();
+  readonly abrirAdmissao = output<void>();
   readonly editar = output<void>();
   readonly apagar = output<void>();
   readonly cancelar = output<void>();

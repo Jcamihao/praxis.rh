@@ -82,6 +82,14 @@
             [erro]="e()['telefone'] ?? null"
             (alterou)="servico.definir('telefone', $event)"
           />
+          <prax-campo-formulario
+            idCampo="pessoa-email"
+            rotulo="E-mail"
+            placeholder="nome@email.com"
+            modo="email"
+            [opcional]="true"
+            [desabilitado]="true"
+          />
         </div>
       </prax-secao-editorial>
 

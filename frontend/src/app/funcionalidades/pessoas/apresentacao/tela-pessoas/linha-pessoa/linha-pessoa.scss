@@ -1,5 +1,6 @@
 :host {
   display: block;
+  line-height: normal;
 }
 
 .cabecalho {
@@ -57,48 +58,34 @@
   align-items: center;
 }
 
-/* Material-base: texto com marcador de status, sem pílulas coloridas. */
+/* Etiqueta do protótipo: pastel com cantos de 6 px; Ausente fica só com contorno tracejado. */
 .etiqueta {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--prax-cinza);
+  padding: 3px 8px;
+  border: 1px dashed transparent;
+  border-radius: 6px;
+  background: var(--pastel-blue);
+  color: var(--prax-preto);
   font-size: 14px;
   font-weight: 500;
   line-height: 1.15;
   white-space: nowrap;
 
-  &::before {
-    content: '';
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--prax-preto);
-  }
-
   &.atrasado {
-    &::before {
-      background: var(--prax-azul);
-    }
+    background: var(--pastel-yellow);
   }
 
   &.ferias {
-    &::before {
-      background: var(--prax-apoio-4);
-    }
+    background: var(--pastel-periwinkle);
   }
 
   &.ausente,
   &.sem {
-    &::before {
-      box-sizing: border-box;
-      border: 1.5px solid var(--prax-cinza);
-      background: transparent;
-    }
+    border-color: var(--prax-cinza);
+    border-radius: var(--prax-raio-pill);
+    background: transparent;
+    color: var(--prax-cinza);
   }
 }
 
@@ -165,7 +152,7 @@
   }
 
   .nome {
-    font-size: 16px;
+    font-size: 20px;
   }
 
   .situacao {
@@ -177,12 +164,7 @@
   }
 
   .etiqueta {
-    font-size: 12px;
-
-    &::before {
-      width: 7px;
-      height: 7px;
-    }
+    font-size: 13px;
   }
 
   .detalhe {

@@ -12,6 +12,9 @@ export type Comparacao = {
   diffPng: string;
 };
 
+/** Pixels cortados do topo de cada imagem (ex.: a moldura, que não entra na comparação de conteúdo). */
+export type Corte = { a: number; b: number; /** Limite de altura comparada (ex.: ignora o vão sob o conteúdo, que pertence à moldura). */ altura?: number };
+
 /** Limiar por canal somado (0 a 765): acima disso o pixel conta como diferente. */
 const LIMIAR = 30;
 
@@ -19,9 +22,9 @@ const LIMIAR = 30;
  * Compara dois PNGs pixel a pixel dentro do Chromium (canvas), sem dependência nova.
  * Área fora de uma das imagens conta como diferente.
  */
-export async function comparar(pagina: Page, a: Buffer, b: Buffer): Promise<Comparacao> {
+export async function comparar(pagina: Page, a: Buffer, b: Buffer, cortes: Corte = { a: 0, b: 0 }): Promise<Comparacao> {
   return pagina.evaluate(
-    async ({ da, db, limiar }) => {
+    async ({ da, db, limiar, cortA, cortB, limite }) => {
       const carrega = (src: string) =>
         new Promise<HTMLImageElement>((ok, falha) => {
           const img = new Image();
@@ -31,17 +34,17 @@ export async function comparar(pagina: Page, a: Buffer, b: Buffer): Promise<Comp
         });
       const [ia, ib] = await Promise.all([carrega(da), carrega(db)]);
       const largura = Math.max(ia.width, ib.width);
-      const altura = Math.max(ia.height, ib.height);
-      const pixelsDe = (img: HTMLImageElement) => {
+      const altura = limite ?? Math.max(ia.height - cortA, ib.height - cortB);
+      const pixelsDe = (img: HTMLImageElement, corte: number) => {
         const c = document.createElement('canvas');
         c.width = largura;
         c.height = altura;
         const x = c.getContext('2d') as CanvasRenderingContext2D;
-        x.drawImage(img, 0, 0);
+        x.drawImage(img, 0, corte, img.width, img.height - corte, 0, 0, img.width, img.height - corte);
         return x.getImageData(0, 0, largura, altura).data;
       };
-      const pa = pixelsDe(ia);
-      const pb = pixelsDe(ib);
+      const pa = pixelsDe(ia, cortA);
+      const pb = pixelsDe(ib, cortB);
       const saida = document.createElement('canvas');
       saida.width = largura;
       saida.height = altura;
@@ -64,16 +67,16 @@ export async function comparar(pagina: Page, a: Buffer, b: Buffer): Promise<Comp
       const pixels = largura * altura;
       return {
         larguraA: ia.width,
-        alturaA: ia.height,
+        alturaA: ia.height - cortA,
         larguraB: ib.width,
-        alturaB: ib.height,
+        alturaB: ib.height - cortB,
         pixels,
         diferentes,
         percentual: pixels ? Math.round((diferentes / pixels) * 10000) / 100 : 0,
         diffPng: saida.toDataURL('image/png').split(',')[1],
       };
     },
-    { da: dataUrl(a), db: dataUrl(b), limiar: LIMIAR },
+    { da: dataUrl(a), db: dataUrl(b), limiar: LIMIAR, cortA: cortes.a, cortB: cortes.b, limite: cortes.altura ?? null },
   );
 }
 

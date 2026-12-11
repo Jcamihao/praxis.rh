@@ -13,14 +13,16 @@
   @let acoes = acoesDe(a.status);
 
   <section class="topo">
-    <a class="voltar" routerLink="/admissoes">Voltar para admissões</a>
+    <a class="voltar" routerLink="/admissoes">
+      <prax-icone nome="seta-esquerda" />Admissões
+    </a>
 
     <header class="cabecalho">
       <div>
         <h1>
           {{ a.pessoaNome }}<span class="ponto" aria-hidden="true">.</span>
         </h1>
-        <p class="resumo">{{ a.empresaNome }} · {{ a.cargo }}</p>
+        <p class="resumo">{{ a.cargo }} · {{ a.empresaNome }}</p>
       </div>
       <div class="acoes-topo">
         @if (acoes.cancelar) {
@@ -40,12 +42,9 @@
             [disabled]="ocupado() !== null"
             (click)="gerarNovoLink()"
           >
-            Gerar novo link
+            <prax-icone nome="enviar" />Gerar novo link
           </button>
         }
-        <p class="contagem">
-          {{ pluralizar(a.linksGerados, 'link gerado', 'links gerados') }}
-        </p>
       </div>
     </header>
 
@@ -75,6 +74,12 @@
           </span>
         </dd>
       </div>
+      <div>
+        <dt>Links gerados</dt>
+        <dd>
+          {{ pluralizar(a.linksGerados, 'link gerado', 'links gerados') }}
+        </dd>
+      </div>
     </dl>
   </section>
 
@@ -94,6 +99,7 @@
   @switch (a.status) {
     @case ('COMPLETA') {
       <section class="estado">
+        <span class="selo" aria-hidden="true"><prax-icone nome="check" /></span>
         <p>Admissão completa. Falta exportar.</p>
         @if (acoes.exportar === 'primeira') {
           <button
@@ -109,6 +115,9 @@
     }
     @case ('EXPORTADA') {
       <section class="estado">
+        <span class="selo" aria-hidden="true"
+          ><prax-icone nome="cadeado"
+        /></span>
         <p>
           @if (a.exportadoEm) {
             Exportada em {{ formatarData(a.exportadoEm) }}.
@@ -127,6 +136,9 @@
     }
     @case ('CANCELADA') {
       <section class="estado">
+        <span class="selo cancelado" aria-hidden="true"
+          ><prax-icone nome="fechar"
+        /></span>
         <p>Admissão cancelada.</p>
       </section>
     }
@@ -162,7 +174,7 @@
                 [disabled]="ocupado() !== null"
                 (click)="verArquivo(documento)"
               >
-                Ver arquivo
+                <prax-icone nome="olho" />Ver arquivo
               </button>
             }
             @if (podeMarcarIlegivel(documento, acoes.conferir)) {
@@ -197,6 +209,7 @@
     <div class="rotulo-bloco">
       <span class="numero">02</span>
       <h2>Dados da pessoa<span class="ponto" aria-hidden="true">.</span></h2>
+      <p class="resumo-bloco">Preenchidos pelo candidato.</p>
     </div>
     <dl class="dados">
       <div>
@@ -218,12 +231,12 @@
         </dd>
       </div>
       <div>
-        <dt>Endereço</dt>
-        <dd>{{ valorOuPendente(a.pessoa.endereco) }}</dd>
-      </div>
-      <div>
         <dt>Telefone</dt>
         <dd>{{ valorOuPendente(formatarTelefone(a.pessoa.telefone)) }}</dd>
+      </div>
+      <div class="largo">
+        <dt>Endereço</dt>
+        <dd>{{ valorOuPendente(a.pessoa.endereco) }}</dd>
       </div>
     </dl>
   </section>

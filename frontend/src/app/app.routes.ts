@@ -1,6 +1,5 @@
 import type { Routes } from '@angular/router';
 import { Moldura } from './compartilhado/moldura/moldura';
-import { TelaListaAdmissoes } from './funcionalidades/admissoes/apresentacao/tela-lista-admissoes/tela-lista-admissoes';
 import { TelaDetalheAdmissao } from './funcionalidades/admissoes/apresentacao/tela-detalhe-admissao/tela-detalhe-admissao';
 import { TelaNovaAdmissao } from './funcionalidades/admissoes/apresentacao/tela-nova-admissao/tela-nova-admissao';
 import { TelaListaEmpresas } from './funcionalidades/empresas/apresentacao/tela-lista-empresas/tela-lista-empresas';
@@ -24,6 +23,10 @@ const carregarTelaPonto = () =>
 const carregarTelaPontoPessoa = () =>
   import('./funcionalidades/ponto/apresentacao/tela-ponto-pessoa/tela-ponto-pessoa').then(
     (modulo) => modulo.TelaPontoPessoa,
+  );
+const carregarTelaFeriados = () =>
+  import('./funcionalidades/ponto/apresentacao/tela-feriados/tela-feriados').then(
+    (modulo) => modulo.TelaFeriados,
   );
 const carregarTelaAusencias = () =>
   import('./funcionalidades/ausencias/apresentacao/tela-ausencias/tela-ausencias').then(
@@ -93,7 +96,13 @@ export const routes: Routes = [
         path: 'admissoes',
         canActivate: [exigeModulo('ADMISSAO')],
         children: [
-          { path: '', component: TelaListaAdmissoes },
+          {
+            path: '',
+            loadComponent: () =>
+              import('./funcionalidades/admissoes/apresentacao/tela-lista-admissoes/tela-lista-admissoes').then(
+                (modulo) => modulo.TelaListaAdmissoes,
+              ),
+          },
           { path: 'nova', component: TelaNovaAdmissao },
           {
             path: 'inicio',
@@ -110,7 +119,20 @@ export const routes: Routes = [
         canActivate: [exigeModulo('PONTO')],
         children: [
           { path: '', loadComponent: carregarTelaPonto },
+          // "feriados" antes de ":vinculoId": senão cairia no ponto da pessoa.
+          { path: 'feriados', loadComponent: carregarTelaFeriados },
           { path: ':vinculoId', loadComponent: carregarTelaPontoPessoa },
+          // Rodada 3: jornada e banco de horas são abas da tela da pessoa, cada uma com URL própria.
+          {
+            path: ':vinculoId/jornada',
+            loadComponent: carregarTelaPontoPessoa,
+            data: { aba: 'jornada' },
+          },
+          {
+            path: ':vinculoId/banco',
+            loadComponent: carregarTelaPontoPessoa,
+            data: { aba: 'banco' },
+          },
         ],
       },
       {
