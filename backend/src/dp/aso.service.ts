@@ -83,7 +83,24 @@ type ContextoSaude = {
   linhasValidas: LinhaAso[];
   corrigidas: Set<string>;
   derivePorVinculo: Map<string, DerivacaoSaude>;
+  empresaPorVinculo: Map<string, string>;
+  truncado: boolean;
   ilegiveis: number;
+};
+
+export type PendenciaAsoVencendo = {
+  asoSemeadoraId: string;
+  empresaClienteId: string;
+  vinculoId: string;
+  venceEm: string;
+  causa: 'FERIAS' | 'AFASTAMENTO' | null;
+};
+
+export type PendenciaAsoRetorno = {
+  afastamentoId: string;
+  empresaClienteId: string;
+  vinculoId: string;
+  retornoEm: string;
 };
 
 const LIMITE_ASOS = 200;
@@ -253,6 +270,54 @@ export class AsoService {
     }
     await this.auditoria.registrar(tx, ator, 'LEU', 'Aso');
     return { itens, total: itens.length };
+  }
+
+  // Sementes para as fontes ASO_VENCENDO/ASO_RETORNO do motor 18 (plano fase 2, task 10).
+  // Vencendo: vencimento efetivo (derive ja aplica a postergacao) ate 30 dias; vencida so
+  // entra postergada (causa != null) — vencida por descuido e violacao, aparece em
+  // ativos-sem-aso e nao vira pendencia. Ordena por data e id: o teto corta por igual.
+  async pendencias(
+    tx: Tx,
+    escritorioId: string,
+  ): Promise<{
+    vencendo: PendenciaAsoVencendo[];
+    retorno: PendenciaAsoRetorno[];
+    truncado: boolean;
+  }> {
+    const ctx = await this.contexto(tx, escritorioId);
+    const hoje = hojeEmSaoPaulo(this.relogio());
+    const tetoJanela = somarDias(hoje, 30);
+    const vencendo: PendenciaAsoVencendo[] = [];
+    const retorno: PendenciaAsoRetorno[] = [];
+    for (const [vinculoId, derive] of ctx.derivePorVinculo) {
+      const empresaClienteId = ctx.empresaPorVinculo.get(vinculoId);
+      if (!empresaClienteId) continue;
+      if (derive.retornoPendente !== null) {
+        retorno.push({
+          afastamentoId: derive.retornoPendente.afastamentoId,
+          empresaClienteId,
+          vinculoId,
+          retornoEm: derive.retornoPendente.retornoEm,
+        });
+      }
+      if (derive.asoSemeadoraId === null || derive.venceEm === null) continue;
+      if (derive.venceEm > tetoJanela) continue;
+      if (derive.venceEm < hoje && derive.causaAdiamento === null) continue;
+      vencendo.push({
+        asoSemeadoraId: derive.asoSemeadoraId,
+        empresaClienteId,
+        vinculoId,
+        venceEm: derive.venceEm,
+        causa: derive.causaAdiamento,
+      });
+    }
+    const porData = (a: { venceEm: string }, b: { venceEm: string }): number =>
+      a.venceEm === b.venceEm ? 0 : a.venceEm < b.venceEm ? -1 : 1;
+    vencendo.sort(porData);
+    retorno.sort((a, b) =>
+      a.retornoEm === b.retornoEm ? 0 : a.retornoEm < b.retornoEm ? -1 : 1,
+    );
+    return { vencendo, retorno, truncado: ctx.truncado };
   }
 
   private async contexto(tx: Tx, escritorioId: string): Promise<ContextoSaude> {
@@ -440,6 +505,8 @@ export class AsoService {
       linhasValidas: validas,
       corrigidas,
       derivePorVinculo,
+      empresaPorVinculo,
+      truncado,
       ilegiveis: 0,
     };
   }

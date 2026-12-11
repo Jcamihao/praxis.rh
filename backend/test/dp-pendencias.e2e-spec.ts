@@ -4,6 +4,8 @@ import request from 'supertest';
 import { AuditoriaService } from '../src/auditoria/auditoria.service';
 import { ModulosService } from '../src/modulos/modulos.service';
 import { hojeEmSaoPaulo, somarDias } from '../src/comum/datas';
+import { proximoDiaUtil } from '../src/dp/regras/dia-util';
+import { addMeses } from '../src/dp/regras/validade';
 import { apagarEscritorios } from './acesso-owner';
 import {
   ORIGEM_TESTE,
@@ -397,5 +399,211 @@ describe('passo de checklist vencido vira pendencia', () => {
           i.titulo.includes('ASO admissional'),
       ),
     ).toBe(true);
+  });
+});
+
+// Pendencias de saude ocupacional (plano fase 2, task 10): ASO_VENCENDO com a postergacao
+// no titulo, ASO_RETORNO apos encerramento, CAT_PRAZO no proximo dia util e atestado sobre
+// ferias. Datas todas relativas a hoje; as chaves antigas viram RESOLVIDA na reconciliacao.
+async function criarVinculoExtra(rotulo: string): Promise<string> {
+  return tenant.run(
+    escritorioA,
+    async (tx) => {
+      const pessoa = await tx.pessoa.create({
+        data: {
+          escritorioId: escritorioA,
+          nome: `Trabalhador ${rotulo} ${randomUUID().slice(0, 8)}`,
+        },
+      });
+      const vinculo = await tx.vinculo.create({
+        data: {
+          escritorioId: escritorioA,
+          empresaClienteId: empresaPd,
+          pessoaId: pessoa.id,
+          cargo: 'Operador',
+          dataAdmissao: new Date('2024-02-01T00:00:00Z'),
+          criadoPorId: usuarioA,
+        },
+      });
+      return vinculo.id;
+    },
+    { usuarioId: usuarioA },
+  );
+}
+
+async function feriasDb(
+  vinculoId: string,
+  inicio: string,
+  fim: string,
+): Promise<void> {
+  await tenant.run(
+    escritorioA,
+    (tx) =>
+      tx.ausencia.create({
+        data: {
+          escritorioId: escritorioA,
+          vinculoId,
+          tipo: 'FERIAS',
+          inicio: new Date(`${inicio}T00:00:00Z`),
+          fim: new Date(`${fim}T00:00:00Z`),
+          situacao: 'REGISTRADA',
+          origem: 'DIRETA',
+          criadoPorId: usuarioA,
+        },
+      }),
+    { usuarioId: usuarioA },
+  );
+}
+
+function fmt(dia: string): string {
+  const [ano, mes, diaDoMes] = dia.split('-');
+  return `${diaDoMes}/${mes}/${ano}`;
+}
+
+async function resolvidasDe(
+  origem: string,
+  vinculoId: string,
+): Promise<string[]> {
+  const res = await enviar(
+    'get',
+    '/lembretes/sugeridos?estado=RESOLVIDA',
+    adminA,
+  ).expect(200);
+  return (res.body as Lista).itens
+    .filter((i) => i.origem === origem && i.vinculoId === vinculoId)
+    .map((i) => i.titulo);
+}
+
+describe('pendencias de saude ocupacional no motor 18', () => {
+  it('ASO a 20 dias do vencimento e postergada de ferias traz a causa; corrigenda troca a chave', async () => {
+    const hoje = hojeEmSaoPaulo(new Date());
+    const realizadaEm = addMeses(somarDias(hoje, 20), -24);
+    const vence = addMeses(realizadaEm, 24);
+    const vinculo = await criarVinculoExtra('aso');
+    const aso = (
+      await enviar('post', '/dp/asos', adminA, {
+        vinculoId: vinculo,
+        tipo: 'PERIODICO',
+        realizadaEm,
+        resultado: 'APTO',
+        emissor: 'Dra. Marta Fontes',
+      }).expect(201)
+    ).body as { id: string };
+    const linhas = async () =>
+      comOrigem(await sugeridas(adminA), 'ASO_VENCENDO').filter(
+        (i) => i.vinculoId === vinculo,
+      );
+    let itens = await linhas();
+    expect(itens).toHaveLength(1);
+    expect(itens[0].titulo).toBe(`ASO periodico vence em ${fmt(vence)}`);
+    expect(itens[0].venceEm).toBe(vence);
+    await feriasDb(vinculo, somarDias(hoje, 10), somarDias(hoje, 25));
+    itens = await linhas();
+    expect(itens).toHaveLength(1);
+    const adiado = somarDias(hoje, 26);
+    expect(itens[0].titulo).toBe(
+      `ASO periodico vence em ${fmt(adiado)} (adiado de ferias)`,
+    );
+    expect(itens[0].venceEm).toBe(adiado);
+    await enviar('post', '/dp/asos', adminA, {
+      vinculoId: vinculo,
+      tipo: 'PERIODICO',
+      realizadaEm: hoje,
+      resultado: 'APTO',
+      emissor: 'Dr. Paulo Lima',
+      corrigindoId: aso.id,
+    }).expect(201);
+    expect(await linhas()).toHaveLength(0);
+    expect((await resolvidasDe('ASO_VENCENDO', vinculo)).sort()).toEqual(
+      [
+        `ASO periodico vence em ${fmt(vence)}`,
+        `ASO periodico vence em ${fmt(adiado)} (adiado de ferias)`,
+      ].sort(),
+    );
+  });
+
+  it('retorno apos PATCH .../fim de afastamento de 30 dias sugere ASO_RETORNO; a ASO de retorno resolve', async () => {
+    const hoje = hojeEmSaoPaulo(new Date());
+    const fim = somarDias(hoje, -11);
+    const vinculo = await criarVinculoExtra('retorno');
+    const afastamento = (
+      await enviar('post', '/dp/afastamentos', adminA, {
+        vinculoId: vinculo,
+        especie: 'AUXILIO_DOENCA',
+        inicio: somarDias(hoje, -45),
+      }).expect(201)
+    ).body as { id: string };
+    await enviar('patch', `/dp/afastamentos/${afastamento.id}/fim`, adminA, {
+      fim,
+    }).expect(200);
+    const retornoEm = somarDias(fim, 1);
+    const linhas = async () =>
+      comOrigem(await sugeridas(adminA), 'ASO_RETORNO').filter(
+        (i) => i.vinculoId === vinculo,
+      );
+    const itens = await linhas();
+    expect(itens).toHaveLength(1);
+    expect(itens[0].titulo).toBe(
+      `Retorno de afastamento: agende ASO de retorno ate ${fmt(retornoEm)}`,
+    );
+    expect(itens[0].venceEm).toBe(retornoEm);
+    await enviar('post', '/dp/asos', adminA, {
+      vinculoId: vinculo,
+      tipo: 'RETORNO',
+      realizadaEm: hoje,
+      resultado: 'APTO',
+      emissor: 'Dra. Marta Fontes',
+    }).expect(201);
+    expect(await linhas()).toHaveLength(0);
+    expect(await resolvidasDe('ASO_RETORNO', vinculo)).toEqual([
+      `Retorno de afastamento: agende ASO de retorno ate ${fmt(retornoEm)}`,
+    ]);
+  });
+
+  it('CAT criada hoje sugere CAT_PRAZO no proximo dia util e enviar resolve', async () => {
+    const hoje = hojeEmSaoPaulo(new Date());
+    const prazo = proximoDiaUtil(hoje, []);
+    const vinculo = await criarVinculoExtra('cat');
+    const cat = (
+      await enviar('post', '/dp/cats', adminA, {
+        vinculoId: vinculo,
+        ocorridoEm: `${hoje}T09:00`,
+        tipo: 'TRABALHO',
+        natureza: 'Corte com ferramenta durante a jornada',
+      }).expect(201)
+    ).body as { id: string };
+    const linhas = async () =>
+      comOrigem(await sugeridas(adminA), 'CAT_PRAZO').filter(
+        (i) => i.vinculoId === vinculo,
+      );
+    const itens = await linhas();
+    expect(itens).toHaveLength(1);
+    expect(itens[0]).toMatchObject({
+      estado: 'SUGERIDA',
+      titulo: `CAT a enviar ate ${fmt(prazo)}`,
+      venceEm: prazo,
+    });
+    await enviar('post', `/dp/cats/${cat.id}/enviar`, adminA).expect(200);
+    expect(await linhas()).toHaveLength(0);
+    expect(await resolvidasDe('CAT_PRAZO', vinculo)).toEqual([
+      `CAT a enviar ate ${fmt(prazo)}`,
+    ]);
+  });
+
+  it('atestado sobre ferias em gozo sugere AUSENCIA_EM_FERIAS com o fim das ferias no prazo', async () => {
+    const hoje = hojeEmSaoPaulo(new Date());
+    const fimFerias = somarDias(hoje, 15);
+    const vinculo = await criarVinculoExtra('ferias');
+    await feriasDb(vinculo, somarDias(hoje, -5), fimFerias);
+    await ausencia(vinculo, hoje, somarDias(hoje, 2));
+    const itens = comOrigem(
+      await sugeridas(adminA),
+      'AUSENCIA_EM_FERIAS',
+    ).filter((i) => i.vinculoId === vinculo);
+    expect(itens).toHaveLength(1);
+    expect(itens[0].titulo).toBe(
+      'Atestado durante ferias: conferir com o contador',
+    );
+    expect(itens[0].venceEm).toBe(fimFerias);
   });
 });
