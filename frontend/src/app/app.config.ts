@@ -35,6 +35,8 @@ import { RepositorioMestreFolha } from './funcionalidades/folha/aplicacao/reposi
 import { RepositorioMestreFolhaHttp } from './funcionalidades/folha/infra/repositorio-mestre-folha.http';
 import { RepositorioConvencoesFolha } from './funcionalidades/folha/aplicacao/repositorio-convencoes-folha';
 import { RepositorioConvencoesFolhaHttp } from './funcionalidades/folha/infra/repositorio-convencoes-folha.http';
+import { RepositorioDecimoFolha } from './funcionalidades/folha/aplicacao/repositorio-decimo-folha';
+import { RepositorioDecimoFolhaHttp } from './funcionalidades/folha/infra/repositorio-decimo-folha.http';
 import { RepositorioLembretes } from './funcionalidades/lembretes/aplicacao/repositorio-lembretes';
 import { RepositorioLembretesHttp } from './funcionalidades/lembretes/infra/repositorio-lembretes.http';
 
@@ -68,6 +70,7 @@ export const appConfig: ApplicationConfig = {
       provide: RepositorioConvencoesFolha,
       useClass: RepositorioConvencoesFolhaHttp,
     },
+    { provide: RepositorioDecimoFolha, useClass: RepositorioDecimoFolhaHttp },
     {
       provide: RepositorioCadastroPessoas,
       useClass: RepositorioCadastroPessoasHttp,

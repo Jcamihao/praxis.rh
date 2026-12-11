@@ -10,6 +10,7 @@ Data: 2026-12-10. Branch: feat/front-p2-folha (sem push). Brief: `.superpowers/s
 - Lacuna do GET de linhas (sem nome/cargo): resolvida em `aplicacao/pessoas-da-folha.ts`, uma única classe, pela rota de Pessoas.
 - F5 Folha da pessoa: aba "Folha" da ficha de Pessoa (`/pessoas/:id`). Mestre por vínculo (`GET/PUT /folha/mestres/:vinculoId`): CBO, sindicato, salário com vigência ("Registrar salário"), parâmetros, pensão, dados bancários, convenção, VT e benefício. Salvar troca a tela pelo mestre devolvido (recibo).
 - F6 Convenções (`/folha/convencoes?empresaClienteId=`): vigentes, nova convenção (POST) e encerramento pela data fim (PUT, parâmetros mantidos). Cada escrita troca a linha pelo recibo. Erro de regra (422) mostra a frase do backend.
+- F7 13º salário (`/folha/decimo-terceiro?empresaClienteId=&ano=`): progressão por pessoa (avos, valor, pendências, erro) e lançamento da 1ª e 2ª parcela por linha, com o recibo na tela. Parcela não toca competência.
 
 ## Não feito ou desabilitado (tela, elemento, motivo)
 
@@ -26,6 +27,8 @@ Data: 2026-12-10. Branch: feat/front-p2-folha (sem push). Brief: `.superpowers/s
 | F6 | "Escolher arquivo" e "Texto da convenção" | Sem rota de upload nesta tela. Botão desabilitado. |
 | F6 | Entrada no menu Folha | Não adicionado na moldura (fora do escopo). Acesso pela URL. |
 | F5 | "Adicionar dependente" | Sem formulário de dependente nesta rodada. Botão desabilitado. Lista mostra só os ativos (CPF mascarado). |
+| F7 | Pill "Lançada" depois de recarregar a tela | Sem GET de parcelas no backend. O estado vale só na sessão (recibo). Repetir dá 409 com a mensagem do backend. |
+| F7 | Item "13º salário" no menu Folha | Moldura não é desta rodada. Acesso pela URL. |
 
 ## Verificação
 
