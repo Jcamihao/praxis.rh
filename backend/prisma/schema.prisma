@@ -30,6 +30,7 @@ model Escritorio {
   admissoes                 Admissao[]
   afastamentos              Afastamento[]
   asos                      Aso[]
+  pgrResumos                PgrResumo[]
   cats                      Cat[]
   periodicidadeOverrides    PeriodicidadeOverride[]
   checklists                Checklist[]
@@ -90,6 +91,7 @@ model Usuario {
   decimoCriados               EventoDecimoTerceiro[]   @relation("EventoDecimoCriadoPor")
   afastamentosCriados         Afastamento[]            @relation("AfastamentoCriadoPor")
   asosCriados               Aso[]                    @relation("AsoCriadoPor")
+  pgrResumosAtualizados     PgrResumo[]              @relation("PgrAtualizadoPor")
   catsCriadas               Cat[]                    @relation("CatCriadoPor")
   overridesAssinados        PeriodicidadeOverride[]  @relation("PeriodicidadeOverrideAssinadoPor")
   prorrogacoesCriadas         AfastamentoProrrogacao[] @relation("AfastamentoProrrogacaoCriadoPor")
@@ -187,6 +189,7 @@ model EmpresaCliente {
   convencoes          ConvencaoFolha[]
   afastamentos        Afastamento[]
   asos              Aso[]
+  pgrResumos        PgrResumo[]
   cats              Cat[]
   overridesPeriodicidade PeriodicidadeOverride[]
   checklists          Checklist[]
@@ -987,6 +990,25 @@ model PeriodicidadeOverride {
   assinadoEm       DateTime       @default(now())
 
   @@unique([escritorioId, empresaClienteId, vigenteDesde])
+}
+
+// PGR resumido por empresa/funcao (design fase 2, task 9): agentes cifrados; UPDATE cirurgico
+// (risco/agentes/quem/quando) e sem DELETE — o inventario de riscos nao se apaga pelo app.
+model PgrResumo {
+  id               String   @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio     @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId String
+  empresa          EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  cargo            String?
+  risco            String
+  agentesCifrada   String
+  atualizadoPorId  String
+  atualizadoPor    Usuario        @relation("PgrAtualizadoPor", fields: [atualizadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  atualizadoEm     DateTime       @default(now())
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, empresaClienteId, cargo])
 }
 
 model Afastamento {

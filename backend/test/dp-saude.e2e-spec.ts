@@ -813,4 +813,91 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
     ).toBe(false);
     expect(catNaoLinkada).toBeDefined();
   });
+
+  type PgrDto = {
+    id: string;
+    empresaClienteId: string;
+    cargo: string | null;
+    risco: string;
+    agentes: string;
+  };
+
+  it('PGR: ADMIN cria, GET decifra com LEU, ANALISTA nao cria, PATCH troca risco', async () => {
+    const empresaId = await empresaDeA();
+    const criado = corpo<PgrDto>(
+      await enviar('post', '/dp/pgr', adminA, {
+        empresaClienteId: empresaId,
+        cargo: 'Motorista',
+        risco: 'GRAU_3',
+        agentes: 'Ruido acima de 85 dB e vibracao do veiculo',
+      }).expect(201),
+    );
+    expect(criado.risco).toBe('GRAU_3');
+    expect(criado.agentes).toBe('Ruido acima de 85 dB e vibracao do veiculo');
+    const leuAntes = await leiturasDeAso();
+    const lista = corpo<{ itens: PgrDto[] }>(
+      await enviar(
+        'get',
+        `/dp/pgr?empresaClienteId=${empresaId}`,
+        adminA,
+      ).expect(200),
+    );
+    expect(
+      lista.itens.some(
+        (x) => x.id === criado.id && x.agentes === criado.agentes,
+      ),
+    ).toBe(true);
+    await enviar('patch', `/dp/pgr/${criado.id}`, adminA, {
+      risco: 'GRAU_4',
+    }).expect(200);
+    const depois = corpo<{ itens: PgrDto[] }>(
+      await enviar(
+        'get',
+        `/dp/pgr?empresaClienteId=${empresaId}`,
+        adminA,
+      ).expect(200),
+    ).itens.find((x) => x.id === criado.id);
+    expect(depois?.risco).toBe('GRAU_4');
+    expect(await leiturasDeAso()).toBe(leuAntes);
+    const emailAnalista = `dp-sa-analista2-${randomUUID()}@teste.com`;
+    await criarUsuario(escritorioIdA, {
+      nome: 'Analista PGR',
+      email: emailAnalista,
+      papel: 'ANALISTA',
+    });
+    const resLogin = await login(app, emailAnalista);
+    const analista: Sessao = {
+      cookie: cookiesSessao(resLogin),
+      csrf: csrfDe(resLogin),
+    };
+    await enviar('post', '/dp/pgr', analista, {
+      empresaClienteId: empresaId,
+      cargo: null,
+      risco: 'GRAU_1',
+      agentes: 'Nenhum',
+    }).expect(403);
+    const bruto = await tenant.run(escritorioA, (tx) =>
+      tx.$queryRawUnsafe<{ agentesCifrada: string }[]>(
+        `SELECT "agentesCifrada" FROM "PgrResumo" WHERE id = $1`,
+        criado.id,
+      ),
+    );
+    expect(bruto[0].agentesCifrada).not.toContain('Ruido acima');
+    await expect(
+      prisma.$executeRawUnsafe(
+        `DELETE FROM "PgrResumo" WHERE id = '${criado.id}'`,
+      ),
+    ).rejects.toThrow(/permission denied|no privileges/i);
+  });
+
+  it('PGR agentes com conteudo clinico: 400', async () => {
+    const empresaId = await empresaDeA();
+    const res = await enviar('post', '/dp/pgr', adminA, {
+      empresaClienteId: empresaId,
+      cargo: 'Eletricista',
+      risco: 'GRAU_2',
+      agentes: 'laudo aponta exposicao',
+    }).expect(400);
+    expect(mensagem(res)).toContain('agentes com conteudo clinico');
+  });
 });

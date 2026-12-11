@@ -70,7 +70,7 @@ describe('listas de auditoria', () => {
       'Aso',
       'AsoPostergacao',
       'Cat',
-      'Pgr',
+      'PgrResumo',
       'PendenciaVinculo',
       'PeriodicidadeOverride',
     ]);

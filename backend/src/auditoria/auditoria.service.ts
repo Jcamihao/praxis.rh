@@ -61,7 +61,7 @@ export const RECURSOS = [
   'Aso',
   'AsoPostergacao',
   'Cat',
-  'Pgr',
+  'PgrResumo',
   'PendenciaVinculo',
   'PeriodicidadeOverride',
 ] as const;
