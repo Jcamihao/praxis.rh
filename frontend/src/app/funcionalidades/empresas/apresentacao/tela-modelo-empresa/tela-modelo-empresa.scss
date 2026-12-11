@@ -14,7 +14,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: var(--prax-alvo-toque);
+  min-height: 32px;
   color: var(--prax-texto-3);
   font-size: 14px;
   font-weight: 500;
@@ -116,7 +116,7 @@
   letter-spacing: -0.045em;
 
   prax-icone {
-    font-size: 30px;
+    font-size: 24px;
   }
 }
 
@@ -286,13 +286,5 @@
 
   .erro {
     padding: 32px 22px;
-  }
-
-  .novo {
-    padding-left: 0;
-  }
-
-  .erro-campo {
-    padding-left: 0;
   }
 }
