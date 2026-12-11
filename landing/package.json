@@ -10,7 +10,9 @@
     "test": "ng test",
     "lint": "eslint \"src/**/*.ts\"",
     "format": "prettier --write \"src/**/*.{ts,html,scss}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,html,scss}\""
+    "format:check": "prettier --check \"src/**/*.{ts,html,scss}\"",
+    "visual": "playwright test --project=l390 && playwright test --project=l768 && playwright test --project=l1440",
+    "visual:build": "ng build && ng build --configuration development --output-path dist/landing-dev"
   },
   "dependencies": {
     "@angular/common": "20.3.36",
@@ -31,6 +33,7 @@
     "@angular/cli": "20.3.43",
     "@angular/compiler-cli": "20.3.36",
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.1.9",
     "eslint-plugin-prettier": "5.5.7",
