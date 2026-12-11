@@ -634,6 +634,7 @@ export const AJUSTES_BANCO = {
       minutos: 120,
       motivo: 'Plantão no fechamento do mês',
       criadoEm: '2026-11-14T12:00:00.000Z',
+      criadoPorNome: 'Marina Santos',
     },
     {
       id: 'AJ-2',
@@ -641,6 +642,7 @@ export const AJUSTES_BANCO = {
       minutos: -90,
       motivo: 'Compensação de saída antecipada',
       criadoEm: '2026-11-21T12:00:00.000Z',
+      criadoPorNome: 'Rafael Costa',
     },
   ],
 };

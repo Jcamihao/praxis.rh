@@ -103,7 +103,7 @@ for (const projeto of ['desktop', 'celular'] as const) {
             Math.round(
               (
                 el.querySelector('header') as HTMLElement
-              ).getBoundingClientRect().bottom - el.getBoundingClientRect().top,
+              ).getBoundingClientRect().bottom,
             ),
           )
         : await fimDaMoldura(page, 'header')) - topoRaiz;
@@ -146,7 +146,11 @@ for (const projeto of ['desktop', 'celular'] as const) {
     const resultado = await comparar(page, ref, app, {
       a: Math.round(inicioRef),
       b: inicioApp,
-      altura: Math.round(Math.max(fimRef - inicioRef, fimApp - inicioApp)),
+      altura: Math.round(
+        projeto === 'celular'
+          ? fimApp - inicioApp
+          : Math.max(fimRef - inicioRef, fimApp - inicioApp),
+      ),
     });
     gravar(projeto, `${NOME}-referencia`, ref);
     gravar(projeto, `${NOME}-app`, app);

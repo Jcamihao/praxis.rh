@@ -50,6 +50,9 @@
         <span class="valor-ajuste">{{ valor(ajuste) }}</span>
         <div class="motivo">
           <span>{{ ajuste.motivo }}</span>
+          @if (ajuste.criadoPorNome) {
+            <span class="autor">Lançado por {{ ajuste.criadoPorNome }}</span>
+          }
         </div>
         <span class="etiqueta" [class.credito]="ajuste.minutos > 0">{{
           ajuste.minutos > 0 ? 'Crédito' : 'Compensação'
