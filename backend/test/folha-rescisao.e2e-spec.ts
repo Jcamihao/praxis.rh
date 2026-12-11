@@ -277,6 +277,20 @@ it('progressao: avos e valor das competencias fechadas (3 avos sobre 50.000,00)'
   ]);
 });
 
+it('segunda sem primeira registrada bloqueia inclusive com saldo apurável', async () => {
+  const resposta = await enviar(
+    'post',
+    '/folha/decimo-terceiro/parcelas',
+    admin,
+    {
+      vinculoId: vinculoDecimoId,
+      ano: 2026,
+      parcela: 2,
+    },
+  ).expect(422);
+  expect(mensagem(resposta)).toBe('primeira parcela do decimo nao lancada');
+});
+
 it('parcela 1 lancada sem descontos (adiantado)', async () => {
   const res = await enviar('post', '/folha/decimo-terceiro/parcelas', admin, {
     vinculoId: vinculoDecimoId,
@@ -303,7 +317,17 @@ it('parcela 1 repetida: 409 decimo ja lancado', async () => {
   expect(mensagem(res)).toBe('decimo ja lancado');
 });
 
-it('parcela 2 traz INSS e IRRF apurados sobre o 13o inteiro', async () => {
+it('parcela 2 desconta a primeira paga após mudança no salário e preserva o evento original', async () => {
+  await request(app.getHttpServer())
+    .put(`/folha/mestres/${vinculoDecimoId}`)
+    .set('Origin', ORIGEM_TESTE)
+    .set('Cookie', admin.cookie)
+    .set('x-csrf-token', admin.csrf)
+    .send({
+      cbo: '415105',
+      salario: { valorCentavos: 6_000_000, desde: '2026-04-01' },
+    })
+    .expect(200);
   const res = await enviar('post', '/folha/decimo-terceiro/parcelas', admin, {
     vinculoId: vinculoDecimoId,
     ano: 2026,
@@ -315,7 +339,18 @@ it('parcela 2 traz INSS e IRRF apurados sobre o 13o inteiro', async () => {
     irrf: number;
     liquido: number;
   }>(res);
-  expect(recibo.valorParcela).toBe(625_000);
+  expect(recibo.valorParcela).toBe(875_000);
+  const primeira = await tenant.run(escritorioId, (tx) =>
+    tx.eventoDecimoTerceiro.findFirstOrThrow({
+      where: {
+        escritorioId,
+        vinculoId: vinculoDecimoId,
+        ano: 2026,
+        parcela: 1,
+      },
+    }),
+  );
+  expect(primeira.valorParcela).toBe(625_000);
   expect(recibo.inss).toBeGreaterThan(0);
   expect(recibo.irrf).toBeGreaterThan(0);
   expect(recibo.liquido).toBe(recibo.valorParcela - recibo.inss - recibo.irrf);

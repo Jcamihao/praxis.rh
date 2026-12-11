@@ -4,8 +4,9 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
+import type { ConvencaoFolha, Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
+import type { PeriodoCompetencia } from './regras/entrada';
 import { diaCivil } from '../comum/datas';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import {
@@ -215,39 +216,72 @@ export class ConvencoesService {
     });
     if (!mestre) throw new NotFoundException('mestre nao encontrado');
     const { primeiroDia, ultimoDia } = margens(competencia);
-    if (mestre.convencaoFolhaId) {
-      const linha = await tx.convencaoFolha.findFirst({
-        where: { id: mestre.convencaoFolhaId, escritorioId },
-      });
-      if (!linha)
-        throw new UnprocessableEntityException(
-          'convencao do mestre nao encontrada',
-        );
-      if (
-        linha.de > ultimoDia ||
-        (linha.ate !== null && linha.ate < primeiroDia)
-      ) {
-        throw new UnprocessableEntityException(
-          'convencao do mestre fora da competencia',
-        );
-      }
-      return this.snapshot(linha);
-    }
-    const candidatas = await tx.convencaoFolha.findMany({
-      where: {
-        escritorioId,
-        empresaClienteId: mestre.vinculo.empresaClienteId,
-        ...sobreposicao(primeiroDia, ultimoDia),
-      },
-      orderBy: { de: 'desc' },
+    const porMestre = await this.resolverEmLote(
+      tx,
+      escritorioId,
+      mestre.vinculo.empresaClienteId,
+      { de: diaCivil(primeiroDia), ate: diaCivil(ultimoDia) },
+      [{ id: mestreId, convencaoFolhaId: mestre.convencaoFolhaId }],
+    );
+    return porMestre.get(mestreId) ?? null;
+  }
+
+  async resolverEmLote(
+    tx: Tx,
+    escritorioId: string,
+    empresaClienteId: string,
+    periodo: PeriodoCompetencia,
+    mestres: { id: string; convencaoFolhaId: string | null }[],
+  ): Promise<Map<string, ConvencaoSnapshot | null>> {
+    if (!mestres.length) return new Map();
+    const explicitas = mestres.flatMap(({ convencaoFolhaId }) =>
+      convencaoFolhaId === null ? [] : [convencaoFolhaId],
+    );
+    const usaPadrao = mestres.some(
+      ({ convencaoFolhaId }) => convencaoFolhaId === null,
+    );
+    const primeiroDia = dia(periodo.de);
+    const ultimoDia = dia(periodo.ate);
+    const filtros: Prisma.ConvencaoFolhaWhereInput[] = [];
+    if (explicitas.length)
+      filtros.push({ id: { in: [...new Set(explicitas)] } });
+    if (usaPadrao) filtros.push(sobreposicao(primeiroDia, ultimoDia));
+    const linhas = await tx.convencaoFolha.findMany({
+      where: { escritorioId, empresaClienteId, OR: filtros },
     });
-    if (candidatas.length === 0) return null;
+    const porId = new Map(linhas.map((linha) => [linha.id, linha]));
+    const toca = (linha: ConvencaoFolha) =>
+      linha.de <= ultimoDia && (linha.ate === null || linha.ate >= primeiroDia);
+    const candidatas = usaPadrao ? linhas.filter(toca) : [];
     if (candidatas.length > 1) {
       throw new UnprocessableEntityException(
         'convencoes sobrepostas para a competencia',
       );
     }
-    return this.snapshot(candidatas[0]);
+    const snapshots = new Map<string, ConvencaoSnapshot>();
+    return new Map(
+      mestres.map(({ id, convencaoFolhaId }) => {
+        const linha =
+          convencaoFolhaId === null
+            ? candidatas[0]
+            : porId.get(convencaoFolhaId);
+        if (!linha) {
+          if (convencaoFolhaId !== null)
+            throw new UnprocessableEntityException(
+              'convencao do mestre nao encontrada',
+            );
+          return [id, null];
+        }
+        if (!toca(linha)) {
+          throw new UnprocessableEntityException(
+            'convencao do mestre fora da competencia',
+          );
+        }
+        const snapshot = snapshots.get(linha.id) ?? this.snapshot(linha);
+        snapshots.set(linha.id, snapshot);
+        return [id, snapshot];
+      }),
+    );
   }
 
   private validarPeriodo(dto: ConvencaoDto): { de: Date; ate: Date | null } {

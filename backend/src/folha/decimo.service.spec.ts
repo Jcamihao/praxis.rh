@@ -59,6 +59,7 @@ function ambiente(
     vinculos?: object[];
     mestre?: object | null;
     salarioErro?: Error;
+    primeira?: number;
     conflitoCreate?: boolean;
   } = {},
 ) {
@@ -75,6 +76,7 @@ function ambiente(
   const tabelas = { resolver: jest.fn(() => Promise.resolve(TABELAS)) };
   const criptografia = { decifrar: jest.fn() };
   const tx = {
+    $queryRaw: jest.fn().mockResolvedValue([VINCULO]),
     empresaCliente: {
       findUnique: jest.fn((): Promise<unknown> =>
         Promise.resolve(
@@ -86,7 +88,6 @@ function ambiente(
       findMany: jest.fn((): Promise<unknown> =>
         Promise.resolve(opcoes.vinculos ?? [VINCULO]),
       ),
-      findFirst: jest.fn((): Promise<unknown> => Promise.resolve(VINCULO)),
     },
     folhaLinha: {
       findMany: jest.fn((): Promise<unknown> =>
@@ -99,6 +100,14 @@ function ambiente(
       ),
     },
     eventoDecimoTerceiro: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValue(
+          opcoes.primeira === undefined
+            ? null
+            : { valorParcela: opcoes.primeira },
+        ),
+
       create: jest.fn(
         ({ data }: { data: Record<string, unknown> }): Promise<unknown> => {
           if (opcoes.conflitoCreate) {
@@ -249,8 +258,9 @@ describe('lancamento de parcela', () => {
     );
   });
 
-  it('parcela 2: resto com os descontos apurados do 13o inteiro', async () => {
-    const { service, prisma } = ambiente({ linhas: TRES_MESES });
+  it('parcela 2 usa a primeira persistida antes da mudança de salário e avos', async () => {
+    const primeira = 20_000;
+    const { service, prisma, tx } = ambiente({ linhas: TRES_MESES, primeira });
     const recibo = await service.lancar(prisma, ator, {
       ...dto,
       parcela: 2,
@@ -259,19 +269,47 @@ describe('lancamento de parcela', () => {
       salarioCentavos: 500_000,
       meses: MESES_ESPERADOS,
     });
+    expect(tx.eventoDecimoTerceiro.findUnique).toHaveBeenCalledWith({
+      where: {
+        escritorioId_vinculoId_ano_parcela: {
+          escritorioId: ator.escritorioId,
+          vinculoId: dto.vinculoId,
+          ano: dto.ano,
+          parcela: 1,
+        },
+      },
+      select: { valorParcela: true },
+    });
     const parcelas = parcelasDecimo(apurado.valor, 1, TABELAS);
     expect(recibo).toMatchObject({
       parcela: 2,
-      valorParcela: parcelas.segunda,
+      valorParcela: apurado.valor - primeira,
       inss: parcelas.inss,
       irrf: parcelas.irrf,
-      liquido: parcelas.segunda - parcelas.inss - parcelas.irrf,
+      liquido: apurado.valor - primeira - parcelas.inss - parcelas.irrf,
     });
   });
 
+  it.each([
+    [undefined, 'primeira parcela do decimo nao lancada'],
+    [200_000, 'primeira parcela do decimo superior ao total apurado'],
+  ])(
+    'rejeita segunda fora do contrato, com primeira %s',
+    async (primeira, motivo) => {
+      const { service, prisma, tx } = ambiente({
+        linhas: TRES_MESES,
+        primeira,
+      });
+      await expect(
+        service.lancar(prisma, ator, { ...dto, parcela: 2 }),
+      ).rejects.toThrow(motivo);
+      expect(tx.eventoDecimoTerceiro.create).not.toHaveBeenCalled();
+    },
+  );
+
   it('vinculo ou mestre ausente: 404 antes de qualquer escrita', async () => {
     const semVinculo = ambiente();
-    semVinculo.tx.vinculo.findFirst.mockResolvedValue(null);
+    semVinculo.tx.$queryRaw.mockResolvedValue([]);
     await expect(
       semVinculo.service.lancar(semVinculo.prisma, ator, dto),
     ).rejects.toThrow('vinculo nao encontrado');

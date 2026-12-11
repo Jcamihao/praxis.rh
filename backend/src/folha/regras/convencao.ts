@@ -1,3 +1,5 @@
+import type { PeriodoCompetencia } from './entrada';
+
 // Convencao coletiva como PARAMETROS NOMEADOS (design, secao de convencoes). Nada de expressao
 // livre nem script: a convencao so pode ajustar as alavancas abaixo, e o motor confronta com a
 // lei escolhendo o MAIS BENEFICO AO EMPREGADO. `pisoSalarialCentavos` nao altera cadastro: vira
@@ -26,6 +28,23 @@ export function confrontar<T extends number>(
   convencao: T | undefined,
 ): T {
   return convencao === undefined ? legal : (Math.max(legal, convencao) as T);
+}
+
+export function coberturaDaConvencao(
+  convencao: ConvencaoSnapshot | null,
+  periodo: PeriodoCompetencia,
+): 'AUSENTE' | 'PARCIAL' | 'INTEGRAL' {
+  if (
+    !convencao ||
+    convencao.de > periodo.ate ||
+    (convencao.ate !== null && convencao.ate < periodo.de)
+  ) {
+    return 'AUSENTE';
+  }
+  return convencao.de <= periodo.de &&
+    (convencao.ate === null || convencao.ate >= periodo.ate)
+    ? 'INTEGRAL'
+    : 'PARCIAL';
 }
 
 const FAIXAS: Record<keyof ParametrosConvencao, [number, number]> = {

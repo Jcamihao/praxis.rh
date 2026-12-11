@@ -224,10 +224,11 @@ describe('ConvencoesService', () => {
       // a busca filtra por empresa + sobreposicao com a competencia:
       const where = arg0(tx.convencaoFolha.findMany).where;
       expect(where.empresaClienteId).toBe('emp-1');
-      expect(where.de).toEqual({ lte: new Date(Date.UTC(2026, 6, 31)) });
       expect(where.OR).toEqual([
-        { ate: null },
-        { ate: { gte: new Date(Date.UTC(2026, 6, 1)) } },
+        {
+          de: { lte: new Date(Date.UTC(2026, 6, 31)) },
+          OR: [{ ate: null }, { ate: { gte: new Date(Date.UTC(2026, 6, 1)) } }],
+        },
       ]);
     });
 
@@ -272,9 +273,9 @@ describe('ConvencoesService', () => {
         convencaoFolhaId: 'conv-1',
         vinculo: { empresaClienteId: 'emp-1' },
       });
-      tx.convencaoFolha.findFirst.mockResolvedValue(
+      tx.convencaoFolha.findMany.mockResolvedValue([
         CONVENCAO({ de: new Date('2027-01-01'), ate: new Date('2027-12-31') }),
-      );
+      ]);
       const { service } = criarServico(tx);
       await expect(
         service.resolver(tx, 'esc-1', 'mestre-1', COMP),
@@ -287,9 +288,9 @@ describe('ConvencoesService', () => {
         convencaoFolhaId: 'conv-1',
         vinculo: { empresaClienteId: 'emp-1' },
       });
-      tx.convencaoFolha.findFirst.mockResolvedValue(
+      tx.convencaoFolha.findMany.mockResolvedValue([
         CONVENCAO({ parametros: { bonusLivre: 1 } }),
-      );
+      ]);
       const { service } = criarServico(tx);
       await expect(
         service.resolver(tx, 'esc-1', 'mestre-1', COMP),

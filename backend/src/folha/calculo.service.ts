@@ -21,6 +21,7 @@ import { ConvencoesService } from './convencoes.service';
 import { RELOGIO, type Relogio } from './relogio';
 import type { SnapshotConsolidado } from './regras/entrada';
 import { comporLinha } from './regras/deducoes';
+import { classificarHorasComConvencao } from './regras/consolidacao-ponto';
 import { type EntradaLinha, type Pencao } from './regras/motor';
 import type { TabelasResolvidas } from './regras/tabelas';
 import { TabelasFolhaService } from './tabelas-folha.service';
@@ -89,10 +90,14 @@ export class CalculoService {
     const consolidados = await tx.consolidacaoVinculo.findMany({
       where: { competenciaId, escritorioId },
       orderBy: { vinculoId: 'asc' },
-      select: { vinculoId: true, dados: true },
+      select: { vinculoId: true, dados: true, corrigidoEm: true },
     });
-    const prontos: { vinculoId: string; snapshot: SnapshotConsolidado }[] = [];
-    for (const { vinculoId, dados } of consolidados) {
+    const prontos: {
+      vinculoId: string;
+      snapshot: SnapshotConsolidado;
+      automatico: boolean;
+    }[] = [];
+    for (const { vinculoId, dados, corrigidoEm } of consolidados) {
       const snapshot = dados as SnapshotConsolidacao;
       if (!Array.isArray(snapshot.pendencias) || snapshot.pendencias.length) {
         throw new UnprocessableEntityException(
@@ -109,6 +114,7 @@ export class CalculoService {
       prontos.push({
         vinculoId,
         snapshot: limpo as unknown as SnapshotConsolidado,
+        automatico: corrigidoEm === null,
       });
     }
     const tabelasResolvidas = await this.semTabela(
@@ -117,7 +123,7 @@ export class CalculoService {
 
     // Vinculos em ordem estavel: a primeira falha deterministica vence, nao a corrida.
     const linhas: LinhaPreparada[] = [];
-    for (const { vinculoId, snapshot } of prontos) {
+    for (const { vinculoId, snapshot, automatico } of prontos) {
       linhas.push({
         vinculoId,
         linha: await this.prepararLinha(
@@ -127,6 +133,7 @@ export class CalculoService {
           empresaClienteId,
           competenciaRegra,
           snapshot,
+          automatico,
           tabelasResolvidas,
         ),
       });
@@ -216,6 +223,7 @@ export class CalculoService {
     empresaClienteId: string,
     competencia: { ano: number; mes: number },
     snapshot: SnapshotConsolidado,
+    automatico: boolean,
     tabelas: TabelasResolvidas,
   ): Promise<ReturnType<typeof comporLinha>> {
     const { escritorioId } = ator;
@@ -248,6 +256,8 @@ export class CalculoService {
         : periodo.ate;
     const diasAplicaveis = diasUteis.filter((dia) => contemDia(de, ate, dia));
 
+    const inicioMes = new Date(`${periodo.de}T00:00:00Z`);
+    const fimMes = new Date(`${periodo.ate}T00:00:00Z`);
     const mestre = await tx.mestreFolha.findFirst({
       where: { vinculoId, escritorioId },
       select: {
@@ -257,18 +267,37 @@ export class CalculoService {
         adicionalHe100Bps: true,
         adicionalNoturnoBps: true,
         horaNoturnaMinutos: true,
+        limiteHeMensalMinutos: true,
         insalubridadeBps: true,
         periculosidadeBps: true,
         pencao: true,
         vtValorCentavos: true,
         beneficioValorCentavos: true,
         dependentes: {
-          where: { ate: null },
-          select: { paraIrrf: true, paraSalarioFamilia: true },
+          where: {
+            escritorioId,
+            desde: { lte: fimMes },
+            OR: [{ ate: null }, { ate: { gte: inicioMes } }],
+          },
+          select: {
+            desde: true,
+            ate: true,
+            paraIrrf: true,
+            paraSalarioFamilia: true,
+          },
         },
       },
     });
     if (!mestre) throw new NotFoundException('mestre nao encontrado');
+    if (
+      mestre.dependentes.some(
+        (d) => d.desde > inicioMes || (d.ate !== null && d.ate < fimMes),
+      )
+    ) {
+      throw new UnprocessableEntityException(
+        'dependente com vigencia parcial na competencia',
+      );
+    }
     const salarioVigente = await this.vigencias(
       tx,
       escritorioId,
@@ -277,6 +306,12 @@ export class CalculoService {
       diasAplicaveis,
     );
 
+    const convenio = await this.convencoes.resolver(
+      tx,
+      escritorioId,
+      mestre.id,
+      competencia,
+    );
     const entradaLinha: EntradaLinha = {
       competencia,
       consolidado: snapshot,
@@ -303,12 +338,7 @@ export class CalculoService {
         ),
       },
       tabelas,
-      convenio: await this.convencoes.resolver(
-        tx,
-        escritorioId,
-        mestre.id,
-        competencia,
-      ),
+      convenio,
       adiantamentosCentavos: await this.adiantamentos(
         tx,
         escritorioId,
@@ -323,6 +353,18 @@ export class CalculoService {
       ]),
     };
     try {
+      const minutosExtras = snapshot.minutosHe50 + snapshot.minutosHe100;
+      if (automatico && minutosExtras > 0) {
+        entradaLinha.consolidado = {
+          ...snapshot,
+          ...classificarHorasComConvencao(
+            minutosExtras,
+            mestre.limiteHeMensalMinutos,
+            { de, ate },
+            convenio,
+          ),
+        };
+      }
       return comporLinha(entradaLinha);
     } catch (erro) {
       if (erro instanceof HttpException) throw erro;

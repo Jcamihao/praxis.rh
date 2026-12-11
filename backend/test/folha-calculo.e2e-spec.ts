@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { ModulosService } from '../src/modulos/modulos.service';
+import { AdiantamentosService } from '../src/folha/adiantamentos.service';
 import { AuditoriaService } from '../src/auditoria/auditoria.service';
 import { apagarEscritorios } from './acesso-owner';
 import {
@@ -42,6 +43,7 @@ const modulos = new ModulosService(new AuditoriaService());
 const caminho = '/folha/competencias';
 let app: NestExpressApplication;
 let escritorioId: string;
+let usuarioAdminId: string;
 let escritorios: string[];
 let admin: Sessao;
 let adminOutro: Sessao;
@@ -87,6 +89,7 @@ beforeAll(async () => {
       })
     ).id,
   };
+  usuarioAdminId = ator.usuarioId;
   await criarUsuario(outroId, {
     nome: 'Admin B',
     email: emailOutro,
@@ -264,6 +267,35 @@ it('adiantamento entra na recomposicao; dia invalido e valor zero sao barrados',
     valor: 100_000,
     diaPlanejado: '2026-03-10',
   });
+  const alvo = `${caminho}/${competenciaId}`;
+  const [fechar, adicional] = await Promise.all([
+    enviar('post', `${alvo}/fechar`, admin).expect(409),
+    enviar('post', `${alvo}/adiantamentos`, admin, {
+      vinculoId,
+      valorCentavos: 10_000,
+    }).expect(201),
+  ]);
+  expect((fechar.body as { message: string }).message).toBe(
+    'adiantamentos alterados. recalcule a competencia',
+  );
+  expect(adicional.body).toMatchObject({ vinculoId, valor: 10_000 });
+  await expect(
+    tenant.run(
+      escritorioId,
+      async (tx) => {
+        await app
+          .get(AdiantamentosService)
+          .criar(
+            tx,
+            { escritorioId, usuarioId: usuarioAdminId },
+            competenciaId,
+            { vinculoId, valorCentavos: 1_000 },
+          );
+        throw new Error('falha controlada depois do adiantamento');
+      },
+      { usuarioId: usuarioAdminId },
+    ),
+  ).rejects.toThrow('falha controlada depois do adiantamento');
   await enviar('post', `${caminho}/${competenciaId}/calcular`, admin).expect(
     201,
   );
@@ -273,9 +305,9 @@ it('adiantamento entra na recomposicao; dia invalido e valor zero sao barrados',
   const linha = lista.body.linhas[0];
   expect(linha.verbas.find((v) => v.codigo === 'ADIANTAMENTO')).toMatchObject({
     evento: 'DEDUCAO',
-    valor: 100_000,
+    valor: 110_000,
   });
-  expect(linha.liquido).toBe(500_000 - 50_151 - 100_000);
+  expect(linha.liquido).toBe(500_000 - 50_151 - 110_000);
 
   await enviar('post', `${caminho}/${competenciaId}/adiantamentos`, admin, {
     vinculoId,
@@ -295,6 +327,7 @@ it('adiantamento entra na recomposicao; dia invalido e valor zero sao barrados',
     admin,
     { vinculoId, valorCentavos: 10_000 },
   ).expect(409);
+  await enviar('post', `${alvo}/fechar`, admin).expect(201);
 });
 
 it('outro escritorio nao ve competencia nem linhas (404)', async () => {
@@ -308,4 +341,56 @@ it('outro escritorio nao ve competencia nem linhas (404)', async () => {
 
 it('rota com id malformado: 400', async () => {
   await enviar('post', `${caminho}/nao-eh-uuid/calcular`, admin).expect(400);
+});
+
+it('rejeita dependentes parciais e ignora os fora da competência', async () => {
+  const gravarDependentes = (dependentes: { id?: string; desde: string }[]) =>
+    request(app.getHttpServer())
+      .put(`/folha/mestres/${vinculoId}`)
+      .set('Origin', ORIGEM_TESTE)
+      .set('Cookie', admin.cookie)
+      .set('x-csrf-token', admin.csrf)
+      .send({
+        cbo: '415105',
+        dependentes: dependentes.map((d, i) => ({
+          id: d.id,
+          desde: d.desde,
+          nome: 'Pessoa dependente',
+          cpf: String(i + 1).repeat(11),
+          paraIrrf: true,
+        })),
+      })
+      .expect(200);
+  const resposta = await gravarDependentes([
+    { desde: '2026-01-01' },
+    { desde: '2026-02-01' },
+    { desde: '2026-03-01' },
+  ]);
+  const [encerrado, integral, futuro] = (
+    resposta.body as {
+      dependentes: { id: string; desde: string }[];
+    }
+  ).dependentes.sort((a, b) => a.desde.localeCompare(b.desde));
+  await tenant.run(escritorioId, async (tx) => {
+    await tx.dependenteFolha.update({
+      where: { id: encerrado.id },
+      data: { ate: new Date('2026-01-31T00:00:00Z') },
+    });
+    await tx.dependenteFolha.update({
+      where: { id: integral.id },
+      data: { ate: new Date('2026-02-28T00:00:00Z') },
+    });
+  });
+  const alvo = `${caminho}/${competenciaAbertaId}`;
+  await enviar('post', `${alvo}/consolidar`, admin).expect(201);
+  await enviar('post', `${alvo}/calcular`, admin).expect(201);
+
+  const antes = await ler(`${alvo}/linhas`, admin).expect(200);
+  await gravarDependentes([futuro, { desde: '2026-02-15' }]);
+  const erro = await enviar('post', `${alvo}/calcular`, admin).expect(422);
+  expect((erro.body as { message: string }).message).toBe(
+    'dependente com vigencia parcial na competencia',
+  );
+  const preservada = await ler(`${alvo}/linhas`, admin).expect(200);
+  expect(preservada.body).toEqual(antes.body);
 });

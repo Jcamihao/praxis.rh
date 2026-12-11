@@ -71,6 +71,8 @@ function ambiente(estado = 'ABERTA') {
     mestreFolha: {
       findMany: jest.fn().mockResolvedValue([
         {
+          id: 'mestre-b',
+          convencaoFolhaId: null,
           vinculoId: 'b',
           limiteHeMensalMinutos: 60,
           noturnoDas: '19:00',
@@ -99,18 +101,21 @@ function ambiente(estado = 'ABERTA') {
       update: jest.fn().mockResolvedValue({ id: 'consolidacao' }),
     },
   };
+  const convencoes = { resolverEmLote: jest.fn().mockResolvedValue(new Map()) };
   const service = new CompetenciasService(
     auditoria,
     ponto as unknown as PontoLeitura,
     modulos as unknown as ModulosService,
     criptografia as unknown as CriptografiaService,
     () => data,
+    convencoes as never,
   );
   return {
     service,
     tx,
     prisma: tx as unknown as Prisma.TransactionClient,
     ponto,
+    convencoes,
     auditoria,
     modulos,
     leitura,
@@ -394,12 +399,15 @@ const MOTIVO = 'fechamento com verba lancada a maior';
 
 // tx do fechamento: conta linhas (todas ou de liquido negativo) e ecoa o update.
 type TxFechamento = ReturnType<typeof ambiente>['tx'] & {
-  folhaLinha: { count: jest.Mock };
+  folhaLinha: { count: jest.Mock; findMany: jest.Mock };
+  adiantamentoFolha: { groupBy: jest.Mock };
 };
 function paraFechar(estado = 'CALCULADA', negativas = 0, linhas = 0) {
   const amb = ambiente(estado);
   Object.assign(amb.tx, {
+    adiantamentoFolha: { groupBy: jest.fn().mockResolvedValue([]) },
     folhaLinha: {
+      findMany: jest.fn().mockResolvedValue([]),
       count: jest.fn((args: { where: { liquido?: unknown } }) =>
         Promise.resolve(args.where.liquido ? negativas : linhas),
       ),
@@ -436,6 +444,27 @@ describe('fechar competencia (task 11)', () => {
       'CompetenciaFolha',
       'competencia',
     );
+  });
+
+  it('exige recálculo quando o total de adiantamentos ainda não está na linha', async () => {
+    const { service, prisma, tx, auditoria } = paraFechar();
+    tx.adiantamentoFolha.groupBy.mockResolvedValue([
+      { vinculoId: 'vinculo', _sum: { valor: 900 } },
+    ]);
+    tx.folhaLinha.findMany.mockResolvedValue([
+      { vinculoId: 'vinculo', verbas: [{ valor: 800 }] },
+    ]);
+    await expect(service.fechar(prisma, ator, 'competencia')).rejects.toThrow(
+      'adiantamentos alterados. recalcule a competencia',
+    );
+    expect(tx.competenciaFolha.update).not.toHaveBeenCalled();
+    expect(auditoria.registrar).not.toHaveBeenCalled();
+    tx.folhaLinha.findMany.mockResolvedValue([
+      { vinculoId: 'vinculo', verbas: [{ valor: 900 }] },
+    ]);
+    await expect(
+      service.fechar(prisma, ator, 'competencia'),
+    ).resolves.toMatchObject({ estado: 'FECHADA' });
   });
 
   it('linha de liquido negativo bloqueia o fechamento sem gravar nada', async () => {
@@ -535,4 +564,28 @@ describe('reabrir competencia (task 11)', () => {
     await service.reabrir(prisma, ator, 'competencia', { motivo: MOTIVO });
     expect(auditoria.registrar).toHaveBeenCalledTimes(1);
   });
+});
+
+it('consolida HE com o limite convencional em uma consulta em lote', async () => {
+  const { service, prisma, convencoes } = ambiente();
+  convencoes.resolverEmLote.mockResolvedValue(
+    new Map([
+      [
+        'mestre-b',
+        {
+          id: 'conv',
+          nome: 'CCT',
+          de: '2026-03-01',
+          ate: null,
+          parametros: { limiteHeMensalMinutos: 100 },
+        },
+      ],
+    ]),
+  );
+  const recibo = await service.consolidar(prisma, ator, 'competencia');
+  expect(recibo.consolidacoes[1].dados).toMatchObject({
+    minutosHe50: 100,
+    minutosHe100: 20,
+  });
+  expect(convencoes.resolverEmLote).toHaveBeenCalledTimes(1);
 });

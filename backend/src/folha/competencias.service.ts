@@ -35,6 +35,7 @@ import { ehDiaDeTrabalho } from '../ponto/regras/calendario';
 import { jornadaDaLinha } from '../ponto/regras/jornada';
 import { categoriaDaEspecie, DIAS_PRORROGACAO } from './regras/afastamentos';
 import {
+  classificarHorasComConvencao,
   consolidarPonto,
   consolidarSemPonto,
   contarFaltasNoPeriodo,
@@ -50,6 +51,7 @@ import {
   type SnapshotConsolidacao,
 } from './regras/entrada';
 import { RELOGIO, type Relogio } from './relogio';
+import { ConvencoesService } from './convencoes.service';
 
 type Tx = Prisma.TransactionClient;
 type CompetenciaTravada = Pick<
@@ -117,6 +119,7 @@ export class CompetenciasService {
     private readonly modulos: ModulosService,
     private readonly criptografia: CriptografiaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
+    private readonly convencoes: ConvencoesService,
   ) {}
 
   async listar(tx: Tx, ator: Ator, empresaClienteId: string, ano: number) {
@@ -288,6 +291,11 @@ export class CompetenciasService {
     competenciaId: string,
   ): Promise<{ id: string; estado: EstadoCompetencia; fechadaEm: Date }> {
     await this.travarPara(tx, ator, competenciaId, 'fechar');
+    await this.exigirAdiantamentosCalculados(
+      tx,
+      ator.escritorioId,
+      competenciaId,
+    );
     const negativas = await tx.folhaLinha.count({
       where: {
         competenciaId,
@@ -323,6 +331,45 @@ export class CompetenciasService {
       estado: gravada.estado,
       fechadaEm: gravada.fechadaEm,
     };
+  }
+
+  private async exigirAdiantamentosCalculados(
+    tx: Tx,
+    escritorioId: string,
+    competenciaId: string,
+  ): Promise<void> {
+    const lancados = await tx.adiantamentoFolha.groupBy({
+      by: ['vinculoId'],
+      where: { escritorioId, competenciaId },
+      _sum: { valor: true },
+    });
+    if (!lancados.length) return;
+
+    const linhas = await tx.folhaLinha.findMany({
+      where: {
+        escritorioId,
+        competenciaId,
+        vinculoId: { in: lancados.map((a) => a.vinculoId) },
+      },
+      select: {
+        vinculoId: true,
+        verbas: {
+          where: { codigo: 'ADIANTAMENTO', evento: 'DEDUCAO' },
+          select: { valor: true },
+        },
+      },
+    });
+    const porVinculo = new Map(
+      linhas.map((linha) => [
+        linha.vinculoId,
+        linha.verbas.reduce((soma, verba) => soma + verba.valor, 0),
+      ]),
+    );
+    if (lancados.some((a) => porVinculo.get(a.vinculoId) !== a._sum.valor)) {
+      throw new ConflictException(
+        'adiantamentos alterados. recalcule a competencia',
+      );
+    }
   }
 
   // Reabrir exige motivo (>= 10 caracteres) e devolve a competencia para CALCULADA: as linhas
@@ -520,6 +567,8 @@ export class CompetenciasService {
     const mestres = await tx.mestreFolha.findMany({
       where: { escritorioId, vinculoId: { in: ids } },
       select: {
+        id: true,
+        convencaoFolhaId: true,
         vinculoId: true,
         limiteHeMensalMinutos: true,
         noturnoDas: true,
@@ -541,25 +590,69 @@ export class CompetenciasService {
       leitura.vinculos,
       leitura.ausencias,
     );
+    const snapshots = leitura.vinculos.map((v) =>
+      semRegistro.has(v.id)
+        ? consolidarSemPonto(
+            v,
+            periodo,
+            leitura.ausencias.get(v.id),
+            leitura.ajustes.get(v.id),
+            faltas.get(v.id),
+            fontes.anteriores.get(v.id),
+          )
+        : consolidarPonto(
+            visaoDoVinculo(leitura, v),
+            periodo,
+            parametros.get(v.id),
+            faltas.get(v.id),
+            fontes.anteriores.get(v.id),
+          ),
+    );
+    const comHorasExtras = new Set(
+      snapshots
+        .filter((s) => s.minutosHe50 + s.minutosHe100 > 0)
+        .map((s) => s.vinculoId),
+    );
+    const convenios = await this.convencoes.resolverEmLote(
+      tx,
+      escritorioId,
+      empresaClienteId,
+      periodo,
+      mestres.filter((mestre) => comHorasExtras.has(mestre.vinculoId)),
+    );
     return {
-      snapshots: leitura.vinculos.map((v) =>
-        semRegistro.has(v.id)
-          ? consolidarSemPonto(
-              v,
-              periodo,
-              leitura.ausencias.get(v.id),
-              leitura.ajustes.get(v.id),
-              faltas.get(v.id),
-              fontes.anteriores.get(v.id),
-            )
-          : consolidarPonto(
-              visaoDoVinculo(leitura, v),
-              periodo,
-              parametros.get(v.id),
-              faltas.get(v.id),
-              fontes.anteriores.get(v.id),
+      snapshots: snapshots.map((snapshot, indice) => {
+        const mestre = parametros.get(snapshot.vinculoId);
+        const convenio = mestre ? convenios.get(mestre.id) : null;
+        if (!mestre || !convenio) return snapshot;
+        const vinculo = leitura.vinculos[indice];
+        const periodoAplicavel = {
+          de:
+            vinculo.dataAdmissao > periodo.de
+              ? vinculo.dataAdmissao
+              : periodo.de,
+          ate:
+            vinculo.dataDesligamento && vinculo.dataDesligamento < periodo.ate
+              ? vinculo.dataDesligamento
+              : periodo.ate,
+        };
+        try {
+          return {
+            ...snapshot,
+            ...classificarHorasComConvencao(
+              snapshot.minutosHe50 + snapshot.minutosHe100,
+              mestre.limiteHeMensalMinutos,
+              periodoAplicavel,
+              convenio,
             ),
-      ),
+          };
+        } catch (erro) {
+          throw new UnprocessableEntityException(
+            'limite de horas extras sem rateio por vigencia da convencao',
+            { cause: erro },
+          );
+        }
+      }),
       avisos: semRegistro.size ? ['vinculos sem jornada e sem marcacoes'] : [],
     };
   }

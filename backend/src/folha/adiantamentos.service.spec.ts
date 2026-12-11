@@ -23,8 +23,14 @@ function ambiente(estado: 'ABERTA' | 'CONSOLIDADA' = 'CONSOLIDADA') {
     vinculo: {
       findFirst: jest.fn(() => ({ id: 'vinculo' })),
     },
+    consolidacaoVinculo: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'snapshot' }),
+    },
     adiantamentoFolha: {
-      create: jest.fn(() => ({ id: 'adiantamento' })),
+      create: jest.fn(({ data }: { data: object }) => ({
+        id: 'adiantamento',
+        ...data,
+      })),
     },
   };
   const servico = new AdiantamentosService(auditoria, competencias as never);
@@ -63,7 +69,13 @@ describe('AdiantamentosService.criar', () => {
         diaPlanejado: new Date('2026-03-10T00:00:00Z'),
         criadoPorId: 'usuario',
       },
-      select: { id: true },
+      select: {
+        id: true,
+        competenciaId: true,
+        vinculoId: true,
+        valor: true,
+        diaPlanejado: true,
+      },
     });
     expect(auditoria.registrar).toHaveBeenCalledWith(
       txSimulada,
@@ -88,6 +100,15 @@ describe('AdiantamentosService.criar', () => {
     await expect(
       servico.criar(txSimulada, ator, 'competencia', dto),
     ).rejects.toThrow('vinculo nao encontrado');
+  });
+
+  it('vínculo sem snapshot não admite um adiantamento que o recálculo não pode incluir', async () => {
+    const { servico, txSimulada, tx } = ambiente();
+    tx.consolidacaoVinculo.findFirst.mockResolvedValue(null);
+    await expect(
+      servico.criar(txSimulada, ator, 'competencia', dto),
+    ).rejects.toThrow('vinculo sem consolidacao na competencia');
+    expect(tx.adiantamentoFolha.create).not.toHaveBeenCalled();
   });
 
   it('dia planejado que nao existe no calendario: 422', async () => {
@@ -119,7 +140,13 @@ describe('AdiantamentosService.criar', () => {
         diaPlanejado: null,
         criadoPorId: 'usuario',
       },
-      select: { id: true },
+      select: {
+        id: true,
+        competenciaId: true,
+        vinculoId: true,
+        valor: true,
+        diaPlanejado: true,
+      },
     });
   });
 });

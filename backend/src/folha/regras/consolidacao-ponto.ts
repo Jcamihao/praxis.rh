@@ -22,6 +22,11 @@ import {
   type PeriodoCompetencia,
   type SnapshotConsolidacao,
 } from './entrada';
+import {
+  confrontar,
+  coberturaDaConvencao,
+  type ConvencaoSnapshot,
+} from './convencao';
 import { ordenarAfastamentos, prorrogacaoSuspeita } from './afastamentos';
 
 export type ParametrosConsolidacao = {
@@ -246,11 +251,10 @@ export function consolidarPonto(
     }
   }
 
-  snapshot.minutosHe50 = Math.min(
-    extras,
-    parametros.limiteHeMensalMinutos ?? extras,
+  Object.assign(
+    snapshot,
+    dividirHorasExtras(extras, parametros.limiteHeMensalMinutos),
   );
-  snapshot.minutosHe100 = extras - snapshot.minutosHe50;
   snapshot.diasRepousoMes = diasDeRepouso(periodo, ctx);
   preencherFontes(alvo, ctx.ausencias, anteriores, periodo, faltasAquisitivo);
   snapshot.bancoHorasMinutos = saldoDoVinculo({
@@ -288,4 +292,36 @@ export function consolidarSemPonto(
   }
   preencherFontes(alvo, ausencias, anteriores, periodo, faltasAquisitivo);
   return registrarPendencias(alvo.snapshot, [...alvo.pendencias]);
+}
+
+function dividirHorasExtras(total: number, limite: number | null) {
+  const minutosHe50 = Math.min(total, limite ?? total);
+  return { minutosHe50, minutosHe100: total - minutosHe50 };
+}
+
+export function classificarHorasComConvencao(
+  total: number,
+  mestreLimite: number | null,
+  periodo: PeriodoCompetencia,
+  convencao: ConvencaoSnapshot | null,
+): { minutosHe50: number; minutosHe100: number } {
+  const convencional = convencao?.parametros.limiteHeMensalMinutos;
+  const cobertura = coberturaDaConvencao(convencao, periodo);
+  const habitual = dividirHorasExtras(total, mestreLimite);
+  if (cobertura === 'AUSENTE' || convencional === undefined) return habitual;
+
+  const limite =
+    mestreLimite === null
+      ? convencional
+      : confrontar(mestreLimite, convencional);
+  const ajustado = dividirHorasExtras(total, limite);
+  if (
+    cobertura === 'PARCIAL' &&
+    habitual.minutosHe50 !== ajustado.minutosHe50
+  ) {
+    throw new Error(
+      'limite de horas extras sem rateio por vigencia da convencao',
+    );
+  }
+  return ajustado;
 }
