@@ -14,7 +14,7 @@ export type Desfecho =
   | { tipo: 'MENSAGEM'; mensagem: string };
 
 const FALHA_POR_ACAO: Record<AcaoCandidato, string> = {
-  abrir: 'Não deu para abrir agora. Tente de novo.',
+  abrir: 'Não foi possível abrir agora. Tente de novo.',
   salvar: 'Não deu para salvar agora. Tente de novo.',
   enviar: 'Não deu para enviar agora. Tente de novo.',
 };

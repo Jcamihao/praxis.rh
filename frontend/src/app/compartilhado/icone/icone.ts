@@ -18,6 +18,7 @@ export type NomeIcone =
   | 'cadeado'
   | 'enviar'
   | 'link-quebrado'
+  | 'sem-conexao'
   | 'lapis'
   | 'lixeira'
   | 'info'

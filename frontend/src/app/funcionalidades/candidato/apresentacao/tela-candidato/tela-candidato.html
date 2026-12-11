@@ -16,20 +16,23 @@
   <div class="corpo" [class.centrado]="centrado()">
     @switch (estado()) {
       @case ('carregando') {
-        <ul
-          class="esqueleto"
+        <div
+          class="carregando"
           role="status"
           aria-busy="true"
           aria-label="Carregando sua admissão"
         >
-          <li></li>
-          <li></li>
-          <li></li>
-        </ul>
+          <prax-pontos-carregando />
+          <span class="texto-carregando">Abrindo sua admissão…</span>
+        </div>
       }
       @case ('erro') {
         <div class="falha">
-          <prax-aviso-erro [texto]="mensagemAbertura() ?? ''" />
+          <prax-tela-estado
+            [titulo]="mensagemAbertura() ?? ''"
+            icone="sem-conexao"
+            tom="claro"
+          />
           <button type="button" class="acao" (click)="abrir()">
             Tentar de novo
           </button>

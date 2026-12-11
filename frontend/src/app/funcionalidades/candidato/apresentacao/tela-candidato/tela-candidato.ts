@@ -15,6 +15,7 @@ import { textoDiasAteInicio } from '../../dominio/dias-ate-inicio';
 import { etapaDaAdmissao, type EtapaAdmissao } from '../../dominio/etapa';
 import { Icone } from '../../../../compartilhado/icone/icone';
 import { ListaDocumentos } from './lista-documentos/lista-documentos';
+import { PontosCarregando } from './pontos-carregando/pontos-carregando';
 import { TelaDadosPessoais } from './tela-dados-pessoais/tela-dados-pessoais';
 import { TelaEstado } from './tela-estado/tela-estado';
 import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
@@ -56,7 +57,14 @@ const TEXTO_CONFIRMACAO = {
 @Component({
   selector: 'prax-candidato',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoErro, TelaDadosPessoais, ListaDocumentos, TelaEstado, Icone],
+  imports: [
+    AvisoErro,
+    TelaDadosPessoais,
+    ListaDocumentos,
+    TelaEstado,
+    Icone,
+    PontosCarregando,
+  ],
   templateUrl: './tela-candidato.html',
   styleUrl: './tela-candidato.scss',
 })

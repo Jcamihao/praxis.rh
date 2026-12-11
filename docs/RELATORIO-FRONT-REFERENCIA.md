@@ -5,3 +5,4 @@ Uma linha por tela. Fonte: `frontend/design/referencia-2026-12-10/praxis.rh Admi
 | Tela | Situação | Pendências |
 |---|---|---|
 | 01 Link inválido | Portada: recuo do corpo centrado igual ao da referência (32/28/80). | Título é h1 (a referência usa h2); visual igual. |
+| 02 Abertura | Portada: carregando com três pontos só em CSS (sem relógio) e erro com sinal cortado em `prax-tela-estado`. Texto do erro de abertura trocado pelo da referência. | Erro usa h2 de 34 px (`tela-estado`), a referência usa 32 px. |
