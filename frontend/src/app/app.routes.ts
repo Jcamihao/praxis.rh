@@ -49,6 +49,10 @@ const carregarTelaFolhaDecimo = () =>
   import('./funcionalidades/folha/apresentacao/tela-folha-decimo/tela-folha-decimo').then(
     (modulo) => modulo.TelaFolhaDecimo,
   );
+const carregarTelaFolhaRescisao = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-rescisao/tela-folha-rescisao').then(
+    (modulo) => modulo.TelaFolhaRescisao,
+  );
 const carregarTelaAusencias = () =>
   import('./funcionalidades/ausencias/apresentacao/tela-ausencias/tela-ausencias').then(
     (modulo) => modulo.TelaAusencias,
@@ -148,6 +152,7 @@ export const routes: Routes = [
           },
           { path: 'convencoes', loadComponent: carregarTelaFolhaConvencoes },
           { path: 'decimo-terceiro', loadComponent: carregarTelaFolhaDecimo },
+          { path: 'rescisao', loadComponent: carregarTelaFolhaRescisao },
           {
             path: 'competencias/:id/linhas',
             loadComponent: carregarTelaFolhaLinhas,

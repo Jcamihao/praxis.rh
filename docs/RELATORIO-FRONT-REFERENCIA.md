@@ -11,6 +11,7 @@ Data: 2026-12-10. Branch: feat/front-p2-folha (sem push). Brief: `.superpowers/s
 - F5 Folha da pessoa: aba "Folha" da ficha de Pessoa (`/pessoas/:id`). Mestre por vínculo (`GET/PUT /folha/mestres/:vinculoId`): CBO, sindicato, salário com vigência ("Registrar salário"), parâmetros, pensão, dados bancários, convenção, VT e benefício. Salvar troca a tela pelo mestre devolvido (recibo).
 - F6 Convenções (`/folha/convencoes?empresaClienteId=`): vigentes, nova convenção (POST) e encerramento pela data fim (PUT, parâmetros mantidos). Cada escrita troca a linha pelo recibo. Erro de regra (422) mostra a frase do backend.
 - F7 13º salário (`/folha/decimo-terceiro?empresaClienteId=&ano=`): progressão por pessoa (avos, valor, pendências, erro) e lançamento da 1ª e 2ª parcela por linha, com o recibo na tela. Parcela não toca competência.
+- F8 Rescisão (`/folha/rescisao?empresaClienteId=`): simular sem gravar e gravar o cálculo (verbas, líquido, multa de 40% do FGTS informativa). Não desliga a pessoa: continua em Pessoas.
 
 ## Não feito ou desabilitado (tela, elemento, motivo)
 
@@ -29,6 +30,7 @@ Data: 2026-12-10. Branch: feat/front-p2-folha (sem push). Brief: `.superpowers/s
 | F5 | "Adicionar dependente" | Sem formulário de dependente nesta rodada. Botão desabilitado. Lista mostra só os ativos (CPF mascarado). |
 | F7 | Pill "Lançada" depois de recarregar a tela | Sem GET de parcelas no backend. O estado vale só na sessão (recibo). Repetir dá 409 com a mensagem do backend. |
 | F7 | Item "13º salário" no menu Folha | Moldura não é desta rodada. Acesso pela URL. |
+| F8 | Tipo "Acordo" | Backend responde 422 (aguarda definição do contador). Botão desabilitado. |
 
 ## Verificação
 
