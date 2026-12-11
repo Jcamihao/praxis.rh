@@ -112,13 +112,27 @@ describe('TelaCandidato', () => {
     );
   });
 
-  it('enquanto abre, o esqueleto anuncia carregamento para leitor de tela', async () => {
+  it('enquanto abre, o carregamento anuncia para leitor de tela e mostra os três pontos', async () => {
     abrir.mockReturnValue(new Promise(() => undefined));
     await montar();
 
-    const esqueleto = elemento.querySelector('ul.esqueleto');
-    expect(esqueleto?.getAttribute('role')).toBe('status');
-    expect(esqueleto?.getAttribute('aria-busy')).toBe('true');
+    const carregando = elemento.querySelector('.carregando');
+    expect(carregando?.getAttribute('role')).toBe('status');
+    expect(carregando?.getAttribute('aria-busy')).toBe('true');
+    expect(carregando?.querySelectorAll('.pontos i')).toHaveLength(3);
+    expect(carregando?.textContent).toContain('Abrindo sua admissão…');
+  });
+
+  it('erro de abertura mostra o sinal cortado no círculo acima do aviso', async () => {
+    abrir.mockRejectedValue({ status: 500, mensagem: 'falhou' });
+    await montar();
+
+    expect(
+      elemento.querySelector('.falha prax-tela-estado prax-icone'),
+    ).not.toBeNull();
+    expect(
+      elemento.querySelector('.falha prax-tela-estado h2')?.textContent,
+    ).toContain('Não foi possível');
   });
 
   it('lista vazia no passo de documentos mostra a mensagem, sem ir para confirmação', async () => {
@@ -192,6 +206,18 @@ describe('TelaCandidato', () => {
     expect(elemento.textContent?.toLowerCase()).not.toContain('aprovado');
   });
 
+  it('confirmação lista os obrigatórios enviados e deixa Ver meus documentos desativado', async () => {
+    abrir.mockResolvedValue(
+      admissao({ dados: dadosCompletos, documentos: enviado }),
+    );
+    await montar();
+
+    expect(elemento.querySelector('.resumo')?.textContent).toContain('CPF');
+    expect(
+      elemento.querySelector<HTMLButtonElement>('button.secundario')?.disabled,
+    ).toBe(true);
+  });
+
   it('erro de rede na abertura mostra tentar de novo e repete sem perder o token', async () => {
     abrir
       .mockRejectedValueOnce({
@@ -203,7 +229,7 @@ describe('TelaCandidato', () => {
     await montar();
 
     expect(elemento.textContent).toContain(
-      'Não deu para abrir agora. Tente de novo.',
+      'Não foi possível abrir agora. Tente de novo.',
     );
     await clicarBotao('Tentar de novo');
 

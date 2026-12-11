@@ -18,6 +18,7 @@ export type NomeIcone =
   | 'cadeado'
   | 'enviar'
   | 'link-quebrado'
+  | 'sem-conexao'
   | 'lapis'
   | 'lixeira'
   | 'info'
@@ -54,7 +55,10 @@ export type NomeIcone =
   | 'chart-column'
   | 'scale'
   | 'calendar-range'
-  | 'flask-conical';
+  | 'flask-conical'
+  | 'camera'
+  | 'imagem'
+  | 'arquivo';
 
 /** Ícones do conjunto Lucide (traço 2, pontas arredondadas). Decorativo: o texto vem do vizinho. */
 @Component({
