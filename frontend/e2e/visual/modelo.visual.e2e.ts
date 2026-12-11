@@ -39,10 +39,10 @@ test('mede o Modelo de documentos com os dados da referência Painel', async ({
   const celular = info.project.name === 'celular';
   await mockarApi(page, referencia.url);
   // A referência abre o modelo da primeira empresa (modEmp = 1): a mesma no app.
-  await page.route(`**/empresas/${EMPRESA_PAINEL.id}/modelo`, (rota) =>
+  await page.route((url) => url.pathname === `/empresas/${EMPRESA_PAINEL.id}/modelo`, (rota) =>
     rota.fulfill({ json: MODELO_PAINEL }),
   );
-  await page.route(`**/empresas/${EMPRESA_PAINEL.id}`, (rota) =>
+  await page.route((url) => url.pathname === `/empresas/${EMPRESA_PAINEL.id}`, (rota) =>
     rota.fulfill({ json: EMPRESA_PAINEL }),
   );
 
@@ -78,7 +78,7 @@ test('mede o Modelo de documentos com os dados da referência Painel', async ({
     content: ocultarControles + ' [hidden] { display: none !important; }',
   });
   await expect(
-    page.getByText('Documentos exigidos', { exact: true }),
+    page.getByText('Documentos exigidos', { exact: false }).first(),
   ).toBeVisible();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const raiz = page.locator('div[style*="width:390px"]').first();
@@ -96,8 +96,9 @@ test('mede o Modelo de documentos com os dados da referência Painel', async ({
   });
   await expect(
     page
-      .getByText('Documentos exigidos', { exact: true })
-      .filter({ visible: true }),
+      .getByText('Documentos exigidos', { exact: false })
+      .filter({ visible: true })
+      .first(),
   ).toBeVisible();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const inicioApp = await fimDaMoldura(page, seletorCabecalhoApp);

@@ -63,7 +63,7 @@ test('mede a Visão geral de Admissões com os dados do protótipo', async ({
   const celular = info.project.name === 'celular';
   await page.clock.setFixedTime(DATA_FIXA);
   await mockarApi(page, referencia.url);
-  await page.route('**/admissoes/inicio', (rota) =>
+  await page.route((url) => url.pathname === '/admissoes/inicio', (rota) =>
     rota.fulfill({ json: INICIO_ADMISSOES }),
   );
 
@@ -76,7 +76,7 @@ test('mede a Visão geral de Admissões com os dados do protótipo', async ({
     await page.waitForTimeout(800);
     await page.addStyleTag({ content: OCULTA_CONTROLES });
     await page
-      .locator('div[style*="width:390px"]')
+      .locator('div[style*="width: 390px"]')
       .first()
       .evaluate((el) => {
         const caixa = el as HTMLElement;
@@ -88,7 +88,7 @@ test('mede a Visão geral de Admissões com os dados do protótipo', async ({
         interior.style.height = 'auto';
         interior.style.overflow = 'visible';
       });
-    caixaReferencia = 'div[style*="width:390px"]';
+    caixaReferencia = 'div[style*="width: 390px"]';
   } else {
     await page.addStyleTag({ content: OCULTA_CONTROLES });
   }
