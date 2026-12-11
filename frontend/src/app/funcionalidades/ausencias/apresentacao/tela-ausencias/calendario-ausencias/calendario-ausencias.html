@@ -1,51 +1,84 @@
-<div class="gantt">
-  <ol class="eixo" aria-hidden="true">
-    @for (marca of marcas(); track marca.esquerdaPct) {
-      <li
-        [style.left.%]="marca.esquerdaPct"
-        [class.primeiro]="primeiroEixo(marca.esquerdaPct)"
-      >
-        {{ marca.rotulo }}
-      </li>
-    }
-  </ol>
-  <ul class="linhas" aria-label="Ausências por pessoa">
-    @for (linha of linhas(); track linha.vinculoId) {
-      <li class="linha">
-        <span class="nome">
-          {{ linha.nome }}
-          <span class="detalhe-linha">{{ subtituloLinha(linha) }}</span>
-        </span>
-        <div class="trilho">
-          @if (hojePct(); as pct) {
-            <span class="hoje" aria-hidden="true" [style.left.%]="pct"></span>
-          }
-          @for (barra of linha.barras; track barra.id) {
-            <span
-              class="barra"
-              [class.pedida]="barra.situacao === 'PEDIDA'"
-              [class.fora]="!barra.rotuloDentro"
-              [style.left.%]="barra.esquerdaPct"
-              [style.width.%]="barra.larguraPct"
-              [attr.aria-label]="rotuloBarra(barra)"
-              role="img"
-            >
-              @if (barra.rotuloDentro) {
-                {{ formatarPeriodoIso(barra.inicio, barra.fim) }}
+<div class="rolagem" tabindex="0" aria-label="Calendário de ausências">
+  <div class="gantt">
+    <div class="cabecalho" aria-hidden="true">
+      <ol #eixo class="eixo">
+        @for (marca of marcas(); track marca.esquerdaPct) {
+          <li
+            [style.left.%]="marca.esquerdaPct"
+            [class.inicio-mes]="marca.rotulo.includes(' ')"
+            [class.intermediaria]="
+              marca.rotulo === '7' || marca.rotulo === '21'
+            "
+          >
+            {{ marca.rotulo }}
+          </li>
+        }
+      </ol>
+    </div>
+    <ul class="linhas" aria-label="Ausências por pessoa">
+      @for (linha of emOrdem(); track linha.vinculoId) {
+        <li class="linha">
+          <span class="pessoa">
+            <strong class="nome">{{ linha.nome }}</strong>
+            <span class="tipo">
+              <span class="celular">· </span
+              >{{ rotuloTipoAusencia(linha.barras[0].tipo) }}
+              @if (linha.barras[0].tipo === 'ATESTADO') {
+                <span class="desktop"> médico</span>
+              }
+              @if (linha.barras[0].situacao === 'PEDIDA') {
+                <span> · pendente</span>
               }
             </span>
-            @if (!barra.rotuloDentro) {
+          </span>
+          <div class="trilho">
+            @if (hojePct() !== null) {
               <span
-                class="rotulo-fora"
-                [style.left.%]="barra.esquerdaPct + barra.larguraPct"
+                class="hoje"
                 aria-hidden="true"
-              >
-                {{ formatarPeriodoIso(barra.inicio, barra.fim) }}
-              </span>
+                [style.left.%]="hojePct()"
+              ></span>
             }
-          }
-        </div>
-      </li>
-    }
-  </ul>
+            @for (barra of linha.barras; track barra.id) {
+              @let rotuloDentro = rotuloCabeNaBarra(barra);
+              <span
+                class="barra"
+                [class.pedida]="barra.situacao === 'PEDIDA'"
+                [class.fora]="!rotuloDentro"
+                [style.left.%]="barra.esquerdaPct"
+                [style.width.%]="barra.larguraPct"
+                [attr.aria-label]="rotuloBarra(barra)"
+                role="img"
+              >
+                @if (rotuloDentro) {
+                  <span class="desktop">{{
+                    periodoCurto(barra.inicio, barra.fim)
+                  }}</span>
+                }
+              </span>
+              @if (!rotuloDentro) {
+                <span
+                  class="rotulo desktop"
+                  [style.left.%]="barra.esquerdaPct + barra.larguraPct"
+                  aria-hidden="true"
+                  >{{ periodoCurto(barra.inicio, barra.fim) }}</span
+                >
+              }
+              <span
+                class="rotulo celular"
+                [class.antes]="rotuloAntesDaBarra(barra)"
+                [style.left.%]="
+                  rotuloAntesDaBarra(barra)
+                    ? barra.esquerdaPct
+                    : barra.esquerdaPct + barra.larguraPct
+                "
+                aria-hidden="true"
+                >{{ periodoCurto(barra.inicio, barra.fim) }}</span
+              >
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </div>
 </div>

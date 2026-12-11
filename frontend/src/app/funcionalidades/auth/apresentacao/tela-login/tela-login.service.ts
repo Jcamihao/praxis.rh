@@ -55,7 +55,7 @@ export class TelaLoginService implements OnDestroy {
     }
     this.erro.set(
       erro?.status === 401
-        ? 'E-mail ou senha não conferem. Tente de novo.'
+        ? 'E-mail ou senha não conferem.'
         : 'Não deu para entrar agora. Tente de novo.',
     );
   }

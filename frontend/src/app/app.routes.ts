@@ -1,6 +1,5 @@
 import type { Routes } from '@angular/router';
 import { Moldura } from './compartilhado/moldura/moldura';
-import { TelaListaAdmissoes } from './funcionalidades/admissoes/apresentacao/tela-lista-admissoes/tela-lista-admissoes';
 import { TelaDetalheAdmissao } from './funcionalidades/admissoes/apresentacao/tela-detalhe-admissao/tela-detalhe-admissao';
 import { TelaNovaAdmissao } from './funcionalidades/admissoes/apresentacao/tela-nova-admissao/tela-nova-admissao';
 import { TelaListaEmpresas } from './funcionalidades/empresas/apresentacao/tela-lista-empresas/tela-lista-empresas';
@@ -24,6 +23,42 @@ const carregarTelaPonto = () =>
 const carregarTelaPontoPessoa = () =>
   import('./funcionalidades/ponto/apresentacao/tela-ponto-pessoa/tela-ponto-pessoa').then(
     (modulo) => modulo.TelaPontoPessoa,
+  );
+const carregarTelaFeriados = () =>
+  import('./funcionalidades/ponto/apresentacao/tela-feriados/tela-feriados').then(
+    (modulo) => modulo.TelaFeriados,
+  );
+const carregarTelaFolhaCompetencias = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-competencias/tela-folha-competencias').then(
+    (modulo) => modulo.TelaFolhaCompetencias,
+  );
+const carregarTelaFolhaCompetencia = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-competencia/tela-folha-competencia').then(
+    (modulo) => modulo.TelaFolhaCompetencia,
+  );
+const carregarTelaFolhaLinhas = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-linhas/tela-folha-linhas').then(
+    (modulo) => modulo.TelaFolhaLinhas,
+  );
+const carregarTelaFolhaConvencoes = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-convencoes/tela-folha-convencoes').then(
+    (modulo) => modulo.TelaFolhaConvencoes,
+  );
+const carregarTelaFolhaHolerite = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-holerite/tela-folha-holerite').then(
+    (modulo) => modulo.TelaFolhaHolerite,
+  );
+const carregarTelaFolhaDecimo = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-decimo/tela-folha-decimo').then(
+    (modulo) => modulo.TelaFolhaDecimo,
+  );
+const carregarTelaFolhaRescisao = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-rescisao/tela-folha-rescisao').then(
+    (modulo) => modulo.TelaFolhaRescisao,
+  );
+const carregarTelaFolhaCustos = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-custos/tela-folha-custos').then(
+    (modulo) => modulo.TelaFolhaCustos,
   );
 const carregarTelaAusencias = () =>
   import('./funcionalidades/ausencias/apresentacao/tela-ausencias/tela-ausencias').then(
@@ -93,7 +128,13 @@ export const routes: Routes = [
         path: 'admissoes',
         canActivate: [exigeModulo('ADMISSAO')],
         children: [
-          { path: '', component: TelaListaAdmissoes },
+          {
+            path: '',
+            loadComponent: () =>
+              import('./funcionalidades/admissoes/apresentacao/tela-lista-admissoes/tela-lista-admissoes').then(
+                (modulo) => modulo.TelaListaAdmissoes,
+              ),
+          },
           { path: 'nova', component: TelaNovaAdmissao },
           {
             path: 'inicio',
@@ -110,7 +151,43 @@ export const routes: Routes = [
         canActivate: [exigeModulo('PONTO')],
         children: [
           { path: '', loadComponent: carregarTelaPonto },
+          // "feriados" antes de ":vinculoId": senão cairia no ponto da pessoa.
+          { path: 'feriados', loadComponent: carregarTelaFeriados },
           { path: ':vinculoId', loadComponent: carregarTelaPontoPessoa },
+          // Rodada 3: jornada e banco de horas são abas da tela da pessoa, cada uma com URL própria.
+          {
+            path: ':vinculoId/jornada',
+            loadComponent: carregarTelaPontoPessoa,
+            data: { aba: 'jornada' },
+          },
+          {
+            path: ':vinculoId/banco',
+            loadComponent: carregarTelaPontoPessoa,
+            data: { aba: 'banco' },
+          },
+        ],
+      },
+      {
+        path: 'folha',
+        canActivate: [exigeModulo('FOLHA')],
+        children: [
+          { path: '', loadComponent: carregarTelaFolhaCompetencias },
+          {
+            path: 'competencias/:id',
+            loadComponent: carregarTelaFolhaCompetencia,
+          },
+          { path: 'convencoes', loadComponent: carregarTelaFolhaConvencoes },
+          { path: 'decimo-terceiro', loadComponent: carregarTelaFolhaDecimo },
+          { path: 'rescisao', loadComponent: carregarTelaFolhaRescisao },
+          { path: 'custos', loadComponent: carregarTelaFolhaCustos },
+          {
+            path: 'competencias/:id/linhas',
+            loadComponent: carregarTelaFolhaLinhas,
+          },
+          {
+            path: 'competencias/:id/linhas/:linhaId/holerite',
+            loadComponent: carregarTelaFolhaHolerite,
+          },
         ],
       },
       {

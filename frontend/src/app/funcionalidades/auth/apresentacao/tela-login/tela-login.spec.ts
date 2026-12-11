@@ -86,7 +86,7 @@ describe('TelaLogin', () => {
     preencher('input[type=password]', 'errada');
     await submeter();
 
-    expect(alerta()).toBe('E-mail ou senha não conferem. Tente de novo.');
+    expect(alerta()).toBe('E-mail ou senha não conferem.');
     expect(irPara).not.toHaveBeenCalled();
   });
 

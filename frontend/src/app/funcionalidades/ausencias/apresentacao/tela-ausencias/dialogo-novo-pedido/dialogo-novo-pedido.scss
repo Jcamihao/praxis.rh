@@ -2,9 +2,11 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
+  line-height: normal;
 }
 
 prax-aviso-erro {
+  align-items: flex-start;
   margin: 0;
 }
 
@@ -17,7 +19,6 @@ prax-aviso-erro {
 .rotulo {
   font-size: 14px;
   font-weight: 700;
-  line-height: normal;
 }
 
 .opcional {
@@ -34,7 +35,7 @@ prax-aviso-erro {
   input,
   textarea {
     width: 100%;
-    border: 1.5px solid var(--prax-cinza);
+    border: 1.5px solid #d6d6d2;
     border-radius: var(--prax-raio-campo);
     background: var(--prax-branco);
     color: var(--prax-preto);
@@ -79,6 +80,11 @@ prax-aviso-erro {
   background: var(--prax-fundo);
 }
 
+prax-avatar {
+  font-family: inherit;
+  font-weight: 700;
+}
+
 .dados {
   flex: 1;
   min-width: 0;
@@ -114,7 +120,7 @@ prax-aviso-erro {
   gap: 8px;
   height: 52px;
   padding: 0 16px;
-  border: 1.5px solid var(--prax-cinza);
+  border: 1.5px solid #d6d6d2;
   border-radius: var(--prax-raio-campo);
   background: var(--prax-branco);
   color: var(--prax-cinza);
@@ -153,9 +159,9 @@ prax-aviso-erro {
     min-height: 48px;
     padding: 6px 10px;
     border: 0;
-    border-radius: var(--prax-raio-campo);
+    border-radius: 10px;
     background: transparent;
-    font: inherit;
+    font-family: inherit;
     text-align: left;
     cursor: pointer;
 
@@ -203,10 +209,10 @@ prax-aviso-erro {
 
   &.centro {
     align-items: center;
+    line-height: normal;
   }
 
   prax-icone {
-    margin-top: 1px;
     font-size: 12.8px;
   }
 }
@@ -240,6 +246,10 @@ prax-aviso-erro {
     font-size: 15px;
     font-weight: 700;
     line-height: 1.45;
+
+    prax-icone {
+      font-size: 16px;
+    }
   }
 
   .contorno {

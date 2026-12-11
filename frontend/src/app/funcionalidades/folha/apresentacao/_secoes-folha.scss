@@ -1,0 +1,31 @@
+// Blocos de seção das telas da Folha (número, título com ponto, explicação à esquerda).
+@mixin secao-folha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  padding: 20px 0 32px;
+  border-top: 1px solid #dededa;
+}
+
+@mixin cabeca-secao {
+  flex: 0 0 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  h2 {
+    margin: 0;
+    font-family: 'Red Hat Display', sans-serif;
+    font-weight: 900;
+    font-size: 34px;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+}
+
+@mixin pagina-folha {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 40px 60px;
+  box-sizing: border-box;
+}

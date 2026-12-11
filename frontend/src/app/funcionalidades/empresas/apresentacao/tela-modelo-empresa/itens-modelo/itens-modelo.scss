@@ -5,12 +5,15 @@
 }
 
 .item {
+  border-top: 1px solid var(--prax-apoio-2);
+}
+
+.linha {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 20px;
   padding: 12px 0;
-  border-top: 1px solid var(--prax-apoio-2);
 
   .numero {
     flex: 0 0 28px;
@@ -26,6 +29,43 @@
     font-weight: 700;
     font-size: 20px;
     letter-spacing: -0.02em;
+  }
+}
+
+.nome {
+  box-sizing: border-box;
+  flex: 1 1 240px;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1.5px solid #d6d6d2;
+  border-radius: var(--prax-raio-campo);
+  background: var(--prax-branco);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+
+  &.com-erro {
+    border: 2px solid var(--prax-preto);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--prax-preto);
+    outline-offset: 2px;
+  }
+}
+
+.erro-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 12px 48px;
+  font-size: 14px;
+  font-weight: 700;
+
+  prax-icone {
+    font-size: 12.8px;
   }
 }
 
@@ -89,7 +129,7 @@
   border-radius: 50%;
   background: transparent;
   color: var(--prax-cinza);
-  font-size: 18px;
+  font-size: 14.4px;
   cursor: pointer;
 
   &:hover {

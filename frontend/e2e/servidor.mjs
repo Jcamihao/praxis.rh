@@ -22,6 +22,7 @@ const PREFIXOS_API = [
   '/ponto',
   '/ausencias',
   '/lembretes',
+  '/folha',
   '/publico',
   '/saude',
 ];

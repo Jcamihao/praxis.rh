@@ -39,6 +39,12 @@ export class TelaInicio {
     () => (this.sessao.perfil()?.nome ?? '').split(' ')[0],
   );
 
+  /** O protótipo fecha a data com ponto no desktop e sem ponto no celular. */
+  protected readonly dataDoDia = computed(() => {
+    const data = this.servico.dataExtenso();
+    return this.viewport.celular() ? data.replace(/\.$/, '') : data;
+  });
+
   constructor() {
     void this.servico.atualizar();
   }

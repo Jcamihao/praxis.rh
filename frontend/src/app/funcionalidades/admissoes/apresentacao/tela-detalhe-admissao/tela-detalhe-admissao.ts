@@ -37,6 +37,7 @@ import { pluralizar } from '../../dominio/plural';
 import { DialogoCancelamento } from './dialogo-cancelamento/dialogo-cancelamento';
 import { DialogoExportacao } from './dialogo-exportacao/dialogo-exportacao';
 import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
+import { Icone } from '../../../../compartilhado/icone/icone';
 
 const CHAVE_EXPORTAR = 'exportar';
 
@@ -48,7 +49,13 @@ const CHAVE_EXPORTAR = 'exportar';
 @Component({
   selector: 'prax-detalhe-admissao',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoErro, RouterLink, DialogoExportacao, DialogoCancelamento],
+  imports: [
+    AvisoErro,
+    Icone,
+    RouterLink,
+    DialogoExportacao,
+    DialogoCancelamento,
+  ],
   templateUrl: './tela-detalhe-admissao.html',
   styleUrl: './tela-detalhe-admissao.scss',
 })

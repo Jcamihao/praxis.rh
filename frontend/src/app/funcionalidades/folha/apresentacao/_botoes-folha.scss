@@ -1,0 +1,64 @@
+// Botões em pílula do protótipo da Folha (praxis.rh Folha.dc.html): mesmas medidas e cores.
+@mixin botao-base($altura: 46px, $lateral: 20px, $tamanho: 15px) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: $altura;
+  padding: 0 $lateral;
+  border-radius: 999px;
+  font: inherit;
+  font-size: $tamanho;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@mixin botao-azul($altura: 46px, $lateral: 20px, $tamanho: 15px) {
+  @include botao-base($altura, $lateral, $tamanho);
+  border: 0;
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font-weight: 700;
+}
+
+@mixin botao-contorno($altura: 46px, $lateral: 20px, $tamanho: 15px) {
+  @include botao-base($altura, $lateral, $tamanho);
+  border: 1px solid #c9c9c5;
+  background: transparent;
+  color: var(--prax-preto);
+  font-weight: 500;
+}
+
+@mixin botao-preto($altura: 46px, $lateral: 20px, $tamanho: 15px) {
+  @include botao-base($altura, $lateral, $tamanho);
+  border: 0;
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  font-weight: 700;
+}
+
+@mixin botao-contorno-escuro($altura: 46px, $lateral: 20px, $tamanho: 15px) {
+  @include botao-base($altura, $lateral, $tamanho);
+  border: 1px solid #55555a;
+  background: transparent;
+  color: var(--prax-branco);
+  font-weight: 500;
+}
+
+@mixin campo-folha {
+  height: 48px;
+  box-sizing: border-box;
+  border: 1.5px solid #d6d6d2;
+  border-radius: 12px;
+  padding: 0 12px;
+  background: var(--prax-branco);
+  font: inherit;
+  font-size: 16px;
+
+  &[aria-invalid='true'] {
+    border: 2px solid var(--prax-preto);
+  }
+}

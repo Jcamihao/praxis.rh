@@ -1,0 +1,336 @@
+:host {
+  display: block;
+  line-height: normal; /* o design não define line-height: vale o normal da fonte */
+  --prax-resumo-entrelinha: normal;
+}
+
+/* Hero escuro da Rodada 3 (o mesmo da tela da pessoa): voltar, título (72 px, 44 no celular) e abas por ano. */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+  margin: -28px calc(var(--prax-margem-pagina) * -1) 0;
+  padding: 20px var(--prax-margem-pagina) 0;
+
+  h1 {
+    margin: 0;
+    font-weight: 900;
+    color: var(--prax-branco);
+    font-size: 44px;
+    line-height: 0.92;
+    letter-spacing: -0.05em;
+    text-wrap: pretty;
+  }
+
+  .ponto {
+    color: var(--prax-azul);
+  }
+
+  .texto {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 721px) {
+  .hero {
+    padding-top: 32px;
+
+    h1 {
+      font-size: 72px;
+    }
+  }
+}
+
+.voltar {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  color: #a0a0a5;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--prax-branco);
+  }
+
+  prax-icone {
+    font-size: 12.8px;
+  }
+}
+
+.subtitulo {
+  margin: 0;
+  max-width: 640px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #c9c9cc;
+  text-wrap: pretty;
+}
+
+/* Abas (FilterTabs do kit, aqui por ano): 19 px com contagem em 13 px e barra azul de 3 px na ativa. */
+.abas {
+  display: flex;
+  gap: 28px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-top: 1px solid #2a2a2d;
+}
+
+.aba {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: var(--prax-alvo-toque);
+  padding: 16px 0 18px;
+  border: 0;
+  background: transparent;
+  color: #8a8a8f;
+  font-family: var(--prax-fonte-titulo);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  box-shadow: inset 0 3px 0 transparent;
+  cursor: pointer;
+
+  &.ativa {
+    color: var(--prax-branco);
+    box-shadow: inset 0 3px 0 var(--prax-azul);
+  }
+}
+
+.contador {
+  font-family: var(--prax-fonte-texto);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.miolo {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 32px;
+}
+
+@media (max-width: 720px) {
+  .miolo {
+    padding-top: 24px;
+  }
+}
+
+.notice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px 18px;
+  border-radius: var(--prax-raio-aviso);
+  background: var(--prax-branco);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+
+  prax-icone {
+    flex: none;
+    font-size: 16px;
+  }
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 20px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+
+  prax-esqueleto-lista {
+    padding: 14px 0;
+  }
+}
+
+.nada {
+  padding: 14px 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--prax-cinza);
+}
+
+.feriado {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--prax-apoio-1);
+
+  &:first-child {
+    border-top-color: transparent;
+  }
+
+  .data {
+    flex: 0 0 96px;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+
+    b {
+      font-family: var(--prax-fonte-titulo);
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .semana {
+    font-size: 13px;
+    color: var(--prax-cinza);
+  }
+
+  .nome {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 500;
+  }
+}
+
+.remover {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--prax-preto);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--prax-apoio-1);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  prax-icone {
+    font-size: 14.4px;
+  }
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+.linha {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.campo-data {
+  flex: 0 1 180px;
+}
+
+.campo-nome {
+  flex: 1 1 240px;
+}
+
+.azul {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  prax-icone {
+    font-size: 13.6px;
+  }
+}
+
+/* Erro (ErrorNotice): cartão rosa com uma frase grande e a ação. */
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 36px 32px;
+  border: 2px solid var(--prax-preto);
+  border-radius: var(--prax-raio-cartao);
+  background: var(--notice-error);
+
+  .frase {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 680px;
+    margin: 0;
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 900;
+    font-size: clamp(26px, 3vw, 40px);
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+    text-wrap: pretty;
+
+    prax-icone {
+      flex: none;
+      font-size: 24px;
+    }
+  }
+}
+
+.contorno {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border: 1.5px solid var(--prax-preto);
+  border-radius: var(--prax-raio-pill);
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+
+  prax-icone {
+    font-size: 13.6px;
+  }
+}
+
+@media (max-width: 800px) {
+  .estado {
+    padding: 32px 20px;
+  }
+}

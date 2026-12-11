@@ -72,6 +72,7 @@
     </div>
   }
 
+  <div class="areas">
   @for (
     area of servico.areas();
     track area.area ?? 'sem-area';
@@ -98,6 +99,7 @@
       }
     </prax-secao-painel>
   }
+  </div>
 } @else if (servico.erro(); as mensagem) {
   <div class="erro">
     <prax-aviso-erro [texto]="mensagem" />

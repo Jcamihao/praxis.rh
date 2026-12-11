@@ -1,3 +1,8 @@
+:host {
+  display: block;
+  line-height: normal;
+}
+
 /* Topo preto (kit Dashboard): continua a barra preta da moldura, com título, busca e filtros. */
 .hero {
   display: flex;
@@ -6,7 +11,23 @@
   background: var(--prax-preto);
   color: var(--prax-branco);
   margin: -28px calc(var(--prax-margem-pagina) * -1) 32px;
-  padding: 36px var(--prax-margem-pagina) 0;
+  padding: 36px calc(var(--prax-margem-pagina) - 32px) 0;
+}
+
+/* Desktop: o protótipo alinha as áreas e a lista ao mesmo eixo do topo (32 px mais largo que a página). */
+@media (min-width: 721px) {
+  .areas,
+  .vazio,
+  .erro {
+    margin-inline: -32px;
+  }
+}
+
+/* Entre as áreas há 24 px, como no protótipo. */
+.areas {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
 .cabeca {
@@ -62,7 +83,6 @@
 
   input {
     flex: 1;
-    min-width: 0;
     min-height: var(--prax-alvo-toque);
     border: 0;
     outline: 0;
@@ -137,8 +157,6 @@
     font-family: var(--prax-fonte-texto);
     font-size: 13px;
     font-weight: 500;
-    letter-spacing: normal;
-    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -187,10 +205,14 @@
 
 /* Celular (kit Mobile): título de 52 px, busca em largura total e filtros em uma linha com rolagem. */
 @media (max-width: 720px) {
+  .areas {
+    gap: 0;
+  }
+
   .hero {
-    gap: 12px;
+    gap: 16px;
     margin-bottom: 8px;
-    padding-top: 14px;
+    padding: 24px var(--prax-margem-pagina) 0;
   }
 
   .cabeca {
@@ -203,7 +225,7 @@
     gap: 6px;
 
     h1 {
-      font-size: 40px;
+      font-size: 52px;
     }
   }
 
@@ -221,13 +243,14 @@
     min-width: 0;
 
     input {
+      min-width: 0;
       font-size: 15px;
     }
   }
 
+  /* O kit Mobile não tem o botão: a nova pessoa abre por /pessoas/nova. */
   .adicionar {
-    min-height: var(--prax-alvo-toque);
-    padding: 0 14px;
+    display: none;
   }
 
   .filtros {
@@ -241,8 +264,8 @@
 
   .filtro {
     flex: none;
-    padding: 12px 0 14px;
-    font-size: 15px;
+    padding: 14px 0 16px;
+    font-size: 17px;
     gap: 5px;
     white-space: nowrap;
 
