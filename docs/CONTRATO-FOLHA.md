@@ -382,6 +382,26 @@ Desvio da task 15: o plano nomeou a guarda `test/folha-sem-dinheiro.spec.ts`; el
 (f) O e2e cria a linha em competência CONSOLIDADA direto no banco como dono, porque nenhuma rota gera linha nesse estado.
 
 
+## 10-J. Correções da revisão geral: dados legados e limitações conhecidas (2026-12-11)
+
+Revisão independente (sonnet): aprovado com ressalvas. A folha ainda não tem dados reais; antes de levar a qualquer ambiente com dados, conferir:
+
+```sql
+-- Adiantamento lançado em vínculo sem consolidação travaria o fechamento (409 adiantamentos alterados).
+SELECT a."competenciaId", a."vinculoId" FROM "AdiantamentoFolha" a
+LEFT JOIN "ConsolidacaoVinculo" c ON c."competenciaId" = a."competenciaId" AND c."vinculoId" = a."vinculoId"
+WHERE c.id IS NULL;
+```
+
+Resultado esperado: zero linhas. Se houver, consolidar o vínculo ou tratar o lançamento antes do fechamento.
+
+Limitações aceitas (a revisitar com o contador):
+- 13º e rescisão leem dependentes com `ate: null` (`mestre-motor.ts`); dependente com `ate` futuro fica fora do IRRF do 13º. Só o cálculo mensal usa vigência.
+- 2ª parcela do 13º: o líquido `valorParcela - inss - irrf` pode ficar negativo se a 1ª parcela for quase igual ao total; não há aviso.
+- Bloqueio de dependente parcial compara com o mês inteiro, não com o período ativo do vínculo: vínculo admitido no meio do mês com dependente desde a admissão pode dar 422 indevido (falha para o lado seguro). Também bloqueia dependente com `paraIrrf` e `paraSalarioFamilia` falsos.
+- Reclassificação de HE50/HE100 só vale para snapshot automático (`corrigidoEm === null`); snapshot corrigido à mão mantém a classificação antiga.
+- Convenção explícita do mestre agora também filtra por `empresaClienteId`: convenção de outra empresa dá 422 `convencao do mestre nao encontrada`.
+
 ## 11. Próximas tarefas da fase A (este arquivo cresce com elas)
 
 Fechamento (task 11) integrado: o bloqueio de linha com líquido negativo está na seção 9. Holerite (12): parte pura em 10-D; rota, formatos e auditoria em 10-H. Exportações (14) — cada uma documenta suas rotas aqui. O motor de 13º/rescisão (task 9) está em 10-C; a orquestração do cálculo e adiantamentos (task 10), em 10-E; as rotas de 13º/rescisão/custo (task 13), em 10-F; as guardas da fase (task 15), em 10-G.
