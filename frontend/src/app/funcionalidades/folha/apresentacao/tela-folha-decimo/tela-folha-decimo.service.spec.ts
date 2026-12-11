@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ListarTodasEmpresasUseCase } from '../../../empresas/aplicacao/listar-todas-empresas.use-case';
 import {
   LancarParcelaDecimoUseCase,
+  ParcelasDecimoUseCase,
   ProgressaoDecimoUseCase,
 } from '../../aplicacao/decimo.use-cases';
 import { PessoasDaFolha } from '../../aplicacao/pessoas-da-folha';
@@ -42,10 +43,12 @@ describe('TelaFolhaDecimoService', () => {
   let servico: TelaFolhaDecimoService;
   let lancamentos: { vinculoId: string; parcela: number }[];
   let falhaNoLancamento: Error | null;
+  let jaLancadas: ReciboParcelaDecimo[];
 
   beforeEach(() => {
     lancamentos = [];
     falhaNoLancamento = null;
+    jaLancadas = [];
     TestBed.configureTestingModule({
       providers: [
         TelaFolhaDecimoService,
@@ -60,6 +63,16 @@ describe('TelaFolhaDecimoService', () => {
                 item('v2', { pendencias: [3, 4] }),
                 item('v3', { erro: 'vinculo sem salario' }),
               ],
+            }),
+          },
+        },
+        {
+          provide: ParcelasDecimoUseCase,
+          useValue: {
+            executar: async () => ({
+              empresaClienteId: 'e1',
+              ano: 2026,
+              itens: jaLancadas,
             }),
           },
         },
@@ -109,6 +122,15 @@ describe('TelaFolhaDecimoService', () => {
       mensagem: 'vinculo sem salario',
     });
     expect(servico.empresaNome()).toBe('Padaria Trigo');
+  });
+
+  it('ao iniciar, mostra as parcelas já lançadas no ano', async () => {
+    jaLancadas = [recibo('v1', 1)];
+
+    await servico.iniciar();
+
+    expect(servico.recibo('v1', 1)?.liquido).toBe(107500);
+    expect(servico.recibo('v1', 2)).toBeUndefined();
   });
 
   it('guarda o recibo da parcela lançada na linha', async () => {

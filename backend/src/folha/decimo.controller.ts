@@ -29,6 +29,19 @@ export class DecimoController {
     );
   }
 
+  @Get('parcelas')
+  @Header('Cache-Control', 'no-store')
+  parcelas(
+    @UsuarioAtual() ator: UsuarioAutenticado,
+    @Query() dto: ProgressaoDecimoDto,
+  ) {
+    return this.tenant.run(
+      ator.escritorioId,
+      (tx) => this.decimo.parcelas(tx, ator, dto),
+      { usuarioId: ator.usuarioId },
+    );
+  }
+
   @Post('parcelas')
   @Header('Cache-Control', 'no-store')
   lancarParcela(

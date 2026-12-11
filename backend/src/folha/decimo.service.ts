@@ -31,6 +31,20 @@ type ItemProgressao = {
   erro: string | null;
 };
 
+type ParcelaLancada = {
+  id: string;
+  vinculoId: string;
+  ano: number;
+  parcela: number;
+  avos: number;
+  valorBruto: number;
+  valorParcela: number;
+  inss: number;
+  irrf: number;
+  liquido: number;
+  criadoEm: Date;
+};
+
 // 13º fora da folha do mês. Nada aqui toca competência: avos e médias vêm das linhas gravadas
 // e fechadas; a parcela lançada é um evento próprio (EventoDecimoTerceiro), imutável.
 @Injectable()
@@ -53,13 +67,7 @@ export class DecimoService {
     itens: ItemProgressao[];
   }> {
     const { escritorioId } = ator;
-    const empresa = await tx.empresaCliente.findUnique({
-      where: {
-        id_escritorioId: { id: dto.empresaClienteId, escritorioId },
-      },
-      select: { id: true },
-    });
-    if (!empresa) throw new NotFoundException('empresa nao encontrada');
+    await this.exigirEmpresa(tx, escritorioId, dto.empresaClienteId);
     const vinculos = await tx.vinculo.findMany({
       where: {
         escritorioId,
@@ -122,6 +130,42 @@ export class DecimoService {
       }
     }
     await this.auditoria.registrar(tx, ator, 'LEU', 'CompetenciaFolha');
+    return { empresaClienteId: dto.empresaClienteId, ano: dto.ano, itens };
+  }
+
+  async parcelas(
+    tx: Tx,
+    ator: Ator,
+    dto: ProgressaoDecimoDto,
+  ): Promise<{
+    empresaClienteId: string;
+    ano: number;
+    itens: ParcelaLancada[];
+  }> {
+    const { escritorioId } = ator;
+    await this.exigirEmpresa(tx, escritorioId, dto.empresaClienteId);
+    const itens = await tx.eventoDecimoTerceiro.findMany({
+      where: {
+        escritorioId,
+        empresaClienteId: dto.empresaClienteId,
+        ano: dto.ano,
+      },
+      orderBy: [{ vinculoId: 'asc' }, { parcela: 'asc' }],
+      select: {
+        id: true,
+        vinculoId: true,
+        ano: true,
+        parcela: true,
+        avos: true,
+        valorBruto: true,
+        valorParcela: true,
+        inss: true,
+        irrf: true,
+        liquido: true,
+        criadoEm: true,
+      },
+    });
+    await this.auditoria.registrar(tx, ator, 'LEU', 'EventoDecimoTerceiro');
     return { empresaClienteId: dto.empresaClienteId, ano: dto.ano, itens };
   }
 
@@ -242,5 +286,17 @@ export class DecimoService {
         erro instanceof Error ? erro.message : 'decimo invalido',
       );
     }
+  }
+
+  private async exigirEmpresa(
+    tx: Tx,
+    escritorioId: string,
+    empresaClienteId: string,
+  ): Promise<void> {
+    const empresa = await tx.empresaCliente.findUnique({
+      where: { id_escritorioId: { id: empresaClienteId, escritorioId } },
+      select: { id: true },
+    });
+    if (!empresa) throw new NotFoundException('empresa nao encontrada');
   }
 }

@@ -4,6 +4,7 @@ import { ListarTodasEmpresasUseCase } from '../../../empresas/aplicacao/listar-t
 import { PessoasDaFolha } from '../../aplicacao/pessoas-da-folha';
 import {
   LancarParcelaDecimoUseCase,
+  ParcelasDecimoUseCase,
   ProgressaoDecimoUseCase,
 } from '../../aplicacao/decimo.use-cases';
 import {
@@ -18,6 +19,7 @@ import { mensagemDeGravacao } from '../mensagem-gravacao';
 @Injectable()
 export class TelaFolhaDecimoService {
   private readonly progressao = inject(ProgressaoDecimoUseCase);
+  private readonly parcelas = inject(ParcelasDecimoUseCase);
   private readonly lancar = inject(LancarParcelaDecimoUseCase);
   private readonly listarEmpresas = inject(ListarTodasEmpresasUseCase);
   private readonly pessoas = inject(PessoasDaFolha);
@@ -58,10 +60,12 @@ export class TelaFolhaDecimoService {
       const empresas = await this.listarEmpresas.executar();
       this.empresaClienteId ||= empresas[0]?.id ?? '';
       this.ano ||= new Date().getFullYear();
-      const [dados, pessoas] = await Promise.all([
+      const [dados, pessoas, lancadas] = await Promise.all([
         this.progressao.executar(this.empresaClienteId, this.ano),
         this.pessoas.porVinculo(),
+        this.parcelas.executar(this.empresaClienteId, this.ano),
       ]);
+      this.recibos.set(lancadas.itens);
       this.empresaNome.set(
         empresas.find((e) => e.id === this.empresaClienteId)?.nome ?? '',
       );

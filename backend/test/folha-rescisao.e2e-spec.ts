@@ -37,6 +37,7 @@ let adminOutro: Sessao;
 // Empresa do 13o (Simples): salario 50.000,00, meses 1-3 fechados.
 let empresaDecimoId: string;
 let vinculoDecimoId: string;
+let reciboParcela1: Record<string, unknown>;
 // Empresa OUTRO grau 3 FAP 0,8 (custo com CPP/RAT) que tambem segura o vinculo da rescisao:
 // salario 5.000,00, meses 1-3 fechados, abril consolidado/calculado no meio do teste.
 let empresaRescisaoId: string;
@@ -283,7 +284,8 @@ it('parcela 1 lancada sem descontos (adiantado)', async () => {
     ano: 2026,
     parcela: 1,
   }).expect(201);
-  expect(corpo<Record<string, unknown>>(res)).toMatchObject({
+  reciboParcela1 = corpo<Record<string, unknown>>(res);
+  expect(reciboParcela1).toMatchObject({
     vinculoId: vinculoDecimoId,
     avos: 3,
     valorBruto: 1_250_000,
@@ -292,6 +294,17 @@ it('parcela 1 lancada sem descontos (adiantado)', async () => {
     irrf: 0,
     liquido: 625_000,
   });
+});
+
+it('parcelas: o GET devolve a parcela 1 lancada, com o mesmo recibo do POST', async () => {
+  const res = await ler(
+    `/folha/decimo-terceiro/parcelas?empresaClienteId=${empresaDecimoId}&ano=2026`,
+    admin,
+  ).expect(200);
+  expect(res.headers['cache-control']).toBe('no-store');
+  const lista = corpo<{ itens: Record<string, unknown>[] }>(res).itens;
+  expect(lista.map((item) => item.parcela)).toEqual([1]);
+  expect(lista[0]).toMatchObject(reciboParcela1);
 });
 
 it('parcela 1 repetida: 409 decimo ja lancado', async () => {
@@ -525,7 +538,7 @@ it('custo da empresa OUTRO: CPP 20% e RAT grau 3 x FAP 0,8 sobre a base INSS', a
 
 // ─── Isolamento ───
 
-it('outro escritorio nao ve nada: 404 em progressao, custo, simulacao e parcela', async () => {
+it('outro escritorio nao ve nada: 404 em progressao, parcelas, custo, simulacao e parcela', async () => {
   await ler(
     `/folha/decimo-terceiro/progressao?empresaClienteId=${empresaDecimoId}&ano=2026`,
     adminOutro,
@@ -539,6 +552,10 @@ it('outro escritorio nao ve nada: 404 em progressao, custo, simulacao e parcela'
     '/folha/rescisoes/simular',
     adminOutro,
     dtoRescisao(),
+  ).expect(404);
+  await ler(
+    `/folha/decimo-terceiro/parcelas?empresaClienteId=${empresaDecimoId}&ano=2026`,
+    adminOutro,
   ).expect(404);
   await enviar('post', '/folha/decimo-terceiro/parcelas', adminOutro, {
     vinculoId: vinculoDecimoId,

@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { RepositorioDecimoFolha } from '../aplicacao/repositorio-decimo-folha';
 import type {
   ParcelaDecimo,
+  ParcelasDecimo,
   ProgressaoDecimo,
   ReciboParcelaDecimo,
 } from '../dominio/decimo-terceiro';
@@ -16,6 +17,14 @@ export class RepositorioDecimoFolhaHttp extends RepositorioDecimoFolha {
   progressao(empresaClienteId: string, ano: number): Promise<ProgressaoDecimo> {
     return firstValueFrom(
       this.http.get<ProgressaoDecimo>('/folha/decimo-terceiro/progressao', {
+        params: { empresaClienteId, ano: String(ano) },
+      }),
+    );
+  }
+
+  parcelas(empresaClienteId: string, ano: number): Promise<ParcelasDecimo> {
+    return firstValueFrom(
+      this.http.get<ParcelasDecimo>('/folha/decimo-terceiro/parcelas', {
         params: { empresaClienteId, ano: String(ano) },
       }),
     );
