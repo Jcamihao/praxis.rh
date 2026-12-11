@@ -86,6 +86,9 @@ test('mede a tela de Login (entrar) contra o Painel', async ({
   await expect(
     page.getByRole('heading', { level: 2, name: /Entrar/ }),
   ).toBeVisible();
+  // A referência abre com o login de demonstração já preenchido.
+  await page.getByLabel('E-mail').fill('marina@contabilbase.com.br');
+  await page.getByLabel('Senha').fill('0123456789');
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const app = await page.screenshot({ fullPage: true });
 
