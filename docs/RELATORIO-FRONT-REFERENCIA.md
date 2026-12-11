@@ -9,6 +9,7 @@ Data: 2026-12-10. Branch: feat/front-p2-folha (sem push). Brief: `.superpowers/s
 - Dinheiro em centavos no domínio; formato `R$ 1.234,56` só na apresentação.
 - Lacuna do GET de linhas (sem nome/cargo): resolvida em `aplicacao/pessoas-da-folha.ts`, uma única classe, pela rota de Pessoas.
 - F5 Folha da pessoa: aba "Folha" da ficha de Pessoa (`/pessoas/:id`). Mestre por vínculo (`GET/PUT /folha/mestres/:vinculoId`): CBO, sindicato, salário com vigência ("Registrar salário"), parâmetros, pensão, dados bancários, convenção, VT e benefício. Salvar troca a tela pelo mestre devolvido (recibo).
+- F6 Convenções (`/folha/convencoes?empresaClienteId=`): vigentes, nova convenção (POST) e encerramento pela data fim (PUT, parâmetros mantidos). Cada escrita troca a linha pelo recibo. Erro de regra (422) mostra a frase do backend.
 
 ## Não feito ou desabilitado (tela, elemento, motivo)
 
@@ -22,6 +23,8 @@ Data: 2026-12-10. Branch: feat/front-p2-folha (sem push). Brief: `.superpowers/s
 | F2/F3 | "Exportar" | Tela F10, fora do escopo. |
 | Todas | Ícones "download", "hand-coins", "calendar-range" | Não existem no conjunto `NomeIcone` do app. Botão sai sem ícone. |
 | F4 Holerite | "CBO" e "FGTS do mês" | Sem campo no holerite do backend (CONTRATO-FOLHA 10-H). Não exibidos. |
+| F6 | "Escolher arquivo" e "Texto da convenção" | Sem rota de upload nesta tela. Botão desabilitado. |
+| F6 | Entrada no menu Folha | Não adicionado na moldura (fora do escopo). Acesso pela URL. |
 | F5 | "Adicionar dependente" | Sem formulário de dependente nesta rodada. Botão desabilitado. Lista mostra só os ativos (CPF mascarado). |
 
 ## Verificação

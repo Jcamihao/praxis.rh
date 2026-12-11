@@ -37,6 +37,10 @@ const carregarTelaFolhaLinhas = () =>
   import('./funcionalidades/folha/apresentacao/tela-folha-linhas/tela-folha-linhas').then(
     (modulo) => modulo.TelaFolhaLinhas,
   );
+const carregarTelaFolhaConvencoes = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-convencoes/tela-folha-convencoes').then(
+    (modulo) => modulo.TelaFolhaConvencoes,
+  );
 const carregarTelaFolhaHolerite = () =>
   import('./funcionalidades/folha/apresentacao/tela-folha-holerite/tela-folha-holerite').then(
     (modulo) => modulo.TelaFolhaHolerite,
@@ -134,7 +138,11 @@ export const routes: Routes = [
         canActivate: [exigeModulo('FOLHA')],
         children: [
           { path: '', loadComponent: carregarTelaFolhaCompetencias },
-          { path: 'competencias/:id', loadComponent: carregarTelaFolhaCompetencia },
+          {
+            path: 'competencias/:id',
+            loadComponent: carregarTelaFolhaCompetencia,
+          },
+          { path: 'convencoes', loadComponent: carregarTelaFolhaConvencoes },
           {
             path: 'competencias/:id/linhas',
             loadComponent: carregarTelaFolhaLinhas,
