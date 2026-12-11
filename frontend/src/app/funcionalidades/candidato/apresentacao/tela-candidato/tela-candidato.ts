@@ -19,6 +19,8 @@ import { PontosCarregando } from './pontos-carregando/pontos-carregando';
 import { TelaDadosPessoais } from './tela-dados-pessoais/tela-dados-pessoais';
 import { TelaEstado } from './tela-estado/tela-estado';
 import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
+import { rotuloTipo } from '../../../../compartilhado/rotulos-documento';
+import { rotuloSituacaoDocumento } from '../../dominio/documentos-publicos';
 
 type EstadoTela =
   | 'carregando'
@@ -95,6 +97,14 @@ export class TelaCandidato implements OnInit {
       this.estado() === 'erro' ||
       this.estado() === 'fechada' ||
       this.admissao() === null,
+  );
+  protected readonly rotuloTipo = rotuloTipo;
+  protected readonly rotuloSituacao = rotuloSituacaoDocumento;
+  protected readonly documentosObrigatorios = computed(
+    () =>
+      this.admissao()?.documentos.filter(
+        (documento) => documento.obrigatorio,
+      ) ?? [],
   );
   protected readonly prazo = computed(() => {
     const adm = this.admissao();

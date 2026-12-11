@@ -98,6 +98,68 @@
   justify-items: stretch;
 }
 
+.confirmacao {
+  display: grid;
+  gap: 20px;
+}
+
+.resumo {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 6px 16px;
+  list-style: none;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    border-bottom: 1px solid var(--prax-apoio-2);
+    font-size: 15px;
+  }
+
+  prax-icone {
+    flex: none;
+  }
+
+  .nome-documento {
+    flex: 1;
+  }
+
+  .situacao-documento {
+    font-size: 13px;
+    color: var(--prax-cinza);
+  }
+}
+
+.sub {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--prax-cinza);
+}
+
+/* Sem rota de volta aos documentos no fluxo linear: fica desativado. */
+.secundario {
+  min-height: 52px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
 .acao {
   min-height: 56px;
   padding: 0 20px;

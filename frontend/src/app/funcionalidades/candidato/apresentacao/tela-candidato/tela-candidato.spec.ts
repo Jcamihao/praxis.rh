@@ -206,6 +206,18 @@ describe('TelaCandidato', () => {
     expect(elemento.textContent?.toLowerCase()).not.toContain('aprovado');
   });
 
+  it('confirmação lista os obrigatórios enviados e deixa Ver meus documentos desativado', async () => {
+    abrir.mockResolvedValue(
+      admissao({ dados: dadosCompletos, documentos: enviado }),
+    );
+    await montar();
+
+    expect(elemento.querySelector('.resumo')?.textContent).toContain('CPF');
+    expect(
+      elemento.querySelector<HTMLButtonElement>('button.secundario')?.disabled,
+    ).toBe(true);
+  });
+
   it('erro de rede na abertura mostra tentar de novo e repete sem perder o token', async () => {
     abrir
       .mockRejectedValueOnce({
