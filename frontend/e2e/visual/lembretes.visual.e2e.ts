@@ -25,7 +25,7 @@ import { LEMBRETES_ABERTOS, LEMBRETES_CONCLUIDOS } from './fixtures/lembretes';
 const tela = TELAS.find((item) => item.id === 'lembretes')!;
 // A faixa flutuante de controles da Rodada 3 não tem rótulo: é a pílula preta fixa.
 const ocultarControles =
-  'div[style*="position:fixed"][style*="z-index:100"] { display: none !important; }';
+  '[aria-label="Controles de revisão"], div[style*="position:fixed"][style*="z-index:100"], div[style*="position: fixed"][style*="z-index: 100"] { display: none !important; }';
 const seletorCabecalhoApp = 'header.topo';
 const textoDaLista = 'Exportar o CSV da Beatriz Lopes';
 const LARGURA_CELULAR = 390;
@@ -90,7 +90,9 @@ test('mede a tela Lembretes com os dados do protótipo', async ({
           ?.setAttribute('hidden', '');
       });
     await page.addStyleTag({
-      content: ocultarControles + ' [hidden] { display: none !important; }',
+      content:
+        ocultarControles +
+        ' [hidden] { display: none !important; } nav { display: none !important; }',
     });
   } else {
     await page.addStyleTag({ content: ocultarControles });

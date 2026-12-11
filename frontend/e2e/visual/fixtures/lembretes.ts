@@ -32,6 +32,17 @@ const linha = ([
   concluidoEm,
 });
 
+// Quem criou e a pessoa da admissão: o backend ainda não devolve; o protótipo mostra nas linhas.
+const AUTORIA: Record<string, { admissaoPessoaNome?: string; criadoPorNome: string }> = {
+  l1: { admissaoPessoaNome: 'Rodrigo Siqueira', criadoPorNome: 'Você' },
+  l2: { admissaoPessoaNome: 'Juliana Prado', criadoPorNome: 'Rafael Costa' },
+  l3: { admissaoPessoaNome: 'Lucas Ferreira', criadoPorNome: 'Você' },
+  l4: { criadoPorNome: 'Rafael Costa' },
+  l5: { admissaoPessoaNome: 'Beatriz Lopes', criadoPorNome: 'Você' },
+  l6: { criadoPorNome: 'Você' },
+  l7: { admissaoPessoaNome: 'Thiago Nascimento', criadoPorNome: 'Rafael Costa' },
+};
+
 // Ordem da API: venceEm asc e criadoEm asc.
 export const LEMBRETES_ABERTOS: Lembrete[] = (
   [
@@ -99,7 +110,13 @@ export const LEMBRETES_ABERTOS: Lembrete[] = (
       null,
     ],
   ] satisfies Linha[]
-).map(linha);
+)
+  .map(linha)
+  .map((l) => ({
+    ...l,
+    ...AUTORIA[l.id],
+    admissaoId: AUTORIA[l.id]?.admissaoPessoaNome ? 'a-' + l.id : null,
+  }));
 
 // Ordem da API para concluídos: concluidoEm desc.
 export const LEMBRETES_CONCLUIDOS: Lembrete[] = (
