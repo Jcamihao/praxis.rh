@@ -63,6 +63,7 @@ export const RECURSOS = [
   'Cat',
   'Pgr',
   'PendenciaVinculo',
+  'PeriodicidadeOverride',
 ] as const;
 export type AcaoAuditoria = (typeof ACOES)[number];
 export type RecursoAuditado = (typeof RECURSOS)[number];

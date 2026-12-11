@@ -72,6 +72,7 @@ describe('listas de auditoria', () => {
       'Cat',
       'Pgr',
       'PendenciaVinculo',
+      'PeriodicidadeOverride',
     ]);
   });
 });

@@ -585,4 +585,121 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
       ).status,
     ).toBe(404);
   });
+
+  async function empresaDeA(): Promise<string> {
+    return tenant.run(escritorioIdA, async (tx) => {
+      const empresa = await tx.empresaCliente.findFirstOrThrow({
+        where: { escritorioId: escritorioIdA, cnpj: '11222333000247' },
+        select: { id: true },
+      });
+      return empresa.id;
+    });
+  }
+
+  it('override EXPOSTO vigente muda o relogio do periodico da empresa', async () => {
+    const empresaId = await empresaDeA();
+    const hoje = hojeEmSaoPaulo(new Date());
+    await enviar('post', '/dp/periodicidade/overrides', adminA, {
+      empresaClienteId: empresaId,
+      codigo: 'PERIODICO_EXPOSTO',
+      vigenteDesde: somarDias(hoje, -1),
+    }).expect(201);
+    const realizada = addMeses(hoje, -13);
+    const vinculo = await criarVinculo(escritorioIdA, usuarioIdA, 'A9');
+    await enviar('post', '/dp/asos', adminA, {
+      vinculoId: vinculo,
+      tipo: 'ADMISSIONAL',
+      realizadaEm: realizada,
+      resultado: 'APTO',
+      emissor: 'Dra. Marta Fontes',
+    }).expect(201);
+    const lista = corpo<{ itens: ListaItem[] }>(
+      await enviar(
+        'get',
+        `/dp/asos?vinculoId=${vinculo}&janela=30`,
+        adminA,
+      ).expect(200),
+    );
+    expect(lista.itens).toHaveLength(1);
+    expect(lista.itens[0].derive.venceEm).toBe(addMeses(realizada, 12));
+    const aplicavel = corpo<{
+      aplicavel: { codigo: string; mesesValidade: number };
+      overrides: unknown[];
+    }>(
+      await enviar(
+        'get',
+        `/dp/periodicidade?empresaClienteId=${empresaId}`,
+        adminA,
+      ).expect(200),
+    );
+    expect(aplicavel.aplicavel).toEqual({
+      codigo: 'PERIODICO_EXPOSTO',
+      mesesValidade: 12,
+    });
+    expect(aplicavel.overrides).toHaveLength(1);
+  });
+
+  it('override futuro nao vale e duplicado da 409', async () => {
+    const empresaId = await empresaDeA();
+    const hoje = hojeEmSaoPaulo(new Date());
+    await enviar('post', '/dp/periodicidade/overrides', adminA, {
+      empresaClienteId: empresaId,
+      codigo: 'PERIODICO_PADRAO',
+      vigenteDesde: somarDias(hoje, 10),
+    }).expect(201);
+    const aplicavel = corpo<{
+      aplicavel: { codigo: string };
+      overrides: unknown[];
+    }>(
+      await enviar(
+        'get',
+        `/dp/periodicidade?empresaClienteId=${empresaId}`,
+        adminA,
+      ).expect(200),
+    );
+    expect(aplicavel.aplicavel.codigo).toBe('PERIODICO_EXPOSTO');
+    expect(aplicavel.overrides).toHaveLength(2);
+    const duplicado = await enviar(
+      'post',
+      '/dp/periodicidade/overrides',
+      adminA,
+      {
+        empresaClienteId: empresaId,
+        codigo: 'PERIODICO_EXPOSTO',
+        vigenteDesde: somarDias(hoje, -1),
+      },
+    ).expect(409);
+    expect(mensagem(duplicado)).toContain('override ja existente');
+  });
+
+  it('ANALISTA nao cria override: 403', async () => {
+    const empresaId = await empresaDeA();
+    const emailAnalista = `dp-sa-analista-${randomUUID()}@teste.com`;
+    await criarUsuario(escritorioIdA, {
+      nome: 'Analista',
+      email: emailAnalista,
+      papel: 'ANALISTA',
+    });
+    const resLogin = await login(app, emailAnalista);
+    const analista: Sessao = {
+      cookie: cookiesSessao(resLogin),
+      csrf: csrfDe(resLogin),
+    };
+    await enviar('post', '/dp/periodicidade/overrides', analista, {
+      empresaClienteId: empresaId,
+      codigo: 'PERIODICO_EXPOSTO',
+      vigenteDesde: '2020-01-01',
+    }).expect(403);
+  });
+
+  it('banco rejeita UPDATE e DELETE de override pelo app', async () => {
+    await expect(
+      prisma.$executeRawUnsafe(
+        `UPDATE "PeriodicidadeOverride" SET "codigo" = 'PERIODICO_PADRAO'`,
+      ),
+    ).rejects.toThrow(/permission denied/i);
+    await expect(
+      prisma.$executeRawUnsafe(`DELETE FROM "PeriodicidadeOverride"`),
+    ).rejects.toThrow(/permission denied/i);
+  });
 });

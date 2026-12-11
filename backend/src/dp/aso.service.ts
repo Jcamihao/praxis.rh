@@ -257,28 +257,34 @@ export class AsoService {
 
   private async contexto(tx: Tx, escritorioId: string): Promise<ContextoSaude> {
     const hoje = hojeEmSaoPaulo(this.relogio());
-    const [linhasTabela, asosRows, afastRows, feriasRows] = await Promise.all([
-      tx.tabelaPeriodicidade.findMany({ orderBy: { codigo: 'asc' } }),
-      tx.aso.findMany({
-        where: { escritorioId },
-        orderBy: [{ realizadaEm: 'asc' }, { id: 'asc' }],
-        take: LIMITE_ASOS + 1,
-      }),
-      tx.afastamento.findMany({
-        where: { escritorioId },
-        orderBy: { inicio: 'asc' },
-        take: LIMITE_ASOS + 1,
-      }),
-      tx.ausencia.findMany({
-        where: {
-          escritorioId,
-          tipo: 'FERIAS',
-          situacao: { in: SITUACOES_QUE_OCUPAM },
-        },
-        orderBy: { inicio: 'asc' },
-        take: LIMITE_ASOS + 1,
-      }),
-    ]);
+    const [linhasTabela, overrides, asosRows, afastRows, feriasRows] =
+      await Promise.all([
+        tx.tabelaPeriodicidade.findMany({ orderBy: { codigo: 'asc' } }),
+        tx.periodicidadeOverride.findMany({
+          where: { escritorioId },
+          orderBy: [{ vigenteDesde: 'asc' }, { codigo: 'asc' }],
+          take: LIMITE_ASOS + 1,
+        }),
+        tx.aso.findMany({
+          where: { escritorioId },
+          orderBy: [{ realizadaEm: 'asc' }, { id: 'asc' }],
+          take: LIMITE_ASOS + 1,
+        }),
+        tx.afastamento.findMany({
+          where: { escritorioId },
+          orderBy: { inicio: 'asc' },
+          take: LIMITE_ASOS + 1,
+        }),
+        tx.ausencia.findMany({
+          where: {
+            escritorioId,
+            tipo: 'FERIAS',
+            situacao: { in: SITUACOES_QUE_OCUPAM },
+          },
+          orderBy: { inicio: 'asc' },
+          take: LIMITE_ASOS + 1,
+        }),
+      ]);
     const truncado =
       asosRows.length > LIMITE_ASOS ||
       afastRows.length > LIMITE_ASOS ||
@@ -288,15 +294,42 @@ export class AsoService {
         JSON.stringify({ evento: 'saude_contexto_truncado', escritorioId }),
       );
     }
-    const linha =
-      periodicidadeAplicavel(
-        linhasTabela.map((l) => ({
-          codigo: l.codigo as LinhaPeriodicidade['codigo'],
-          mesesValidade: l.mesesValidade,
-        })),
-        [],
-        hoje,
-      ) ?? PADRAO_NR7;
+    // Periodicidade aplicada por empresa: override vigente (task 7) em lote, uma passada por
+    // empresa; sem linha nenhuma (inconsistente) cai no padrao NR-7 com aviso.
+    const linhasFormatadas = linhasTabela.map((l) => ({
+      codigo: l.codigo as LinhaPeriodicidade['codigo'],
+      mesesValidade: l.mesesValidade,
+    }));
+    const overridesPorEmpresa = new Map<
+      string,
+      { codigo: LinhaPeriodicidade['codigo']; vigenteDesde: string }[]
+    >();
+    for (const o of overrides.slice(0, LIMITE_ASOS)) {
+      const lista = overridesPorEmpresa.get(o.empresaClienteId) ?? [];
+      lista.push({
+        codigo: o.codigo as LinhaPeriodicidade['codigo'],
+        vigenteDesde: diaCivil(o.vigenteDesde),
+      });
+      overridesPorEmpresa.set(o.empresaClienteId, lista);
+    }
+    const linhaPorEmpresa = new Map<string, LinhaPeriodicidade>();
+    for (const [empresaId, ov] of overridesPorEmpresa) {
+      linhaPorEmpresa.set(
+        empresaId,
+        periodicidadeAplicavel(linhasFormatadas, ov, hoje) ?? PADRAO_NR7,
+      );
+    }
+    const linhaPadrao =
+      periodicidadeAplicavel(linhasFormatadas, [], hoje) ?? PADRAO_NR7;
+    const empresaPorVinculo = new Map<string, string>();
+    const vinculosBase = await tx.vinculo.findMany({
+      where: { escritorioId },
+      select: { id: true, empresaClienteId: true },
+      take: LIMITE_ASOS * 4,
+    });
+    for (const v of vinculosBase) {
+      empresaPorVinculo.set(v.id, v.empresaClienteId);
+    }
 
     const asosCortados = asosRows.slice(0, LIMITE_ASOS);
     const corrigidas = new Set(
@@ -389,11 +422,13 @@ export class AsoService {
           causa: 'AFASTAMENTO' as const,
         })),
       ];
+      const empresaId = empresaPorVinculo.get(vinculoId);
       derivePorVinculo.set(
         vinculoId,
         derivarSaude(
           validasPorVinculo.get(vinculoId) ?? [],
-          linha,
+          (empresaId ? linhaPorEmpresa.get(empresaId) : undefined) ??
+            linhaPadrao,
           ocupantes,
           afastDoVinculo,
           hoje,

@@ -30,6 +30,7 @@ model Escritorio {
   admissoes                 Admissao[]
   afastamentos              Afastamento[]
   asos                      Aso[]
+  periodicidadeOverrides    PeriodicidadeOverride[]
   checklists                Checklist[]
   checklistParametros       ChecklistParametro[]
   lembretes                 Lembrete[]
@@ -88,6 +89,7 @@ model Usuario {
   decimoCriados               EventoDecimoTerceiro[]   @relation("EventoDecimoCriadoPor")
   afastamentosCriados         Afastamento[]            @relation("AfastamentoCriadoPor")
   asosCriados               Aso[]                    @relation("AsoCriadoPor")
+  overridesAssinados        PeriodicidadeOverride[]  @relation("PeriodicidadeOverrideAssinadoPor")
   prorrogacoesCriadas         AfastamentoProrrogacao[] @relation("AfastamentoProrrogacaoCriadoPor")
   passosChecklistFeitos       ChecklistPasso[]         @relation("PassoFeitoPor")
   rescisoesCriadas            RescisaoCalculo[]        @relation("RescisaoCriadoPor")
@@ -183,6 +185,7 @@ model EmpresaCliente {
   convencoes          ConvencaoFolha[]
   afastamentos        Afastamento[]
   asos              Aso[]
+  overridesPeriodicidade PeriodicidadeOverride[]
   checklists          Checklist[]
   checklistParametros ChecklistParametro[]
 
@@ -963,6 +966,23 @@ model Aso {
   @@index([escritorioId, vinculoId, realizadaEm])
   @@index([arquivoId])
   @@index([corrigindoId])
+}
+
+// Override de periodicidade NR-7 por empresa (design fase 2, task 7): alteracao de regra com
+// responsavel registrado, append-only (o grant nao da UPDATE nem DELETE; correcao e nova linha).
+model PeriodicidadeOverride {
+  id               String   @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio     @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId String
+  empresa          EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  codigo           String
+  vigenteDesde     DateTime       @db.Date
+  assinadoPorId    String
+  assinadoPor      Usuario        @relation("PeriodicidadeOverrideAssinadoPor", fields: [assinadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  assinadoEm       DateTime       @default(now())
+
+  @@unique([escritorioId, empresaClienteId, vigenteDesde])
 }
 
 model Afastamento {
