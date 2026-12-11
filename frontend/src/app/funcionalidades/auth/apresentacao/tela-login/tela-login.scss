@@ -136,9 +136,17 @@ input {
   color: var(--prax-branco);
 }
 
-/* O aviso de erro já traz a margem de cima; no formulário o gap cuida disso. */
-prax-aviso-erro {
-  margin-top: -12px;
+/* Erro em linha, como na referência: ícone + mensagem em negrito, sem cartão. */
+.erro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+
+  svg {
+    flex: none;
+  }
 }
 
 .acao {
