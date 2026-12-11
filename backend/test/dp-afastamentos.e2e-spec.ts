@@ -35,6 +35,7 @@ let vinculoA2: string;
 let vinculoA3: string;
 let afastAberto: string;
 let afastFechado: string;
+let usuarioA: string;
 
 async function entrar(email: string): Promise<Sessao> {
   const res = await login(app, email).expect(200);
@@ -42,7 +43,7 @@ async function entrar(email: string): Promise<Sessao> {
 }
 
 function enviar(
-  metodo: 'get' | 'post',
+  metodo: 'get' | 'post' | 'patch',
   url: string,
   sessao: Sessao,
   corpo?: object,
@@ -51,7 +52,7 @@ function enviar(
     [metodo](url)
     .set('Origin', ORIGEM_TESTE)
     .set('Cookie', sessao.cookie);
-  if (metodo === 'post') {
+  if (metodo !== 'get') {
     return chamada.set('x-csrf-token', sessao.csrf).send(corpo ?? {});
   }
   return chamada;
@@ -89,6 +90,7 @@ beforeAll(async () => {
       await criarUsuario(a, { nome: 'Adm A', email: emailA, papel: 'ADMIN' })
     ).id,
   };
+  usuarioA = atorA.usuarioId;
   const usuarioB = (
     await criarUsuario(b, { nome: 'Adm B', email: emailB, papel: 'ADMIN' })
   ).id;
@@ -365,4 +367,133 @@ it('prazo de id inexistente: 404; id malformado: 400', async () => {
   ).expect(404);
   expect(mensagem(sumido)).toBe('afastamento nao encontrado');
   await enviar('get', '/dp/afastamentos/nao-eh-uuid/prazo', adminA).expect(400);
+});
+
+describe('encerrar afastamento (PATCH fim)', () => {
+  let vinculoEnc: string;
+  let afastEnc: string;
+
+  beforeAll(async () => {
+    vinculoEnc = await tenant.run(
+      escritorioA,
+      async (tx) => {
+        const origem = await tx.vinculo.findFirstOrThrow({
+          where: { id: vinculoA1 },
+          select: { empresaClienteId: true },
+        });
+        const pessoa = await tx.pessoa.create({
+          data: { escritorioId: escritorioA, nome: 'Encerrado Teste' },
+        });
+        const vinculo = await tx.vinculo.create({
+          data: {
+            escritorioId: escritorioA,
+            empresaClienteId: origem.empresaClienteId,
+            pessoaId: pessoa.id,
+            cargo: 'Operador',
+            dataAdmissao: new Date('2025-01-02T00:00:00Z'),
+            criadoPorId: usuarioA,
+          },
+        });
+        return vinculo.id;
+      },
+      { usuarioId: usuarioA },
+    );
+    const resCriado = await enviar('post', '/dp/afastamentos', adminA, {
+      vinculoId: vinculoEnc,
+      especie: 'AUXILIO_DOENCA',
+      inicio: '2026-08-01',
+    }).expect(201);
+    afastEnc = corpo<AfastamentoDto>(resCriado).id;
+    // semeadura direta: o criar do servico nunca deixaria o seguinte existir com o anterior aberto
+    await tenant.run(
+      escritorioA,
+      async (tx) => {
+        const v = await tx.vinculo.findFirstOrThrow({
+          where: { id: vinculoEnc },
+          select: { empresaClienteId: true },
+        });
+        await tx.afastamento.create({
+          data: {
+            escritorioId: escritorioA,
+            empresaClienteId: v.empresaClienteId,
+            vinculoId: vinculoEnc,
+            especieCifrada: 'semente',
+            inicio: new Date('2026-09-01T00:00:00Z'),
+            fim: new Date('2026-09-10T00:00:00Z'),
+            criadoPorId: usuarioA,
+          },
+        });
+      },
+      { usuarioId: usuarioA },
+    );
+  });
+
+  it('fim anterior ao inicio: 400', async () => {
+    const res = await enviar(
+      'patch',
+      `/dp/afastamentos/${afastEnc}/fim`,
+      adminA,
+      { fim: '2026-07-31' },
+    ).expect(400);
+    expect(mensagem(res)).toBe('fim anterior ao inicio');
+  });
+
+  it('encerra afastamento que tem outro depois no mesmo vinculo: 409 sobreposto', async () => {
+    // o semear direto em beforeAll evitaria o lock do service; aqui o anterior ja esta aberto
+    const res = await enviar(
+      'patch',
+      `/dp/afastamentos/${afastEnc}/fim`,
+      adminA,
+      { fim: '2026-09-05' },
+    ).expect(409);
+    expect(mensagem(res)).toBe('afastamento sobreposto');
+  });
+
+  it('fecha com fim anterior ao inicio do seguinte; reencerrar 409; auditoria ALTEROU', async () => {
+    const fechado = corpo<AfastamentoDto>(
+      await enviar(
+        'patch',
+        `/dp/afastamentos/${afastEnc}/fim`,
+        adminA,
+        { fim: '2026-08-31' },
+      ).expect(200),
+    );
+    expect(fechado.fim).toBe('2026-08-31');
+    expect(fechado.prazo).toMatchObject({
+      codigo: 'FIM_AFASTAMENTO',
+      venceEm: '2026-09-15',
+    });
+    const deNovo = await enviar(
+      'patch',
+      `/dp/afastamentos/${afastEnc}/fim`,
+      adminA,
+      { fim: '2026-08-31' },
+    ).expect(409);
+    expect(mensagem(deNovo)).toBe('afastamento ja encerrado');
+    expect(await acoes(`Afastamento:${afastEnc}`)).toEqual(
+      expect.arrayContaining(['CRIOU', 'ALTEROU', 'LEU']),
+    );
+  });
+
+  it('id inexistente: 404; malformado: 400; sem modulo DP: 403', async () => {
+    const sumido = await enviar(
+      'patch',
+      `/dp/afastamentos/${randomUUID()}/fim`,
+      adminA,
+      { fim: '2026-08-31' },
+    ).expect(404);
+    expect(mensagem(sumido)).toBe('afastamento nao encontrado');
+    await enviar(
+      'patch',
+      '/dp/afastamentos/nao-eh-uuid/fim',
+      adminA,
+      { fim: '2026-08-31' },
+    ).expect(400);
+    await enviar(
+      'patch',
+      `/dp/afastamentos/${afastEnc}/fim`,
+      semDp,
+      { fim: '2026-08-31' },
+    ).expect(403);
+  });
 });

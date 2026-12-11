@@ -246,6 +246,52 @@ export class AfastamentosService {
     return this.paraResposta(tx, escritorioId, gravado);
   }
 
+  async encerrar(
+    tx: Tx,
+    ator: Ator,
+    id: string,
+    dto: EncerrarAfastamentoDto,
+  ): Promise<AfastamentoDto> {
+    const { escritorioId } = ator;
+    const linha = await tx.afastamento.findFirst({
+      where: { id, escritorioId },
+      select: { id: true, vinculoId: true },
+    });
+    if (!linha) throw new NotFoundException('afastamento nao encontrado');
+    await this.travarVinculo(tx, linha.vinculoId);
+    const atual = await tx.afastamento.findUniqueOrThrow({ where: { id } });
+    if (atual.fim !== null) {
+      throw new ConflictException('afastamento ja encerrado');
+    }
+    const inicio = diaCivil(atual.inicio);
+    if (dto.fim < inicio) {
+      throw new BadRequestException('fim anterior ao inicio');
+    }
+    // encerrar com um afastamento depois no mesmo vinculo so existe por dado semeado a mao
+    // (o criar barra concomitantes); fechar por cima dele duplicaria cobertura.
+    const seguinte = await tx.afastamento.findFirst({
+      where: {
+        escritorioId,
+        vinculoId: linha.vinculoId,
+        id: { not: id },
+        inicio: { gt: atual.inicio, lte: new Date(`${dto.fim}T00:00:00Z`) },
+      },
+      select: { id: true },
+    });
+    if (seguinte) throw new ConflictException('afastamento sobreposto');
+    await tx.afastamento.update({
+      where: { id },
+      data: {
+        fim: new Date(`${dto.fim}T00:00:00Z`),
+        atualizadoEm: new Date(),
+      },
+    });
+    await this.auditoria.registrar(tx, ator, 'ALTEROU', 'Afastamento', id);
+    const gravado = await tx.afastamento.findUniqueOrThrow({ where: { id } });
+    await this.auditoria.registrar(tx, ator, 'LEU', 'Afastamento');
+    return this.paraResposta(tx, escritorioId, gravado);
+  }
+
   private async travarVinculo(tx: Tx, vinculoId: string): Promise<void> {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${vinculoId}, 0))`;
   }
