@@ -144,8 +144,36 @@
           class="painel"
           [class.aberto]="grupoAberto() === 'folha'"
         >
-          <a routerLink="/folha" routerLinkActive="ativa" (click)="fecharGrupo()"
-            ><prax-icone nome="wallet" />Folha</a
+          <a
+            routerLink="/folha"
+            [routerLinkActiveOptions]="{ exact: true }"
+            routerLinkActive="ativa"
+            (click)="fecharGrupo()"
+            ><prax-icone nome="calendar-range" />Competências</a
+          >
+          <a
+            routerLink="/folha/decimo-terceiro"
+            routerLinkActive="ativa"
+            (click)="fecharGrupo()"
+            ><prax-icone nome="gift" />13º salário</a
+          >
+          <a
+            routerLink="/folha/rescisao"
+            routerLinkActive="ativa"
+            (click)="fecharGrupo()"
+            ><prax-icone nome="file-minus" />Rescisão</a
+          >
+          <a
+            routerLink="/folha/custos"
+            routerLinkActive="ativa"
+            (click)="fecharGrupo()"
+            ><prax-icone nome="chart-column" />Custos</a
+          >
+          <a
+            routerLink="/folha/convencoes"
+            routerLinkActive="ativa"
+            (click)="fecharGrupo()"
+            ><prax-icone nome="scale" />Convenções</a
           >
         </div>
       </div>

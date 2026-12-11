@@ -180,14 +180,20 @@ describe('Moldura', () => {
     ]);
   });
 
-  it('Folha só aparece com o módulo FOLHA e aponta para /folha', () => {
+  it('Folha só aparece com o módulo FOLHA e lista as telas sem id', () => {
     const sem = montar({ ...base, modulos: ['PESSOAS'] })
       .nativeElement as HTMLElement;
     expect(sem.querySelector('#grupo-folha')).toBeNull();
 
     const com = montar({ ...base, modulos: ['FOLHA'] })
       .nativeElement as HTMLElement;
-    expect(linksDoGrupo(com, 'grupo-folha')).toEqual([['Folha', '/folha']]);
+    expect(linksDoGrupo(com, 'grupo-folha')).toEqual([
+      ['Competências', '/folha'],
+      ['13º salário', '/folha/decimo-terceiro'],
+      ['Rescisão', '/folha/rescisao'],
+      ['Custos', '/folha/custos'],
+      ['Convenções', '/folha/convencoes'],
+    ]);
   });
 
   it('mostra o papel de administrador', () => {
