@@ -1,43 +1,30 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import {
-  mensagemDeErro,
-  mensagemDeFalha,
-} from '../../../../compartilhado/mensagem-erro';
-import { ServicoDownload } from '../../../../compartilhado/servico-download';
+import { mensagemDeErro } from '../../../../compartilhado/mensagem-erro';
 import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
 import {
   CarregarLinhasUseCase,
   type LinhaComPessoa,
 } from '../../aplicacao/carregar-linhas.use-case';
-import {
-  BaixarHoleritePdfUseCase,
-  ObterCompetenciaUseCase,
-} from '../../aplicacao/folha.use-cases';
+import { ObterCompetenciaUseCase } from '../../aplicacao/folha.use-cases';
 import {
   ehLiquidoNegativo,
   totaisDasLinhas,
   liquidoTotal,
   nomeMes,
   numeroDeLinhasComAviso,
-  numeroMes,
   reais,
   type Competencia,
 } from '../../dominio/folha';
 
-/** Linhas da competência (F3): uma por pessoa, com as verbas abertas pela linha e o holerite em PDF. */
+/** Linhas da competência (F3): uma por pessoa, com as verbas abertas pela linha. O holerite abre na F4. */
 @Injectable()
 export class TelaFolhaLinhasService {
   private readonly obter = inject(ObterCompetenciaUseCase);
   private readonly carregarLinhas = inject(CarregarLinhasUseCase);
-  private readonly baixarPdf = inject(BaixarHoleritePdfUseCase);
   private readonly listarEmpresas = inject(ListarEmpresasUseCase);
-  private readonly download = inject(ServicoDownload);
 
   readonly carregando = signal(true);
   readonly erro = signal<string | null>(null);
-  readonly aviso = signal<string | null>(null);
-  readonly avisoErro = signal(false);
-  readonly baixando = signal<string | null>(null);
   readonly abertaId = signal<string | null>(null);
   readonly competencia = signal<Competencia | null>(null);
   readonly empresaNome = signal('');
@@ -104,24 +91,5 @@ export class TelaFolhaLinhasService {
 
   alternar(linhaId: string): void {
     this.abertaId.set(this.abertaId() === linhaId ? null : linhaId);
-  }
-
-  async holerite(linha: LinhaComPessoa): Promise<void> {
-    const competencia = this.competencia();
-    if (!competencia) return;
-    this.baixando.set(linha.id);
-    this.aviso.set(null);
-    try {
-      const pdf = await this.baixarPdf.executar(linha.id);
-      const nome = `holerite-${competencia.ano}-${numeroMes(competencia.mes)}-${linha.id.slice(0, 8)}.pdf`;
-      this.download.salvar(pdf, nome);
-    } catch (falha) {
-      this.avisoErro.set(true);
-      this.aviso.set(
-        mensagemDeFalha(falha, 'Não foi possível baixar o holerite.'),
-      );
-    } finally {
-      this.baixando.set(null);
-    }
   }
 }

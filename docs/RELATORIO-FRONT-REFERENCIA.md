@@ -20,6 +20,7 @@ Data: 2026-12-10. Branch: feat/front-p2-folha (sem push). Brief: `.superpowers/s
 | F2 | "Reabrir" (motivo 10 a 500) | Backend suporta. Não feito nesta rodada. |
 | F2/F3 | "Exportar" | Tela F10, fora do escopo. |
 | Todas | Ícones "download", "hand-coins", "calendar-range" | Não existem no conjunto `NomeIcone` do app. Botão sai sem ícone. |
+| F4 Holerite | "CBO" e "FGTS do mês" | Sem campo no holerite do backend (CONTRATO-FOLHA 10-H). Não exibidos. |
 
 ## Verificação
 

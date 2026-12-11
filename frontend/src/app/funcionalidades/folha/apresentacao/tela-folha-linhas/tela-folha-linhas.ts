@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 import { Avatar } from '../../../../compartilhado/avatar/avatar';
 import { Icone } from '../../../../compartilhado/icone/icone';
@@ -18,7 +18,7 @@ import { TelaFolhaLinhasService } from './tela-folha-linhas.service';
 @Component({
   selector: 'prax-tela-folha-linhas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoErro, Avatar, CabecalhoFolha, Icone],
+  imports: [AvisoErro, Avatar, CabecalhoFolha, Icone, RouterLink],
   providers: [TelaFolhaLinhasService],
   templateUrl: './tela-folha-linhas.html',
   styleUrl: './tela-folha-linhas.scss',
@@ -41,6 +41,10 @@ export class TelaFolhaLinhas {
 
   protected competenciaLink(): unknown[] {
     return ['/folha/competencias', this.competenciaId];
+  }
+
+  protected holeriteLink(linha: LinhaComPessoa): unknown[] {
+    return [...this.competenciaLink(), 'linhas', linha.id, 'holerite'];
   }
 
   protected reais = reais;

@@ -34,12 +34,6 @@
   background: #ffffff;
 }
 
-.aviso-acao {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-}
-
 .alerta {
   display: flex;
   gap: 10px;
@@ -235,6 +229,7 @@
 
 .secundario {
   @include botoes.botao-contorno(40px, 16px, 14px);
+  text-decoration: none;
 }
 
 .alternar {

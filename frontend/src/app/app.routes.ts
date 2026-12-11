@@ -37,6 +37,10 @@ const carregarTelaFolhaLinhas = () =>
   import('./funcionalidades/folha/apresentacao/tela-folha-linhas/tela-folha-linhas').then(
     (modulo) => modulo.TelaFolhaLinhas,
   );
+const carregarTelaFolhaHolerite = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-holerite/tela-folha-holerite').then(
+    (modulo) => modulo.TelaFolhaHolerite,
+  );
 const carregarTelaAusencias = () =>
   import('./funcionalidades/ausencias/apresentacao/tela-ausencias/tela-ausencias').then(
     (modulo) => modulo.TelaAusencias,
@@ -134,6 +138,10 @@ export const routes: Routes = [
           {
             path: 'competencias/:id/linhas',
             loadComponent: carregarTelaFolhaLinhas,
+          },
+          {
+            path: 'competencias/:id/linhas/:linhaId/holerite',
+            loadComponent: carregarTelaFolhaHolerite,
           },
         ],
       },

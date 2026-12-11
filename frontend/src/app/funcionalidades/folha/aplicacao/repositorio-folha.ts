@@ -1,3 +1,4 @@
+import type { Holerite } from '../dominio/holerite';
 import type {
   Competencia,
   NovoAdiantamento,
@@ -20,6 +21,7 @@ export abstract class RepositorioFolha {
   abstract calcular(competenciaId: string): Promise<ResultadoCalculo>;
   abstract fechar(competenciaId: string): Promise<unknown>;
   abstract linhas(competenciaId: string): Promise<LinhasDaCompetencia>;
+  abstract holerite(linhaId: string): Promise<Holerite>;
   abstract holeritePdf(linhaId: string): Promise<Blob>;
   abstract reabrir(competenciaId: string, motivo: string): Promise<unknown>;
   abstract lancarAdiantamento(

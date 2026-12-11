@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { RepositorioFolha } from '../aplicacao/repositorio-folha';
+import type { Holerite } from '../dominio/holerite';
 import type {
   Competencia,
   NovoAdiantamento,
@@ -89,6 +90,12 @@ export class RepositorioFolhaHttp extends RepositorioFolha {
         `/folha/competencias/${competenciaId}/adiantamentos`,
         adiantamento,
       ),
+    );
+  }
+
+  holerite(linhaId: string): Promise<Holerite> {
+    return firstValueFrom(
+      this.http.get<Holerite>(`/folha/linhas/${linhaId}/holerite`),
     );
   }
 

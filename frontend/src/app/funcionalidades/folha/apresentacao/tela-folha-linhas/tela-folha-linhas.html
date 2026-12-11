@@ -22,14 +22,6 @@
       <li></li>
     </ul>
   } @else {
-    @if (servico.aviso(); as texto) {
-      @if (servico.avisoErro()) {
-        <prax-aviso-erro [texto]="texto" />
-      } @else {
-        <p class="aviso-acao" role="status">{{ texto }}</p>
-      }
-    }
-
     @if (servico.temNegativo()) {
       <div class="alerta" role="alert">
         <prax-icone nome="alerta" />Há linha com líquido negativo: não dá para
@@ -99,14 +91,12 @@
                   }
                 </span>
                 <span class="acoes">
-                  <button
-                    type="button"
+                  <a
                     class="secundario"
-                    [disabled]="servico.baixando() === linha.id"
-                    (click)="servico.holerite(linha)"
+                    [routerLink]="holeriteLink(linha)"
+                    [queryParams]="voltarParametros()"
+                    >Holerite</a
                   >
-                    Holerite
-                  </button>
                   <button
                     type="button"
                     class="alternar"

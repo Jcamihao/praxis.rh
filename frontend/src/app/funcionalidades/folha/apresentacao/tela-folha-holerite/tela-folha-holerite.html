@@ -1,0 +1,129 @@
+<prax-cabecalho-folha
+  titulo="Holerite"
+  [subtitulo]="servico.subtitulo()"
+  voltarTexto="Linhas"
+  [voltarLink]="linhasLink()"
+  [voltarQuery]="linhasParametros()"
+>
+  <button
+    acoes
+    type="button"
+    class="azul"
+    [disabled]="servico.baixando() || !servico.holerite()"
+    (click)="servico.baixarPdfDoHolerite()"
+  >
+    <prax-icone nome="download" />Baixar PDF
+  </button>
+</prax-cabecalho-folha>
+
+<div class="pagina">
+  @if (servico.erro(); as texto) {
+    <section class="estado">
+      <prax-aviso-erro [texto]="texto" />
+      <button type="button" class="secundario" (click)="servico.iniciar()">
+        Tentar de novo
+      </button>
+    </section>
+  } @else if (servico.carregando()) {
+    <ul class="esqueleto" aria-busy="true" aria-label="Carregando o holerite">
+      <li></li>
+      <li></li>
+    </ul>
+  } @else if (servico.holerite(); as holerite) {
+    <p class="aviso" [class.previa]="servico.previa()" role="status">
+      <prax-icone [nome]="servico.previa() ? 'triangle-alert' : 'cadeado'" />
+      {{ holerite.mensagem }}
+    </p>
+
+    <article class="holerite">
+      <div class="cabeca">
+        <span class="campo">
+          <b class="empresa">{{ holerite.empresa.nome }}</b>
+          <span class="cnpj">CNPJ {{ holerite.empresa.cnpj }}</span>
+        </span>
+        <span class="campo">
+          <span class="rotulo">Competência</span>
+          <b class="competencia">{{ servico.rotuloCompetencia() }}</b>
+        </span>
+      </div>
+
+      <div class="dados">
+        <span class="campo">
+          <span class="rotulo">Empregado</span>
+          <b>{{ holerite.empregado.nome }}</b>
+        </span>
+        <span class="campo">
+          <span class="rotulo">CPF</span>
+          <span>{{ holerite.empregado.cpfMascarado }}</span>
+        </span>
+        <span class="campo">
+          <span class="rotulo">Cargo na data</span>
+          <span>{{ holerite.empregado.cargo }}</span>
+        </span>
+      </div>
+
+      <div class="verbas">
+        <div class="verba cabecalho-verbas">
+          <span>Cód.</span>
+          <span>Descrição</span>
+          <span class="direita">Proventos</span>
+          <span class="direita">Deduções</span>
+        </div>
+        @for (verba of holerite.verbas; track verba.codigo + verba.evento) {
+          <div class="verba">
+            <span class="codigo">{{ verba.codigo }}</span>
+            <span class="descricao">{{ verba.descricao }}</span>
+            <span class="direita">
+              {{ verba.evento === 'PROVENTO' ? reais(verba.valor) : '' }}
+            </span>
+            <span class="direita">
+              {{ verba.evento === 'DEDUCAO' ? reais(verba.valor) : '' }}
+            </span>
+          </div>
+        }
+      </div>
+
+      <div class="totais">
+        <span class="total">
+          <span>Proventos</span>
+          <b>{{ reais(holerite.resumo.proventos) }}</b>
+        </span>
+        <span class="total">
+          <span>Deduções</span>
+          <b>{{ reais(holerite.resumo.deducoes) }}</b>
+        </span>
+        <span class="total escuro">
+          <span>Líquido</span>
+          <b>{{ reais(holerite.resumo.liquido) }}</b>
+        </span>
+      </div>
+
+      @if (servico.liquidoNegativo()) {
+        <p class="alerta" role="alert">
+          <prax-icone nome="triangle-alert" />Líquido negativo: o PDF avisa.
+        </p>
+      }
+
+      <div class="bases">
+        <span
+          >Base INSS <b>{{ reais(holerite.bases.inss) }}</b></span
+        >
+        <span
+          >Base IRRF <b>{{ reais(holerite.bases.irrf) }}</b></span
+        >
+        <span
+          >Base FGTS <b>{{ reais(holerite.bases.fgts) }}</b></span
+        >
+      </div>
+
+      <p class="nota">
+        <prax-icone nome="info" />Valores calculados por regras ainda em
+        validação.
+      </p>
+    </article>
+
+    @if (servico.avisoPdf(); as texto) {
+      <prax-aviso-erro [texto]="texto" />
+    }
+  }
+</div>

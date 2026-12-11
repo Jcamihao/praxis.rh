@@ -1,4 +1,5 @@
 import { inject, Injectable } from '@angular/core';
+import type { Holerite } from '../dominio/holerite';
 import type {
   Competencia,
   NovoAdiantamento,
@@ -76,6 +77,15 @@ export class FecharCompetenciaUseCase {
 
   executar(competenciaId: string): Promise<unknown> {
     return this.repositorio.fechar(competenciaId);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class ObterHoleriteUseCase {
+  private readonly repositorio = inject(RepositorioFolha);
+
+  executar(linhaId: string): Promise<Holerite> {
+    return this.repositorio.holerite(linhaId);
   }
 }
 

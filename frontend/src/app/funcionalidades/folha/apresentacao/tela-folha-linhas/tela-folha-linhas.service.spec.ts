@@ -1,16 +1,12 @@
 /* eslint-disable @typescript-eslint/require-await -- dublês assíncronos dos casos de uso */
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ServicoDownload } from '../../../../compartilhado/servico-download';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
 import {
   CarregarLinhasUseCase,
   type LinhaComPessoa,
 } from '../../aplicacao/carregar-linhas.use-case';
-import {
-  BaixarHoleritePdfUseCase,
-  ObterCompetenciaUseCase,
-} from '../../aplicacao/folha.use-cases';
+import { ObterCompetenciaUseCase } from '../../aplicacao/folha.use-cases';
 import type { Competencia } from '../../dominio/folha';
 import { TelaFolhaLinhasService } from './tela-folha-linhas.service';
 
@@ -73,12 +69,8 @@ const linha = (
 
 describe('TelaFolhaLinhasService', () => {
   let servico: TelaFolhaLinhasService;
-  const salvar = vi.fn();
-  const pdf = vi.fn(async () => new Blob(['x']));
 
   beforeEach(() => {
-    salvar.mockClear();
-    pdf.mockClear();
     TestBed.configureTestingModule({
       providers: [
         TelaFolhaLinhasService,
@@ -96,8 +88,6 @@ describe('TelaFolhaLinhasService', () => {
             }),
           },
         },
-        { provide: BaixarHoleritePdfUseCase, useValue: { executar: pdf } },
-        { provide: ServicoDownload, useValue: { salvar } },
         {
           provide: ListarEmpresasUseCase,
           useValue: {
@@ -136,23 +126,5 @@ describe('TelaFolhaLinhasService', () => {
     expect(servico.abertaId()).toBe('l2');
     servico.alternar('l2');
     expect(servico.abertaId()).toBeNull();
-  });
-
-  it('holerite baixa o PDF da linha com nome do arquivo', async () => {
-    await servico.iniciar();
-    await servico.holerite(servico.linhas()[0]);
-    expect(pdf).toHaveBeenCalledWith('l1');
-    expect(salvar).toHaveBeenCalledWith(
-      expect.any(Blob),
-      'holerite-2026-11-l1.pdf',
-    );
-  });
-
-  it('falha no holerite avisa com erro e não salva', async () => {
-    pdf.mockRejectedValueOnce(new Error('x'));
-    await servico.iniciar();
-    await servico.holerite(servico.linhas()[0]);
-    expect(servico.avisoErro()).toBe(true);
-    expect(salvar).not.toHaveBeenCalled();
   });
 });
