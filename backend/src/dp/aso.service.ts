@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
@@ -11,10 +12,18 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { type Ator } from '../comum/ator';
 import { diaCivil, hojeEmSaoPaulo, somarDias } from '../comum/datas';
 import { SITUACOES_QUE_OCUPAM } from '../ferias/regras';
+import {
+  ARMAZENAMENTO_DOCUMENTO,
+  type ArmazenamentoDocumento,
+} from '../armazenamento/armazenamento-documento';
+import {
+  detectarTipo,
+  TAMANHO_MAXIMO_ARQUIVO,
+} from '../documentos/tipo-arquivo';
 import { CriptografiaService } from '../criptografia/criptografia.service';
 import { decifrarEspecie } from './campos-afastamento';
 import { ESPECIES_AFASTAMENTO, type EspecieAfastamento } from './regras/prazos';
-import type { CriarAsoDto, ListarAsosDto } from './dto-aso';
+import type { AnexarAsoDto, CriarAsoDto, ListarAsosDto } from './dto-aso';
 import { RELOGIO, type Relogio } from './relogio';
 import {
   periodicidadeAplicavel,
@@ -97,6 +106,8 @@ export class AsoService {
     private readonly auditoria: AuditoriaService,
     private readonly criptografia: CriptografiaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
+    @Inject(ARMAZENAMENTO_DOCUMENTO)
+    private readonly armazenamento: ArmazenamentoDocumento,
   ) {}
 
   async criar(tx: Tx, ator: Ator, dto: CriarAsoDto): Promise<AsoDto> {
@@ -396,6 +407,76 @@ export class AsoService {
       derivePorVinculo,
       ilegiveis: 0,
     };
+  }
+
+  // Anexo do ASO (design fase 2, task 6): o binario mora no armazenamento de documentos do
+  // projeto (cifrado, AAD com o id); na tabela so o arquivoId — e o grant de UPDATE do app e
+  // justamente essa coluna. Subir de novo substitui: grava, aponta e apaga o anterior.
+  async anexar(
+    tx: Tx,
+    ator: Ator,
+    id: string,
+    dto: AnexarAsoDto,
+  ): Promise<{ arquivoId: string }> {
+    const { escritorioId } = ator;
+    const linha = await tx.aso.findFirst({
+      where: { id, escritorioId },
+      select: { id: true, arquivoId: true },
+    });
+    if (!linha) throw new NotFoundException('aso nao encontrado');
+    const conteudo = Buffer.from(dto.conteudoBase64, 'base64');
+    this.conferirConteudo(conteudo);
+    const arquivoId = await this.armazenamento.gravar(
+      tx,
+      escritorioId,
+      conteudo,
+    );
+    await tx.aso.update({ where: { id }, data: { arquivoId } });
+    if (linha.arquivoId) {
+      await this.armazenamento.apagar(tx, escritorioId, linha.arquivoId);
+    }
+    await this.auditoria.registrar(tx, ator, 'ALTEROU', 'Aso', id);
+    return { arquivoId };
+  }
+
+  async anexoConteudo(
+    tx: Tx,
+    ator: Ator,
+    id: string,
+  ): Promise<{ conteudo: Buffer; mime: string }> {
+    const { escritorioId } = ator;
+    const linha = await tx.aso.findFirst({
+      where: { id, escritorioId },
+      select: { arquivoId: true },
+    });
+    if (!linha || linha.arquivoId === null) {
+      throw new NotFoundException('anexo nao encontrado');
+    }
+    const conteudo = await this.armazenamento.ler(
+      tx,
+      escritorioId,
+      linha.arquivoId,
+    );
+    if (conteudo === null) throw new NotFoundException('anexo nao encontrado');
+    await this.auditoria.registrar(tx, ator, 'LEU', 'Aso');
+    return {
+      conteudo,
+      mime: detectarTipo(conteudo) ?? 'application/octet-stream',
+    };
+  }
+
+  // Mesmas regras de forma do upload de admissao (contrato 3.2), com o 422 da fase 2 para
+  // qualquer conteudo rejeitado: vazio, acima de 5 MB ou tipo fora de PDF/JPEG/PNG.
+  private conferirConteudo(conteudo: Buffer): void {
+    if (conteudo.length === 0) {
+      throw new UnprocessableEntityException('arquivo vazio');
+    }
+    if (conteudo.length > TAMANHO_MAXIMO_ARQUIVO) {
+      throw new UnprocessableEntityException('arquivo acima de 5 MB');
+    }
+    if (detectarTipo(conteudo) === null) {
+      throw new UnprocessableEntityException('tipo de arquivo nao aceito');
+    }
   }
 
   private async paraResposta(

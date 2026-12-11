@@ -478,4 +478,111 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
     expect(motivos.has(vinculoA2)).toBe(false);
     expect(relatorio.total).toBe(relatorio.itens.length);
   });
+
+  const PNG_MAGIC = Buffer.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+  ]);
+
+  function png(corpoTexto: string): Buffer {
+    return Buffer.concat([PNG_MAGIC, Buffer.from(corpoTexto, 'utf8')]);
+  }
+
+  async function baixar(
+    url: string,
+    sessao: Sessao,
+  ): Promise<{ status: number; body: Buffer; contentType: string }> {
+    const res = await request(app.getHttpServer())
+      .get(url)
+      .set('Origin', ORIGEM_TESTE)
+      .set('Cookie', sessao.cookie)
+      .buffer(true)
+      .parse((resp, cb) => {
+        const pedacos: Buffer[] = [];
+        resp.on('data', (c: Buffer) => pedacos.push(c));
+        resp.on('end', () => cb(null, Buffer.concat(pedacos)));
+      });
+    return {
+      status: res.status,
+      body: res.body as unknown as Buffer,
+      contentType: String(res.headers['content-type'] ?? ''),
+    };
+  }
+
+  it('anexo png grava, substitui e devolve byte a byte', async () => {
+    const vinculo = await criarVinculo(escritorioIdA, usuarioIdA, 'A8');
+    const asoId = corpo<{ id: string }>(
+      await enviar('post', '/dp/asos', adminA, {
+        vinculoId: vinculo,
+        tipo: 'PERIODICO',
+        realizadaEm: '2026-09-01',
+        resultado: 'APTO',
+        emissor: 'Dra. Marta Fontes',
+      }).expect(201),
+    ).id;
+    const primeiro = png('atestado original');
+    const gravado = corpo<{ arquivoId: string }>(
+      await enviar('post', `/dp/asos/${asoId}/anexo`, adminA, {
+        conteudoBase64: primeiro.toString('base64'),
+      }).expect(200),
+    );
+    expect(typeof gravado.arquivoId).toBe('string');
+    const baixado = await baixar(`/dp/asos/${asoId}/anexo`, adminA);
+    expect(baixado.status).toBe(200);
+    expect(baixado.body.equals(primeiro)).toBe(true);
+    expect(baixado.contentType).toContain('image/png');
+    const segundo = png('corrigido');
+    const substituido = corpo<{ arquivoId: string }>(
+      await enviar('post', `/dp/asos/${asoId}/anexo`, adminA, {
+        conteudoBase64: segundo.toString('base64'),
+      }).expect(200),
+    );
+    expect(substituido.arquivoId).not.toBe(gravado.arquivoId);
+    expect(
+      (await baixar(`/dp/asos/${asoId}/anexo`, adminA)).body.equals(segundo),
+    ).toBe(true);
+    expect(await acoes(asoId)).toEqual(
+      expect.arrayContaining(['CRIOU', 'ALTEROU', 'ALTEROU']),
+    );
+  });
+
+  it('anexo rejeita conteudo que conferirConteudo nao aceita: 422', async () => {
+    const id = corpo<{ id: string }>(
+      await enviar('post', '/dp/asos', adminA, {
+        vinculoId: vinculoA1,
+        tipo: 'PERIODICO',
+        realizadaEm: '2026-10-01',
+        resultado: 'APTO',
+        emissor: 'Dra. Marta Fontes',
+      }).expect(201),
+    ).id;
+    const res = await enviar('post', `/dp/asos/${id}/anexo`, adminA, {
+      conteudoBase64: Buffer.from('nada de imagem aqui').toString('base64'),
+    }).expect(422);
+    expect(mensagem(res)).toContain('tipo de arquivo nao aceito');
+  });
+
+  it('anexo inexistente e escritorio alheio dao 404', async () => {
+    const semAnexo = corpo<{ id: string }>(
+      await enviar('post', '/dp/asos', adminA, {
+        vinculoId: vinculoA1,
+        tipo: 'PERIODICO',
+        realizadaEm: '2026-11-01',
+        resultado: 'APTO',
+        emissor: 'Dr. Paulo Ribeiro',
+      }).expect(201),
+    ).id;
+    const naoExiste = await enviar('get', `/dp/asos/${semAnexo}/anexo`, adminA);
+    expect(naoExiste.status).toBe(404);
+    expect(mensagem(naoExiste)).toContain('anexo nao encontrado');
+    const alheio = await baixar(`/dp/asos/${semAnexo}/anexo`, adminB);
+    expect(alheio.status).toBe(404);
+    const idSumido = randomUUID();
+    expect(
+      (
+        await enviar('post', `/dp/asos/${idSumido}/anexo`, adminA, {
+          conteudoBase64: png('x').toString('base64'),
+        })
+      ).status,
+    ).toBe(404);
+  });
 });

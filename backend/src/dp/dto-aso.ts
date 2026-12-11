@@ -1,4 +1,5 @@
 import {
+  IsBase64,
   IsIn,
   IsOptional,
   IsString,
@@ -49,4 +50,9 @@ export class ListarAsosDto {
   @IsOptional()
   @IsIn(['30', '15', '7'], { message: 'janela invalida' })
   janela?: '30' | '15' | '7';
+}
+
+export class AnexarAsoDto {
+  @IsBase64({}, { message: 'conteudo invalido' })
+  conteudoBase64!: string;
 }
