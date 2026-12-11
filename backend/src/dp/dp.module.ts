@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { AuditoriaModule } from '../auditoria/auditoria.module';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
 import { AfastamentosController } from './afastamentos.controller';
+import { AsosController } from './asos.controller';
+import { AsoService } from './aso.service';
 import { AfastamentosService } from './afastamentos.service';
 import { ChecklistsController } from './checklists.controller';
 import { ChecklistsService } from './checklists.service';
@@ -13,12 +15,18 @@ import { relogioDoSistema, RELOGIO } from './relogio';
 // docs/superpowers/plans/2026-12-10-dp-fase-1.md.
 @Module({
   imports: [AuditoriaModule, CriptografiaModule],
-  controllers: [DpController, AfastamentosController, ChecklistsController],
+  controllers: [
+    DpController,
+    AfastamentosController,
+    AsosController,
+    ChecklistsController,
+  ],
   providers: [
     AfastamentosService,
+    AsoService,
     ChecklistsService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
-  exports: [AfastamentosService],
+  exports: [AfastamentosService, AsoService],
 })
 export class DpModule {}

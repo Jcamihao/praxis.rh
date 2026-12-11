@@ -1,7 +1,116 @@
-import { prisma } from './auth-fixtures';
+import { randomUUID } from 'node:crypto';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import request from 'supertest';
+import { AuditoriaService } from '../src/auditoria/auditoria.service';
+import { ModulosService } from '../src/modulos/modulos.service';
+import { apagarEscritorios } from './acesso-owner';
+import {
+  ORIGEM_TESTE,
+  cookiesSessao,
+  criarApp,
+  criarEscritorio,
+  criarUsuario,
+  csrfDe,
+  login,
+  prisma,
+  tenant,
+} from './auth-fixtures';
 
 // Saude ocupacional (design fase 2). Task 2: TabelaPeriodicidade e dado de sistema global —
-// seed imutavel para o app (SELECT only) e a unica fonte da periodicidade do periodico NR-7.
+// seed imutavel para o app (SELECT only). Task 3: ASO com campos de saude cifrados e correcao
+// por append (a linha corrigida nunca se apaga; a original ganha corrigida:true na leitura).
+
+type Sessao = { cookie: string; csrf: string };
+
+const modulos = new ModulosService(new AuditoriaService());
+let app: NestExpressApplication;
+let escritorioA: string;
+let escritorios: string[];
+let adminA: Sessao;
+let adminB: Sessao;
+let vinculoA1: string;
+let vinculoA2: string;
+let vinculoB1: string;
+
+function enviar(
+  metodo: 'get' | 'post',
+  url: string,
+  sessao: Sessao,
+  corpo?: object,
+) {
+  const chamada = request(app.getHttpServer())
+    [metodo](url)
+    .set('Origin', ORIGEM_TESTE)
+    .set('Cookie', sessao.cookie);
+  if (metodo !== 'get') {
+    return chamada.set('x-csrf-token', sessao.csrf).send(corpo ?? {});
+  }
+  return chamada;
+}
+
+function mensagem(res: request.Response): string {
+  const message = (res.body as { message?: string | string[] }).message ?? '';
+  return Array.isArray(message) ? message.join('; ') : message;
+}
+
+function corpo<T>(res: request.Response): T {
+  return res.body as T;
+}
+
+async function acoes(alvo: string): Promise<string[]> {
+  return tenant.run(escritorioA, (tx) =>
+    tx.auditoria
+      .findMany({ where: { alvo: `Aso:${alvo}` }, orderBy: { em: 'asc' } })
+      .then((linhas) => linhas.map((l) => l.acao)),
+  );
+}
+
+async function leiturasDeAso(): Promise<number> {
+  return tenant.run(escritorioA, (tx) =>
+    tx.auditoria.count({ where: { alvo: 'Aso', acao: 'LEU' } }),
+  );
+}
+
+async function criarVinculo(
+  escritorioId: string,
+  usuarioId: string,
+  nome: string,
+): Promise<string> {
+  return tenant.run(
+    escritorioId,
+    async (tx) => {
+      const empresa = await tx.empresaCliente.upsert({
+        where: {
+          escritorioId_cnpj: {
+            escritorioId,
+            cnpj: '11222333000247',
+          },
+        },
+        create: {
+          escritorioId,
+          nome: `Empresa ${nome}`,
+          cnpj: '11222333000247',
+        },
+        update: {},
+      });
+      const pessoa = await tx.pessoa.create({
+        data: { escritorioId, nome: `Trabalhador ${nome}` },
+      });
+      const vinculo = await tx.vinculo.create({
+        data: {
+          escritorioId,
+          empresaClienteId: empresa.id,
+          pessoaId: pessoa.id,
+          cargo: 'Auxiliar',
+          dataAdmissao: new Date('2025-01-02T00:00:00Z'),
+          criadoPorId: usuarioId,
+        },
+      });
+      return vinculo.id;
+    },
+    { usuarioId },
+  );
+}
 
 describe('TabelaPeriodicidade (seed NR-7, SELECT only)', () => {
   it('tem exatamente as duas linhas do seed', async () => {
@@ -46,5 +155,220 @@ describe('TabelaPeriodicidade (seed NR-7, SELECT only)', () => {
         `DELETE FROM "TabelaPeriodicidade" WHERE "codigo" = 'PERIODICO_EXPOSTO'`,
       ),
     ).rejects.toThrow(/permission denied/i);
+  });
+});
+
+describe('ASO (task 3: cifracao e correcao por append)', () => {
+  beforeAll(async () => {
+    const emailA = `dp-sa-a-${randomUUID()}@teste.com`;
+    const emailB = `dp-sa-b-${randomUUID()}@teste.com`;
+    const a = await criarEscritorio('DP-SA A');
+    const b = await criarEscritorio('DP-SA B');
+    escritorios = [a, b];
+    escritorioA = a;
+    const atorA = {
+      escritorioId: a,
+      usuarioId: (
+        await criarUsuario(a, { nome: 'Adm A', email: emailA, papel: 'ADMIN' })
+      ).id,
+    };
+    const usuarioB = (
+      await criarUsuario(b, { nome: 'Adm B', email: emailB, papel: 'ADMIN' })
+    ).id;
+    await tenant.run(
+      a,
+      async (tx) => {
+        await modulos.ligar(tx, atorA, 'PESSOAS');
+        await modulos.ligar(tx, atorA, 'DP');
+      },
+      { usuarioId: atorA.usuarioId },
+    );
+    await tenant.run(
+      b,
+      async (tx) => {
+        await modulos.ligar(
+          tx,
+          { escritorioId: b, usuarioId: usuarioB },
+          'PESSOAS',
+        );
+        await modulos.ligar(tx, { escritorioId: b, usuarioId: usuarioB }, 'DP');
+      },
+      { usuarioId: usuarioB },
+    );
+    vinculoA1 = await criarVinculo(a, atorA.usuarioId, 'A1');
+    vinculoA2 = await criarVinculo(a, atorA.usuarioId, 'A2');
+    vinculoB1 = await criarVinculo(b, usuarioB, 'B1');
+    app = await criarApp();
+    const resA = await login(app, emailA);
+    adminA = { cookie: cookiesSessao(resA), csrf: csrfDe(resA) };
+    const resB = await login(app, emailB);
+    adminB = { cookie: cookiesSessao(resB), csrf: csrfDe(resB) };
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    await apagarEscritorios(escritorios);
+    await prisma.$disconnect();
+  });
+
+  it('cria ASO admissional e devolve 201 com dto sem cifracao', async () => {
+    const res = await enviar('post', '/dp/asos', adminA, {
+      vinculoId: vinculoA1,
+      tipo: 'ADMISSIONAL',
+      realizadaEm: '2026-02-01',
+      resultado: 'APTO',
+      emissor: 'Dra. Marta Fontes',
+      observacao: 'Apto para atividades administrativas.',
+    }).expect(201);
+    const dto = corpo<Record<string, unknown>>(res);
+    expect(dto).toMatchObject({
+      vinculoId: vinculoA1,
+      tipo: 'ADMISSIONAL',
+      realizadaEm: '2026-02-01',
+      resultado: 'APTO',
+      emissor: 'Dra. Marta Fontes',
+      observacao: 'Apto para atividades administrativas.',
+      arquivoId: null,
+      corrigida: false,
+      corrigindoId: null,
+    });
+    expect(typeof dto.id).toBe('string');
+  });
+
+  it('GET devolve cifrados decifrados e audita LEU no recurso', async () => {
+    const criado = corpo<{ id: string }>(
+      await enviar('post', '/dp/asos', adminA, {
+        vinculoId: vinculoA2,
+        tipo: 'PERIODICO',
+        realizadaEm: '2026-03-01',
+        resultado: 'INAPTO',
+        emissor: 'Dr. Paulo Ribeiro',
+      }).expect(201),
+    );
+    const leuAntes = await leiturasDeAso();
+    const res = await enviar('get', `/dp/asos/${criado.id}`, adminA).expect(
+      200,
+    );
+    expect(corpo<Record<string, unknown>>(res)).toMatchObject({
+      id: criado.id,
+      resultado: 'INAPTO',
+      emissor: 'Dr. Paulo Ribeiro',
+      observacao: null,
+    });
+    expect(await leiturasDeAso()).toBe(leuAntes + 1);
+    expect(await acoes(criado.id)).toEqual(['CRIOU']);
+  });
+
+  it('bruto no banco nao contem os plaintext de resultado e emissor', async () => {
+    const id = corpo<{ id: string }>(
+      await enviar('post', '/dp/asos', adminA, {
+        vinculoId: vinculoA2,
+        tipo: 'MUDANCA_RISCO',
+        realizadaEm: '2026-04-01',
+        resultado: 'APTO',
+        emissor: 'SEGredo-Unico-Emissor',
+        observacao: 'SEGredo-Unico-Observacao.',
+      }).expect(201),
+    ).id;
+    const bruto = await tenant.run(escritorioA, (tx) =>
+      tx.$queryRawUnsafe<Array<Record<string, string>>>(
+        `SELECT "resultadoCifrada", "emissorCifrada", COALESCE("observacaoCifrada", '') AS obs FROM "Aso" WHERE id = $1`,
+        id,
+      ),
+    );
+    expect(bruto).toHaveLength(1);
+    const concatenado = Object.values(bruto[0]).join('|');
+    expect(concatenado).not.toContain('SEGredo-Unico-Emissor');
+    expect(concatenado).not.toContain('SEGredo-Unico-Observacao');
+    expect(concatenado).not.toContain('APTO');
+  });
+
+  it('observacao com conteudo clinico e rejeitada', async () => {
+    const res = await enviar('post', '/dp/asos', adminA, {
+      vinculoId: vinculoA1,
+      tipo: 'PERIODICO',
+      realizadaEm: '2026-05-01',
+      resultado: 'INAPTO',
+      emissor: 'Dra. Marta Fontes',
+      observacao: 'CID J45',
+    }).expect(400);
+    expect(mensagem(res)).toContain('observacao com conteudo clinico');
+  });
+
+  it('corrigindoId de outro vinculo nao encontrado', async () => {
+    const original = corpo<{ id: string }>(
+      await enviar('post', '/dp/asos', adminA, {
+        vinculoId: vinculoA1,
+        tipo: 'ADMISSIONAL',
+        realizadaEm: '2026-06-01',
+        resultado: 'APTO',
+        emissor: 'Dra. Marta Fontes',
+      }).expect(201),
+    ).id;
+    const res = await enviar('post', '/dp/asos', adminA, {
+      vinculoId: vinculoA2,
+      tipo: 'ADMISSIONAL',
+      realizadaEm: '2026-06-02',
+      resultado: 'APTO',
+      emissor: 'Dra. Marta Fontes',
+      corrigindoId: original,
+    }).expect(404);
+    expect(mensagem(res)).toContain('nao encontrado');
+  });
+
+  it('corrigenda por append audita ALTEROU na original e GET traz corrigida', async () => {
+    const original = corpo<{ id: string }>(
+      await enviar('post', '/dp/asos', adminA, {
+        vinculoId: vinculoA2,
+        tipo: 'PERIODICO',
+        realizadaEm: '2026-07-01',
+        resultado: 'APTO',
+        emissor: 'Dr. Paulo Ribeiro',
+      }).expect(201),
+    ).id;
+    const corrigente = corpo<{ id: string }>(
+      await enviar('post', '/dp/asos', adminA, {
+        vinculoId: vinculoA2,
+        tipo: 'PERIODICO',
+        realizadaEm: '2026-07-01',
+        resultado: 'INAPTO',
+        emissor: 'Dr. Paulo Ribeiro',
+        corrigindoId: original,
+      }).expect(201),
+    ).id;
+    expect(
+      corpo<{ corrigida: boolean; corrigindoId: string | null }>(
+        await enviar('get', `/dp/asos/${corrigente}`, adminA).expect(200),
+      ),
+    ).toMatchObject({ corrigida: false, corrigindoId: original });
+    expect(
+      corpo<{ corrigida: boolean }>(
+        await enviar('get', `/dp/asos/${original}`, adminA).expect(200),
+      ).corrigida,
+    ).toBe(true);
+    expect(await acoes(original)).toContain('ALTEROU');
+  });
+
+  it('outro escritorio nao ve ASO alheio', async () => {
+    const id = corpo<{ id: string }>(
+      await enviar('post', '/dp/asos', adminA, {
+        vinculoId: vinculoA1,
+        tipo: 'DEMISSIONAL',
+        realizadaEm: '2026-08-01',
+        resultado: 'INAPTO',
+        emissor: 'Dra. Marta Fontes',
+      }).expect(201),
+    ).id;
+    await enviar('get', `/dp/asos/${id}`, adminB).expect(404);
+    const idB = corpo<{ id: string }>(
+      await enviar('post', '/dp/asos', adminB, {
+        vinculoId: vinculoB1,
+        tipo: 'ADMISSIONAL',
+        realizadaEm: '2026-08-02',
+        resultado: 'APTO',
+        emissor: 'Dr. B',
+      }).expect(201),
+    ).id;
+    await enviar('get', `/dp/asos/${idB}`, adminA).expect(404);
   });
 });
