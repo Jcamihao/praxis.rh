@@ -1,3 +1,23 @@
-:host {
-  display: block;
+.page-head {
+  background: var(--black);
+  color: var(--white);
+  padding: 40px 0 48px;
+}
+.page-head h1 {
+  font-size: clamp(40px, 9vw, 72px);
+  letter-spacing: -0.05em;
+}
+.page-head p {
+  margin-top: 16px;
+  color: var(--ink-text-2);
+  font-size: 18px;
+  max-width: 34em;
+}
+.form-wrap {
+  padding: 40px 0 80px;
+}
+@media (min-width: 768px) {
+  .page-head {
+    padding: 72px 0 64px;
+  }
 }

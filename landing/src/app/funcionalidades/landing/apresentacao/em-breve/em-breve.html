@@ -23,6 +23,7 @@
       data-form="aviso"
       method="post"
       action="#"
+      (submit)="aoEnviar($event)"
     >
       <label for="aviso-email" class="field"
         ><span class="label">Seu e-mail</span></label
@@ -38,12 +39,25 @@
           placeholder="voce@empresa.com.br"
           required
           aria-describedby="aviso-email-erro"
+          [attr.aria-invalid]="sessao.invalido('email')"
+          (blur)="sessao.aoSair($event)"
+          (input)="sessao.aoAlterar($event)"
         />
-        <button class="btn btn-sky btn-lg" type="submit">
-          Quero ser avisado
+        <button
+          class="btn btn-sky btn-lg"
+          type="submit"
+          [disabled]="sessao.enviando()"
+          [attr.aria-busy]="sessao.enviando() ? 'true' : null"
+        >
+          {{ sessao.enviando() ? 'Enviando…' : 'Quero ser avisado' }}
         </button>
       </div>
-      <p class="error" id="aviso-email-erro" aria-live="polite"></p>
+      <p
+        class="error"
+        id="aviso-email-erro"
+        aria-live="polite"
+        [textContent]="sessao.erro('email')"
+      ></p>
       <div class="hp" aria-hidden="true">
         <label
           >Não preencha<input
@@ -53,7 +67,12 @@
             autocomplete="off"
         /></label>
       </div>
-      <div class="notice notice-ok" role="status" hidden data-ok>
+      <div
+        class="notice notice-ok"
+        role="status"
+        [attr.hidden]="avisado() ? null : ''"
+        data-ok
+      >
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -69,7 +88,12 @@
           >Pronto. A gente avisa quando Folha e DP estiverem disponíveis.</span
         >
       </div>
-      <div class="notice notice-err" role="alert" hidden data-err>
+      <div
+        class="notice notice-err"
+        role="alert"
+        [attr.hidden]="sessao.falhou() ? null : ''"
+        data-err
+      >
         <svg
           viewBox="0 0 24 24"
           fill="none"
