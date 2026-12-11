@@ -44,6 +44,7 @@ export type LinhaFolha = {
   baseFgts: number;
   avisos: string[];
   calculadaEm: string;
+  pessoa: { nome: string; cargo: string };
   verbas: VerbaFolha[];
 };
 

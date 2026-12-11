@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { CarregarPainelPessoasUseCase } from '../../pessoas/aplicacao/carregar-painel-pessoas.use-case';
 import { CarregarLinhasUseCase } from './carregar-linhas.use-case';
 import { RepositorioFolha } from './repositorio-folha';
 
@@ -13,7 +12,7 @@ const tratamento = {
 };
 
 describe('CarregarLinhasUseCase', () => {
-  it('junta nome e cargo pelo vínculo e marca líquido negativo', async () => {
+  it('lê nome e cargo da linha e marca líquido negativo', async () => {
     TestBed.configureTestingModule({
       providers: [
         {
@@ -34,6 +33,7 @@ describe('CarregarLinhasUseCase', () => {
                     baseFgts: 1,
                     avisos: [],
                     calculadaEm: '2026-12-02T13:14:00.000Z',
+                    pessoa: { nome: 'Ana Souza', cargo: 'Padeira' },
                     verbas: [
                       {
                         codigo: 'SALARIO_BASE',
@@ -54,22 +54,8 @@ describe('CarregarLinhasUseCase', () => {
                     baseFgts: 1,
                     avisos: ['liquido negativo'],
                     calculadaEm: '2026-12-02T13:14:00.000Z',
+                    pessoa: { nome: 'Bruno Lima', cargo: 'Auxiliar' },
                     verbas: [],
-                  },
-                ],
-              }),
-          },
-        },
-        {
-          provide: CarregarPainelPessoasUseCase,
-          useValue: {
-            executar: () =>
-              Promise.resolve({
-                areas: [
-                  {
-                    itens: [
-                      { vinculoId: 'v1', nome: 'Ana Souza', cargo: 'Padeira' },
-                    ],
                   },
                 ],
               }),
@@ -86,8 +72,8 @@ describe('CarregarLinhasUseCase', () => {
       negativo: false,
     });
     expect(resultado.linhas[1]).toMatchObject({
-      nome: 'Pessoa',
-      cargo: '',
+      nome: 'Bruno Lima',
+      cargo: 'Auxiliar',
       negativo: true,
     });
     expect(resultado.linhas[0]).not.toHaveProperty('empresaClienteId');
