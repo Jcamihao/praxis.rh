@@ -4,8 +4,10 @@ import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 import { Icone } from '../../../../compartilhado/icone/icone';
 import { CabecalhoFolha } from '../cabecalho-folha/cabecalho-folha';
 import { DialogoAdiantamento } from './dialogo-adiantamento/dialogo-adiantamento';
+import { DialogoExportar } from './dialogo-exportar/dialogo-exportar';
 import { DialogoReabrir } from './dialogo-reabrir/dialogo-reabrir';
 import { TelaFolhaCompetenciaService } from './tela-folha-competencia.service';
+import type { FormatoExportacao } from '../../dominio/exportacao';
 
 /** Folha F2 (Competência do mês): as quatro etapas e o botão da etapa atual. */
 @Component({
@@ -15,6 +17,7 @@ import { TelaFolhaCompetenciaService } from './tela-folha-competencia.service';
     AvisoErro,
     CabecalhoFolha,
     DialogoAdiantamento,
+    DialogoExportar,
     DialogoReabrir,
     Icone,
     RouterLink,
@@ -48,6 +51,10 @@ export class TelaFolhaCompetencia {
 
   protected fechar(): void {
     void this.servico.fecharAgora();
+  }
+
+  protected exportar(formato: FormatoExportacao): void {
+    void this.servico.exportarAgora(formato);
   }
 
   protected parametros(): Record<string, string> {

@@ -40,8 +40,7 @@
       acoes
       type="button"
       class="botao-azul"
-      disabled
-      title="Exportação ainda não tem tela"
+      (click)="servico.abrirModal('exportar')"
     >
       <prax-icone nome="download" />Exportar
     </button>
@@ -305,6 +304,15 @@
       [erro]="servico.erroModal()"
       [reabrindo]="servico.ocupado() === 'reabrir'"
       (reabrir)="servico.reabrirAgora($event)"
+      (fechar)="servico.fecharModal()"
+    />
+  }
+  @case ('exportar') {
+    <prax-dialogo-exportar
+      [competencia]="servico.titulo()"
+      [erro]="servico.erroModal()"
+      [ocupado]="servico.ocupado() === 'exportar'"
+      (exportar)="exportar($event)"
       (fechar)="servico.fecharModal()"
     />
   }

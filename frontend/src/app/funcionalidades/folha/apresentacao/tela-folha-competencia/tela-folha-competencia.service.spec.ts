@@ -12,6 +12,8 @@ import {
   ReabrirCompetenciaUseCase,
 } from '../../aplicacao/folha.use-cases';
 import { PessoasDaFolha } from '../../aplicacao/pessoas-da-folha';
+import { ExportarFolhaUseCase } from '../../aplicacao/exportacao-folha.use-case';
+import { BaixadorArquivo } from '../baixador-arquivo';
 import type { Competencia } from '../../dominio/folha';
 import { TelaFolhaCompetenciaService } from './tela-folha-competencia.service';
 
@@ -47,15 +49,21 @@ describe('TelaFolhaCompetenciaService', () => {
   let liquido: number;
   const reabrir = vi.fn(async () => ({}));
   const adiantar = vi.fn(async () => ({}));
+  const exportarArquivos = vi.fn(async () => ({ json: '{}', csv: 'x' }));
+  const baixar = vi.fn();
 
   beforeEach(() => {
     estado = 'CALCULADA';
     liquido = 100;
     reabrir.mockClear();
     adiantar.mockClear();
+    exportarArquivos.mockClear();
+    baixar.mockClear();
     TestBed.configureTestingModule({
       providers: [
         TelaFolhaCompetenciaService,
+        { provide: ExportarFolhaUseCase, useValue: { executar: exportarArquivos } },
+        { provide: BaixadorArquivo, useValue: { baixar } },
         {
           provide: ObterCompetenciaUseCase,
           useValue: { executar: async () => competencia(estado) },
@@ -184,5 +192,28 @@ describe('TelaFolhaCompetenciaService', () => {
     await servico.reabrirAgora('Erro no cálculo do mês');
     expect(servico.modal()).toBe('reabrir');
     expect(servico.erroModal()).toBe('transicao invalida');
+  });
+  it('exporta a competência no formato AAAA-MM e entrega o arquivo pedido', async () => {
+    estado = 'FECHADA';
+    await servico.iniciar();
+
+    await servico.exportarAgora('csv');
+
+    expect(exportarArquivos).toHaveBeenCalledWith({
+      empresaClienteId: 'e1',
+      competencia: '2026-11',
+    });
+    expect(baixar).toHaveBeenCalledWith('x', 'folha-2026-11.csv', 'text/csv;charset=utf-8');
+  });
+
+  it('mostra a espera do limite (429) no modal e não baixa nada', async () => {
+    estado = 'FECHADA';
+    await servico.iniciar();
+    exportarArquivos.mockRejectedValueOnce({ status: 429, retryAfterSegundos: 720 });
+
+    await servico.exportarAgora('json');
+
+    expect(servico.erroModal()).toBe('Muitas tentativas. Tente de novo em 720 segundos.');
+    expect(baixar).not.toHaveBeenCalled();
   });
 });

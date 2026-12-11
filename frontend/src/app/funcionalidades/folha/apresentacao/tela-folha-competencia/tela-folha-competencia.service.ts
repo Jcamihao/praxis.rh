@@ -17,6 +17,14 @@ import {
   ReabrirCompetenciaUseCase,
 } from '../../aplicacao/folha.use-cases';
 import { PessoasDaFolha } from '../../aplicacao/pessoas-da-folha';
+import { ExportarFolhaUseCase } from '../../aplicacao/exportacao-folha.use-case';
+import {
+  competenciaParaApi,
+  nomeDoArquivoExportacao,
+  tipoDoArquivoExportacao,
+  type FormatoExportacao,
+} from '../../dominio/exportacao';
+import { BaixadorArquivo } from '../baixador-arquivo';
 import { formatarCnpj } from '../../../empresas/dominio/empresa';
 import {
   dataHoraCurta,
@@ -34,8 +42,8 @@ import {
 } from '../../dominio/folha';
 
 export type AcaoCompetencia =
-  'consolidar' | 'calcular' | 'fechar' | 'reabrir' | 'adiantamento';
-export type ModalCompetencia = 'reabrir' | 'adiantamento' | null;
+  'consolidar' | 'calcular' | 'fechar' | 'reabrir' | 'adiantamento' | 'exportar';
+export type ModalCompetencia = 'reabrir' | 'adiantamento' | 'exportar' | null;
 export type PessoaAdiantamento = { vinculoId: string; nome: string };
 
 /** Competência do mês (F2). Só age quando o backend responde; pendências por pessoa não têm leitura (ver relatório). */
@@ -49,6 +57,8 @@ export class TelaFolhaCompetenciaService {
   private readonly listarEmpresas = inject(ListarEmpresasUseCase);
   private readonly reabrir = inject(ReabrirCompetenciaUseCase);
   private readonly adiantar = inject(LancarAdiantamentoUseCase);
+  private readonly exportar = inject(ExportarFolhaUseCase);
+  private readonly baixador = inject(BaixadorArquivo);
   private readonly pessoasDaFolha = inject(PessoasDaFolha);
 
   readonly carregando = signal(true);
@@ -222,6 +232,30 @@ export class TelaFolhaCompetenciaService {
       'Adiantamento lançado.',
       'Não foi possível lançar o adiantamento.',
     );
+  }
+
+  async exportarAgora(formato: FormatoExportacao): Promise<void> {
+    const competencia = this.competencia();
+    if (!competencia) return;
+    this.ocupado.set('exportar');
+    this.erroModal.set(null);
+    try {
+      const arquivos = await this.exportar.executar({
+        empresaClienteId: competencia.empresaClienteId,
+        competencia: competenciaParaApi(competencia.ano, competencia.mes),
+      });
+      this.baixador.baixar(
+        arquivos[formato],
+        nomeDoArquivoExportacao(competencia.ano, competencia.mes, formato),
+        tipoDoArquivoExportacao(formato),
+      );
+    } catch (falha) {
+      this.erroModal.set(
+        mensagemDeErro(falha, 'Não foi possível exportar a competência.'),
+      );
+    } finally {
+      this.ocupado.set(null);
+    }
   }
 
   private async executarNoModal(

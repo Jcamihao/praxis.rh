@@ -41,6 +41,8 @@ import { RepositorioRescisaoFolha } from './funcionalidades/folha/aplicacao/repo
 import { RepositorioRescisaoFolhaHttp } from './funcionalidades/folha/infra/repositorio-rescisao-folha.http';
 import { RepositorioCustosFolha } from './funcionalidades/folha/aplicacao/repositorio-custos-folha';
 import { RepositorioCustosFolhaHttp } from './funcionalidades/folha/infra/repositorio-custos-folha.http';
+import { RepositorioExportacaoFolha } from './funcionalidades/folha/aplicacao/repositorio-exportacao-folha';
+import { RepositorioExportacaoFolhaHttp } from './funcionalidades/folha/infra/repositorio-exportacao-folha.http';
 import { RepositorioLembretes } from './funcionalidades/lembretes/aplicacao/repositorio-lembretes';
 import { RepositorioLembretesHttp } from './funcionalidades/lembretes/infra/repositorio-lembretes.http';
 
@@ -77,6 +79,7 @@ export const appConfig: ApplicationConfig = {
     { provide: RepositorioDecimoFolha, useClass: RepositorioDecimoFolhaHttp },
     { provide: RepositorioRescisaoFolha, useClass: RepositorioRescisaoFolhaHttp },
     { provide: RepositorioCustosFolha, useClass: RepositorioCustosFolhaHttp },
+    { provide: RepositorioExportacaoFolha, useClass: RepositorioExportacaoFolhaHttp },
     {
       provide: RepositorioCadastroPessoas,
       useClass: RepositorioCadastroPessoasHttp,

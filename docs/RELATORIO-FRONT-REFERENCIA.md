@@ -13,6 +13,7 @@ Data: 2026-12-10. Branch: feat/front-p2-folha (sem push). Brief: `.superpowers/s
 - F7 13º salário (`/folha/decimo-terceiro?empresaClienteId=&ano=`): progressão por pessoa (avos, valor, pendências, erro) e lançamento da 1ª e 2ª parcela por linha, com o recibo na tela. Parcela não toca competência.
 - F8 Rescisão (`/folha/rescisao?empresaClienteId=`): simular sem gravar e gravar o cálculo (verbas, líquido, multa de 40% do FGTS informativa). Não desliga a pessoa: continua em Pessoas.
 - F9 Custos (`/folha/custos?empresaClienteId=&ano=`): totais do ano (proventos, deduções, líquido) e encargos (FGTS 8%, CPP 20%, RAT; Simples mostra CPP e RAT zerados). Só leitura, não é guia de recolhimento.
+- F10 Exportação (botão Exportar na competência fechada): JSON completo e CSV resumo por POST /folha/exportacao. Aviso de guarda no modal antes do download. Limite (429) mostra a espera.
 
 ## Não feito ou desabilitado (tela, elemento, motivo)
 
@@ -33,6 +34,7 @@ Data: 2026-12-10. Branch: feat/front-p2-folha (sem push). Brief: `.superpowers/s
 | F7 | Item "13º salário" no menu Folha | Moldura não é desta rodada. Acesso pela URL. |
 | F8 | Tipo "Acordo" | Backend responde 422 (aguarda definição do contador). Botão desabilitado. |
 | F9 | Seção "Por mês" (barras de proventos por competência) | Backend não devolve valor por mês. Seção não montada. |
+| F10 | Limite de 3 downloads da referência | Não existe no contrato. O limite real é o 429 do backend. |
 
 ## Verificação
 
