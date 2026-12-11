@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/require-await -- dublês assíncronos dos casos de uso */
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
+import { ListarTodasEmpresasUseCase } from '../../../empresas/aplicacao/listar-todas-empresas.use-case';
 import {
   LancarParcelaDecimoUseCase,
   ProgressaoDecimoUseCase,
@@ -78,11 +78,9 @@ describe('TelaFolhaDecimoService', () => {
           },
         },
         {
-          provide: ListarEmpresasUseCase,
+          provide: ListarTodasEmpresasUseCase,
           useValue: {
-            executar: async () => ({
-              itens: [{ id: 'e1', nome: 'Padaria Trigo' }],
-            }),
+            executar: async () => [{ id: 'e1', nome: 'Padaria Trigo' }],
           },
         },
         {

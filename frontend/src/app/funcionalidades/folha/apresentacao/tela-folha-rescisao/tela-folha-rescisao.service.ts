@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { mensagemDeErro } from '../../../../compartilhado/mensagem-erro';
-import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
+import { ListarTodasEmpresasUseCase } from '../../../empresas/aplicacao/listar-todas-empresas.use-case';
 import { CarregarPainelPessoasUseCase } from '../../../pessoas/aplicacao/carregar-painel-pessoas.use-case';
 import {
   GravarRescisaoUseCase,
@@ -27,7 +27,7 @@ export class TelaFolhaRescisaoService {
   private readonly simular = inject(SimularRescisaoUseCase);
   private readonly gravar = inject(GravarRescisaoUseCase);
   private readonly painel = inject(CarregarPainelPessoasUseCase);
-  private readonly listarEmpresas = inject(ListarEmpresasUseCase);
+  private readonly listarEmpresas = inject(ListarTodasEmpresasUseCase);
 
   readonly carregando = signal(true);
   readonly erro = signal<string | null>(null);
@@ -58,15 +58,14 @@ export class TelaFolhaRescisaoService {
     this.carregando.set(true);
     this.erro.set(null);
     try {
-      const [painel, pagina] = await Promise.all([
-        this.painel.executar({
-          situacao: 'TODOS',
-          empresaClienteId: this.empresaClienteId,
-        }),
-        this.listarEmpresas.executar(1, 100),
-      ]);
+      const empresas = await this.listarEmpresas.executar();
+      this.empresaClienteId ||= empresas[0]?.id ?? '';
+      const painel = await this.painel.executar({
+        situacao: 'TODOS',
+        empresaClienteId: this.empresaClienteId,
+      });
       this.empresaNome.set(
-        pagina.itens.find((e) => e.id === this.empresaClienteId)?.nome ?? '',
+        empresas.find((e) => e.id === this.empresaClienteId)?.nome ?? '',
       );
       this.pessoas.set(
         painel.areas

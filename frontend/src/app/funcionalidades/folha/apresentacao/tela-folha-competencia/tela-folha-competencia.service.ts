@@ -3,7 +3,7 @@ import {
   mensagemDeErro,
   mensagemDeFalha,
 } from '../../../../compartilhado/mensagem-erro';
-import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
+import { ListarTodasEmpresasUseCase } from '../../../empresas/aplicacao/listar-todas-empresas.use-case';
 import {
   CarregarLinhasUseCase,
   type LinhasComPessoas,
@@ -59,7 +59,7 @@ export class TelaFolhaCompetenciaService {
   private readonly consolidar = inject(ConsolidarCompetenciaUseCase);
   private readonly calcular = inject(CalcularCompetenciaUseCase);
   private readonly fechar = inject(FecharCompetenciaUseCase);
-  private readonly listarEmpresas = inject(ListarEmpresasUseCase);
+  private readonly listarEmpresas = inject(ListarTodasEmpresasUseCase);
   private readonly reabrir = inject(ReabrirCompetenciaUseCase);
   private readonly adiantar = inject(LancarAdiantamentoUseCase);
   private readonly exportar = inject(ExportarFolhaUseCase);
@@ -332,8 +332,8 @@ export class TelaFolhaCompetenciaService {
   }
 
   private async carregarEmpresa(): Promise<void> {
-    const pagina = await this.listarEmpresas.executar(1, 100);
-    const empresa = pagina.itens.find((e) => e.id === this.empresaClienteId);
+    const empresas = await this.listarEmpresas.executar();
+    const empresa = empresas.find((e) => e.id === this.empresaClienteId);
     this.empresaNome.set(empresa?.nome ?? '');
     this.empresaCnpj.set(empresa?.cnpj ?? '');
   }

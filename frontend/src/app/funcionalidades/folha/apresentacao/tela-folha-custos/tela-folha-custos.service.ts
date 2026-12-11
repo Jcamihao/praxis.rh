@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { mensagemDeErro } from '../../../../compartilhado/mensagem-erro';
-import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
+import { ListarTodasEmpresasUseCase } from '../../../empresas/aplicacao/listar-todas-empresas.use-case';
 import { ObterCustosUseCase } from '../../aplicacao/custos.use-case';
 import {
   cartoesEncargos,
@@ -14,7 +14,7 @@ import { reais } from '../../dominio/folha';
 @Injectable()
 export class TelaFolhaCustosService {
   private readonly obter = inject(ObterCustosUseCase);
-  private readonly listarEmpresas = inject(ListarEmpresasUseCase);
+  private readonly listarEmpresas = inject(ListarTodasEmpresasUseCase);
 
   readonly carregando = signal(true);
   readonly erro = signal<string | null>(null);
@@ -60,13 +60,13 @@ export class TelaFolhaCustosService {
     this.carregando.set(true);
     this.erro.set(null);
     try {
-      const [dados, pagina] = await Promise.all([
-        this.obter.executar(this.empresaClienteId, this.ano),
-        this.listarEmpresas.executar(1, 100),
-      ]);
+      const empresas = await this.listarEmpresas.executar();
+      this.empresaClienteId ||= empresas[0]?.id ?? '';
+      this.ano ||= new Date().getFullYear();
+      const dados = await this.obter.executar(this.empresaClienteId, this.ano);
       this.custos.set(dados);
       this.empresaNome.set(
-        pagina.itens.find((e) => e.id === this.empresaClienteId)?.nome ?? '',
+        empresas.find((e) => e.id === this.empresaClienteId)?.nome ?? '',
       );
     } catch (falha) {
       this.erro.set(

@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { mensagemDeErro } from '../../../../compartilhado/mensagem-erro';
-import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
+import { ListarTodasEmpresasUseCase } from '../../../empresas/aplicacao/listar-todas-empresas.use-case';
 import { PessoasDaFolha } from '../../aplicacao/pessoas-da-folha';
 import {
   LancarParcelaDecimoUseCase,
@@ -19,7 +19,7 @@ import { mensagemDeGravacao } from '../mensagem-gravacao';
 export class TelaFolhaDecimoService {
   private readonly progressao = inject(ProgressaoDecimoUseCase);
   private readonly lancar = inject(LancarParcelaDecimoUseCase);
-  private readonly listarEmpresas = inject(ListarEmpresasUseCase);
+  private readonly listarEmpresas = inject(ListarTodasEmpresasUseCase);
   private readonly pessoas = inject(PessoasDaFolha);
 
   readonly carregando = signal(true);
@@ -55,13 +55,15 @@ export class TelaFolhaDecimoService {
     this.carregando.set(true);
     this.erro.set(null);
     try {
-      const [dados, pagina, pessoas] = await Promise.all([
+      const empresas = await this.listarEmpresas.executar();
+      this.empresaClienteId ||= empresas[0]?.id ?? '';
+      this.ano ||= new Date().getFullYear();
+      const [dados, pessoas] = await Promise.all([
         this.progressao.executar(this.empresaClienteId, this.ano),
-        this.listarEmpresas.executar(1, 100),
         this.pessoas.porVinculo(),
       ]);
       this.empresaNome.set(
-        pagina.itens.find((e) => e.id === this.empresaClienteId)?.nome ?? '',
+        empresas.find((e) => e.id === this.empresaClienteId)?.nome ?? '',
       );
       this.linhas.set(
         dados.itens.map((item) =>

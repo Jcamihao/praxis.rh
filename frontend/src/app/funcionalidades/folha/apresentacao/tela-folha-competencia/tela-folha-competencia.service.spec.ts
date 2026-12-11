@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/require-await -- dublês assíncronos dos casos de uso */
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
+import { ListarTodasEmpresasUseCase } from '../../../empresas/aplicacao/listar-todas-empresas.use-case';
 import { CarregarLinhasUseCase } from '../../aplicacao/carregar-linhas.use-case';
 import {
   CalcularCompetenciaUseCase,
@@ -96,19 +96,16 @@ describe('TelaFolhaCompetenciaService', () => {
           useValue: { executar: adiantar },
         },
         {
-          provide: ListarEmpresasUseCase,
+          provide: ListarTodasEmpresasUseCase,
           useValue: {
-            executar: async () => ({
-              itens: [
-                {
-                  id: 'e1',
-                  nome: 'Padaria Trigo Bom Ltda.',
-                  cnpj: '12345678000190',
-                  criadoEm: '',
-                },
-              ],
-              total: 1,
-            }),
+            executar: async () => [
+              {
+                id: 'e1',
+                nome: 'Padaria Trigo Bom Ltda.',
+                cnpj: '12345678000190',
+                criadoEm: '',
+              },
+            ],
           },
         },
         {

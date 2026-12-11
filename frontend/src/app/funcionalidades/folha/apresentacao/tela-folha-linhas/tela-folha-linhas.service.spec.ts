@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/require-await -- dublês assíncronos dos casos de uso */
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
+import { ListarTodasEmpresasUseCase } from '../../../empresas/aplicacao/listar-todas-empresas.use-case';
 import {
   CarregarLinhasUseCase,
   type LinhaComPessoa,
@@ -89,12 +89,11 @@ describe('TelaFolhaLinhasService', () => {
           },
         },
         {
-          provide: ListarEmpresasUseCase,
+          provide: ListarTodasEmpresasUseCase,
           useValue: {
-            executar: async () => ({
-              itens: [{ id: 'e1', nome: 'Padaria', cnpj: '', criadoEm: '' }],
-              total: 1,
-            }),
+            executar: async () => [
+              { id: 'e1', nome: 'Padaria', cnpj: '', criadoEm: '' },
+            ],
           },
         },
       ],

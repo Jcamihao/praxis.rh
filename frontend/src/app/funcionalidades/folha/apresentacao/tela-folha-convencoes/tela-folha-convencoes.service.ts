@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { mensagemDeErro } from '../../../../compartilhado/mensagem-erro';
-import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
+import { ListarTodasEmpresasUseCase } from '../../../empresas/aplicacao/listar-todas-empresas.use-case';
 import {
   AtualizarConvencaoFolhaUseCase,
   CriarConvencaoFolhaUseCase,
@@ -22,7 +22,7 @@ export class TelaFolhaConvencoesService {
   private readonly listar = inject(ListarConvencoesFolhaUseCase);
   private readonly criar = inject(CriarConvencaoFolhaUseCase);
   private readonly atualizar = inject(AtualizarConvencaoFolhaUseCase);
-  private readonly listarEmpresas = inject(ListarEmpresasUseCase);
+  private readonly listarEmpresas = inject(ListarTodasEmpresasUseCase);
 
   readonly carregando = signal(true);
   readonly erro = signal<string | null>(null);
@@ -52,13 +52,11 @@ export class TelaFolhaConvencoesService {
     this.carregando.set(true);
     this.erro.set(null);
     try {
-      const [convencoes, pagina] = await Promise.all([
-        this.listar.executar(empresaClienteId),
-        this.listarEmpresas.executar(1, 100),
-      ]);
-      this.convencoes.set(convencoes);
+      const empresas = await this.listarEmpresas.executar();
+      this.empresaClienteId ||= empresas[0]?.id ?? '';
+      this.convencoes.set(await this.listar.executar(this.empresaClienteId));
       this.empresaNome.set(
-        pagina.itens.find((e) => e.id === empresaClienteId)?.nome ?? '',
+        empresas.find((e) => e.id === this.empresaClienteId)?.nome ?? '',
       );
     } catch (falha) {
       this.erro.set(

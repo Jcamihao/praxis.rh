@@ -2,7 +2,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
+import { ListarTodasEmpresasUseCase } from '../../../empresas/aplicacao/listar-todas-empresas.use-case';
 import {
   AbrirCompetenciaUseCase,
   ListarCompetenciasUseCase,
@@ -46,12 +46,11 @@ describe('TelaFolhaCompetenciasService', () => {
       providers: [
         TelaFolhaCompetenciasService,
         {
-          provide: ListarEmpresasUseCase,
+          provide: ListarTodasEmpresasUseCase,
           useValue: {
-            executar: async () => ({
-              itens: [{ id: 'e1', nome: 'Padaria', cnpj: '', criadoEm: '' }],
-              total: 1,
-            }),
+            executar: async () => [
+              { id: 'e1', nome: 'Padaria', cnpj: '', criadoEm: '' },
+            ],
           },
         },
         { provide: ListarCompetenciasUseCase, useValue: { executar: listar } },

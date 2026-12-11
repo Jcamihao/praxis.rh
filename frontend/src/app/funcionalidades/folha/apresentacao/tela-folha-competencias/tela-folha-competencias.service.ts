@@ -4,7 +4,7 @@ import {
   mensagemDeFalha,
   mensagemDeErro,
 } from '../../../../compartilhado/mensagem-erro';
-import { ListarEmpresasUseCase } from '../../../empresas/aplicacao/listar-empresas.use-case';
+import { ListarTodasEmpresasUseCase } from '../../../empresas/aplicacao/listar-todas-empresas.use-case';
 import type { Empresa } from '../../../empresas/dominio/empresa';
 import {
   AbrirCompetenciaUseCase,
@@ -36,7 +36,7 @@ const ANO_ATUAL = new Date().getFullYear();
 export class TelaFolhaCompetenciasService {
   private readonly listar = inject(ListarCompetenciasUseCase);
   private readonly abrir = inject(AbrirCompetenciaUseCase);
-  private readonly listarEmpresas = inject(ListarEmpresasUseCase);
+  private readonly listarEmpresas = inject(ListarTodasEmpresasUseCase);
   private readonly roteador = inject(Router);
 
   readonly carregando = signal(true);
@@ -102,9 +102,9 @@ export class TelaFolhaCompetenciasService {
     this.carregando.set(true);
     this.erro.set(null);
     try {
-      const pagina = await this.listarEmpresas.executar(1, 100);
-      this.empresas.set(pagina.itens);
-      this.empresaId.set(pagina.itens[0]?.id ?? null);
+      const empresas = await this.listarEmpresas.executar();
+      this.empresas.set(empresas);
+      this.empresaId.set(empresas[0]?.id ?? null);
       await this.carregarCompetencias();
     } catch (falha) {
       this.erro.set(
