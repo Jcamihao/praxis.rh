@@ -916,6 +916,14 @@ model TabelaPrazoAfastamento {
   janelaDias Int?   @db.SmallInt
 }
 
+// Periodicidade do periodico NR-7 como dado (design fase 2, task 2): tabela de sistema GLOBAL,
+// SELECT only ao app; seed por migration; override por empresa (PeriodicidadeOverride) na task 7.
+model TabelaPeriodicidade {
+  codigo        String @id
+  descricao     String
+  mesesValidade Int    @db.SmallInt
+}
+
 // Afastamento como objeto proprio do DP (spec DP bloco D, plano fase 1 task 3): especie e
 // observacao cifradas (AAD canonico, dado de saude) e a origem opcional no atestado de
 // Ausencias (referencia, nunca copia — o "conector 6" morre aqui). `fim` e derivado do maior
