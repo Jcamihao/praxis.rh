@@ -1,5 +1,6 @@
 import type {
   ParcelaDecimo,
+  ParcelasDecimo,
   ProgressaoDecimo,
   ReciboParcelaDecimo,
 } from '../dominio/decimo-terceiro';
@@ -10,6 +11,10 @@ export abstract class RepositorioDecimoFolha {
     empresaClienteId: string,
     ano: number,
   ): Promise<ProgressaoDecimo>;
+  abstract parcelas(
+    empresaClienteId: string,
+    ano: number,
+  ): Promise<ParcelasDecimo>;
   abstract lancarParcela(
     vinculoId: string,
     ano: number,

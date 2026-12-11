@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import type {
   ParcelaDecimo,
+  ParcelasDecimo,
   ProgressaoDecimo,
   ReciboParcelaDecimo,
 } from '../dominio/decimo-terceiro';
@@ -12,6 +13,15 @@ export class ProgressaoDecimoUseCase {
 
   executar(empresaClienteId: string, ano: number): Promise<ProgressaoDecimo> {
     return this.repositorio.progressao(empresaClienteId, ano);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class ParcelasDecimoUseCase {
+  private readonly repositorio = inject(RepositorioDecimoFolha);
+
+  executar(empresaClienteId: string, ano: number): Promise<ParcelasDecimo> {
+    return this.repositorio.parcelas(empresaClienteId, ano);
   }
 }
 

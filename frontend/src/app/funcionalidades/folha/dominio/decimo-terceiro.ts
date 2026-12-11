@@ -16,6 +16,12 @@ export type ProgressaoDecimo = {
   itens: ItemDecimo[];
 };
 
+export type ParcelasDecimo = {
+  empresaClienteId: string;
+  ano: number;
+  itens: ReciboParcelaDecimo[];
+};
+
 export type ReciboParcelaDecimo = {
   id: string;
   vinculoId: string;
