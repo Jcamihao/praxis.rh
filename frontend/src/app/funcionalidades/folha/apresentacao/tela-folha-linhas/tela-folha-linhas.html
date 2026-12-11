@@ -1,0 +1,175 @@
+<prax-cabecalho-folha
+  [titulo]="servico.titulo()"
+  [subtitulo]="servico.subtitulo()"
+  voltarTexto="Competência"
+  [voltarLink]="competenciaLink()"
+  [voltarQuery]="voltarParametros()"
+  [estatisticas]="servico.estatisticas()"
+/>
+
+<div class="pagina">
+  @if (servico.erro(); as texto) {
+    <section class="estado">
+      <prax-aviso-erro [texto]="texto" />
+      <button type="button" class="secundario" (click)="servico.iniciar()">
+        Tentar de novo
+      </button>
+    </section>
+  } @else if (servico.carregando()) {
+    <ul class="esqueleto" aria-busy="true" aria-label="Carregando as linhas">
+      <li></li>
+      <li></li>
+      <li></li>
+    </ul>
+  } @else {
+    @if (servico.temNegativo()) {
+      <div class="alerta" role="alert">
+        <prax-icone nome="alerta" />Há linha com líquido negativo: não dá para
+        fechar.
+      </div>
+    }
+
+    <section class="secao" aria-labelledby="titulo-linhas">
+      <header class="titulo">
+        <span class="numero">01</span>
+        <h2 id="titulo-linhas">
+          Linhas<span class="ponto" aria-hidden="true">.</span>
+        </h2>
+        <p>Uma por pessoa. Abra para ver as verbas.</p>
+      </header>
+
+      <div class="lista">
+        @if (servico.semLinhas()) {
+          <p class="vazio">
+            Competência ainda sem cálculo. Calcule na Competência do mês.
+          </p>
+        } @else {
+          @for (linha of servico.linhas(); track linha.id) {
+            <div class="linha">
+              <div class="cabeca">
+                <button
+                  type="button"
+                  class="pessoa"
+                  [attr.aria-expanded]="servico.abertaId() === linha.id"
+                  (click)="servico.alternar(linha.id)"
+                >
+                  <prax-avatar [nome]="linha.nome" />
+                  <span class="nome-cargo">
+                    <b>{{ linha.nome }}</b>
+                    <span>{{ linha.cargo }}</span>
+                  </span>
+                </button>
+                <span class="coluna liquido">
+                  <span class="rotulo">Líquido</span>
+                  <b>{{ reais(linha.liquido) }}</b>
+                  @if (linha.negativo) {
+                    <span class="negativo"
+                      ><prax-icone nome="alerta" />Negativo</span
+                    >
+                  }
+                </span>
+                <span class="coluna base">
+                  <span class="rotulo">Base INSS</span>
+                  <span class="valor">{{ reais(linha.baseInss) }}</span>
+                </span>
+                <span class="coluna base">
+                  <span class="rotulo">Base IRRF</span>
+                  <span class="valor">{{ reais(linha.baseIrrf) }}</span>
+                </span>
+                <span class="coluna base">
+                  <span class="rotulo">Base FGTS</span>
+                  <span class="valor">{{ reais(linha.baseFgts) }}</span>
+                </span>
+                <span class="coluna avisos">
+                  @if (linha.avisos.length) {
+                    <span class="aviso-pill"
+                      ><prax-icone nome="triangle-alert" />{{
+                        linha.avisos.length
+                      }}
+                      {{ linha.avisos.length === 1 ? 'aviso' : 'avisos' }}</span
+                    >
+                  }
+                </span>
+                <span class="acoes">
+                  <a
+                    class="secundario"
+                    [routerLink]="holeriteLink(linha)"
+                    [queryParams]="voltarParametros()"
+                    >Holerite</a
+                  >
+                  <button
+                    type="button"
+                    class="alternar"
+                    aria-label="Ver verbas"
+                    [class.aberta]="servico.abertaId() === linha.id"
+                    (click)="servico.alternar(linha.id)"
+                  >
+                    <span class="giro"><prax-icone nome="mais" /></span>
+                  </button>
+                </span>
+              </div>
+
+              @if (servico.abertaId() === linha.id) {
+                <div class="detalhe">
+                  @for (aviso of linha.avisos; track $index) {
+                    <div class="aviso">
+                      <prax-icone nome="triangle-alert" />{{ aviso }}
+                    </div>
+                  }
+                  @for (
+                    verba of verbasOrdenadas(linha);
+                    track verba.codigo + verba.evento
+                  ) {
+                    <div class="verba">
+                      <span class="codigo">{{
+                        rotuloVerba(verba.codigo).codigo
+                      }}</span>
+                      <span class="descricao">{{
+                        rotuloVerba(verba.codigo).descricao
+                      }}</span>
+                      <span class="incidencia">{{
+                        verba.evento === 'PROVENTO'
+                          ? incidenciaVerba(verba.tratamento)
+                          : ''
+                      }}</span>
+                      <span class="valor">{{ reaisComSinal(verba) }}</span>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        }
+      </div>
+    </section>
+
+    @if (!servico.semLinhas()) {
+      <section class="secao" aria-labelledby="titulo-totais">
+        <header class="titulo">
+          <span class="numero">02</span>
+          <h2 id="titulo-totais">
+            Totais<span class="ponto" aria-hidden="true">.</span>
+          </h2>
+        </header>
+        <div class="lista com-folga">
+          <div class="totais">
+            <div class="total">
+              <span>Proventos</span
+              ><b>{{ reais(servico.totais().proventos) }}</b>
+            </div>
+            <div class="total">
+              <span>Deduções</span><b>{{ reais(servico.totais().deducoes) }}</b>
+            </div>
+            <div class="total escuro">
+              <span>Líquido</span><b>{{ reais(servico.totais().liquido) }}</b>
+            </div>
+          </div>
+          <div class="nota">
+            <prax-icone nome="info" />Valores calculados por regras ainda em
+            validação.
+          </div>
+        </div>
+      </section>
+    }
+  }
+</div>

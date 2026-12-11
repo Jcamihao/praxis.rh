@@ -1,0 +1,39 @@
+<prax-dialogo-modal
+  titulo="Nova competência"
+  largura="min(560px, calc(100% - 32px))"
+  (fechar)="fechar.emit()"
+>
+  <label class="campo">
+    <span class="rotulo">Mês</span>
+    <select
+      aria-label="Mês"
+      [attr.aria-invalid]="erro() ? 'true' : null"
+      (change)="escolher($event)"
+    >
+      @for (mes of meses(); track mes) {
+        <option [value]="mes" [selected]="mes === mesAtual()">
+          {{ nomes[mes - 1] }}
+        </option>
+      }
+    </select>
+    @if (erro(); as texto) {
+      <span class="erro" role="alert"
+        ><prax-icone nome="alerta" />{{ texto }}</span
+      >
+    }
+  </label>
+  <span class="rodape">{{ rodape() }}</span>
+  <div class="acoes">
+    <button type="button" class="contorno" (click)="fechar.emit()">
+      Cancelar
+    </button>
+    <button
+      type="button"
+      class="azul"
+      [disabled]="criando()"
+      (click)="criar.emit(mesAtual())"
+    >
+      Criar competência
+    </button>
+  </div>
+</prax-dialogo-modal>

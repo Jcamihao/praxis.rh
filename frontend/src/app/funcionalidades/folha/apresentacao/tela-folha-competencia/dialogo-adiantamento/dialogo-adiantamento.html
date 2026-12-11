@@ -1,0 +1,67 @@
+<prax-dialogo-modal
+  titulo="Lançar adiantamento"
+  largura="min(560px, calc(100% - 32px))"
+  (fechar)="fechar.emit()"
+>
+  <label class="campo">
+    <span class="rotulo">Pessoa</span>
+    <select class="entrada" (change)="escolher($event)">
+      @for (pessoa of pessoas(); track pessoa.vinculoId) {
+        <option
+          [value]="pessoa.vinculoId"
+          [selected]="pessoa.vinculoId === vinculoId()"
+        >
+          {{ pessoa.nome }}
+        </option>
+      }
+    </select>
+  </label>
+  <div class="par">
+    <label class="campo">
+      <span class="rotulo">Valor</span>
+      <input
+        class="entrada"
+        placeholder="R$ 0,00"
+        inputmode="decimal"
+        [value]="valor()"
+        (input)="digitarValor($event)"
+      />
+    </label>
+    <label class="campo">
+      <span class="rotulo"
+        >Dia planejado <span class="opcional">(opcional)</span></span
+      >
+      <input
+        class="entrada"
+        placeholder="dd/mm/aaaa"
+        inputmode="numeric"
+        [value]="dia()"
+        (input)="digitarDia($event)"
+      />
+    </label>
+  </div>
+  <div class="nota">
+    <prax-icone nome="info" /><span
+      >Adiantamento lançado não se apaga. Se errar, lance outro valor para
+      compensar.</span
+    >
+  </div>
+  @if (erro(); as texto) {
+    <span class="erro" role="alert"
+      ><prax-icone nome="alerta" />{{ texto }}</span
+    >
+  }
+  <div class="acoes">
+    <button type="button" class="contorno" (click)="fechar.emit()">
+      Cancelar
+    </button>
+    <button
+      type="button"
+      class="azul"
+      [disabled]="invalido() || lancando()"
+      (click)="confirmar()"
+    >
+      Lançar adiantamento
+    </button>
+  </div>
+</prax-dialogo-modal>

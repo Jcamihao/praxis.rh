@@ -29,6 +29,20 @@ import { RepositorioPonto } from './funcionalidades/ponto/aplicacao/repositorio-
 import { RepositorioPontoHttp } from './funcionalidades/ponto/infra/repositorio-ponto.http';
 import { RepositorioCadastroPessoas } from './funcionalidades/pessoas/aplicacao/repositorio-cadastro-pessoas';
 import { RepositorioCadastroPessoasHttp } from './funcionalidades/pessoas/infra/repositorio-cadastro-pessoas.http';
+import { RepositorioFolha } from './funcionalidades/folha/aplicacao/repositorio-folha';
+import { RepositorioFolhaHttp } from './funcionalidades/folha/infra/repositorio-folha.http';
+import { RepositorioMestreFolha } from './funcionalidades/folha/aplicacao/repositorio-mestre-folha';
+import { RepositorioMestreFolhaHttp } from './funcionalidades/folha/infra/repositorio-mestre-folha.http';
+import { RepositorioConvencoesFolha } from './funcionalidades/folha/aplicacao/repositorio-convencoes-folha';
+import { RepositorioConvencoesFolhaHttp } from './funcionalidades/folha/infra/repositorio-convencoes-folha.http';
+import { RepositorioDecimoFolha } from './funcionalidades/folha/aplicacao/repositorio-decimo-folha';
+import { RepositorioDecimoFolhaHttp } from './funcionalidades/folha/infra/repositorio-decimo-folha.http';
+import { RepositorioRescisaoFolha } from './funcionalidades/folha/aplicacao/repositorio-rescisao-folha';
+import { RepositorioRescisaoFolhaHttp } from './funcionalidades/folha/infra/repositorio-rescisao-folha.http';
+import { RepositorioCustosFolha } from './funcionalidades/folha/aplicacao/repositorio-custos-folha';
+import { RepositorioCustosFolhaHttp } from './funcionalidades/folha/infra/repositorio-custos-folha.http';
+import { RepositorioExportacaoFolha } from './funcionalidades/folha/aplicacao/repositorio-exportacao-folha';
+import { RepositorioExportacaoFolhaHttp } from './funcionalidades/folha/infra/repositorio-exportacao-folha.http';
 import { RepositorioLembretes } from './funcionalidades/lembretes/aplicacao/repositorio-lembretes';
 import { RepositorioLembretesHttp } from './funcionalidades/lembretes/infra/repositorio-lembretes.http';
 
@@ -56,6 +70,22 @@ export const appConfig: ApplicationConfig = {
     { provide: RepositorioAusencias, useClass: RepositorioAusenciasHttp },
     { provide: RepositorioPonto, useClass: RepositorioPontoHttp },
     { provide: RepositorioLembretes, useClass: RepositorioLembretesHttp },
+    { provide: RepositorioFolha, useClass: RepositorioFolhaHttp },
+    { provide: RepositorioMestreFolha, useClass: RepositorioMestreFolhaHttp },
+    {
+      provide: RepositorioConvencoesFolha,
+      useClass: RepositorioConvencoesFolhaHttp,
+    },
+    { provide: RepositorioDecimoFolha, useClass: RepositorioDecimoFolhaHttp },
+    {
+      provide: RepositorioRescisaoFolha,
+      useClass: RepositorioRescisaoFolhaHttp,
+    },
+    { provide: RepositorioCustosFolha, useClass: RepositorioCustosFolhaHttp },
+    {
+      provide: RepositorioExportacaoFolha,
+      useClass: RepositorioExportacaoFolhaHttp,
+    },
     {
       provide: RepositorioCadastroPessoas,
       useClass: RepositorioCadastroPessoasHttp,

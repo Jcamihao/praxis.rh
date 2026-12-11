@@ -28,6 +28,38 @@ const carregarTelaFeriados = () =>
   import('./funcionalidades/ponto/apresentacao/tela-feriados/tela-feriados').then(
     (modulo) => modulo.TelaFeriados,
   );
+const carregarTelaFolhaCompetencias = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-competencias/tela-folha-competencias').then(
+    (modulo) => modulo.TelaFolhaCompetencias,
+  );
+const carregarTelaFolhaCompetencia = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-competencia/tela-folha-competencia').then(
+    (modulo) => modulo.TelaFolhaCompetencia,
+  );
+const carregarTelaFolhaLinhas = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-linhas/tela-folha-linhas').then(
+    (modulo) => modulo.TelaFolhaLinhas,
+  );
+const carregarTelaFolhaConvencoes = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-convencoes/tela-folha-convencoes').then(
+    (modulo) => modulo.TelaFolhaConvencoes,
+  );
+const carregarTelaFolhaHolerite = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-holerite/tela-folha-holerite').then(
+    (modulo) => modulo.TelaFolhaHolerite,
+  );
+const carregarTelaFolhaDecimo = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-decimo/tela-folha-decimo').then(
+    (modulo) => modulo.TelaFolhaDecimo,
+  );
+const carregarTelaFolhaRescisao = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-rescisao/tela-folha-rescisao').then(
+    (modulo) => modulo.TelaFolhaRescisao,
+  );
+const carregarTelaFolhaCustos = () =>
+  import('./funcionalidades/folha/apresentacao/tela-folha-custos/tela-folha-custos').then(
+    (modulo) => modulo.TelaFolhaCustos,
+  );
 const carregarTelaAusencias = () =>
   import('./funcionalidades/ausencias/apresentacao/tela-ausencias/tela-ausencias').then(
     (modulo) => modulo.TelaAusencias,
@@ -132,6 +164,29 @@ export const routes: Routes = [
             path: ':vinculoId/banco',
             loadComponent: carregarTelaPontoPessoa,
             data: { aba: 'banco' },
+          },
+        ],
+      },
+      {
+        path: 'folha',
+        canActivate: [exigeModulo('FOLHA')],
+        children: [
+          { path: '', loadComponent: carregarTelaFolhaCompetencias },
+          {
+            path: 'competencias/:id',
+            loadComponent: carregarTelaFolhaCompetencia,
+          },
+          { path: 'convencoes', loadComponent: carregarTelaFolhaConvencoes },
+          { path: 'decimo-terceiro', loadComponent: carregarTelaFolhaDecimo },
+          { path: 'rescisao', loadComponent: carregarTelaFolhaRescisao },
+          { path: 'custos', loadComponent: carregarTelaFolhaCustos },
+          {
+            path: 'competencias/:id/linhas',
+            loadComponent: carregarTelaFolhaLinhas,
+          },
+          {
+            path: 'competencias/:id/linhas/:linhaId/holerite',
+            loadComponent: carregarTelaFolhaHolerite,
           },
         ],
       },

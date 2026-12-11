@@ -1,0 +1,222 @@
+@use '../faixa-folha' as faixa;
+@use '../botoes-folha' as botoes;
+
+.pagina {
+  @include faixa.corpo-folha;
+}
+
+.azul {
+  @include botoes.botao-azul(46px, 20px, 15px);
+}
+
+.secundario {
+  @include botoes.botao-contorno(40px, 16px, 14px);
+}
+
+.estado,
+.esqueleto {
+  margin: 0;
+}
+
+.esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    height: 56px;
+    border-radius: 20px;
+    background: #ffffff;
+  }
+}
+
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 20px;
+  border-radius: 20px;
+  background: #ffffff;
+}
+
+.aviso,
+.alerta {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.aviso {
+  background: #ffffff;
+
+  &.previa {
+    background: #f4d56a;
+  }
+}
+
+.alerta {
+  background: #f7cdea;
+  box-shadow: inset 0 0 0 2px var(--prax-preto);
+}
+
+.holerite {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 40px;
+  border-radius: 20px;
+  background: #ffffff;
+
+  @media (max-width: 720px) {
+    padding: 24px 20px;
+  }
+}
+
+.cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #dededa;
+}
+
+.dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px 24px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rotulo,
+.cnpj {
+  font-size: 12px;
+  color: #55555a;
+}
+
+.cnpj {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.empresa {
+  font-family: 'Red Hat Display', sans-serif;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+.competencia {
+  font-family: 'Red Hat Display', sans-serif;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.verbas {
+  display: flex;
+  flex-direction: column;
+}
+
+.verba {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 96px 96px;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid #ededea;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+
+  &.cabecalho-verbas {
+    padding: 0 0 8px;
+    border-top: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: #55555a;
+  }
+}
+
+.codigo {
+  color: #55555a;
+}
+
+.descricao {
+  font-weight: 500;
+}
+
+.direita {
+  text-align: right;
+}
+
+.totais {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #f4f4f2;
+  font-size: 13px;
+  color: #55555a;
+
+  b {
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+    color: #0b0b0c;
+  }
+
+  &.escuro {
+    background: #0b0b0c;
+    color: #c9c9cc;
+
+    b {
+      font-family: 'Red Hat Display', sans-serif;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      color: #ffffff;
+    }
+  }
+}
+
+.bases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  padding-top: 16px;
+  border-top: 1px solid #dededa;
+  font-size: 13px;
+  color: #55555a;
+  font-variant-numeric: tabular-nums;
+
+  b {
+    color: #0b0b0c;
+  }
+}
+
+.nota {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: #55555a;
+}

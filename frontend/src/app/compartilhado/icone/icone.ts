@@ -40,7 +40,21 @@ export type NomeIcone =
   | 'settings'
   | 'file-cog'
   | 'copiar'
-  | 'olho';
+  | 'olho'
+  | 'download'
+  | 'hand-coins'
+  | 'triangle-alert'
+  | 'shield-alert'
+  | 'file-json'
+  | 'olho-fechado'
+  | 'clipe'
+  | 'file-spreadsheet'
+  | 'gift'
+  | 'file-minus'
+  | 'chart-column'
+  | 'scale'
+  | 'calendar-range'
+  | 'flask-conical';
 
 /** Ícones do conjunto Lucide (traço 2, pontas arredondadas). Decorativo: o texto vem do vizinho. */
 @Component({
