@@ -154,6 +154,7 @@ describe('nenhum caminho da folha leva a dinheiro', () => {
       'FERIAS',
       'PONTO',
       'FOLHA',
+      'DP',
     ]);
   });
 });

@@ -5,7 +5,7 @@ import {
 
 export const TABELA_AFASTAMENTO = 'Afastamento';
 
-// AAD canonico por coluna (tabela|coluna|id|escritorioId): valor copiado para outra linha ou
+// AAD canonico por coluna (tabela|coluna|id|escritorioId): texto cifrado copiado para outra linha ou
 // outro escritorio nao decifra. Especie e observacao sao dado de saude (spec DP, secao 6).
 export function aadDaEspecie(id: string, escritorioId: string): string {
   return aadDe(TABELA_AFASTAMENTO, 'especie', id, escritorioId);
@@ -37,20 +37,24 @@ export function decifrarEspecie(
   cripto: CriptografiaService,
   escritorioId: string,
   id: string,
-  valor: string,
+  textoCifrado: string,
 ): string {
-  return cripto.decifrar(escritorioId, valor, aadDaEspecie(id, escritorioId));
+  return cripto.decifrar(
+    escritorioId,
+    textoCifrado,
+    aadDaEspecie(id, escritorioId),
+  );
 }
 
 export function decifrarObservacao(
   cripto: CriptografiaService,
   escritorioId: string,
   id: string,
-  valor: string,
+  textoCifrado: string,
 ): string {
   return cripto.decifrar(
     escritorioId,
-    valor,
+    textoCifrado,
     aadDaObservacao(id, escritorioId),
   );
 }

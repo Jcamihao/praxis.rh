@@ -138,6 +138,28 @@ describe('nenhum caminho do dp leva a dinheiro', () => {
     }
   });
 
+  it('nenhum DTO do dp tem campo que se chame como conteudo clinico', () => {
+    // a barreira de campos esta nos DTOs: o sistema nao tem onde guardar cid/diagnostico/laudo.
+    // a regra clinica vive na guarda de texto livre (regras/conteudo-clinico).
+    const pasta = join(__dirname, '..', 'src', 'dp');
+    const arquivos = readdirSync(pasta).filter(
+      (f) => f.startsWith('dto-') && !f.includes('.spec.'),
+    );
+    expect(arquivos.length).toBeGreaterThanOrEqual(2);
+    for (const arquivo of arquivos) {
+      const fonte = readFileSync(join(pasta, arquivo), 'utf8');
+      const chavesProibidas = [
+        /\bcid\w*\b/i,
+        /\bdiagnostico\w*\b/i,
+        /\blaudo\w*\b/i,
+      ].filter((re) => re.test(fonte));
+      expect({ arquivo, chavesProibidas: chavesProibidas.length }).toEqual({
+        arquivo,
+        chavesProibidas: 0,
+      });
+    }
+  });
+
   it('nenhum controller do dp fala em ligar rotacao nem usa ModulosService', () => {
     const pasta = join(__dirname, '..', 'src', 'dp');
     const arquivos = readdirSync(pasta).filter(
@@ -157,7 +179,7 @@ describe('nenhum caminho do dp leva a dinheiro', () => {
 });
 
 describe('o banco do dp nao tem espaco para dinheiro', () => {
-  it('as tabelas do dp sao exatamente as 3 conhecidas (tabela nova = auditar aqui)', async () => {
+  it('as tabelas do dp sao exatamente as 6 conhecidas (tabela nova = auditar aqui)', async () => {
     const tabela = await prisma.$queryRaw<{ nome: string }[]>`
       SELECT relname AS nome FROM pg_class
       WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace

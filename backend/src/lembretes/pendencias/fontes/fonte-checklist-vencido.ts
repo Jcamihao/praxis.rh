@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { diaCivil } from '../../../comum/datas';
+import { diaCivil, hojeEmSaoPaulo } from '../../../comum/datas';
 import { ModulosService } from '../../../modulos/modulos.service';
 import { TenantPrismaService } from '../../../prisma/tenant-prisma.service';
 import { tituloDaPendencia } from '../regras-pendencia';
@@ -26,7 +26,7 @@ export class FonteChecklistVencido implements FontePendencia {
   async coletar(escritorioId: string): Promise<ColetaPendencia> {
     const coleta = await this.tenant.run(escritorioId, async (tx) => {
       if (!(await this.modulos.estaAtivo(tx, escritorioId, 'DP'))) return null;
-      const hoje = diaCivil(new Date());
+      const hoje = hojeEmSaoPaulo(new Date());
       const passos = await tx.checklistPasso.findMany({
         where: {
           escritorioId,

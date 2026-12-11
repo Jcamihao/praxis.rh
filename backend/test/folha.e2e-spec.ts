@@ -256,7 +256,14 @@ it('modulo desligado: TODA superficie da folha responde 403', async () => {
 });
 
 it('DINHEIRO nao existe no catalogo: a rotacao de dinheiro nao pode ser ligada', async () => {
-  expect(MODULOS).toEqual(['PESSOAS', 'ADMISSAO', 'FERIAS', 'PONTO', 'FOLHA']);
+  expect(MODULOS).toEqual([
+    'PESSOAS',
+    'ADMISSAO',
+    'FERIAS',
+    'PONTO',
+    'FOLHA',
+    'DP',
+  ]);
   await expect(
     modulos.ligar(
       null as never,

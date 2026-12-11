@@ -256,8 +256,8 @@ export class ChecklistsService {
     if (!linha) return PARAMETRO_NEUTRO;
     const offsets = linha.offsetsDias as Record<string, number> | null;
     const offsetsDias: Record<string, number> = {};
-    for (const [codigo, valor] of Object.entries(offsets ?? {})) {
-      if (Number.isInteger(valor) && valor >= 0) offsetsDias[codigo] = valor;
+    for (const [codigo, dias] of Object.entries(offsets ?? {})) {
+      if (Number.isInteger(dias) && dias >= 0) offsetsDias[codigo] = dias;
     }
     return { desativados: linha.desativados, offsetsDias };
   }
