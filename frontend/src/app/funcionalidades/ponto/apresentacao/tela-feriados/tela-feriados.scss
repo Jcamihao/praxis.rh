@@ -1,6 +1,7 @@
 :host {
   display: block;
   line-height: normal; /* o design não define line-height: vale o normal da fonte */
+  --prax-resumo-entrelinha: normal;
 }
 
 /* Hero escuro da Rodada 3 (o mesmo da tela da pessoa): voltar, título (72 px, 44 no celular) e abas por ano. */

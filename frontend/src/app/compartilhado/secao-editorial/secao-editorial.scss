@@ -33,7 +33,7 @@
 .numero,
 .resumo {
   margin: 0;
-  line-height: 1.45;
+  line-height: var(--prax-resumo-entrelinha, 1.45);
   font-size: 14px;
   color: var(--prax-cinza);
 }
