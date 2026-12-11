@@ -167,3 +167,39 @@ Medição integral do harness visual (`e2e/visual`, uma rodada por tela, Chromiu
 ### NÃO verificado
 
 - Medição de Visão geral e Modelo. Integração real contra backend. Fusos São Paulo e Tóquio. Rodada de mutantes.
+
+## Fechamento visual das telas P1 (porte literal) — 2026-12-11
+
+Medição integral do harness visual (um projeto por vez, Chromium). Conferido por Claude Sonnet 5.5. "Antes" = rodada anterior deste relatório.
+
+| Tela | Desktop antes | Desktop depois | Celular antes | Celular depois |
+|---|---:|---:|---:|---:|
+| Login | 0,80% | 0,42% | 25,41% | 25,89% (aberto) |
+| Configurações | 16,71% | 0,09% | 28,23% | 0,19% |
+| Empresas (lista) | 6,77% | 0,35% | 16,03% | 0,80% |
+| Feriados | 0,21% | 0,02% | 20,46% | 0,17% |
+| Banco de horas | 10,24% | 0,38% | 28,41% | 0,58% |
+| Jornada | 1,03% | 0,59% | 25,69% | 0,90% |
+| Lembretes | 7,92% | 0,63% | 13,74% | 0,85% |
+| Visão geral de admissões | sem número | 0,46% | sem número | 1,25% |
+| Modelo de documentos | sem número | 0,10% | sem número | 0,22% |
+
+- Harness: Visão geral e Modelo não mediam porque a rota mockada (`**/admissoes/inicio`, `**/empresas/:id/modelo`) também capturava a navegação do app e devolvia JSON; agora o filtro é por caminho exato. O título do Modelo traz um ponto num nó filho (busca parcial). O celular da Visão geral usa o modo Celular com a mesma preparação das demais telas.
+- Harness, corte do celular em Banco, Jornada e Feriados: o corte do topo da referência subtraía duas vezes a posição do aparelho; e a altura comparada incluía a barra inferior da referência. Lembretes: controles de revisão e barra inferior da referência agora ocultos.
+- Causas reais no app: botões, campos e selects usavam a fonte padrão do navegador (agora `font-family: inherit` global, como na referência); ritmo vertical (`gap` dos `main` da referência) em Configurações e Banco; `line-height: normal` em Empresas, Modelo, Login e números das seções; resumo/número da seção; hero do Lembretes com 4 px a mais; primeiro item da lista de lembretes sem a borda transparente; campo de repetição em Configurações com `content-box`; borda do motivo no Banco; etiquetas de etapa esticadas e margem do cartão "exportadas" na Visão geral; título da Visão geral sem cor própria (ficava preto sobre preto).
+- Celular: o kit `praxis.rh Mobile.dc.html` só tem Início, Pessoas, Ponto e Ausências. Nenhuma das telas deste lote existe nele. Usada a versão estreita (modo Celular) da própria tela da referência, a mesma do desktop.
+
+### Dados sem backend (campo opcional no front, sem inventar dado)
+
+- Banco de horas: "Lançado por X" do ajuste (`criadoPorNome?`). O backend só guarda `criadoPorId`.
+- Lembretes: "Admissão de X" e "Criado por X" (`admissaoPessoaNome?`, `criadoPorNome?`). A fixture do harness fornece; a API ainda não.
+- Tela da pessoa no ponto: empresa no subtítulo ("Executiva de contas · Ótica Visão Clara") e mês do hero ("em novembro" fixo da referência contra o mês do relógio no app).
+- Visão geral: as frases da fila ("Nenhum documento enviado", "RG ilegível…") não saem das contagens; o app mostra "N pendentes · M documentos para conferir".
+- Modelo: o app mostra "Carteira de trabalho (CTPS)" (rótulo do tipo) onde a referência mostra "Carteira de trabalho".
+
+### NÃO verificado / aberto
+
+- Login no celular (25,89%): a referência reparte a altura do aparelho em 391/403 px entre painel preto e formulário; o app reparte em 359/435 com o mesmo CSS e não achei a causa. O desktop está em 0,42%.
+- Item 4 do brief: Nova admissão e Detalhe da admissão não têm harness visual; não foram medidas. Lista de admissões e Empresas/modelos já estão abaixo de 2%.
+- Suíte unitária completa não foi rodada nesta rodada (só os specs de cada tela e dos componentes compartilhados tocados: chips-escolha, secao-editorial, linha-lembrete). Fusos, mutantes e integração real não rodados.
+- A borda dos campos do Login segue mais escura que a da referência (decisão de contraste já registrada).
