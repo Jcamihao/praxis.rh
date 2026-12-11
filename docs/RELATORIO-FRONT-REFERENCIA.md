@@ -203,3 +203,10 @@ Medição integral do harness visual (um projeto por vez, Chromium). Conferido p
 - Item 4 do brief: Nova admissão e Detalhe da admissão não têm harness visual; não foram medidas. Lista de admissões e Empresas/modelos já estão abaixo de 2%.
 - Suíte unitária completa não foi rodada nesta rodada (só os specs de cada tela e dos componentes compartilhados tocados: chips-escolha, secao-editorial, linha-lembrete). Fusos, mutantes e integração real não rodados.
 - A borda dos campos do Login segue mais escura que a da referência (decisão de contraste já registrada).
+
+## Rodada front-p1-adm (2026-12-11, Haiku 5.5)
+
+- Nova admissão (/admissoes/nova), commit 594ace9: porte da referência Painel (?tela=nova). Spec 6/6, eslint limpo, prettier limpo. Diferenças: Buscar e Criar pessoa ficam em blocos (lógica do app, sem toggle do protótipo); o link sai como texto único montado pelo app (sem campo de mensagem separado); "Criar outra admissão" limpa o formulário.
+- Detalhe da admissão (/admissoes/:id), commit bb49639: porte da referência (?tela=detalhe) para faixa, resumo, estado, documentos e dados. Spec 12/12, eslint limpo, prettier limpo. Textos e ações do app mantidos (Exportar CSV, Aprovar, Gerar novo link etc.). Sem medição por pixel nesta rodada.
+- Ícones novos em compartilhado/icone: copiar, olho (Lucide 0.460).
+- ng build: passou (aviso de orçamento de SCSS já existente em tela-configuracoes).
