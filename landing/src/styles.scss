@@ -163,3 +163,250 @@ h3 {
 .dot {
   color: var(--sky);
 }
+
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  background: var(--white);
+  color: var(--black);
+  padding: 12px 18px;
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip:focus {
+  top: 12px;
+}
+
+/* ---------- Logo ---------- */
+.logo {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 26px;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  color: inherit;
+  text-decoration: none;
+  padding: 9px 0;
+}
+.logo i {
+  display: inline-block;
+  width: 0.22em;
+  height: 0.22em;
+  border-radius: 50%;
+  background: var(--sky);
+  margin: 0 0.05em;
+}
+@media (min-width: 768px) {
+  .logo {
+    font-size: 30px;
+  }
+}
+
+/* ---------- Botões ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--touch);
+  padding: 0 22px;
+  border-radius: var(--r-pill);
+  border: 0;
+  font-family: var(--font-text);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.btn-lg {
+  min-height: 52px;
+  padding: 0 28px;
+  font-size: 16px;
+}
+.btn-sky {
+  background: var(--sky);
+  color: var(--black);
+}
+.btn-sky:hover {
+  background: #5cc4ff;
+}
+.btn-dark {
+  background: #1a1a1c;
+  color: var(--white);
+}
+.btn-dark:hover {
+  background: var(--ink-800);
+}
+.btn-light {
+  background: var(--white);
+  color: var(--black);
+}
+.btn-light:hover {
+  background: var(--gray-150);
+}
+.btn[disabled],
+.btn[aria-busy='true'] {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+/* ---------- Seções editoriais ---------- */
+.section {
+  padding: 64px 0;
+}
+.section + .section {
+  border-top: 1px solid var(--gray-200);
+}
+.sec-grid {
+  display: grid;
+  gap: 28px;
+}
+.sec-head .num {
+  display: block;
+  color: var(--gray-600);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 10px;
+}
+.sec-head h2 {
+  font-size: clamp(34px, 7vw, 48px);
+}
+.sec-head p {
+  margin-top: 12px;
+  color: var(--gray-600);
+  font-size: 16px;
+  max-width: 28em;
+}
+@media (min-width: 900px) {
+  .section {
+    padding: 96px 0;
+  }
+  .sec-grid {
+    grid-template-columns: 280px 1fr;
+    gap: 48px;
+  }
+  .sec-head {
+    position: sticky;
+    top: calc(var(--nav-h) + 32px);
+    align-self: start;
+  }
+}
+
+/* ---------- Formulários ---------- */
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field label,
+.field .label {
+  font-size: 14px;
+  font-weight: 700;
+}
+.field .hint {
+  font-size: 13px;
+  color: var(--gray-600);
+}
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: var(--r-input);
+  border: 1px solid #d6d6d2;
+  background: var(--white);
+  color: var(--black);
+  font: 500 16px/1.2 var(--font-text);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.input::placeholder {
+  color: #75757a;
+}
+.input:hover {
+  border-color: var(--gray-600);
+}
+.input:focus {
+  outline: none;
+  border-color: var(--black);
+  box-shadow:
+    0 0 0 1px var(--black),
+    0 0 0 4px rgba(56, 182, 255, 0.45);
+}
+.input[aria-invalid='true'] {
+  border-color: #b0185f;
+  box-shadow: 0 0 0 1px #b0185f;
+}
+.error {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 14px;
+  color: #8e0f4b;
+  font-weight: 500;
+}
+.error:empty {
+  display: none;
+}
+.error::before {
+  content: '!';
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--pastel-pink);
+  color: var(--black);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.notice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--black);
+}
+.notice[hidden] {
+  display: none;
+}
+.notice-ok {
+  background: var(--pastel-blue);
+}
+.notice-err {
+  background: var(--pastel-pink);
+}
+.notice svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+
+.hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+figure {
+  margin: 0;
+}

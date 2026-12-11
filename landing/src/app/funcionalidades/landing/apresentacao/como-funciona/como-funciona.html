@@ -1,0 +1,15 @@
+<div class="wrap sec-grid">
+  <div class="sec-head">
+    <span class="num">03</span>
+    <h2 id="t-como">Como funciona<span class="dot">.</span></h2>
+  </div>
+  <ol class="steps">
+    @for (passo of passos; track passo.titulo) {
+      <li class="step">
+        <span class="step-n" aria-hidden="true">{{ $index + 1 }}</span>
+        <h3>{{ passo.titulo }}</h3>
+        <p>{{ passo.descricao }}</p>
+      </li>
+    }
+  </ol>
+</div>

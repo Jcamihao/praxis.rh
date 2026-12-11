@@ -1,0 +1,58 @@
+/* ---------- Topo (hero) ---------- */
+.hero {
+  color: var(--white);
+  padding: 40px 0 0;
+  overflow: hidden;
+  background: linear-gradient(
+    var(--black) 0 calc(100% - 96px),
+    var(--page) calc(100% - 96px)
+  );
+}
+.hero h1 {
+  font-size: clamp(40px, 10.5vw, 84px);
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  max-width: 14ch;
+}
+.hero-sub {
+  margin-top: 20px;
+  color: var(--ink-text-2);
+  font-size: 18px;
+  line-height: 1.5;
+  max-width: 34em;
+}
+.hero-actions {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.hero-note {
+  color: var(--ink-text-3);
+  font-size: 14px;
+}
+@media (min-width: 768px) {
+  .hero {
+    padding-top: 72px;
+  }
+  .hero-sub {
+    font-size: 20px;
+    margin-top: 24px;
+  }
+  .hero-actions {
+    margin-top: 36px;
+  }
+}
+
+@media (min-width: 768px) {
+  .hero .stage {
+    margin-top: 64px;
+  }
+  .hero {
+    background: linear-gradient(
+      var(--black) 0 calc(100% - 140px),
+      var(--page) calc(100% - 140px)
+    );
+  }
+}
