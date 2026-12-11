@@ -9,7 +9,7 @@
 .topo {
   background: var(--prax-preto);
   color: var(--prax-branco);
-  padding: 20px var(--prax-padding-mobile) 26px;
+  padding: 20px 24px 26px;
 }
 
 .conteudo-topo {
@@ -66,7 +66,7 @@
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
-  padding: 24px var(--prax-padding-mobile) 32px;
+  padding: 24px 24px 32px;
   display: flex;
   flex-direction: column;
 }
