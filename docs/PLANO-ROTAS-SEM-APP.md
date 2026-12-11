@@ -20,6 +20,11 @@ Branch `feat/rotas-sem-app` a partir da `develop`. A etapa 5 da landing (SEO) te
 - Login, renovação de sessão (cookie de refresh enviado a `/api/auth/renovar`) e logout funcionam em pilha real; CSRF e CORS continuam valendo; link de admissão do candidato abre sem `/app`.
 - Specs do front e do backend, e2e do app e harness visual passando.
 
+## Como a imagem é construída
+- O `frontend/Dockerfile` tem CONTEXTO NA RAIZ do repositório: `docker build -f frontend/Dockerfile .` (estágio do app, estágio da landing e `nginx:1.27-alpine` com app em `/usr/share/nginx/html`, landing em `/usr/share/nginx/landing`, `frontend/nginx.conf` e snippets de `frontend/nginx/`). O `.dockerignore` fica na raiz. O `backend/Dockerfile` e o contexto `./backend` não mudam. O `docker-compose.yml` já usa `context: .` e `dockerfile: frontend/Dockerfile`.
+- Mudança necessária na infra (repositório do dono, `Jcamihao/infra-vps`), workflow `praxis-rh-images.yml`, passo do frontend: `context: .` e `file: frontend/Dockerfile` (antes `context: ./frontend`). Sem isso o build de produção falha (não acha `landing/`).
+- O nginx do host da VPS continua apontando para a porta 4260 do contêiner, sem mudança. Ele não precisa de regra por rota: o nginx do contêiner decide landing, app e `/api/`.
+
 ## Riscos e limitações
 - Cookie de refresh: se o `proxy_cookie_path` falhar, a sessão não renova (testar em pilha real com nginx).
 - Colisão de nomes entre a landing e o app no mesmo domínio (assets).
