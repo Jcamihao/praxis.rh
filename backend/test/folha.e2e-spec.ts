@@ -244,6 +244,7 @@ const ROTAS_CENTRAIS: ['get' | 'post' | 'patch' | 'put', string][] = [
     'get',
     `/folha/decimo-terceiro/progressao?empresaClienteId=${uuid}&ano=2026`,
   ],
+  ['get', `/folha/decimo-terceiro/parcelas?empresaClienteId=${uuid}&ano=2026`],
   ['post', '/folha/decimo-terceiro/parcelas'],
   ['post', '/folha/rescisoes/simular'],
   ['post', '/folha/rescisoes'],

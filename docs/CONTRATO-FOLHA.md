@@ -259,6 +259,7 @@ Fórmulas (uma arredondagem por verba):
 | Rota | Corpo / query | Resposta |
 |---|---|---|
 | `GET /folha/decimo-terceiro/progressao` | `empresaClienteId` UUID, `ano` de 4 dígitos | 200 `{ empresaClienteId, ano, itens }` — um item por vínculo com linha de competência FECHADA no ano (`vinculoId`, `avos`, `valor`, `pendencias`, `erro`); 404 `empresa nao encontrada`; audita LEU |
+| `GET /folha/decimo-terceiro/parcelas` | `empresaClienteId` UUID, `ano` de 4 dígitos | 200 `{ empresaClienteId, ano, itens }` — uma linha por parcela lançada no ano (`id`, `vinculoId`, `ano`, `parcela`, `avos`, `valorBruto`, `valorParcela`, `inss`, `irrf`, `liquido`, `criadoEm`), por vínculo e parcela; 404 `empresa nao encontrada`; audita LEU |
 | `POST /folha/decimo-terceiro/parcelas` | `{ vinculoId, ano, parcela }` (1 ou 2) | 201 `{ id, vinculoId, ano, parcela, avos, valorBruto, valorParcela, inss, irrf, liquido }`; 404 vínculo/mestre; 409 `decimo ja lancado`; 422 mensagem estável da regra; audita CRIOU `EventoDecimoTerceiro:<id>` |
 | `POST /folha/rescisoes/simular` | `RescisaoDto` (abaixo) | 201 `ResultadoRescisao` de 10-C, sem gravar nada |
 | `POST /folha/rescisoes` | `RescisaoDto` | 201 `{ id, tipo, dataDesligamento, resultado }`; audita CRIOU `RescisaoCalculo:<id>` |
