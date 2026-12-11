@@ -32,6 +32,15 @@
   font-weight: 500;
 }
 
+@mixin botao-tentar-novamente {
+  @include botao-contorno;
+
+  prax-icone {
+    width: 16px;
+    height: 16px;
+  }
+}
+
 @mixin botao-preto($altura: 46px, $lateral: 20px, $tamanho: 15px) {
   @include botao-base($altura, $lateral, $tamanho);
   border: 0;

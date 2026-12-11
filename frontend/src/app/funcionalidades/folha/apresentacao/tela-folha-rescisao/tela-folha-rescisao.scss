@@ -3,6 +3,13 @@
 
 .pagina {
   @include secoes.pagina-folha;
+  padding-top: 28px;
+}
+
+@media (max-width: 767px) {
+  .pagina {
+    padding-top: 20px;
+  }
 }
 
 .carregando,
