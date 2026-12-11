@@ -1,5 +1,7 @@
 import {
   confrontar,
+  coberturaDaConvencao,
+  type ParametrosConvencao,
   validarParametros,
   type ConvencaoSnapshot,
 } from './convencao';
@@ -143,24 +145,17 @@ function convencaoValidada(
   return { ...convencao, parametros: validarParametros(convencao.parametros) };
 }
 
-function taxaNoturna(
+function taxaNoPeriodo(
   mestreBps: number,
   convencao: ConvencaoSnapshot | null,
-  { de, ate }: PeriodoCompetencia,
-) {
-  if (
-    !convencao ||
-    convencao.de > ate ||
-    (convencao.ate !== null && convencao.ate < de)
-  ) {
-    return mestreBps;
-  }
-  const taxa = confrontar(mestreBps, convencao.parametros.adicionalNoturnoBps);
-  if (
-    taxa !== mestreBps &&
-    (!contemDia(convencao.de, convencao.ate, de) ||
-      !contemDia(convencao.de, convencao.ate, ate))
-  ) {
+  periodo: PeriodoCompetencia,
+  chave: 'adicionalHe50Bps' | 'adicionalHe100Bps' | 'adicionalNoturnoBps',
+): number {
+  const cobertura = coberturaDaConvencao(convencao, periodo);
+  if (cobertura === 'AUSENTE') return mestreBps;
+
+  const taxa = confrontar(mestreBps, convencao?.parametros[chave]);
+  if (taxa !== mestreBps && cobertura === 'PARCIAL') {
     throw new Error('minutos sem rateio por vigencia da convencao');
   }
   return taxa;
@@ -190,11 +185,28 @@ function verbasDeHorasExtras(
   convencao: ConvencaoSnapshot | null,
 ): VerbaCalculada[] {
   if (consolidado.minutosHe50 + consolidado.minutosHe100 === 0) return [];
+  const taxas: ParametrosConvencao = {};
+  if (consolidado.minutosHe50 > 0) {
+    taxas.adicionalHe50Bps = taxaNoPeriodo(
+      e.mestre.adicionalHe50Bps,
+      convencao,
+      periodo,
+      'adicionalHe50Bps',
+    );
+  }
+  if (consolidado.minutosHe100 > 0) {
+    taxas.adicionalHe100Bps = taxaNoPeriodo(
+      e.mestre.adicionalHe100Bps,
+      convencao,
+      periodo,
+      'adicionalHe100Bps',
+    );
+  }
   return calcularHorasExtras(
     consolidado,
     salarioDasHoras(e.salarioVigente, periodo),
     e.mestre,
-    convencao?.parametros ?? {},
+    taxas,
   );
 }
 
@@ -206,10 +218,11 @@ function verbasDeNoturno(
 ): VerbaCalculada[] {
   if (consolidado.minutosNoturnos === 0) return [];
   const nominal = salarioDasHoras(e.salarioVigente, periodo);
-  const adicional = taxaNoturna(
+  const adicional = taxaNoPeriodo(
     e.mestre.adicionalNoturnoBps,
     convencao,
     periodo,
+    'adicionalNoturnoBps',
   );
   return [
     {

@@ -15,10 +15,12 @@ import { lerMestreParaMotor } from './mestre-motor';
 import { mesesDoVinculo } from './meses-folha';
 import { MestresService } from './mestres.service';
 import { RELOGIO } from './relogio';
-import { accruedDecimo, parcelasDecimo } from './regras/decimo';
+import { accruedDecimo } from './regras/decimo';
 import type { LancarParcelaDecimoDto, ProgressaoDecimoDto } from './decimo-dto';
 import { TabelasFolhaService } from './tabelas-folha.service';
 import { salarioNaData } from './salario-vigente';
+import { arredondarFracao } from './regras/valores';
+import { descontosIsolados } from './regras/tributacao-isolada';
 
 type Tx = Prisma.TransactionClient;
 
@@ -186,16 +188,39 @@ export class DecimoService {
     liquido: number;
   }> {
     const { escritorioId } = ator;
-    const vinculo = await tx.vinculo.findFirst({
-      where: { id: dto.vinculoId, escritorioId },
-      select: {
-        id: true,
-        empresaClienteId: true,
-        dataAdmissao: true,
-        dataDesligamento: true,
-      },
-    });
+    const [vinculo] = await tx.$queryRaw<
+      {
+        id: string;
+        empresaClienteId: string;
+        dataAdmissao: Date;
+        dataDesligamento: Date | null;
+      }[]
+    >`
+      SELECT "id", "empresaClienteId", "dataAdmissao", "dataDesligamento"
+      FROM "Vinculo"
+      WHERE "id" = ${dto.vinculoId} AND "escritorioId" = ${escritorioId}
+      FOR NO KEY UPDATE
+    `;
     if (!vinculo) throw new NotFoundException('vinculo nao encontrado');
+    const primeira =
+      dto.parcela === 2
+        ? await tx.eventoDecimoTerceiro.findUnique({
+            where: {
+              escritorioId_vinculoId_ano_parcela: {
+                escritorioId,
+                vinculoId: vinculo.id,
+                ano: dto.ano,
+                parcela: 1,
+              },
+            },
+            select: { valorParcela: true },
+          })
+        : null;
+    if (dto.parcela === 2 && primeira === null) {
+      throw new UnprocessableEntityException(
+        'primeira parcela do decimo nao lancada',
+      );
+    }
     const mestre = await lerMestreParaMotor(
       tx,
       this.criptografia,
@@ -233,11 +258,19 @@ export class DecimoService {
       const dependentesIrrf = mestre.dependentes.filter(
         (d) => d.tipo === 'IRRF',
       ).length;
-      const parcelas = parcelasDecimo(apurado.valor, dependentesIrrf, tabelas);
       const valorParcela =
-        dto.parcela === 1 ? parcelas.primeira : parcelas.segunda;
-      const inss = dto.parcela === 1 ? 0 : parcelas.inss;
-      const irrf = dto.parcela === 1 ? 0 : parcelas.irrf;
+        primeira === null
+          ? arredondarFracao(BigInt(apurado.valor), 2n)
+          : apurado.valor - primeira.valorParcela;
+      if (valorParcela < 0) {
+        throw new UnprocessableEntityException(
+          'primeira parcela do decimo superior ao total apurado',
+        );
+      }
+      const { inss, irrf } =
+        dto.parcela === 1
+          ? { inss: 0, irrf: 0 }
+          : descontosIsolados(apurado.valor, dependentesIrrf, tabelas);
       const criado = await tx.eventoDecimoTerceiro.create({
         data: {
           escritorioId,

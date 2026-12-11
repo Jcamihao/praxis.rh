@@ -51,6 +51,15 @@ export class AdiantamentosService {
       select: { id: true },
     });
     if (!vinculo) throw new NotFoundException('vinculo nao encontrado');
+    const consolidacao = await tx.consolidacaoVinculo.findFirst({
+      where: { competenciaId, escritorioId, vinculoId: vinculo.id },
+      select: { id: true },
+    });
+    if (!consolidacao) {
+      throw new UnprocessableEntityException(
+        'vinculo sem consolidacao na competencia',
+      );
+    }
     const diaPlanejado = dto.diaPlanejado
       ? new Date(`${dto.diaPlanejado}T00:00:00Z`)
       : null;
@@ -72,7 +81,13 @@ export class AdiantamentosService {
         diaPlanejado,
         criadoPorId: ator.usuarioId,
       },
-      select: { id: true },
+      select: {
+        id: true,
+        competenciaId: true,
+        vinculoId: true,
+        valor: true,
+        diaPlanejado: true,
+      },
     });
     await this.auditoria.registrar(
       tx,
@@ -83,10 +98,10 @@ export class AdiantamentosService {
     );
     return {
       id: criado.id,
-      competenciaId,
-      vinculoId: vinculo.id,
-      valor: dto.valorCentavos,
-      diaPlanejado: dto.diaPlanejado ?? null,
+      competenciaId: criado.competenciaId,
+      vinculoId: criado.vinculoId,
+      valor: criado.valor,
+      diaPlanejado: criado.diaPlanejado ? diaCivil(criado.diaPlanejado) : null,
     };
   }
 }

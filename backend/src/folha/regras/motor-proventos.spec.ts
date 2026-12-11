@@ -1,3 +1,4 @@
+import { classificarHorasComConvencao } from './consolidacao-ponto';
 import { calcularHorasExtras } from './horas-extras';
 import {
   avisosProventos,
@@ -373,4 +374,75 @@ it('rejeita entradas inválidas na apuração isolada de HE', () => {
       {},
     ),
   ).toThrow('salario da vigencia invalido');
+});
+
+it.each([
+  ['2026-02-01', '2026-02-28', 6000, 6_818],
+  ['2026-03-01', '2026-03-31', 6000, 7_273],
+  ['2026-03-16', '2026-03-31', 5000, 6_818],
+] as const)(
+  'respeita a vigência da taxa de HE50 (%s até %s)',
+  (de, ate, taxa, valor) => {
+    const e = entrada();
+    e.consolidado.minutosHe50 = 120;
+    e.consolidado.horasTrabalhadasMinutos = 120;
+    e.convenio = {
+      id: 'cct',
+      nome: 'CCT',
+      de,
+      ate,
+      parametros: { adicionalHe50Bps: taxa },
+    };
+    expect(calcularProventos(e)).toContainEqual(provento('HE50', valor));
+  },
+);
+
+it.each(['HE50', 'HE100'] as const)(
+  'bloqueia taxa parcial diferente apenas se houver %s',
+  (codigo) => {
+    const e = entrada();
+    e.consolidado.horasTrabalhadasMinutos = 120;
+    if (codigo === 'HE50') e.consolidado.minutosHe50 = 120;
+    else e.consolidado.minutosHe100 = 120;
+    e.convenio = {
+      id: 'cct',
+      nome: 'CCT',
+      de: '2026-03-16',
+      ate: null,
+      parametros: { adicionalHe50Bps: 6_000, adicionalHe100Bps: 11_000 },
+    };
+    expect(() => calcularProventos(e)).toThrow(
+      'minutos sem rateio por vigencia da convencao',
+    );
+  },
+);
+
+it('limite parcial só bloqueia se puder mudar a classificação', () => {
+  const periodo = { de: '2026-03-01', ate: '2026-03-31' };
+  const parcial = {
+    id: 'cct',
+    nome: 'CCT',
+    de: '2026-03-16',
+    ate: null,
+    parametros: { limiteHeMensalMinutos: 100 },
+  };
+  expect(classificarHorasComConvencao(50, 60, periodo, parcial)).toEqual({
+    minutosHe50: 50,
+    minutosHe100: 0,
+  });
+  expect(() => classificarHorasComConvencao(120, 60, periodo, parcial)).toThrow(
+    'limite de horas extras sem rateio por vigencia da convencao',
+  );
+  expect(
+    classificarHorasComConvencao(120, 60, periodo, {
+      ...parcial,
+      de: periodo.de,
+    }),
+  ).toEqual({ minutosHe50: 100, minutosHe100: 20 });
+  expect(
+    classificarHorasComConvencao(120, null, periodo, {
+      ...parcial,
+      de: periodo.de,
+    }),
+  ).toEqual({ minutosHe50: 100, minutosHe100: 20 });
 });

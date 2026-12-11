@@ -4,6 +4,7 @@ import { CalculoService } from './calculo.service';
 import { snapshotZerado } from './regras/entrada';
 import { comporLinha } from './regras/deducoes';
 import type { EntradaLinha } from './regras/motor';
+import type { ConvencaoSnapshot } from './regras/convencao';
 import { inssDe, type TabelasResolvidas } from './regras/tabelas';
 import { diasDoIntervalo } from '../ponto/regras/dias';
 import { ehDiaDeTrabalho } from '../ponto/regras/calendario';
@@ -52,7 +53,18 @@ function snapshotDe(vinculoId: string, extra = {}) {
 function ambiente(
   opcoes: {
     estado?: 'ABERTA' | 'CONSOLIDADA' | 'CALCULADA';
-    consolidados?: { vinculoId: string; dados: object }[];
+    consolidados?: {
+      vinculoId: string;
+      dados: object;
+      corrigidoEm?: Date | null;
+    }[];
+    dependentes?: {
+      desde: Date;
+      ate: Date | null;
+      paraIrrf: boolean;
+      paraSalarioFamilia: boolean;
+    }[];
+    convenio?: ConvencaoSnapshot;
     semTabela?: boolean;
   } = {},
 ) {
@@ -97,7 +109,7 @@ function ambiente(
   const criptografia = {
     decifrar: jest.fn((_esc: string, valor: string) => valor),
   };
-  const convencoes = { resolver: jest.fn(() => null) };
+  const convencoes = { resolver: jest.fn(() => opcoes.convenio ?? null) };
   const tabelasSvc = {
     resolver: jest.fn(() => {
       if (opcoes.semTabela) throw new Error('sem tabela para a competencia');
@@ -118,12 +130,13 @@ function ambiente(
         adicionalHe100Bps: 10_000,
         adicionalNoturnoBps: 2_000,
         horaNoturnaMinutos: 53,
+        limiteHeMensalMinutos: 60,
         insalubridadeBps: null,
         periculosidadeBps: null,
         pencao: null,
         vtValorCentavos: null,
         beneficioValorCentavos: null,
-        dependentes: [],
+        dependentes: opcoes.dependentes ?? [],
       })),
     },
     salarioVigencia: {
@@ -476,3 +489,89 @@ describe('propriedades da composicao (1000 linhas sinteticas)', () => {
     },
   );
 });
+
+it('consulta dependentes entre os limites civis inclusivos da competência', async () => {
+  const { servico, tx, txForte } = ambiente({
+    dependentes: [
+      {
+        desde: new Date('2026-03-01T00:00:00Z'),
+        ate: new Date('2026-03-31T00:00:00Z'),
+        paraIrrf: true,
+        paraSalarioFamilia: false,
+      },
+    ],
+  });
+  await servico.calcular(tx, ator, 'competencia');
+  const filtroDeDependentes: unknown = expect.objectContaining({
+    where: {
+      escritorioId: ator.escritorioId,
+      desde: { lte: new Date('2026-03-31T00:00:00Z') },
+      OR: [{ ate: null }, { ate: { gte: new Date('2026-03-01T00:00:00Z') } }],
+    },
+  });
+  const selecao: unknown = expect.objectContaining({
+    dependentes: filtroDeDependentes,
+  });
+  expect(txForte.mestreFolha.findFirst).toHaveBeenCalledWith(
+    expect.objectContaining({ select: selecao }),
+  );
+});
+
+it.each([
+  ['2026-03-02', null],
+  ['2026-03-01', '2026-03-30'],
+] as const)(
+  'bloqueia dependente com vigência parcial %s–%s sem substituir a folha',
+  async (desde, ate) => {
+    const { servico, tx, txForte } = ambiente({
+      dependentes: [
+        {
+          desde: new Date(`${desde}T00:00:00Z`),
+          ate: ate && new Date(`${ate}T00:00:00Z`),
+          paraIrrf: true,
+          paraSalarioFamilia: false,
+        },
+      ],
+    });
+    await expect(servico.calcular(tx, ator, 'competencia')).rejects.toThrow(
+      'dependente com vigencia parcial na competencia',
+    );
+    expect(txForte.folhaLinha.deleteMany).not.toHaveBeenCalled();
+  },
+);
+
+it.each([
+  [null, 5_682, 1_515],
+  [calculadaEm, 3_409, 4_545],
+] as const)(
+  'aplica limite em snapshot legado automático e preserva buckets corrigidos (%s)',
+  async (corrigidoEm, he50, he100) => {
+    const { servico, tx, verbas } = ambiente({
+      consolidados: [
+        {
+          vinculoId: 'a',
+          corrigidoEm,
+          dados: snapshotDe('a', {
+            minutosHe50: 60,
+            minutosHe100: 60,
+            horasTrabalhadasMinutos: 120,
+          }),
+        },
+      ],
+      convenio: {
+        id: 'convencao',
+        nome: 'CCT',
+        de: '2026-03-01',
+        ate: null,
+        parametros: { limiteHeMensalMinutos: 100 },
+      },
+    });
+    await servico.calcular(tx, ator, 'competencia');
+    expect(verbas).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ codigo: 'HE50', valor: he50 }),
+        expect.objectContaining({ codigo: 'HE100', valor: he100 }),
+      ]),
+    );
+  },
+);
