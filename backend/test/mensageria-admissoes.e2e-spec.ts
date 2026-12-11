@@ -99,7 +99,7 @@ async function esperar(cond: () => boolean, ms = 3000): Promise<void> {
 // entre o setImmediate do request anterior e as capturas de `antes` dos testes).
 const esperarLinkDoToken = (token: string) =>
   esperar(() =>
-    recebidas.some((e) => String(e.text).includes(`/app/admissao/${token}`)),
+    recebidas.some((e) => String(e.text).includes(`/admissao/${token}`)),
   );
 
 const criarAdmissao = async (
@@ -216,7 +216,7 @@ describe('criar admissao com e-mail: link vai para o Resend', () => {
     await esperar(() => recebidas.length >= antes + 1);
     const envio = ultima();
     expect(envio.to).toEqual(['candidata@teste.com']);
-    expect(String(envio.text)).toContain(`${URL_APP}/app/admissao/${token}`);
+    expect(String(envio.text)).toContain(`${URL_APP}/admissao/${token}`);
     expect(String(envio.text)).toContain('Maria Teste');
     // E-mail normalizado salvo na Pessoa (coluna publica, texto simples como telefone):
     const pessoa = await comoOwner(
@@ -269,9 +269,7 @@ describe('POST /admissoes/:id/link com enviarEmail', () => {
     expect(recebidas).toHaveLength(antes + 1);
     const tokenNovo = corpo(res).token as string;
     expect(tokenNovo).not.toBe(tokenCriacao);
-    expect(String(ultima().text)).toContain(
-      `${URL_APP}/app/admissao/${tokenNovo}`,
-    );
+    expect(String(ultima().text)).toContain(`${URL_APP}/admissao/${tokenNovo}`);
   });
 
   it('sem enviarEmail: nenhum e-mail (comportamento antigo preservado)', async () => {
@@ -310,7 +308,7 @@ describe('POST /admissoes/:id/lembrar', () => {
     expect(recebidas).toHaveLength(antes + 1);
     expect(String(ultima().text)).toContain('faltam');
     expect(String(ultima().text)).not.toContain(
-      `${URL_APP}/app/admissao/${tokenInicial}`,
+      `${URL_APP}/admissao/${tokenInicial}`,
     );
     // relembrar no mesmo dia: dedupe pela fila, stub fica quieto
     const deNovo = await escrever(

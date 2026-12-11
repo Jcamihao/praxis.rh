@@ -378,7 +378,7 @@ Só o nome. CPF, RG, nascimento, endereço e telefone são preenchidos pelo cand
 - `emailLink` (campo aditivo, 2026-12-09 — mensageria): o que aconteceu com o e-mail do link — `SEM_EMAIL` (nenhum `email` no corpo), `FILA` (enfileirado; a tentativa de envio corre depois do request, nunca atrasa o 201), `ENVIADO`/`FALHA`. O estado vivo da fila fica em `GET /mensagens` (papel ADMIN). E-mail inválido no corpo é 400.
 
 - Efeito, numa transação: cria a admissão (AGUARDANDO_CANDIDATO); cria um documento PENDENTE por item do modelo da empresa (copia tipo e obrigatório); cria o link (validade de 7 dias a partir de agora; só o hash fica no banco); audita `CRIOU Admissao` e `GEROU_LINK`.
-- O frontend monta o endereço do candidato com o token: `/app/admissao/<token>` (ver TELAS-R1.md). Decisão técnica do coordenador (2026-12-04): o SPA vive sob `/app/`, e a rota `/app/admissao/...` não colide com a API pública (`/publico/...`).
+- O frontend monta o endereço do candidato com o token: `/admissao/<token>` (ver TELAS-R1.md). Decisão técnica do coordenador (2026-12-04), atualizada em 2026-12-11: o app vive na raiz do domínio (sem `/app/`) e a API fica em `/api/`, então a rota `/admissao/...` do app não colide com a API pública (`/api/publico/...`).
 - Erros: 400 (formato, campo extra, data mal formatada), 401, 403 (CSRF; módulo), 404 (empresa ou pessoa não existem no escritório; texto `nao encontrado` (proposta)), 422 (`dataInicio` que não existe, como 2026-02-30; texto `data invalida` (proposta)).
 
 ### 5.9 POST /admissoes/:id/link
@@ -562,7 +562,7 @@ Decididas pelo agente principal como escolhas de implementação, sem mudar o qu
 2. **Textos de erro** propostos neste documento ficam como estão e viram contrato quando o código for escrito.
 3. **Idioma:** mensagens do class-validator ficam como o R0 faz (padrão da biblioteca). O frontend mostra os próprios textos a partir do status e do campo, nunca o `message` cru.
 4. **`POST /admissoes/:id/link`:** 201.
-5. **Token, não URL:** a resposta traz `token` e `linkExpiraEm`; o frontend monta `/app/admissao/<token>`.
+5. **Token, não URL:** a resposta traz `token` e `linkExpiraEm`; o frontend monta `/admissao/<token>`.
 6. **`aberta`** = link vigente e admissão AGUARDANDO_CANDIDATO ou EM_CONFERENCIA.
 7. **Dois envios simultâneos do mesmo tipo:** os dois recebem 200, em série (travados pela linha da admissão); vale o último e fica um só `Arquivo`.
 8. **CSRF em rota pública:** as rotas `/publico/*` ficam isentas do `CsrfGuard` (não usam cookie para autenticar; o token é cabeçalho explícito, que o navegador não envia sozinho). Isso evita exigir `x-csrf-token` de um candidato que abre o link no mesmo navegador de um analista logado. Teste obrigatório na Task 5.

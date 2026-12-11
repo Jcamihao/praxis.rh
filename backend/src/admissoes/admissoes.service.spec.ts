@@ -305,7 +305,7 @@ function encaminhadas(mensagens: {
     msg,
   }));
 }
-const URL_LINK = `http://localhost:4200/app/admissao/${'a'.repeat(43)}`;
+const URL_LINK = `http://localhost:4200/admissao/${'a'.repeat(43)}`;
 
 describe('AdmissoesService.criar com email do candidato', () => {
   it('salva o email normalizado na Pessoa e enfileira o link sem esperar o envio', async () => {
