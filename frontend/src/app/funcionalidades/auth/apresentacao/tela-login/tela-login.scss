@@ -18,6 +18,8 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 64px;
+  /* Como na referência: min-height de 320px vale só para o conteúdo (content-box), sem o padding. */
+  box-sizing: content-box;
   min-height: 320px;
   padding: 40px 48px 110px;
   background: var(--prax-preto);

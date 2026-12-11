@@ -199,7 +199,7 @@ Medição integral do harness visual (um projeto por vez, Chromium). Conferido p
 
 ### NÃO verificado / aberto
 
-- Login no celular (25,89%): a referência reparte a altura do aparelho em 391/403 px entre painel preto e formulário; o app reparte em 359/435 com o mesmo CSS e não achei a causa. O desktop está em 0,42%.
+- Login no celular (25,89% -> 1,78%): causa achada. Na referência o painel preto é content-box (min-height 320px mais o padding de 64px = 384 px), então a altura do aparelho se reparte em 391/403 px. O app usava border-box global (320 px com padding) e repartia 359/435. Corrigido com `box-sizing: content-box` no `.painel`. Desktop segue em 0,42%.
 - Item 4 do brief: Nova admissão e Detalhe da admissão não têm harness visual; não foram medidas. Lista de admissões e Empresas/modelos já estão abaixo de 2%.
 - Suíte unitária completa não foi rodada nesta rodada (só os specs de cada tela e dos componentes compartilhados tocados: chips-escolha, secao-editorial, linha-lembrete). Fusos, mutantes e integração real não rodados.
 - A borda dos campos do Login segue mais escura que a da referência (decisão de contraste já registrada).
