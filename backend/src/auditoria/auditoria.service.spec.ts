@@ -67,6 +67,11 @@ describe('listas de auditoria', () => {
       'AfastamentoProrrogacao',
       'Checklist',
       'ChecklistPasso',
+      'Aso',
+      'AsoPostergacao',
+      'Cat',
+      'Pgr',
+      'PendenciaVinculo',
     ]);
   });
 });
