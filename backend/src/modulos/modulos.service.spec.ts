@@ -42,13 +42,14 @@ function montar(ativos: Partial<Record<string, boolean>> = {}) {
 }
 
 describe('lista de modulos', () => {
-  it('MODULOS tem exatamente PESSOAS, ADMISSAO, FERIAS, PONTO e FOLHA', () => {
+  it('MODULOS tem exatamente PESSOAS, ADMISSAO, FERIAS, PONTO, FOLHA e DP', () => {
     expect([...MODULOS]).toEqual([
       'PESSOAS',
       'ADMISSAO',
       'FERIAS',
       'PONTO',
       'FOLHA',
+      'DP',
     ]);
   });
 
