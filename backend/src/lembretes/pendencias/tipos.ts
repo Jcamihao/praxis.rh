@@ -3,6 +3,10 @@ export const ORIGENS_PENDENCIA = [
   'ATESTADO_SOMA',
   'AFASTAMENTO_PRAZO',
   'CHECKLIST_PASSO_VENCIDO',
+  'ASO_VENCENDO',
+  'ASO_RETORNO',
+  'CAT_PRAZO',
+  'AUSENCIA_EM_FERIAS',
 ] as const;
 export type OrigemPendencia = (typeof ORIGENS_PENDENCIA)[number];
 

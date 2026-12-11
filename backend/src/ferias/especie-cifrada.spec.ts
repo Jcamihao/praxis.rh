@@ -83,6 +83,7 @@ describe('trava de competencia fechada no PATCH de abono e especie', () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
     );
     const trava = (
       service as unknown as {

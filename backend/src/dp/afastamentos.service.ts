@@ -10,10 +10,16 @@ import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { type Ator } from '../comum/ator';
-import { diaCivil, hojeEmSaoPaulo, numeroDoDia } from '../comum/datas';
+import {
+  diaCivil,
+  hojeEmSaoPaulo,
+  numeroDoDia,
+  somarDias,
+} from '../comum/datas';
 import { CriptografiaService } from '../criptografia/criptografia.service';
 import type {
   CriarAfastamentoDto,
+  EncerrarAfastamentoDto,
   ListarAfastamentosDto,
   ProrrogarAfastamentoDto,
 } from './dto-afastamento';
@@ -24,6 +30,8 @@ import {
   decifrarObservacao,
 } from './campos-afastamento';
 import { RELOGIO, type Relogio } from './relogio';
+import { SITUACOES_QUE_OCUPAM } from '../ferias/regras';
+import { bloqueioParaAfastamento } from './regras/bloqueios';
 import { contemConteudoClinico } from './regras/conteudo-clinico';
 import { prazoPendente } from './regras/pendencias-afastamento';
 import {
@@ -48,6 +56,9 @@ export type AfastamentoDto = {
   observacao: string | null;
   criadoEm: string;
   prazo: PrazoVigente | null;
+  // Coerencia CAT (design fase 2, task 8): aberto de acidente sem CAT propria nem CAT do
+  // vinculo nos ultimos 30 dias. Campo sempre presente; so a listagem acende de verdade.
+  alertaCat: boolean;
 };
 
 type LinhaAfastamento = Prisma.AfastamentoGetPayload<object>;
@@ -118,6 +129,12 @@ export class AfastamentosService {
     if (concomitante) {
       throw new ConflictException('afastamento em andamento');
     }
+    await this.exigirSemFerias(
+      tx,
+      escritorioId,
+      dto.vinculoId,
+      { inicio: dto.inicio, fim: dto.fim ?? null },
+    );
     const id = randomUUID();
     const criadoEm = new Date();
     await tx.afastamento.create({
@@ -155,6 +172,30 @@ export class AfastamentosService {
     return this.paraResposta(tx, escritorioId, linha);
   }
 
+  // Bloqueio duro no sentido DP (plano fase 2, task 11): nem criar, nem o periodo
+  // resultante de encerrar/prorrogar pode alcancar ferias que ocupa o vinculo.
+  private async exigirSemFerias(
+    tx: Tx,
+    escritorioId: string,
+    vinculoId: string,
+    periodo: { inicio: string; fim: string | null },
+  ): Promise<void> {
+    const ferias = await tx.ausencia.findMany({
+      where: {
+        escritorioId,
+        vinculoId,
+        tipo: 'FERIAS',
+        situacao: { in: SITUACOES_QUE_OCUPAM },
+      },
+      select: { inicio: true, fim: true },
+    });
+    const bloqueio = bloqueioParaAfastamento(
+      periodo,
+      ferias.map((f) => ({ inicio: diaCivil(f.inicio), fim: diaCivil(f.fim) })),
+    );
+    if (bloqueio) throw new ConflictException(bloqueio);
+  }
+
   async listar(
     tx: Tx,
     ator: Ator,
@@ -174,11 +215,45 @@ export class AfastamentosService {
       orderBy: { inicio: 'asc' },
       take: LIMITE_AFASTAMENTOS,
     });
+    const hoje = hojeEmSaoPaulo(this.relogio());
+    const corte30 = new Date(`${somarDias(hoje, -30)}T00:00:00Z`);
+    const ids = linhas.map((l) => l.id);
+    const vinculoIds = [...new Set(linhas.map((l) => l.vinculoId))];
+    const [catsLinkadas, catsRecentes] = await Promise.all([
+      ids.length === 0
+        ? Promise.resolve([] as { afastamentoId: string | null }[])
+        : tx.cat.findMany({
+            where: { escritorioId, afastamentoId: { in: ids } },
+            select: { afastamentoId: true },
+          }),
+      vinculoIds.length === 0
+        ? Promise.resolve([] as { vinculoId: string }[])
+        : tx.cat.findMany({
+            where: {
+              escritorioId,
+              vinculoId: { in: vinculoIds },
+              criadoEm: { gte: corte30 },
+            },
+            select: { vinculoId: true },
+          }),
+    ]);
+    const linkadas = new Set(
+      catsLinkadas
+        .map((c) => c.afastamentoId)
+        .filter((x): x is string => x !== null),
+    );
+    const vinculosComCat = new Set(catsRecentes.map((c) => c.vinculoId));
     const itens: AfastamentoDto[] = [];
     let ilegiveis = 0;
     for (const linha of linhas) {
       try {
-        itens.push(await this.paraResposta(tx, escritorioId, linha));
+        const resposta = await this.paraResposta(tx, escritorioId, linha);
+        resposta.alertaCat =
+          resposta.fim === null &&
+          resposta.especie === 'ACIDENTE_TRABALHO' &&
+          !linkadas.has(linha.id) &&
+          !vinculosComCat.has(linha.vinculoId);
+        itens.push(resposta);
       } catch {
         ilegiveis += 1;
         this.logger.warn(
@@ -225,6 +300,12 @@ export class AfastamentosService {
     if (dto.fim <= fimAtual) {
       throw new BadRequestException('prorrogacao nao avanca o fim');
     }
+    await this.exigirSemFerias(
+      tx,
+      escritorioId,
+      linha.vinculoId,
+      { inicio: diaCivil(atual.inicio), fim: dto.fim },
+    );
     await tx.afastamentoProrrogacao.create({
       data: {
         id: randomUUID(),
@@ -240,6 +321,58 @@ export class AfastamentosService {
       data: { fim: new Date(`${dto.fim}T00:00:00Z`), atualizadoEm: new Date() },
     });
     await this.auditoria.registrar(tx, ator, 'CRIOU', 'AfastamentoProrrogacao');
+    await this.auditoria.registrar(tx, ator, 'ALTEROU', 'Afastamento', id);
+    const gravado = await tx.afastamento.findUniqueOrThrow({ where: { id } });
+    await this.auditoria.registrar(tx, ator, 'LEU', 'Afastamento');
+    return this.paraResposta(tx, escritorioId, gravado);
+  }
+
+  async encerrar(
+    tx: Tx,
+    ator: Ator,
+    id: string,
+    dto: EncerrarAfastamentoDto,
+  ): Promise<AfastamentoDto> {
+    const { escritorioId } = ator;
+    const linha = await tx.afastamento.findFirst({
+      where: { id, escritorioId },
+      select: { id: true, vinculoId: true },
+    });
+    if (!linha) throw new NotFoundException('afastamento nao encontrado');
+    await this.travarVinculo(tx, linha.vinculoId);
+    const atual = await tx.afastamento.findUniqueOrThrow({ where: { id } });
+    if (atual.fim !== null) {
+      throw new ConflictException('afastamento ja encerrado');
+    }
+    const inicio = diaCivil(atual.inicio);
+    if (dto.fim < inicio) {
+      throw new BadRequestException('fim anterior ao inicio');
+    }
+    // encerrar com um afastamento depois no mesmo vinculo so existe por dado semeado a mao
+    // (o criar barra concomitantes); fechar por cima dele duplicaria cobertura.
+    const seguinte = await tx.afastamento.findFirst({
+      where: {
+        escritorioId,
+        vinculoId: linha.vinculoId,
+        id: { not: id },
+        inicio: { gt: atual.inicio, lte: new Date(`${dto.fim}T00:00:00Z`) },
+      },
+      select: { id: true },
+    });
+    if (seguinte) throw new ConflictException('afastamento sobreposto');
+    await this.exigirSemFerias(
+      tx,
+      escritorioId,
+      linha.vinculoId,
+      { inicio, fim: dto.fim },
+    );
+    await tx.afastamento.update({
+      where: { id },
+      data: {
+        fim: new Date(`${dto.fim}T00:00:00Z`),
+        atualizadoEm: new Date(),
+      },
+    });
     await this.auditoria.registrar(tx, ator, 'ALTEROU', 'Afastamento', id);
     const gravado = await tx.afastamento.findUniqueOrThrow({ where: { id } });
     await this.auditoria.registrar(tx, ator, 'LEU', 'Afastamento');
@@ -308,6 +441,7 @@ export class AfastamentosService {
       observacao,
       criadoEm: linha.criadoEm.toISOString(),
       prazo,
+      alertaCat: false,
     };
   }
 

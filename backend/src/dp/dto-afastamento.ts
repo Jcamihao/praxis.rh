@@ -51,3 +51,8 @@ export class ProrrogarAfastamentoDto {
   @Matches(DIA, { message: 'fim invalido' })
   fim!: string;
 }
+
+export class EncerrarAfastamentoDto {
+  @Matches(DIA, { message: 'fim invalido' })
+  fim!: string;
+}
