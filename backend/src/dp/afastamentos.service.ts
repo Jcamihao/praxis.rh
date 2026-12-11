@@ -10,7 +10,12 @@ import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { type Ator } from '../comum/ator';
-import { diaCivil, hojeEmSaoPaulo, numeroDoDia } from '../comum/datas';
+import {
+  diaCivil,
+  hojeEmSaoPaulo,
+  numeroDoDia,
+  somarDias,
+} from '../comum/datas';
 import { CriptografiaService } from '../criptografia/criptografia.service';
 import type {
   CriarAfastamentoDto,
@@ -49,6 +54,9 @@ export type AfastamentoDto = {
   observacao: string | null;
   criadoEm: string;
   prazo: PrazoVigente | null;
+  // Coerencia CAT (design fase 2, task 8): aberto de acidente sem CAT propria nem CAT do
+  // vinculo nos ultimos 30 dias. Campo sempre presente; so a listagem acende de verdade.
+  alertaCat: boolean;
 };
 
 type LinhaAfastamento = Prisma.AfastamentoGetPayload<object>;
@@ -175,11 +183,45 @@ export class AfastamentosService {
       orderBy: { inicio: 'asc' },
       take: LIMITE_AFASTAMENTOS,
     });
+    const hoje = hojeEmSaoPaulo(this.relogio());
+    const corte30 = new Date(`${somarDias(hoje, -30)}T00:00:00Z`);
+    const ids = linhas.map((l) => l.id);
+    const vinculoIds = [...new Set(linhas.map((l) => l.vinculoId))];
+    const [catsLinkadas, catsRecentes] = await Promise.all([
+      ids.length === 0
+        ? Promise.resolve([] as { afastamentoId: string | null }[])
+        : tx.cat.findMany({
+            where: { escritorioId, afastamentoId: { in: ids } },
+            select: { afastamentoId: true },
+          }),
+      vinculoIds.length === 0
+        ? Promise.resolve([] as { vinculoId: string }[])
+        : tx.cat.findMany({
+            where: {
+              escritorioId,
+              vinculoId: { in: vinculoIds },
+              criadoEm: { gte: corte30 },
+            },
+            select: { vinculoId: true },
+          }),
+    ]);
+    const linkadas = new Set(
+      catsLinkadas
+        .map((c) => c.afastamentoId)
+        .filter((x): x is string => x !== null),
+    );
+    const vinculosComCat = new Set(catsRecentes.map((c) => c.vinculoId));
     const itens: AfastamentoDto[] = [];
     let ilegiveis = 0;
     for (const linha of linhas) {
       try {
-        itens.push(await this.paraResposta(tx, escritorioId, linha));
+        const resposta = await this.paraResposta(tx, escritorioId, linha);
+        resposta.alertaCat =
+          resposta.fim === null &&
+          resposta.especie === 'ACIDENTE_TRABALHO' &&
+          !linkadas.has(linha.id) &&
+          !vinculosComCat.has(linha.vinculoId);
+        itens.push(resposta);
       } catch {
         ilegiveis += 1;
         this.logger.warn(
@@ -355,6 +397,7 @@ export class AfastamentosService {
       observacao,
       criadoEm: linha.criadoEm.toISOString(),
       prazo,
+      alertaCat: false,
     };
   }
 

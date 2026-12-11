@@ -30,6 +30,7 @@ model Escritorio {
   admissoes                 Admissao[]
   afastamentos              Afastamento[]
   asos                      Aso[]
+  cats                      Cat[]
   periodicidadeOverrides    PeriodicidadeOverride[]
   checklists                Checklist[]
   checklistParametros       ChecklistParametro[]
@@ -89,6 +90,7 @@ model Usuario {
   decimoCriados               EventoDecimoTerceiro[]   @relation("EventoDecimoCriadoPor")
   afastamentosCriados         Afastamento[]            @relation("AfastamentoCriadoPor")
   asosCriados               Aso[]                    @relation("AsoCriadoPor")
+  catsCriadas               Cat[]                    @relation("CatCriadoPor")
   overridesAssinados        PeriodicidadeOverride[]  @relation("PeriodicidadeOverrideAssinadoPor")
   prorrogacoesCriadas         AfastamentoProrrogacao[] @relation("AfastamentoProrrogacaoCriadoPor")
   passosChecklistFeitos       ChecklistPasso[]         @relation("PassoFeitoPor")
@@ -185,6 +187,7 @@ model EmpresaCliente {
   convencoes          ConvencaoFolha[]
   afastamentos        Afastamento[]
   asos              Aso[]
+  cats              Cat[]
   overridesPeriodicidade PeriodicidadeOverride[]
   checklists          Checklist[]
   checklistParametros ChecklistParametro[]
@@ -400,6 +403,7 @@ model Vinculo {
   decimosDecimo        EventoDecimoTerceiro[] @relation("VinculoDecimosDecimo")
   afastamentosDp       Afastamento[]
   asosDp             Aso[]                  @relation("VinculoAsos")
+  catsDp             Cat[]                  @relation("VinculoCats")
   rescisoesFolha       RescisaoCalculo[]      @relation("VinculoRescisoes")
   marcacoes            MarcacaoPonto[]
   ajustesBanco         AjusteBancoHoras[]
@@ -1004,10 +1008,36 @@ model Afastamento {
   criadoEm          DateTime                 @default(now())
   atualizadoEm      DateTime                 @default(now())
   prorrogacoes      AfastamentoProrrogacao[]
+  cats              Cat[]                  @relation("CatAfastamento")
 
   @@unique([id, escritorioId])
   @@index([escritorioId, vinculoId, inicio])
   @@index([ausenciaOrigemId])
+}
+
+// CAT (design fase 2, task 8): natureza cifrada; o link com o afastamento e referencial
+// (SET NULL) e o carimbo de envio aceita UPDATE apenas na coluna enviadoEm (no grant).
+model Cat {
+  id               String      @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio     @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId String
+  empresa          EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId        String
+  vinculo          Vinculo        @relation("VinculoCats", fields: [vinculoId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  ocorridoEm       DateTime
+  tipo             String
+  naturezaCifrada  String
+  afastamentoId    String?
+  afastamento      Afastamento?   @relation("CatAfastamento", fields: [afastamentoId, escritorioId], references: [id, escritorioId], onDelete: SetNull, onUpdate: Cascade)
+  enviadoEm        DateTime?      @db.Date
+  criadoPorId      String
+  criadoPor        Usuario        @relation("CatCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime       @default(now())
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, vinculoId, criadoEm])
+  @@index([afastamentoId])
 }
 
 // Prorrogacao de afastamento: cada linha e o periodo adicional (herda a especie do pai — nao

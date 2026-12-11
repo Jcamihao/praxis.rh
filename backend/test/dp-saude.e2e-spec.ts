@@ -702,4 +702,115 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
       prisma.$executeRawUnsafe(`DELETE FROM "PeriodicidadeOverride"`),
     ).rejects.toThrow(/permission denied/i);
   });
+
+  type CatDto = {
+    id: string;
+    vinculoId: string;
+    afastamentoId: string | null;
+    tipo: string;
+    natureza: string;
+    prazoEnvio: string;
+    enviadoEm: string | null;
+  };
+  type AfastamentoListaItem = {
+    id: string;
+    vinculoId: string;
+    alertaCat: boolean;
+  };
+
+  it('CAT de acidente na sexta vence na segunda; enviar fecha e reenviar da 409', async () => {
+    const criada = corpo<CatDto>(
+      await enviar('post', '/dp/cats', adminA, {
+        vinculoId: vinculoA1,
+        ocorridoEm: '2026-12-11T09:00',
+        tipo: 'TRABALHO',
+        natureza: 'Queda de escada durante a jornada',
+      }).expect(201),
+    );
+    expect(criada.prazoEnvio).toBe('2026-12-14');
+    expect(criada.enviadoEm).toBeNull();
+    expect(criada.natureza).toBe('Queda de escada durante a jornada');
+    const env = await enviar(
+      'post',
+      `/dp/cats/${criada.id}/enviar`,
+      adminA,
+    ).expect(200);
+    expect(corpo<CatDto>(env).enviadoEm).not.toBeNull();
+    const abertas = corpo<{ itens: CatDto[] }>(
+      await enviar('get', '/dp/cats?estado=aberta', adminA).expect(200),
+    ).itens;
+    expect(abertas.some((c) => c.id === criada.id)).toBe(false);
+    const enviadas = corpo<{ itens: CatDto[] }>(
+      await enviar('get', '/dp/cats?estado=enviada', adminA).expect(200),
+    ).itens;
+    expect(enviadas.some((c) => c.id === criada.id)).toBe(true);
+    const deNovo = await enviar(
+      'post',
+      `/dp/cats/${criada.id}/enviar`,
+      adminA,
+    ).expect(409);
+    expect(mensagem(deNovo)).toBe('cat ja enviada');
+    const bruto = await tenant.run(escritorioA, (tx) =>
+      tx.$queryRawUnsafe<{ naturezaCifrada: string }[]>(
+        `SELECT "naturezaCifrada" FROM "Cat" WHERE id = $1`,
+        criada.id,
+      ),
+    );
+    expect(bruto[0].naturezaCifrada).not.toContain('Queda de escada');
+  });
+
+  it('natureza com conteudo clinico e rejeitada', async () => {
+    const res = await enviar('post', '/dp/cats', adminA, {
+      vinculoId: vinculoA1,
+      ocorridoEm: '2026-12-11T10:00',
+      tipo: 'DOENCA_OCUPACIONAL',
+      natureza: 'CID J45',
+    }).expect(400);
+    expect(mensagem(res)).toContain('natureza com conteudo clinico');
+  });
+
+  it('alertaCat: aberto de acidente sem CAT; CAT do vinculo ou linkada zeram', async () => {
+    const vinculo = await criarVinculo(escritorioIdA, usuarioIdA, 'A10');
+    const afastamento = corpo<{ id: string }>(
+      await enviar('post', '/dp/afastamentos', adminA, {
+        vinculoId: vinculo,
+        especie: 'ACIDENTE_TRABALHO',
+        inicio: somarDias(hojeEmSaoPaulo(new Date()), -5),
+      }).expect(201),
+    );
+    const listaComAlerta = corpo<{ itens: AfastamentoListaItem[] }>(
+      await enviar('get', '/dp/afastamentos?estado=aberto', adminA).expect(200),
+    );
+    const linha = listaComAlerta.itens.find((x) => x.id === afastamento.id);
+    expect(linha?.alertaCat).toBe(true);
+    await enviar('post', '/dp/cats', adminA, {
+      vinculoId: vinculo,
+      ocorridoEm: `${somarDias(hojeEmSaoPaulo(new Date()), -5)}T08:00`,
+      tipo: 'TRABALHO',
+      natureza: 'Corte na mao direita',
+    }).expect(201);
+    const listaSemAlerta = corpo<{ itens: AfastamentoListaItem[] }>(
+      await enviar('get', '/dp/afastamentos?estado=aberto', adminA).expect(200),
+    );
+    expect(
+      listaSemAlerta.itens.find((x) => x.id === afastamento.id)?.alertaCat,
+    ).toBe(false);
+    const catNaoLinkada = listaSemAlerta.itens.find(
+      (x) => x.id === afastamento.id,
+    );
+    await enviar('post', '/dp/cats', adminA, {
+      vinculoId: vinculo,
+      afastamentoId: afastamento.id,
+      ocorridoEm: `${somarDias(hojeEmSaoPaulo(new Date()), -4)}T08:00`,
+      tipo: 'TRABALHO',
+      natureza: 'Reavaliacao do mesmo evento',
+    }).expect(201);
+    const listaFinal = corpo<{ itens: AfastamentoListaItem[] }>(
+      await enviar('get', '/dp/afastamentos?estado=aberto', adminA).expect(200),
+    );
+    expect(
+      listaFinal.itens.find((x) => x.id === afastamento.id)?.alertaCat,
+    ).toBe(false);
+    expect(catNaoLinkada).toBeDefined();
+  });
 });

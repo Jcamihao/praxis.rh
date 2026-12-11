@@ -11,6 +11,8 @@ import { DpController } from './dp.controller';
 import { SaudeController } from './saude.controller';
 import { PeriodicidadeController } from './periodicidade.controller';
 import { PeriodicidadeService } from './periodicidade.service';
+import { CatsController } from './cats.controller';
+import { CatService } from './cat.service';
 import { relogioDoSistema, RELOGIO } from './relogio';
 
 // Modulo DP (departamento pessoal): motor de afastamentos e checklist de admissao, no padrao
@@ -25,11 +27,13 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     ChecklistsController,
     SaudeController,
     PeriodicidadeController,
+    CatsController,
   ],
   providers: [
     AfastamentosService,
     AsoService,
     PeriodicidadeService,
+    CatService,
     ChecklistsService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
