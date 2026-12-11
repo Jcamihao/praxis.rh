@@ -1,5 +1,7 @@
 # praxis.rh: handoff (passagem de bastão)
 
+**2026-12-11 — botão de tentar novamente:** competências, competência, linhas e holerite usam botão contornado de 46 px e ícone de 16 px, conforme referência da Folha. **Branch de trabalho:** `fix/folha-botao-tentativa`, tipo fix, base `develop` `f7b62ca`, somente local; remoto consultado. Conferido por Codex: build frontend passou com dois avisos de orçamento preexistentes; `graphify update .` executado. **NÃO verificado:** aparência no navegador e interação após deploy. Falta integrar e publicar.
+
 **2026-12-11 — integração:** `fix/folha-proxy-aviso` integrada à `develop` local com `--no-ff`. Corrige encaminhamento de `/folha` e espaçamento do aviso de rescisão. Build e teste do nginx passaram; resultado visual e fluxos reais ainda não conferidos. Falta publicar e validar na VPS. Branch de trabalho encerrada; `develop` local, não enviada.
 
 **2026-12-11 — correção Folha:** nginx encaminha `/folha` ao backend; em produção anterior retornava 404. O aviso de rescisão ganhou espaço acima conforme referência: 28 px desktop e 20 px celular. **Branch de trabalho:** `fix/folha-proxy-aviso`, tipo fix, base `develop` `427b30c`, somente local; remoto consultado, sem push. Conferido por Codex em 2026-12-11: build frontend passou (dois avisos de orçamento preexistentes); nginx em contêiner descartável encaminhou competências e 13º, recusou `/folhax` e liberou a porta; `graphify update .` executado. **NÃO verificado:** visual no navegador, login e fluxos reais após publicação. Falta integrar, publicar e validar na VPS.
