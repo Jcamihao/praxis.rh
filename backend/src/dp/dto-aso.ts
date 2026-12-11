@@ -36,3 +36,17 @@ export class CriarAsoDto {
   @IsUUID('all', { message: 'corrigindoId invalido' })
   corrigindoId?: string;
 }
+
+export class ListarAsosDto {
+  @IsOptional()
+  @IsUUID('all', { message: 'vinculoId invalido' })
+  vinculoId?: string;
+
+  @IsOptional()
+  @IsIn(TIPOS_ASO, { message: 'tipo invalido' })
+  tipo?: (typeof TIPOS_ASO)[number];
+
+  @IsOptional()
+  @IsIn(['30', '15', '7'], { message: 'janela invalida' })
+  janela?: '30' | '15' | '7';
+}

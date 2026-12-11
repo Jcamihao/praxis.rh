@@ -1,15 +1,32 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { type Ator } from '../comum/ator';
-import { diaCivil } from '../comum/datas';
+import { diaCivil, hojeEmSaoPaulo, somarDias } from '../comum/datas';
+import { SITUACOES_QUE_OCUPAM } from '../ferias/regras';
 import { CriptografiaService } from '../criptografia/criptografia.service';
-import type { CriarAsoDto } from './dto-aso';
+import { decifrarEspecie } from './campos-afastamento';
+import { ESPECIES_AFASTAMENTO, type EspecieAfastamento } from './regras/prazos';
+import type { CriarAsoDto, ListarAsosDto } from './dto-aso';
+import { RELOGIO, type Relogio } from './relogio';
+import {
+  periodicidadeAplicavel,
+  type LinhaPeriodicidade,
+} from './regras/periodicidade';
+import {
+  derivarSaude,
+  type AfastamentoParaValidade,
+  type AsoParaValidade,
+  type DerivacaoSaude,
+  type Ocupante,
+} from './regras/validade';
 import {
   RESULTADOS_ASO,
   TIPOS_ASO,
@@ -41,14 +58,45 @@ export type AsoDto = {
 
 type LinhaAso = Prisma.AsoGetPayload<object>;
 
+export type AsoListaItem = AsoDto & {
+  derive: Pick<DerivacaoSaude, 'venceEm' | 'adiadoPara' | 'causaAdiamento'>;
+};
+
+export type ActivoSemAso = {
+  vinculoId: string;
+  motivo: 'SEM_ASO' | 'ASO_VENCIDO' | 'RETORNO_PENDENTE';
+};
+
+type ContextoSaude = {
+  // Tudo derivavel do escritorio em uma passada: ASOs valdas (corrigendas excluem as
+  // corrigidas), afastamentos com especie decifrada, ferias que ocupam e a linha vigente.
+  validasPorVinculo: Map<string, AsoParaValidade[]>;
+  linhasValidas: LinhaAso[];
+  corrigidas: Set<string>;
+  derivePorVinculo: Map<string, DerivacaoSaude>;
+  ilegiveis: number;
+};
+
+const LIMITE_ASOS = 200;
+
+// Fallback teorico: o seed global garante as duas linhas; sem elas nada deriva e a regra
+// pisa no padrao NR-7 de 24 meses em vez de explodir a lista inteira.
+const PADRAO_NR7: LinhaPeriodicidade = {
+  codigo: 'PERIODICO_PADRAO',
+  mesesValidade: 24,
+};
+
 // ASO como objeto do DP (design fase 2, task 3): resultado/emissor/observacao cifrados no
 // banco, correcao por append (a corrigida nunca e apagada nem regrava; a nova linha aponta
 // corrigindoId e audita ALTEROU na original). Ilegivel na decifragem = erro, nunca dado chumbado.
 @Injectable()
 export class AsoService {
+  private readonly logger = new Logger(AsoService.name);
+
   constructor(
     private readonly auditoria: AuditoriaService,
     private readonly criptografia: CriptografiaService,
+    @Inject(RELOGIO) private readonly relogio: Relogio,
   ) {}
 
   async criar(tx: Tx, ator: Ator, dto: CriarAsoDto): Promise<AsoDto> {
@@ -128,11 +176,246 @@ export class AsoService {
     return this.paraResposta(tx, ator.escritorioId, linha);
   }
 
+  async listar(
+    tx: Tx,
+    ator: Ator,
+    dto: ListarAsosDto,
+  ): Promise<{ itens: AsoListaItem[]; ilegiveis: number }> {
+    const { escritorioId } = ator;
+    const ctx = await this.contexto(tx, escritorioId);
+    const hoje = hojeEmSaoPaulo(this.relogio());
+    const tetoJanela = dto.janela ? somarDias(hoje, Number(dto.janela)) : null;
+    const itens: AsoListaItem[] = [];
+    let ilegiveis = ctx.ilegiveis;
+    for (const linha of ctx.linhasValidas) {
+      if (dto.vinculoId && linha.vinculoId !== dto.vinculoId) continue;
+      if (dto.tipo && linha.tipo !== dto.tipo) continue;
+      const derive = ctx.derivePorVinculo.get(linha.vinculoId);
+      if (!derive) continue;
+      if (
+        tetoJanela !== null &&
+        (derive.venceEm === null || derive.venceEm > tetoJanela)
+      ) {
+        continue;
+      }
+      try {
+        const dtoLinha = this.montarDto(
+          escritorioId,
+          linha,
+          ctx.corrigidas.has(linha.id),
+        );
+        itens.push({ ...dtoLinha, derive });
+      } catch {
+        ilegiveis += 1;
+        this.logger.warn(
+          JSON.stringify({ evento: 'aso_ilegivel', id: linha.id }),
+        );
+      }
+    }
+    if (itens.length > 0) {
+      await this.auditoria.registrar(tx, ator, 'LEU', 'Aso');
+    }
+    return { itens, ilegiveis };
+  }
+
+  async ativosSemAso(
+    tx: Tx,
+    ator: Ator,
+  ): Promise<{ itens: ActivoSemAso[]; total: number }> {
+    const { escritorioId } = ator;
+    const ctx = await this.contexto(tx, escritorioId);
+    const vinculos = await tx.vinculo.findMany({
+      where: { escritorioId, dataDesligamento: null },
+      orderBy: { id: 'asc' },
+      select: { id: true },
+    });
+    const itens: ActivoSemAso[] = [];
+    for (const vinculo of vinculos) {
+      const derive = ctx.derivePorVinculo.get(vinculo.id);
+      if (!derive || derive.asoSemeadoraId === null) {
+        itens.push({ vinculoId: vinculo.id, motivo: 'SEM_ASO' });
+      } else if (derive.semAsoValido) {
+        itens.push({ vinculoId: vinculo.id, motivo: 'ASO_VENCIDO' });
+      } else if (derive.retornoPendente !== null) {
+        itens.push({ vinculoId: vinculo.id, motivo: 'RETORNO_PENDENTE' });
+      }
+    }
+    await this.auditoria.registrar(tx, ator, 'LEU', 'Aso');
+    return { itens, total: itens.length };
+  }
+
+  private async contexto(tx: Tx, escritorioId: string): Promise<ContextoSaude> {
+    const hoje = hojeEmSaoPaulo(this.relogio());
+    const [linhasTabela, asosRows, afastRows, feriasRows] = await Promise.all([
+      tx.tabelaPeriodicidade.findMany({ orderBy: { codigo: 'asc' } }),
+      tx.aso.findMany({
+        where: { escritorioId },
+        orderBy: [{ realizadaEm: 'asc' }, { id: 'asc' }],
+        take: LIMITE_ASOS + 1,
+      }),
+      tx.afastamento.findMany({
+        where: { escritorioId },
+        orderBy: { inicio: 'asc' },
+        take: LIMITE_ASOS + 1,
+      }),
+      tx.ausencia.findMany({
+        where: {
+          escritorioId,
+          tipo: 'FERIAS',
+          situacao: { in: SITUACOES_QUE_OCUPAM },
+        },
+        orderBy: { inicio: 'asc' },
+        take: LIMITE_ASOS + 1,
+      }),
+    ]);
+    const truncado =
+      asosRows.length > LIMITE_ASOS ||
+      afastRows.length > LIMITE_ASOS ||
+      feriasRows.length > LIMITE_ASOS;
+    if (truncado) {
+      this.logger.warn(
+        JSON.stringify({ evento: 'saude_contexto_truncado', escritorioId }),
+      );
+    }
+    const linha =
+      periodicidadeAplicavel(
+        linhasTabela.map((l) => ({
+          codigo: l.codigo as LinhaPeriodicidade['codigo'],
+          mesesValidade: l.mesesValidade,
+        })),
+        [],
+        hoje,
+      ) ?? PADRAO_NR7;
+
+    const asosCortados = asosRows.slice(0, LIMITE_ASOS);
+    const corrigidas = new Set(
+      asosCortados
+        .filter((a) => a.corrigindoId !== null)
+        .map((a) => a.corrigindoId as string),
+    );
+    const validas = asosCortados.filter((a) => !corrigidas.has(a.id));
+
+    const afastamentos: AfastamentoParaValidade[] = [];
+    for (const a of afastRows.slice(0, LIMITE_ASOS)) {
+      let especie: EspecieAfastamento = 'OUTRA';
+      try {
+        const decifrada = decifrarEspecie(
+          this.criptografia,
+          escritorioId,
+          a.id,
+          a.especieCifrada,
+        );
+        if (ESPECIES_AFASTAMENTO.includes(decifrada as EspecieAfastamento)) {
+          especie = decifrada as EspecieAfastamento;
+        }
+      } catch {
+        especie = 'OUTRA';
+      }
+      afastamentos.push({
+        id: a.id,
+        inicio: diaCivil(a.inicio),
+        fim: a.fim ? diaCivil(a.fim) : null,
+        especie,
+      });
+    }
+
+    const validasPorVinculo = new Map<string, AsoParaValidade[]>();
+    for (const a of validas) {
+      const lista = validasPorVinculo.get(a.vinculoId) ?? [];
+      lista.push({
+        id: a.id,
+        tipo: a.tipo as AsoParaValidade['tipo'],
+        realizadaEm: diaCivil(a.realizadaEm),
+      });
+      validasPorVinculo.set(a.vinculoId, lista);
+    }
+    const afastPorVinculo = new Map<string, AfastamentoParaValidade[]>();
+    for (const a of afastamentos) {
+      const lista =
+        afastPorVinculo.get(
+          (
+            afastRows.slice(0, LIMITE_ASOS).find((r) => r.id === a.id) as {
+              vinculoId: string;
+            }
+          ).vinculoId,
+        ) ?? [];
+      lista.push(a);
+      afastPorVinculo.set(
+        (
+          afastRows.slice(0, LIMITE_ASOS).find((r) => r.id === a.id) as {
+            vinculoId: string;
+          }
+        ).vinculoId,
+        lista,
+      );
+    }
+    const feriasPorVinculo = new Map<string, Ocupante[]>();
+    for (const f of feriasRows.slice(0, LIMITE_ASOS)) {
+      const lista = feriasPorVinculo.get(f.vinculoId) ?? [];
+      lista.push({
+        id: f.id,
+        inicio: diaCivil(f.inicio),
+        fim: diaCivil(f.fim),
+        causa: 'FERIAS',
+      });
+      feriasPorVinculo.set(f.vinculoId, lista);
+    }
+
+    const vinculosComAlgo = new Set<string>([
+      ...validasPorVinculo.keys(),
+      ...afastPorVinculo.keys(),
+      ...feriasPorVinculo.keys(),
+    ]);
+    const derivePorVinculo = new Map<string, DerivacaoSaude>();
+    for (const vinculoId of vinculosComAlgo) {
+      const afastDoVinculo = afastPorVinculo.get(vinculoId) ?? [];
+      const ocupantes: Ocupante[] = [
+        ...(feriasPorVinculo.get(vinculoId) ?? []),
+        ...afastDoVinculo.map((a) => ({
+          id: a.id,
+          inicio: a.inicio,
+          fim: a.fim,
+          causa: 'AFASTAMENTO' as const,
+        })),
+      ];
+      derivePorVinculo.set(
+        vinculoId,
+        derivarSaude(
+          validasPorVinculo.get(vinculoId) ?? [],
+          linha,
+          ocupantes,
+          afastDoVinculo,
+          hoje,
+        ),
+      );
+    }
+    return {
+      validasPorVinculo,
+      linhasValidas: validas,
+      corrigidas,
+      derivePorVinculo,
+      ilegiveis: 0,
+    };
+  }
+
   private async paraResposta(
     tx: Tx,
     escritorioId: string,
     linha: LinhaAso,
   ): Promise<AsoDto> {
+    const corrigidas = await tx.aso.count({
+      where: { escritorioId, corrigindoId: linha.id },
+    });
+    return this.montarDto(escritorioId, linha, corrigidas > 0);
+  }
+
+  // Decifragem e validacao de vocabulario num so lugar: ilegiveis explode para o chamador
+  // (listar conta e loggeda; obter deixa subir como erro).
+  private montarDto(
+    escritorioId: string,
+    linha: LinhaAso,
+    corrigida: boolean,
+  ): AsoDto {
     const tipo = linha.tipo as TipoAso;
     if (!TIPOS_ASO.includes(tipo)) {
       throw new Error('tipo fora da lista');
@@ -160,9 +443,6 @@ export class AsoService {
           linha.observacaoCifrada,
         )
       : null;
-    const corrigida = await tx.aso.count({
-      where: { escritorioId, corrigindoId: linha.id },
-    });
     return {
       id: linha.id,
       vinculoId: linha.vinculoId,
@@ -172,7 +452,7 @@ export class AsoService {
       emissor,
       observacao,
       arquivoId: linha.arquivoId,
-      corrigida: corrigida > 0,
+      corrigida,
       corrigindoId: linha.corrigindoId,
     };
   }

@@ -3,6 +3,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { AuditoriaService } from '../src/auditoria/auditoria.service';
 import { ModulosService } from '../src/modulos/modulos.service';
+import { hojeEmSaoPaulo, numeroDoDia, somarDias } from '../src/comum/datas';
+import { addMeses } from '../src/dp/regras/validade';
 import { apagarEscritorios } from './acesso-owner';
 import {
   ORIGEM_TESTE,
@@ -31,6 +33,9 @@ let adminB: Sessao;
 let vinculoA1: string;
 let vinculoA2: string;
 let vinculoB1: string;
+let escritorioIdA: string;
+let usuarioIdA: string;
+const ASO_ORIGINAL_CORRIGIDA = { current: '' };
 
 function enviar(
   metodo: 'get' | 'post',
@@ -166,12 +171,14 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
     const b = await criarEscritorio('DP-SA B');
     escritorios = [a, b];
     escritorioA = a;
+    escritorioIdA = a;
     const atorA = {
       escritorioId: a,
       usuarioId: (
         await criarUsuario(a, { nome: 'Adm A', email: emailA, papel: 'ADMIN' })
       ).id,
     };
+    usuarioIdA = atorA.usuarioId;
     const usuarioB = (
       await criarUsuario(b, { nome: 'Adm B', email: emailB, papel: 'ADMIN' })
     ).id;
@@ -326,6 +333,7 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
         emissor: 'Dr. Paulo Ribeiro',
       }).expect(201),
     ).id;
+    ASO_ORIGINAL_CORRIGIDA.current = original;
     const corrigente = corpo<{ id: string }>(
       await enviar('post', '/dp/asos', adminA, {
         vinculoId: vinculoA2,
@@ -370,5 +378,104 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
       }).expect(201),
     ).id;
     await enviar('get', `/dp/asos/${idB}`, adminA).expect(404);
+  });
+
+  type ListaItem = {
+    id: string;
+    corrigindoId: string | null;
+    derive: {
+      venceEm: string | null;
+      adiadoPara: string | null;
+      causaAdiamento: string | null;
+    };
+  };
+
+  it('listagem com janela usa datas relativas a hoje (prova de fuso)', async () => {
+    const hoje = hojeEmSaoPaulo(new Date());
+    const realizadaEm = somarDias(hoje, -705);
+    const venceEsperado = addMeses(realizadaEm, 24);
+    const restante = numeroDoDia(venceEsperado) - numeroDoDia(hoje);
+    expect(restante).toBeGreaterThan(7);
+    expect(restante).toBeLessThanOrEqual(30);
+    const vinculo = await criarVinculo(escritorioIdA, usuarioIdA, 'A5');
+    await enviar('post', '/dp/asos', adminA, {
+      vinculoId: vinculo,
+      tipo: 'ADMISSIONAL',
+      realizadaEm,
+      resultado: 'APTO',
+      emissor: 'Dra. Marta Fontes',
+    }).expect(201);
+    const em30 = corpo<{ itens: ListaItem[] }>(
+      await enviar(
+        'get',
+        `/dp/asos?vinculoId=${vinculo}&janela=30`,
+        adminA,
+      ).expect(200),
+    );
+    expect(em30.itens).toHaveLength(1);
+    expect(em30.itens[0].derive.venceEm).toBe(venceEsperado);
+    const em7 = corpo<{ itens: ListaItem[] }>(
+      await enviar(
+        'get',
+        `/dp/asos?vinculoId=${vinculo}&janela=7`,
+        adminA,
+      ).expect(200),
+    );
+    expect(em7.itens).toHaveLength(0);
+    const semJanela = corpo<{ itens: ListaItem[] }>(
+      await enviar('get', `/dp/asos?vinculoId=${vinculo}`, adminA).expect(200),
+    );
+    expect(semJanela.itens).toHaveLength(1);
+  });
+
+  it('listagem audita LEU uma vez por request', async () => {
+    const leuAntes = await leiturasDeAso();
+    await enviar('get', '/dp/asos', adminA).expect(200);
+    expect(await leiturasDeAso()).toBe(leuAntes + 1);
+  });
+
+  it('corrigida some da listagem e a semeadora vira a corretora', async () => {
+    const lista = corpo<{ itens: ListaItem[] }>(
+      await enviar('get', `/dp/asos?vinculoId=${vinculoA2}`, adminA).expect(
+        200,
+      ),
+    ).itens;
+    const original = lista.find((x) => x.id === ASO_ORIGINAL_CORRIGIDA.current);
+    expect(original).toBeUndefined();
+    const corretora = lista.find(
+      (x) => x.corrigindoId === ASO_ORIGINAL_CORRIGIDA.current,
+    );
+    expect(corretora).toBeDefined();
+    expect(corretora?.derive.venceEm).toBe('2028-07-01');
+  });
+
+  it('ativos-sem-aso lista SEM_ASO e RETORNO_PENDENTE, nunca ASO valido', async () => {
+    const hoje = hojeEmSaoPaulo(new Date());
+    const semAso = await criarVinculo(escritorioIdA, usuarioIdA, 'A6');
+    const semRetorno = await criarVinculo(escritorioIdA, usuarioIdA, 'A7');
+    await enviar('post', '/dp/asos', adminA, {
+      vinculoId: semRetorno,
+      tipo: 'ADMISSIONAL',
+      realizadaEm: somarDias(hoje, -100),
+      resultado: 'APTO',
+      emissor: 'Dr. Paulo Ribeiro',
+    }).expect(201);
+    await enviar('post', '/dp/afastamentos', adminA, {
+      vinculoId: semRetorno,
+      especie: 'AUXILIO_DOENCA',
+      inicio: somarDias(hoje, -100),
+      fim: somarDias(hoje, -60),
+    }).expect(201);
+    const relatorio = corpo<{
+      itens: { vinculoId: string; motivo: string }[];
+      total: number;
+    }>(await enviar('get', '/dp/saude/ativos-sem-aso', adminA).expect(200));
+    const motivos = new Map(
+      relatorio.itens.map((x) => [x.vinculoId, x.motivo]),
+    );
+    expect(motivos.get(semAso)).toBe('SEM_ASO');
+    expect(motivos.get(semRetorno)).toBe('RETORNO_PENDENTE');
+    expect(motivos.has(vinculoA2)).toBe(false);
+    expect(relatorio.total).toBe(relatorio.itens.length);
   });
 });

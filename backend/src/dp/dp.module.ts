@@ -8,6 +8,7 @@ import { AfastamentosService } from './afastamentos.service';
 import { ChecklistsController } from './checklists.controller';
 import { ChecklistsService } from './checklists.service';
 import { DpController } from './dp.controller';
+import { SaudeController } from './saude.controller';
 import { relogioDoSistema, RELOGIO } from './relogio';
 
 // Modulo DP (departamento pessoal): motor de afastamentos e checklist de admissao, no padrao
@@ -20,6 +21,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     AfastamentosController,
     AsosController,
     ChecklistsController,
+    SaudeController,
   ],
   providers: [
     AfastamentosService,
