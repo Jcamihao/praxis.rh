@@ -1,0 +1,76 @@
+<div class="wrap nav-inner">
+  <a class="logo" href="#conteudo" aria-label="Praxis RH, início"
+    >praxis<i aria-hidden="true"></i><span class="sfx">rh</span></a
+  >
+
+  <nav class="nav-links" aria-label="Seções">
+    <ul>
+      @for (link of links; track link.id) {
+        <li>
+          <a
+            [href]="'#' + link.id"
+            [attr.aria-current]="secaoAtiva() === link.id ? 'true' : null"
+            >{{ link.rotulo }}</a
+          >
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <a class="nav-login" [href]="urlApp">Entrar</a>
+  <a class="btn btn-sky" [href]="linkDemonstracao" data-demo
+    >Agendar demonstração</a
+  >
+  <button
+    #botaoMenu
+    class="nav-toggle"
+    type="button"
+    [attr.aria-expanded]="menuAberto()"
+    aria-controls="menu-celular"
+    [attr.aria-label]="rotuloMenu()"
+    (click)="alternarMenu()"
+  >
+    <svg
+      class="i-open"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <path d="M4 8h16M4 16h16" />
+    </svg>
+    <svg
+      class="i-close"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  </button>
+</div>
+<nav
+  class="nav-menu"
+  id="menu-celular"
+  aria-label="Seções"
+  [attr.hidden]="menuAberto() ? null : ''"
+  (click)="aoClicarNoMenu($event)"
+>
+  <div class="wrap">
+    <ul>
+      @for (link of links; track link.id) {
+        <li>
+          <a [href]="'#' + link.id">{{ link.rotulo }}</a>
+        </li>
+      }
+      <li>
+        <a class="menu-login" [href]="urlApp">Já é cliente? Entrar</a>
+      </li>
+    </ul>
+  </div>
+</nav>

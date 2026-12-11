@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contratar · Praxis RH</title>
+  <meta name="description" content="Envie os dados da sua empresa para abrirmos a sua conta no Praxis RH.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://praxishq.com.br/contratar/">
+  <meta name="theme-color" content="#0b0b0c">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Praxis RH">
+  <meta property="og:title" content="Contratar o Praxis RH">
+  <meta property="og:description" content="Envie os dados da sua empresa para abrirmos a sua conta.">
+  <meta property="og:image" content="https://praxishq.com.br/assets/img/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+  <link rel="preload" href="../assets/fonts/red-hat-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o formulário</a>
+
+  <header class="nav inverse" id="topo-nav">
+    <div class="wrap nav-inner">
+      <a class="logo" href="../" aria-label="Praxis RH, página inicial">praxis<i aria-hidden="true"></i><span class="sfx">rh</span></a>
+      <a class="nav-login" style="display:inline-flex" href="https://rh.praxishq.com.br">Entrar</a>
+    </div>
+  </header>
+
+  <main id="conteudo" tabindex="-1">
+    <section class="page-head inverse">
+      <div class="wrap">
+        <h1>Contratar<span class="dot">.</span></h1>
+        <p>Preencha os dados da empresa. Com eles, a gente abre a sua conta no Praxis RH.</p>
+      </div>
+    </section>
+
+    <div class="form-wrap">
+      <div class="wrap">
+        <div class="form-card">
+          <form id="form-contratar" data-form="contratar" method="post" action="#" novalidate>
+            <fieldset>
+              <legend>Empresa</legend>
+              <div class="grid-2">
+                <div class="field full">
+                  <label for="razao">Razão social</label>
+                  <input class="input" id="razao" name="razao_social" data-rule="razao" type="text" autocomplete="organization" required aria-describedby="razao-erro">
+                  <p class="error" id="razao-erro" aria-live="polite"></p>
+                </div>
+                <div class="field">
+                  <label for="cnpj">CNPJ</label>
+                  <input class="input" id="cnpj" name="cnpj" data-rule="cnpj" data-mask="cnpj" type="text" inputmode="numeric" autocomplete="off" placeholder="00.000.000/0000-00" maxlength="18" required aria-describedby="cnpj-erro">
+                  <p class="error" id="cnpj-erro" aria-live="polite"></p>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Responsável</legend>
+              <div class="grid-2">
+                <div class="field full">
+                  <label for="nome">Nome do responsável</label>
+                  <input class="input" id="nome" name="nome_responsavel" data-rule="nome" type="text" autocomplete="name" required aria-describedby="nome-erro">
+                  <p class="error" id="nome-erro" aria-live="polite"></p>
+                </div>
+                <div class="field">
+                  <label for="email">E-mail do responsável</label>
+                  <input class="input" id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="voce@empresa.com.br" required aria-describedby="email-erro">
+                  <p class="error" id="email-erro" aria-live="polite"></p>
+                </div>
+                <div class="field">
+                  <label for="telefone">Telefone</label>
+                  <input class="input" id="telefone" name="telefone" data-rule="telefone" data-mask="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(00) 00000-0000" maxlength="15" required aria-describedby="telefone-erro">
+                  <p class="error" id="telefone-erro" aria-live="polite"></p>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Pacote</legend>
+              <input type="hidden" name="pacote" value="Essencial">
+              <div class="opt is-locked">
+                <input type="checkbox" checked disabled id="pacote-essencial" aria-describedby="pacote-essencial-desc">
+                <label for="pacote-essencial">
+                  <strong>Essencial</strong>
+                  <span id="pacote-essencial-desc">Pessoas, Admissão, Férias e Ponto. Já incluído.</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Extras</legend>
+              <div class="opt is-soon">
+                <input type="checkbox" disabled id="extra-folha" aria-describedby="extra-folha-desc">
+                <label for="extra-folha">
+                  <strong>Folha <span class="tag">em breve</span></strong>
+                  <span id="extra-folha-desc">Folha de pagamento.</span>
+                </label>
+              </div>
+              <div class="opt is-soon">
+                <input type="checkbox" disabled id="extra-dp" aria-describedby="extra-dp-desc">
+                <label for="extra-dp">
+                  <strong>DP <span class="tag">em breve</span></strong>
+                  <span id="extra-dp-desc">Departamento pessoal.</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend class="sr-only">Aceite</legend>
+              <label class="consent" for="aceite">
+                <input type="checkbox" id="aceite" name="aceite" value="sim" required aria-describedby="aceite-erro">
+                <span>Aceito ser contatado pela Praxis por e-mail ou telefone sobre a abertura da conta.</span>
+              </label>
+              <p class="error" id="aceite-erro" aria-live="polite"></p>
+            </fieldset>
+
+            <div class="hp" aria-hidden="true"><label>Não preencha<input type="text" name="_gotcha" tabindex="-1" autocomplete="off"></label></div>
+
+            <div class="form-actions">
+              <button class="btn btn-dark btn-lg" type="submit">Enviar dados</button>
+              <span class="muted">Todos os campos são obrigatórios.</span>
+            </div>
+
+            <div class="notice notice-err form-status" role="alert" hidden data-err>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>
+              <span>Não foi possível enviar agora. Confira a conexão e tente de novo.</span>
+            </div>
+          </form>
+
+          <div class="success" data-ok-for="form-contratar" role="status" tabindex="-1" hidden>
+            <h2>Tudo certo<span class="dot">.</span></h2>
+            <p>Recebemos seus dados. Em breve abriremos a sua conta.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer inverse">
+    <div class="wrap footer-inner">
+      <a class="logo" href="../" aria-label="Praxis RH, página inicial">praxis<i aria-hidden="true"></i>rh</a>
+      <ul aria-label="Rodapé">
+        <li><a href="mailto:contato@praxishq.com.br">contato@praxishq.com.br</a></li>
+        <li><a href="../#seguranca">Segurança</a></li>
+        <li><a href="../#perguntas">Perguntas</a></li>
+      </ul>
+      <small>© <span data-year>2026</span> Praxis</small>
+    </div>
+  </footer>
+
+  <script src="../assets/js/config.js" defer></script>
+  <script src="../assets/js/main.js" defer></script>
+</body>
+</html>

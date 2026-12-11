@@ -1,0 +1,19 @@
+<div class="wrap">
+  <div class="sec-head">
+    <span class="num">02</span>
+    <h2 id="t-modulos">Módulos<span class="dot">.</span></h2>
+    <span class="pack">Pacote Essencial</span>
+  </div>
+  <ul class="features">
+    @for (modulo of modulos; track modulo.titulo) {
+      <li class="feature">
+        <div class="feature-text">
+          <span class="feature-tag">{{ modulo.etiqueta }}</span>
+          <h3>{{ modulo.titulo }}<span class="dot">.</span></h3>
+          <p>{{ modulo.descricao }}</p>
+        </div>
+        <div prax-palco-tela [tela]="modulo.tela" [tardio]="true"></div>
+      </li>
+    }
+  </ul>
+</div>
