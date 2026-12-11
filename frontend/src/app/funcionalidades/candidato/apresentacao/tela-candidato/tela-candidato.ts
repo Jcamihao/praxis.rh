@@ -53,6 +53,12 @@ const TEXTO_CONFIRMACAO = {
     'Se o RH pedir, você pode reenviar qualquer documento por este mesmo link.',
 };
 
+const ESTADOS_COM_TOPO: readonly EstadoTela[] = [
+  'dados',
+  'documentos',
+  'confirmacao',
+];
+
 /** Página do candidato: lê o token da rota, tira da barra e escolhe a tela. */
 @Component({
   selector: 'prax-candidato',
@@ -78,11 +84,16 @@ export class TelaCandidato implements OnInit {
   protected readonly admissao = signal<AdmissaoPublica | null>(null);
   protected readonly estado = signal<EstadoTela>('carregando');
   protected readonly mensagemAbertura = signal<string | null>(null);
-  /** Sem a faixa da admissão (carregando, erro, link inválido), o conteúdo fica no meio. */
+  /** Faixa preta só nas telas de passo e confirmação, como na referência. */
+  protected readonly mostraTopo = computed(() =>
+    ESTADOS_COM_TOPO.includes(this.estado()),
+  );
+  /** Sem a faixa (carregando, erro, link inválido, fechada), o conteúdo fica no meio. */
   protected readonly centrado = computed(
     () =>
       this.estado() === 'invalido' ||
       this.estado() === 'erro' ||
+      this.estado() === 'fechada' ||
       this.admissao() === null,
   );
   protected readonly prazo = computed(() => {
