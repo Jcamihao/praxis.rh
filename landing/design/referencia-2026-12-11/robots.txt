@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /contratar/
 
-Sitemap: https://praxishq.com.br/sitemap.xml
+Sitemap: https://rh.praxishq.com.br/sitemap.xml

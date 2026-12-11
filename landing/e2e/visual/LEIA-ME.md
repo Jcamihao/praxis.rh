@@ -1,6 +1,6 @@
 # Harness visual (referência x Angular)
 
-Prova que a landing Angular é visualmente igual à referência estática `design/referencia-2026-12-11` (o contrato, nunca alterado).
+Prova que a landing Angular é visualmente igual à referência estática `design/referencia-2026-12-11` (o contrato; único ajuste: link "Entrar" para `/login` e domínio `rh.praxishq.com.br` em canonical, og, JSON-LD, sitemap e robots, feitos em 2026-12-11 por decisão do dono).
 
 ## Como rodar
 

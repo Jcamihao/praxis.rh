@@ -34,10 +34,10 @@ describe('ServicoSeo', () => {
     expect(TestBed.inject(Title).getTitle()).toBe(SEO_LANDING.titulo);
     expect(conteudo('name="robots"')).toBe('index, follow');
     expect(conteudo('name="description"')).toContain('Agende uma demonstração');
-    expect(conteudo('property="og:url"')).toBe('https://praxishq.com.br/');
+    expect(conteudo('property="og:url"')).toBe('https://rh.praxishq.com.br/');
     expect(
       cabeca.querySelector('link[rel="canonical"]')?.getAttribute('href'),
-    ).toBe('https://praxishq.com.br/');
+    ).toBe('https://rh.praxishq.com.br/');
   });
 
   it('landing: 3 blocos JSON-LD num só script parseável, FAQ vem de PERGUNTAS', () => {
@@ -66,7 +66,7 @@ describe('ServicoSeo', () => {
     expect(cabeca.querySelectorAll('link[rel="canonical"]').length).toBe(1);
     expect(
       cabeca.querySelector('link[rel="canonical"]')?.getAttribute('href'),
-    ).toBe('https://praxishq.com.br/contratar/');
+    ).toBe('https://rh.praxishq.com.br/contratar/');
     expect(cabeca.querySelectorAll('link[rel="preload"]').length).toBe(0);
   });
 

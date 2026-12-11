@@ -11,7 +11,7 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { LINK_DEMONSTRACAO, URL_APP } from '../../dominio/contato';
+import { LINK_DEMONSTRACAO } from '../../dominio/contato';
 import {
   observarLarguraDesktop,
   observarRolagem,
@@ -49,7 +49,6 @@ export class Navbar {
     { id: 'seguranca', rotulo: 'Segurança' },
     { id: 'perguntas', rotulo: 'Perguntas' },
   ];
-  protected readonly urlApp = URL_APP;
   protected readonly linkDemonstracao = LINK_DEMONSTRACAO;
 
   protected readonly menuAberto = signal(false);

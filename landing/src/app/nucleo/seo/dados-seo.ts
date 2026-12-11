@@ -1,4 +1,4 @@
-export const URL_SITE = 'https://praxishq.com.br';
+export const URL_SITE = 'https://rh.praxishq.com.br';
 export const URL_IMAGEM_COMPARTILHAMENTO = `${URL_SITE}/assets/img/og-image.png`;
 
 export interface TagMeta {

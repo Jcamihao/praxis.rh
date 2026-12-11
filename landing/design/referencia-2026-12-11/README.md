@@ -1,4 +1,4 @@
-# Landing do Praxis RH · praxishq.com.br
+# Landing do Praxis RH · rh.praxishq.com.br
 
 Site estático (HTML, CSS e JS puros, sem bibliotecas). Basta publicar esta pasta em qualquer hospedagem estática (Netlify, Cloudflare Pages, Vercel, S3, GitHub Pages).
 

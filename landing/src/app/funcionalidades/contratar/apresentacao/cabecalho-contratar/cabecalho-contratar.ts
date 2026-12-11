@@ -3,7 +3,6 @@ import {
   Component,
   ViewEncapsulation,
 } from '@angular/core';
-import { URL_APP } from '../../../landing/dominio/contato';
 
 @Component({
   selector: 'header[prax-cabecalho-contratar]',
@@ -13,6 +12,4 @@ import { URL_APP } from '../../../landing/dominio/contato';
   styleUrl: './cabecalho-contratar.scss',
   host: { class: 'nav inverse', id: 'topo-nav' },
 })
-export class CabecalhoContratar {
-  protected readonly urlApp = URL_APP;
-}
+export class CabecalhoContratar {}

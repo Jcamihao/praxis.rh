@@ -1,6 +1,6 @@
-# Praxis RH · landing (praxishq.com.br)
+# Praxis RH · landing (rh.praxishq.com.br; "Entrar" aponta para /login desde 2026-12-11, por decisão do dono)
 
-Site estático institucional do Praxis RH, sistema de RH para empresas. HTML, CSS e JS puros, sem build e sem bibliotecas. O app fica em rh.praxishq.com.br.
+Site estático institucional do Praxis RH, sistema de RH para empresas. HTML, CSS e JS puros, sem build e sem bibliotecas. O app fica em rh.praxishq.com.br/login (mesmo domínio).
 
 ## Estrutura
 - `index.html` landing: topo, problema (01), módulos (02), como funciona (03), em breve (04), segurança (05), perguntas (06), chamada final, rodapé.

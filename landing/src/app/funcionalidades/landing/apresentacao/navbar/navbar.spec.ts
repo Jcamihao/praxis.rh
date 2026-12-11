@@ -29,7 +29,12 @@ describe('Navbar', () => {
 
   it('renderiza links, login e demonstração', () => {
     expect(raiz.querySelectorAll('.nav-links a').length).toBe(5);
-    expect(raiz.querySelector('.nav-login')?.textContent).toBe('Entrar');
+    const login = raiz.querySelector('.nav-login');
+    expect(login?.textContent).toBe('Entrar');
+    expect(login?.getAttribute('href')).toBe('/login');
+    expect(raiz.querySelector('.menu-login')?.getAttribute('href')).toBe(
+      '/login',
+    );
     expect(raiz.querySelector('a[data-demo]')?.textContent).toBe(
       'Agendar demonstração',
     );
