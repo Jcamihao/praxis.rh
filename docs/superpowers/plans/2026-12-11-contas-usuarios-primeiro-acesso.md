@@ -14,6 +14,8 @@ Decisões do dono (2026-12-11): venda primeiro (landing, demonstração, contrat
 3. **Usuários pelo ADMIN (segurança).** Listar, criar com senha descartável (mesmo fluxo da etapa 2), desativar, trocar papel. Nunca desativar nem rebaixar o último ADMIN; e-mail único; desativar derruba as sessões; tudo auditado; identidade sempre do token.
 4. **Telas.** Usuários em Configurações; página de confirmação e nova senha.
 
+5. **Teste de 14 dias (decisão do dono, 2026-12-11).** O Essencial é grátis por 14 dias na demonstração; só o Essencial entra no teste, Folha e DP não. Cada empresa ganha uma data de fim de teste (`testeAte`), gravada na abertura da conta (a contagem começa na abertura, não no primeiro login) e o comando `escritorio:criar` a define. Ao vencer: acesso bloqueado por completo (login e API respondem "teste encerrado"), dados guardados por 30 dias para dar tempo de assinar; assinar significa o operador estender ou limpar `testeAte` pelo terminal. Uma tarefa diária (cron externo chamando rota protegida, no padrão do `avisar-vencidos`, ou agendador do Nest) detecta os testes vencidos e envia ao ADMIN o e-mail da pesquisa, com link para formulário externo simples, e o aviso de que para continuar é preciso assinar. O envio usa o caminho próprio de e-mail do sistema da etapa 2, sem sessão, com dedupe por empresa para não repetir. Com revisor (acesso, sessão e e-mail). Pré-requisito da etapa 2. Fica aberto o texto da landing sobre "14 dias grátis", que só muda com a palavra do dono.
+
 ## Depois (fora deste plano)
 Convite por link, console web da praxis, cadastro público e plano grátis, cobrança automática por módulo, notificações.
 
