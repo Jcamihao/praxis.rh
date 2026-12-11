@@ -10,6 +10,7 @@ export const MODULOS = [
   'FERIAS',
   'PONTO',
   'FOLHA',
+  'DP',
 ] as const;
 export type Modulo = (typeof MODULOS)[number];
 
@@ -22,6 +23,7 @@ const DEPENDE_DE: Partial<Record<Modulo, Modulo>> = {
   FERIAS: 'PESSOAS',
   PONTO: 'PESSOAS',
   FOLHA: 'PESSOAS',
+  DP: 'PESSOAS',
 };
 
 import { type Ator } from '../comum/ator';

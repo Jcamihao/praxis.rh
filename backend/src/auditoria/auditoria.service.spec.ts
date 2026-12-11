@@ -63,6 +63,10 @@ describe('listas de auditoria', () => {
       'AdiantamentoFolha',
       'EventoDecimoTerceiro',
       'RescisaoCalculo',
+      'Afastamento',
+      'AfastamentoProrrogacao',
+      'Checklist',
+      'ChecklistPasso',
     ]);
   });
 });
