@@ -1,5 +1,8 @@
 # praxis.rh: handoff (passagem de bastão)
 
+> **Atualização 2026-12-12 (v0.5.0):** o dono mandou soltar sem a landing. A imagem do front (`frontend/Dockerfile` + `frontend/nginx.conf`) agora serve só o app; a pasta `landing/` continua no repositório e volta à imagem quando os 2 links do Google Forms existirem (restaurar o estágio `build-landing` e as rotas `/` e `/contratar` do nginx a partir do histórico, commit 656f477 e anteriores). Não verificado: `docker build` e o nginx novo (sem Docker nesta máquina). Pendente: deploy na VPS.
+
+
 ## Estado consolidado (2026-12-12, conferido pelo agente principal)
 
 **Branch de trabalho:** `develop` (tipo: integração, base: a própria `develop`; remoto `origin` = `github.com/Jcamihao/praxis.rh`). Nenhuma branch de trabalho aberta. As branches `feature/r0-base`, `feat/dp-fase-1`, `feat/dp-fase-2`, `feat/folha-*` e `feat/rotas-sem-app` já estão integradas na `develop`. O worktree `praxis.-dp-planejamento` está morto (pasta apagada) e pode ser podado com `git worktree prune`.
