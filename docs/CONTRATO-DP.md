@@ -1,4 +1,4 @@
-# Contrato de Departamento Pessoal (backend) — fase 1
+# Contrato de Departamento Pessoal (backend) — fase 1 e fase 2
 
 Design aprovado pelo dono em 2026-12-10 (`docs/superpowers/specs/2026-12-07-dp-backend-design.md`), executado pelo plano da fase 1 (`docs/superpowers/plans/2026-12-10-dp-fase-1.md`). **Só backend**: telas são projeto próprio do dono depois. O DP registra, calcula prazos e apita vencimentos — **o DP não movimenta dinheiro e não calcula folha**: quem precisa do dinheiro (INSS, FGTS, salário durante a ausência) resolve no sistema do contador/empresa. A fase 1 entrega o flag, o objeto `Afastamento` com prazo corrente derivado, o checklist de admissão e as pendências que apitam sozinhas no motor 18.
 
@@ -48,8 +48,60 @@ Dedupe pela chave `(escritorioId, origem, chave)` do motor 18 — a mesma pendê
 
 ## DP-7. Nenhum caminho do DP leva a dinheiro nem guarda clínica
 
-Guarda `test/dp-sem-dinheiro.e2e-spec.ts`: nenhuma rota cita pagamento/verba/salário/valor/INSS/FGTS; não existe `DELETE` nem rota de ligar/desligar em `src/dp`; nenhum DTO tem campo `cid*`/`diagnostico*`/`laudo*`; as tabelas do DP são exatamente as 6 conhecidas (tripwire); e **nenhuma coluna numérica existe** exceto contagem de dias (`dias`, `diasPrazo`, `version`). A guarda clínica (`src/dp/regras/conteudo-clinico.ts`) barra CID/diagnóstico/laudo/nexo causal no texto livre, com falsos positivos registrados no teste unitário. A prova "folha não muda": nenhum arquivo de `src/folha` foi tocado na fase 1, e as suítes `test/folha-*.e2e-spec.ts` passam inalteradas — a única linha compartilhada é o catálogo `MODULOS` (que ganhou `DP`; assinável não é pagável).
+Guarda `test/dp-sem-dinheiro.e2e-spec.ts`: nenhuma rota cita pagamento/verba/salário/valor/INSS/FGTS; não existe `DELETE` nem rota de ligar/desligar em `src/dp`; nenhum DTO tem campo `cid*`/`diagnostico*`/`laudo*`; as tabelas do DP são exatamente as 11 conhecidas (tripwire; 6 na fase 1, +5 na fase 2); e **nenhuma coluna numérica existe** exceto contagem de dias (`dias`, `diasPrazo`, `mesesValidade`, `version`). A guarda clínica (`src/dp/regras/conteudo-clinico.ts`) barra CID/diagnóstico/laudo/nexo causal no texto livre, com falsos positivos registrados no teste unitário. A prova "folha não muda": nenhum arquivo de `src/folha` foi tocado na fase 1, e as suítes `test/folha-*.e2e-spec.ts` passam inalteradas — a única linha compartilhada é o catálogo `MODULOS` (que ganhou `DP`; assinável não é pagável).
+
+## Fase 2 — saúde ocupacional (bloco C)
+
+### DP-8. ASO: validade NR-7 como dado, correção por append, anexo real
+
+| Rota | Corpo/consulta | O que faz |
+| --- | --- | --- |
+| `POST /dp/asos` | `{vinculoId, tipo, realizadaEm, resultado, emissor, observacao?, corrigindoId?}` | cria (201); corrigenda por append |
+| `GET /dp/asos` | `?vinculoId=&tipo=&janela=` | lista com `derive {venceEm, adiadoPara, causaAdiamento}` e contador de ilegíveis |
+| `GET /dp/asos/:id` | — | dto decifrado (audita `LEU`) |
+| `POST /dp/asos/:id/anexo` | `{arquivoId}` | aponta anexo cifrado no armazenamento de documentos |
+| `GET /dp/asos/:id/anexo` | — | devolve o binário byte a byte |
+
+`tipo` ∈ {`ADMISSIONAL`, `PERIODICO`, `RETORNO`, `MUDANCA_RISCO`, `DEMISSIONAL`}, `resultado` ∈ {`APTO`, `INAPTO`}. `resultado`/`emissor`/`observacao` são dado de saúde: cifrados AES-256-GCM com AAD `Aso|<coluna>|<id>|<escritorioId>` (`campos-aso.ts`), nunca vão para log, e o bruto no banco não contém o texto claro. Corrigir = criar linha nova com `corrigindoId` (a original nunca é apagada nem regrava; audita `ALTEROU`); a linha corrigida sai da listagem. Grant de UPDATE da app em `Aso` é **apenas `arquivoId`**. Validade nunca é coluna: `derivarSaude` (motor puro, `regras/validade.ts`) escolhe a ASO semeadora (admissional/periódico/mudança de risco mais recentes), soma os meses da periodicidade aplicável (linha global `TabelaPeriodicidade` ou override da empresa) e aplica postergação por férias/afastamento que ocupem o dia do vencimento — `adiadoPara` = fim da cadeia + 1 dia; cadeia aberta (período sem fim) registra a causa e espera, a pendência nunca some. ASO de retorno não é semeadora: é o satisfador do `retornoPendente` derivado do encerramento de afastamento (≥30 dias, espécies doença/acidente — **a confirmação dessa seleção de espécies ainda pendente com o contador está no HANDOFF**).
+
+### DP-9. Periodicidade: tabela global semente, override por empresa é append-only
+
+`TabelaPeriodicidade` global, seed de 2 linhas (`PERIODICO_EXPOSTO` 12 meses, `PERIODICO_PADRAO` 24), grant **SELECT-only** — escrita é de dono/migração. `POST /dp/periodicidade/overrides` (só ADMIN) grava `{codigo, vigenteDesde, empresaClienteId}` assinado; duplicado vigente devolve 409; a tabela não aceita UPDATE nem DELETE da app — histórico é append-only e a linha vigente deriva de `vigenteDesde`. `GET /dp/periodicidade` devolve a tabela; `GET /dp/periodicidade/overrides` o histórico do escritório.
+
+### DP-10. CAT: prazo no 1º dia útil, envio fecha, natureza cifrada
+
+`POST /dp/cats` `{vinculoId, ocorridoEm "AAAA-MM-DDTHH:mm", tipo, natureza, afastamentoId?}` → 201 com `prazoEnvio` = `proximoDiaUtil(ocorridoEm)` (motor puro `regras/dia-util.ts`; calendário de feriados reais ficou para depois — seg–sex). `POST /dp/cats/:id/enviar` marca `enviadoEm` (200; repetido 409 `cat ja enviada`); `GET /dp/cats?estado=aberta|enviada`. `natureza` é dado clínico-adjacente: cifrada, rejeita conteúdo clínico (400). Grant de UPDATE: **apenas `enviadoEm`**. Afastamento aberto de acidente sem CAT linkada nem do vínculo vem com `alertaCat: true` na listagem do DP.
+
+### DP-11. PGR resumido: nunca laudo
+
+`POST /dp/pgr` (só ADMIN) `{empresaClienteId, cargo?, risco, agentes}` com `risco` ∈ {`GRAU_1`..`GRAU_4`}; `PATCH /dp/pgr/:id` troca risco/agentes (grava `atualizadoPorId`); `GET /dp/pgr`. `agentes` cifrado e varrido pela guarda de conteúdo clínico (400 em laudo). Não existe DELETE da app nem rota.
+
+### DP-12. `PATCH /dp/afastamentos/:id/fim` e bloqueio duro nos dois sentidos
+
+A rota que faltava da fase 1 fecha afastamento aberto (200; já fechado 409 `afastamento ja encerrado`; fim antes do início 400). Com o DP ligado, quatro choke points passam a barrar o incompatível, e um par vira alerta:
+
+| Ponto de escrita | Situação | Resposta |
+| --- | --- | --- |
+| `POST/PATCH /ausencias`, `POST /ausencias/:id/aprovar` | férias sobre afastamento aberto (ou encerrado cujo fim alcança o período) | **409 `vinculo tem afastamento em andamento`** |
+| idem | atestado/licença sobre afastamento **aberto** | **409 `periodo ja coberto por afastamento`** |
+| idem | atestado/licença sobre férias em gozo (`REGISTRADA`) | 201/200 com campo `alerta: "atestado durante ferias: regra matizada, conferir com contador"` (regra matizada: férias suspendem em atestado, não em toda licença) |
+| `POST /dp/afastamentos`, `PATCH .../fim`, `POST .../prorrogacoes` | período (inclusive o resultante do encerramento/prorrogação) sobre férias `PREVISTA`/`REGISTRADA` | **409 `vinculo tem ferias agendada ou em gozo`** |
+
+Regra pura em `src/dp/regras/bloqueios.ts`, consulta compartilhada em `src/ferias/bloqueio-saude.ts` — o módulo FERIAS lê `tx.afastamento` direto e **não importa** o DP. Com o DP desligado os quatro pontos voltam ao comportamento da fase 1 (sobreposição generalizada entre ausências incluída); com o DP ligado a sobreposição generalizada cede apenas para o par férias×atestado/licença (vira alerta + pendência). Período aberto vale até o fim dos tempos: ferias futuras não nascem sobre afastamento aberto. Nota de migration: FK composta com `ON DELETE SET NULL` precisa da lista de colunas (`SET NULL ("afastamentoId")`) — aplicada nas tabelas novas da fase 2; a FK `Afastamento_ausenciaOrigemId_escritorioId_fkey` da fase 1 tem o mesmo defeito latente (SET NULL sem lista também zeraria `escritorioId`), tratado no HANDOFF.
+
+### DP-13. Pendências: quatro fontes novas, motor 18 ainda intacto
+
+O CHECK `origem` foi ampliado para 8 valores; o motor não mudou.
+
+| Origem | Chave | Título |
+| --- | --- | --- |
+| `ASO_VENCENDO` | `ASOVENC:<asoSemeadoraId>:<venceEm>` | `ASO periodico vence em DD/MM/AAAA` (+ ` (adiado de ferias)` / ` (adiado de afastamento)` quando postergada) |
+| `ASO_RETORNO` | `ASORET:<afastamentoId>` | `Retorno de afastamento: agende ASO de retorno ate DD/MM/AAAA` |
+| `CAT_PRAZO` | `CATPRAZO:<catId>` | `CAT a enviar ate DD/MM/AAAA` |
+| `AUSENCIA_EM_FERIAS` | `AUSEMFER:<ausenciaId>` | `Atestado durante ferias: conferir com o contador` |
+
+Vencendo usa o vencimento efetivo (postergação já aplicada) em ≤30 dias; vencida por descuido **não** vira pendência (é violação: aparece em `GET /dp/saude/ativos-sem-aso` com `SEM_ASO`/`ASO_VENCIDO`/`RETORNO_PENDENTE`); postergada espera o fim do período sem sumir. Corrigenda/renovação trocam a chave → a antiga vira `RESOLVIDA` na reconciliação (mesmo desenho da fase 1). Teto de 200 candidatos por fonte → `completa: false`. Todas só produzem com DP ligado.
 
 ## O que ficou para as próximas fases (do plano)
 
-Rota de encerramento de afastamento (`PATCH .../fim`) e upload real de anexo (fase 2), bloqueio duro férias↔atestado (fase 2), calendário `DpCalendarDay` com motor único (fase 2, bloco D), painel de relatórios de prazo (fase 3), CRUD auditado da tabela de prazos com vigência + API de `ChecklistParametro` (fase 3), integrações de contato externo (fase 3, bloco B). O bloco A da folha (10-B/10-C com contador) continua em outra sessão e não toca nada do DP.
+Calendário `DpCalendarDay` com motor único (bloco D), feriados reais no prazo da CAT, assinatura digital de ASO/PGR, painel de relatórios de prazo (fase 3), CRUD auditado da tabela de prazos com vigência + API de `ChecklistParametro` (fase 3), integrações de contato externo (fase 3, bloco B). Encerramento por rota, anexo real e bloqueio duro saíram da lista: são a fase 2. O bloco A da folha (10-B/10-C com contador) continua em outra sessão e não toca nada do DP.

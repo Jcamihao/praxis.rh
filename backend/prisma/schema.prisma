@@ -29,6 +29,10 @@ model Escritorio {
   pessoas                   Pessoa[]
   admissoes                 Admissao[]
   afastamentos              Afastamento[]
+  asos                      Aso[]
+  pgrResumos                PgrResumo[]
+  cats                      Cat[]
+  periodicidadeOverrides    PeriodicidadeOverride[]
   checklists                Checklist[]
   checklistParametros       ChecklistParametro[]
   lembretes                 Lembrete[]
@@ -86,6 +90,10 @@ model Usuario {
   adiantamentosFolhaCriados   AdiantamentoFolha[]      @relation("AdiantamentoFolhaCriadoPor")
   decimoCriados               EventoDecimoTerceiro[]   @relation("EventoDecimoCriadoPor")
   afastamentosCriados         Afastamento[]            @relation("AfastamentoCriadoPor")
+  asosCriados               Aso[]                    @relation("AsoCriadoPor")
+  pgrResumosAtualizados     PgrResumo[]              @relation("PgrAtualizadoPor")
+  catsCriadas               Cat[]                    @relation("CatCriadoPor")
+  overridesAssinados        PeriodicidadeOverride[]  @relation("PeriodicidadeOverrideAssinadoPor")
   prorrogacoesCriadas         AfastamentoProrrogacao[] @relation("AfastamentoProrrogacaoCriadoPor")
   passosChecklistFeitos       ChecklistPasso[]         @relation("PassoFeitoPor")
   rescisoesCriadas            RescisaoCalculo[]        @relation("RescisaoCriadoPor")
@@ -119,6 +127,7 @@ model Arquivo {
   criadoEm        DateTime           @default(now())
   documentos      DocumentoEnviado[]
   convencoes      ConvencaoFolha[]   @relation("ConvencaoArquivo")
+  asos            Aso[]
 
   @@unique([id, escritorioId])
   @@index([escritorioId])
@@ -179,6 +188,10 @@ model EmpresaCliente {
   competenciasFolha   CompetenciaFolha[]
   convencoes          ConvencaoFolha[]
   afastamentos        Afastamento[]
+  asos              Aso[]
+  pgrResumos        PgrResumo[]
+  cats              Cat[]
+  overridesPeriodicidade PeriodicidadeOverride[]
   checklists          Checklist[]
   checklistParametros ChecklistParametro[]
 
@@ -392,6 +405,8 @@ model Vinculo {
   adiantamentosFolha   AdiantamentoFolha[]
   decimosDecimo        EventoDecimoTerceiro[] @relation("VinculoDecimosDecimo")
   afastamentosDp       Afastamento[]
+  asosDp             Aso[]                  @relation("VinculoAsos")
+  catsDp             Cat[]                  @relation("VinculoCats")
   rescisoesFolha       RescisaoCalculo[]      @relation("VinculoRescisoes")
   marcacoes            MarcacaoPonto[]
   ajustesBanco         AjusteBancoHoras[]
@@ -916,11 +931,86 @@ model TabelaPrazoAfastamento {
   janelaDias Int?   @db.SmallInt
 }
 
+// Periodicidade do periodico NR-7 como dado (design fase 2, task 2): tabela de sistema GLOBAL,
+// SELECT only ao app; seed por migration; override por empresa (PeriodicidadeOverride) na task 7.
+model TabelaPeriodicidade {
+  codigo        String @id
+  descricao     String
+  mesesValidade Int    @db.SmallInt
+}
+
 // Afastamento como objeto proprio do DP (spec DP bloco D, plano fase 1 task 3): especie e
 // observacao cifradas (AAD canonico, dado de saude) e a origem opcional no atestado de
 // Ausencias (referencia, nunca copia — o "conector 6" morre aqui). `fim` e derivado do maior
 // fim entre o periodo e as prorrogoes, gravado na mesma transacao. Sem concomitantes: um por
 // vez por vinculo, travado no service com lock advisory. Ver docs/CONTRATO-DP.md.
+// ASO como objeto do DP (design fase 2, task 3): resultado, emissor e observacao sao dado de
+// saude e vivem cifrados (AAD canonico por coluna). Correcao por append: a linha nova aponta
+// corrigindoId para a original; a original nunca e regrava (UPDATE so em arquivoId, no grant).
+model Aso {
+  id                String    @id @default(uuid())
+  escritorioId      String
+  escritorio        Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId  String
+  empresa           EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId         String
+  vinculo           Vinculo   @relation("VinculoAsos", fields: [vinculoId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  tipo              String
+  realizadaEm       DateTime  @db.Date
+  resultadoCifrada  String
+  emissorCifrada    String
+  observacaoCifrada String?
+  arquivoId         String?
+  arquivo           Arquivo?  @relation(fields: [arquivoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  corrigindoId      String?
+  corrigindo        Aso?      @relation("AsoCorrecao", fields: [corrigindoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  correcoes         Aso[]     @relation("AsoCorrecao")
+  criadoPorId       String
+  criadoPor         Usuario   @relation("AsoCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm          DateTime  @default(now())
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, vinculoId, realizadaEm])
+  @@index([arquivoId])
+  @@index([corrigindoId])
+}
+
+// Override de periodicidade NR-7 por empresa (design fase 2, task 7): alteracao de regra com
+// responsavel registrado, append-only (o grant nao da UPDATE nem DELETE; correcao e nova linha).
+model PeriodicidadeOverride {
+  id               String   @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio     @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId String
+  empresa          EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  codigo           String
+  vigenteDesde     DateTime       @db.Date
+  assinadoPorId    String
+  assinadoPor      Usuario        @relation("PeriodicidadeOverrideAssinadoPor", fields: [assinadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  assinadoEm       DateTime       @default(now())
+
+  @@unique([escritorioId, empresaClienteId, vigenteDesde])
+}
+
+// PGR resumido por empresa/funcao (design fase 2, task 9): agentes cifrados; UPDATE cirurgico
+// (risco/agentes/quem/quando) e sem DELETE — o inventario de riscos nao se apaga pelo app.
+model PgrResumo {
+  id               String   @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio     @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId String
+  empresa          EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  cargo            String?
+  risco            String
+  agentesCifrada   String
+  atualizadoPorId  String
+  atualizadoPor    Usuario        @relation("PgrAtualizadoPor", fields: [atualizadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  atualizadoEm     DateTime       @default(now())
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, empresaClienteId, cargo])
+}
+
 model Afastamento {
   id                String                   @id @default(uuid())
   escritorioId      String
@@ -940,10 +1030,36 @@ model Afastamento {
   criadoEm          DateTime                 @default(now())
   atualizadoEm      DateTime                 @default(now())
   prorrogacoes      AfastamentoProrrogacao[]
+  cats              Cat[]                  @relation("CatAfastamento")
 
   @@unique([id, escritorioId])
   @@index([escritorioId, vinculoId, inicio])
   @@index([ausenciaOrigemId])
+}
+
+// CAT (design fase 2, task 8): natureza cifrada; o link com o afastamento e referencial
+// (SET NULL) e o carimbo de envio aceita UPDATE apenas na coluna enviadoEm (no grant).
+model Cat {
+  id               String      @id @default(uuid())
+  escritorioId     String
+  escritorio       Escritorio     @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId String
+  empresa          EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId        String
+  vinculo          Vinculo        @relation("VinculoCats", fields: [vinculoId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  ocorridoEm       DateTime
+  tipo             String
+  naturezaCifrada  String
+  afastamentoId    String?
+  afastamento      Afastamento?   @relation("CatAfastamento", fields: [afastamentoId, escritorioId], references: [id, escritorioId], onDelete: SetNull, onUpdate: Cascade)
+  enviadoEm        DateTime?      @db.Date
+  criadoPorId      String
+  criadoPor        Usuario        @relation("CatCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime       @default(now())
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, vinculoId, criadoEm])
+  @@index([afastamentoId])
 }
 
 // Prorrogacao de afastamento: cada linha e o periodo adicional (herda a especie do pai — nao

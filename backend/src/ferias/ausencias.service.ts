@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { diaCivil } from '../comum/datas';
 import { CriptografiaService } from '../criptografia/criptografia.service';
+import { ModulosService } from '../modulos/modulos.service';
 import { diaCivilValido, diaComoData } from '../pessoas/regras';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import {
@@ -37,6 +38,10 @@ import {
   validarAusencia,
 } from './regras';
 import { type Relogio, RELOGIO } from './relogio';
+import {
+  outrasParaSobreposicao,
+  verificarBloqueioAusencia,
+} from './bloqueio-saude';
 
 export type CalendarioDeAusencias = {
   dias: { data: string; ausentes: number }[];
@@ -66,13 +71,14 @@ export class AusenciasService {
     private readonly auditoria: AuditoriaService,
     private readonly criptografia: CriptografiaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
+    private readonly modulos: ModulosService,
   ) {}
 
   async criar(
     escritorioId: string,
     usuarioId: string,
     dto: CriarAusenciaDto,
-  ): Promise<AusenciaDto> {
+  ): Promise<AusenciaDto & { alerta?: string }> {
     const inicio = diaCivilValido(dto.inicio, 'inicio');
     const fim = diaCivilValido(dto.fim, 'fim');
     exigirPeriodo(inicio, fim);
@@ -88,8 +94,23 @@ export class AusenciasService {
           { tipo: dto.tipo, inicio, fim },
           vinculo,
           agora,
-          await ausenciasQueOcupam(tx, escritorioId, dto.vinculoId),
+          await outrasParaSobreposicao(
+            tx,
+            this.modulos,
+            escritorioId,
+            dto.vinculoId,
+            dto.tipo,
+          ),
         );
+        const { bloqueio, alerta } = await verificarBloqueioAusencia(
+          tx,
+          this.modulos,
+          escritorioId,
+          dto.vinculoId,
+          dto.tipo,
+          { inicio, fim },
+        );
+        if (bloqueio) throw new ConflictException(bloqueio);
         const criada = await tx.ausencia.create({
           data: {
             id,
@@ -129,7 +150,8 @@ export class AusenciasService {
           'Ausencia',
           id,
         );
-        return this.paraDto(escritorioId, criada);
+        const resposta = await this.paraDto(escritorioId, criada);
+        return alerta === null ? resposta : { ...resposta, alerta };
       },
       { usuarioId },
     );
@@ -281,7 +303,7 @@ export class AusenciasService {
     usuarioId: string,
     id: string,
     dto: AtualizarAusenciaDto,
-  ): Promise<AusenciaDto> {
+  ): Promise<AusenciaDto & { alerta?: string }> {
     if (
       dto.inicio === undefined &&
       dto.fim === undefined &&
@@ -331,13 +353,32 @@ export class AusenciasService {
         }
         const inicio = inicioNovo ?? diaCivil(atual.inicio);
         const fim = fimNovo ?? diaCivil(atual.fim);
+        let alerta: string | null = null;
         if (inicioNovo !== undefined || fimNovo !== undefined) {
           validarAusencia(
             { id, tipo: atual.tipo as TipoAusencia, inicio, fim },
             vinculo,
             agora,
-            await ausenciasQueOcupam(tx, escritorioId, atual.vinculoId),
+            await outrasParaSobreposicao(
+              tx,
+              this.modulos,
+              escritorioId,
+              atual.vinculoId,
+              atual.tipo,
+            ),
           );
+          const { bloqueio, alerta: alertaNovo } =
+            await verificarBloqueioAusencia(
+              tx,
+              this.modulos,
+              escritorioId,
+              atual.vinculoId,
+              atual.tipo,
+              { inicio, fim },
+              id,
+            );
+          if (bloqueio) throw new ConflictException(bloqueio);
+          alerta = alertaNovo;
         }
         const dados: Prisma.AusenciaUpdateManyMutationInput = {};
         if (inicioNovo !== undefined) dados.inicio = diaComoData(inicioNovo);
@@ -376,7 +417,8 @@ export class AusenciasService {
           'Ausencia',
           id,
         );
-        return this.obter(tx, escritorioId, id);
+        const resposta = await this.obter(tx, escritorioId, id);
+        return alerta === null ? resposta : { ...resposta, alerta };
       },
       { usuarioId },
     );

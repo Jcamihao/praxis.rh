@@ -5,7 +5,11 @@ import { DpModule } from '../dp/dp.module';
 import { MensageriaModule } from '../mensageria/mensageria.module';
 import { PessoasModule } from '../pessoas/pessoas.module';
 import { FonteAfastamentoPrazo } from './pendencias/fontes/fonte-afastamento-prazo';
+import { FonteAsoRetorno } from './pendencias/fontes/fonte-aso-retorno';
+import { FonteAsoVencendo } from './pendencias/fontes/fonte-aso-vencendo';
 import { FonteAtestadoSoma } from './pendencias/fontes/fonte-atestado-soma';
+import { FonteAusenciaFerias } from './pendencias/fontes/fonte-ausencia-ferias';
+import { FonteCatPrazo } from './pendencias/fontes/fonte-cat-prazo';
 import { FonteChecklistVencido } from './pendencias/fontes/fonte-checklist-vencido';
 import { FonteDocumentosVencendo } from './pendencias/fontes/fonte-documentos-vencendo';
 import { PendenciasRegraController } from './pendencias/pendencias-regra.controller';
@@ -34,6 +38,10 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     FonteAfastamentoPrazo,
     FonteAtestadoSoma,
     FonteChecklistVencido,
+    FonteAsoVencendo,
+    FonteAsoRetorno,
+    FonteCatPrazo,
+    FonteAusenciaFerias,
     {
       provide: PENDENCIA_FONTES,
       useFactory: (
@@ -41,12 +49,29 @@ import { relogioDoSistema, RELOGIO } from './relogio';
         prazo: FonteAfastamentoPrazo,
         soma: FonteAtestadoSoma,
         checklist: FonteChecklistVencido,
-      ) => [documentos, prazo, soma, checklist],
+        asoVencendo: FonteAsoVencendo,
+        asoRetorno: FonteAsoRetorno,
+        catPrazo: FonteCatPrazo,
+        ausenciaFerias: FonteAusenciaFerias,
+      ) => [
+        documentos,
+        prazo,
+        soma,
+        checklist,
+        asoVencendo,
+        asoRetorno,
+        catPrazo,
+        ausenciaFerias,
+      ],
       inject: [
         FonteDocumentosVencendo,
         FonteAfastamentoPrazo,
         FonteAtestadoSoma,
         FonteChecklistVencido,
+        FonteAsoVencendo,
+        FonteAsoRetorno,
+        FonteCatPrazo,
+        FonteAusenciaFerias,
       ],
     },
     { provide: RELOGIO, useValue: relogioDoSistema },

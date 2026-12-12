@@ -2,10 +2,19 @@ import { Module } from '@nestjs/common';
 import { AuditoriaModule } from '../auditoria/auditoria.module';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
 import { AfastamentosController } from './afastamentos.controller';
+import { AsosController } from './asos.controller';
+import { AsoService } from './aso.service';
 import { AfastamentosService } from './afastamentos.service';
 import { ChecklistsController } from './checklists.controller';
 import { ChecklistsService } from './checklists.service';
 import { DpController } from './dp.controller';
+import { SaudeController } from './saude.controller';
+import { PeriodicidadeController } from './periodicidade.controller';
+import { PeriodicidadeService } from './periodicidade.service';
+import { CatsController } from './cats.controller';
+import { CatService } from './cat.service';
+import { PgrController } from './pgr.controller';
+import { PgrService } from './pgr.service';
 import { relogioDoSistema, RELOGIO } from './relogio';
 
 // Modulo DP (departamento pessoal): motor de afastamentos e checklist de admissao, no padrao
@@ -13,12 +22,25 @@ import { relogioDoSistema, RELOGIO } from './relogio';
 // docs/superpowers/plans/2026-12-10-dp-fase-1.md.
 @Module({
   imports: [AuditoriaModule, CriptografiaModule],
-  controllers: [DpController, AfastamentosController, ChecklistsController],
+  controllers: [
+    DpController,
+    AfastamentosController,
+    AsosController,
+    ChecklistsController,
+    SaudeController,
+    PeriodicidadeController,
+    CatsController,
+    PgrController,
+  ],
   providers: [
     AfastamentosService,
+    AsoService,
+    PeriodicidadeService,
+    CatService,
+    PgrService,
     ChecklistsService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
-  exports: [AfastamentosService],
+  exports: [AfastamentosService, AsoService],
 })
 export class DpModule {}
