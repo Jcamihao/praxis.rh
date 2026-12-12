@@ -43,6 +43,8 @@ export class TelaInicioService {
   readonly hoje = signal('');
   readonly ocupado = signal<string | null>(null);
   readonly aviso = signal<string | null>(null);
+  /** Aviso de falha de ação: fundo de erro (pastel rosa), não de sucesso. */
+  readonly avisoErro = signal(false);
   private readonly decisoes = signal<
     Map<string, { pedido: PedidoInicio; status: 'ACEITO' | 'RECUSADO' }>
   >(new Map());
@@ -120,6 +122,7 @@ export class TelaInicioService {
     } catch (falha) {
       this.mostrarAviso(
         mensagemDeFalha(falha, 'Não deu para decidir o pedido. Tente de novo.'),
+        true,
       );
     } finally {
       this.ocupado.set(null);
@@ -142,6 +145,7 @@ export class TelaInicioService {
           falha,
           'Não deu para desfazer a decisão. Tente de novo.',
         ),
+        true,
       );
     } finally {
       this.ocupado.set(null);
@@ -170,15 +174,20 @@ export class TelaInicioService {
           falha,
           'Não deu para registrar o lembrete. Tente de novo.',
         ),
+        true,
       );
     } finally {
       this.ocupado.set(null);
     }
   }
 
-  private mostrarAviso(texto: string): void {
+  private mostrarAviso(texto: string, erro = false): void {
     this.aviso.set(texto);
+    this.avisoErro.set(erro);
     if (this.temporizadorAviso) clearTimeout(this.temporizadorAviso);
-    this.temporizadorAviso = setTimeout(() => this.aviso.set(null), 2400);
+    this.temporizadorAviso = setTimeout(() => {
+      this.aviso.set(null);
+      this.avisoErro.set(false);
+    }, 2400);
   }
 }

@@ -1,0 +1,53 @@
+<div class="wrap sec-grid">
+  <div class="sec-head">
+    <span class="num">05</span>
+    <h2 id="t-seg">Segurança e privacidade<span class="dot">.</span></h2>
+  </div>
+  <div>
+    <p class="lead">
+      Cada empresa vê só os próprios dados. Informações pessoais sensíveis ficam
+      cifradas. O acesso é por perfil (administrador e analista) e as ações
+      ficam registradas.
+    </p>
+    <ul class="security" aria-label="Resumo">
+      @for (item of itens; track item.icone) {
+        <li>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            @switch (item.icone) {
+              @case ('dados') {
+                <rect x="3" y="4" width="18" height="16" rx="3" />
+                <path d="M12 4v16" />
+              }
+              @case ('cifra') {
+                <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
+                <path d="M8 10.5V7.5a4 4 0 018 0v3" />
+              }
+              @case ('perfil') {
+                <circle cx="9" cy="8" r="3.5" />
+                <path d="M2.5 20a6.5 6.5 0 0113 0" />
+                <path d="M16 11.5l2 2 4-4" />
+              }
+              @case ('registro') {
+                <path d="M8 6h12M8 12h12M8 18h12" />
+                <circle cx="4" cy="6" r="1" />
+                <circle cx="4" cy="12" r="1" />
+                <circle cx="4" cy="18" r="1" />
+              }
+            }
+          </svg>
+          <span
+            ><strong>{{ item.titulo }}</strong></span
+          >
+        </li>
+      }
+    </ul>
+  </div>
+</div>

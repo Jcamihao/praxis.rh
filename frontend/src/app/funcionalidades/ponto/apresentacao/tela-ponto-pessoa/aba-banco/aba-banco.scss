@@ -1,5 +1,7 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
   line-height: normal;
 }
 
@@ -123,8 +125,17 @@
   .motivo {
     flex: 1 1 220px;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     font-size: 15px;
     line-height: 1.4;
+
+    .autor {
+      font-size: 13px;
+      line-height: normal;
+      color: var(--prax-cinza);
+    }
   }
 }
 
@@ -213,7 +224,7 @@ textarea {
   width: 100%;
   box-sizing: border-box;
   padding: 14px 16px;
-  border: 1.5px solid var(--prax-cinza);
+  border: 1.5px solid #d6d6d2;
   border-radius: var(--prax-raio-campo);
   background: var(--prax-branco);
   color: var(--prax-preto);

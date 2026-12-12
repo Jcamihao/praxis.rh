@@ -9,18 +9,20 @@
   gap: 12px;
 }
 
+/* Setas do mês: ficam na linha do número da seção, fora do fluxo, para a coluna ficar como no design. */
 .navegacao {
+  position: absolute;
+  top: -10px;
+  right: 0;
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 4px;
 }
 
 .seta {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -38,9 +40,11 @@
 }
 
 .mes-rotulo {
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 700;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .totais {
@@ -68,6 +72,12 @@
   }
 }
 
+@media (max-width: 720px) {
+  .totais {
+    margin-top: 12px;
+  }
+}
+
 .cartao {
   padding: 8px 20px;
   border-radius: var(--prax-raio-cartao);
@@ -76,7 +86,7 @@
 
 .cabecalho {
   display: grid;
-  grid-template-columns: 72px repeat(4, minmax(0, 1fr)) 80px 180px;
+  grid-template-columns: 72px repeat(4, minmax(0, 1fr)) 80px 150px;
   gap: 12px;
   padding: 12px 0;
   font-size: 12px;

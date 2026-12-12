@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 import { Icone } from '../../../../compartilhado/icone/icone';
 import { LinhaLembrete } from '../../../../compartilhado/linha-lembrete/linha-lembrete';
@@ -34,6 +35,7 @@ import { TelaLembretesService } from './tela-lembretes.service';
 })
 export class TelaLembretes {
   protected readonly servico = inject(TelaLembretesService);
+  private readonly roteador = inject(Router);
   protected readonly rotuloData = rotuloData;
   protected readonly tomDe = tomDe;
   protected readonly mascararData = mascararData;
@@ -41,6 +43,11 @@ export class TelaLembretes {
 
   constructor() {
     void this.servico.atualizar();
+  }
+
+  protected abrirAdmissao(item: Lembrete): void {
+    if (item.admissaoId)
+      void this.roteador.navigate(['/admissoes', item.admissaoId]);
   }
 
   protected podeConcluirApagando(): boolean {

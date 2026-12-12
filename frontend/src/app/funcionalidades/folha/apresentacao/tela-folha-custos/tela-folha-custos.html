@@ -1,0 +1,67 @@
+<prax-cabecalho-folha
+  titulo="Custos"
+  [subtitulo]="servico.subtitulo()"
+  voltarTexto="Folha"
+  [voltarLink]="['/folha']"
+  [estatisticas]="servico.estatisticas()"
+/>
+
+<div class="pagina">
+  @if (servico.erro(); as texto) {
+    <prax-aviso-erro [texto]="texto" />
+  } @else if (servico.carregando()) {
+    <div class="carregando" aria-busy="true">Carregando os custos…</div>
+  } @else if (servico.semFechadas()) {
+    <p class="vazio">
+      Nenhuma competência fechada neste ano.<br />
+      O custo aparece quando a primeira competência fechar.
+    </p>
+  } @else {
+    <div class="aviso-cartao">
+      <prax-icone nome="info" />Custo apurado para decisão. Não é guia de recolhimento.
+    </div>
+
+    <section class="secao">
+      <div class="cabeca">
+        <span class="numero">01</span>
+        <h2>Totais<span class="ponto">.</span></h2>
+        <span class="explicacao">Soma das competências fechadas no ano.</span>
+      </div>
+      <div class="cartoes">
+        @for (cartao of servico.totais(); track cartao.rotulo) {
+          <div class="cartao" [class.escuro]="cartao.escuro">
+            <span>{{ cartao.rotulo }}</span>
+            <b>{{ cartao.valor }}</b>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="secao">
+      <div class="cabeca">
+        <span class="numero">02</span>
+        <h2>Encargos<span class="ponto">.</span></h2>
+        <span class="explicacao">FGTS, CPP e RAT sobre a folha do ano.</span>
+      </div>
+      <div class="corpo">
+        <div class="cartoes">
+          @for (cartao of servico.encargos(); track cartao.rotulo) {
+            <div class="cartao">
+              <span>{{ cartao.rotulo }}</span>
+              <b>{{ cartao.valor }}</b>
+              @if (cartao.ajuda; as ajuda) {
+                <span class="ajuda">{{ ajuda }}</span>
+              }
+            </div>
+          }
+        </div>
+        @if (servico.simples()) {
+          <div class="aviso-simples">
+            <prax-icone nome="info" />
+            <span>Empresa do Simples Nacional: CPP e RAT entram no DAS. Por isso aparecem zerados aqui.</span>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>

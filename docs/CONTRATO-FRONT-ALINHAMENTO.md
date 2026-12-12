@@ -62,9 +62,9 @@ Estados em **toda** tela: carregando (skeleton), vazio, erro com tentar de novo,
 
 ## Pedidos ao backend (preencher durante o trabalho)
 
-1. **Início com teto de 500 vínculos.** O `GET /inicio` herda o 422 acima de 500 vínculos ativos (decisão 7 do backend, ainda aberta com o dono). O front mostra a mensagem do 422 no erro da tela. Sem filtro de empresa no início, escritório grande não abre a tela.
+1. **Início com teto de 500 vínculos.** **Resolvido (2026-12-07).** O teto (`LIMITE_VINCULOS`) subiu de 500 para 2000, constante única do início, do painel e do Ponto; acima disso continua o 422 com a mensagem, que a tela já mostra. Decisão registrada em `CONTRATO-PAINEL-INICIO.md`.
 
-2. **Apagar dado pessoal já salvo.** `PATCH /pessoas/:id` rejeita `null` nos campos de texto (400), então a tela de detalhe não deixa o usuário esvaziar um dado salvo e mostra "Um dado já salvo não pode ficar vazio. Troque pelo valor certo.". Se o dono quiser permitir limpar o campo, o backend precisa aceitar `null` (ou string vazia) nesses campos.
+2. **Apagar dado pessoal já salvo.** **Resolvido (2026-12-07).** `PATCH /pessoas/:id` aceita `null` explícito em cpf, RG, nascimento, endereço e telefone (limpa o valor salvo); `nome` continua recusando `null` (400). A tela deixou de bloquear: campo esvaziado é enviado como `null`, e a mensagem antiga saiu. Registrado em `CONTRATO-PESSOAS.md` (decisão 9).
 3. **Candidato sem resumo de confirmação nem passos.** O design do candidato tem um resumo antes de enviar e navegação por passos; isso muda o fluxo e não foi feito. Nenhuma rota nova é necessária; é decisão de produto.
 
 Decisão do dono (2026-12-05, registrada na revisão da etapa 2): **não** haverá `POST /pessoas/painel/buscar`. A busca de Pessoas fica no front, sobre a lista já carregada (até 500 itens), e só o filtro de situação vai à API. O termo digitado nunca vai para a URL.

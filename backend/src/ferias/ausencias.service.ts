@@ -1,14 +1,16 @@
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
-  BadRequestException,
+  NotFoundException,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { diaCivil } from '../comum/datas';
 import { CriptografiaService } from '../criptografia/criptografia.service';
+import { ModulosService } from '../modulos/modulos.service';
 import { diaCivilValido, diaComoData } from '../pessoas/regras';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import {
@@ -19,14 +21,15 @@ import {
 import { AusenciaDto, SELECAO_AUSENCIA } from './ausencia-dto';
 import {
   auditarLeituraDeTexto,
+  cifrarEspecie,
   cifrarObservacao,
   exigirAusencia,
-  ausenciasQueOcupam,
   paraDtoAusencia,
   travarVinculo,
   Tx,
 } from './ausencia-base';
 import {
+  exigirCamposDaFolha,
   exigirPeriodo,
   observacaoValida,
   situacaoInicial,
@@ -34,6 +37,10 @@ import {
   validarAusencia,
 } from './regras';
 import { type Relogio, RELOGIO } from './relogio';
+import {
+  outrasParaSobreposicao,
+  verificarBloqueioAusencia,
+} from './bloqueio-saude';
 
 export type CalendarioDeAusencias = {
   dias: { data: string; ausentes: number }[];
@@ -63,16 +70,18 @@ export class AusenciasService {
     private readonly auditoria: AuditoriaService,
     private readonly criptografia: CriptografiaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
+    private readonly modulos: ModulosService,
   ) {}
 
   async criar(
     escritorioId: string,
     usuarioId: string,
     dto: CriarAusenciaDto,
-  ): Promise<AusenciaDto> {
+  ): Promise<AusenciaDto & { alerta?: string }> {
     const inicio = diaCivilValido(dto.inicio, 'inicio');
     const fim = diaCivilValido(dto.fim, 'fim');
     exigirPeriodo(inicio, fim);
+    exigirCamposDaFolha(dto.tipo, dto);
     const observacao = observacaoValida(dto.observacao);
     const id = randomUUID();
     const agora = this.relogio();
@@ -84,8 +93,23 @@ export class AusenciasService {
           { tipo: dto.tipo, inicio, fim },
           vinculo,
           agora,
-          await ausenciasQueOcupam(tx, escritorioId, dto.vinculoId),
+          await outrasParaSobreposicao(
+            tx,
+            this.modulos,
+            escritorioId,
+            dto.vinculoId,
+            dto.tipo,
+          ),
         );
+        const { bloqueio, alerta } = await verificarBloqueioAusencia(
+          tx,
+          this.modulos,
+          escritorioId,
+          dto.vinculoId,
+          dto.tipo,
+          { inicio, fim },
+        );
+        if (bloqueio) throw new ConflictException(bloqueio);
         const criada = await tx.ausencia.create({
           data: {
             id,
@@ -95,6 +119,16 @@ export class AusenciasService {
             inicio: diaComoData(inicio),
             fim: diaComoData(fim),
             situacao: situacaoInicial(dto.tipo),
+            abonoDias: dto.abonoDias ?? null,
+            especie:
+              dto.especie == null
+                ? null
+                : cifrarEspecie(
+                    this.criptografia,
+                    escritorioId,
+                    id,
+                    dto.especie,
+                  ),
             observacao:
               observacao === null
                 ? null
@@ -115,7 +149,8 @@ export class AusenciasService {
           'Ausencia',
           id,
         );
-        return this.paraDto(escritorioId, criada);
+        const resposta = this.paraDto(escritorioId, criada);
+        return alerta === null ? resposta : { ...resposta, alerta };
       },
       { usuarioId },
     );
@@ -267,11 +302,13 @@ export class AusenciasService {
     usuarioId: string,
     id: string,
     dto: AtualizarAusenciaDto,
-  ): Promise<AusenciaDto> {
+  ): Promise<AusenciaDto & { alerta?: string }> {
     if (
       dto.inicio === undefined &&
       dto.fim === undefined &&
-      dto.observacao === undefined
+      dto.observacao === undefined &&
+      dto.abonoDias === undefined &&
+      dto.especie === undefined
     ) {
       throw new BadRequestException('nada para alterar');
     }
@@ -303,19 +340,55 @@ export class AusenciasService {
             'pedido nao pode ser alterado por aqui; use aprovar, recusar ou desfazer',
           );
         }
+        exigirCamposDaFolha(atual.tipo as TipoAusencia, dto);
+        if (dto.abonoDias !== undefined || dto.especie !== undefined) {
+          await this.exigirCompetenciaNaoFechada(
+            tx,
+            escritorioId,
+            atual.vinculoId,
+            diaCivil(atual.inicio),
+            diaCivil(atual.fim),
+          );
+        }
         const inicio = inicioNovo ?? diaCivil(atual.inicio);
         const fim = fimNovo ?? diaCivil(atual.fim);
+        let alerta: string | null = null;
         if (inicioNovo !== undefined || fimNovo !== undefined) {
           validarAusencia(
             { id, tipo: atual.tipo as TipoAusencia, inicio, fim },
             vinculo,
             agora,
-            await ausenciasQueOcupam(tx, escritorioId, atual.vinculoId),
+            await outrasParaSobreposicao(
+              tx,
+              this.modulos,
+              escritorioId,
+              atual.vinculoId,
+              atual.tipo,
+            ),
           );
+          const { bloqueio, alerta: alertaNovo } =
+            await verificarBloqueioAusencia(
+              tx,
+              this.modulos,
+              escritorioId,
+              atual.vinculoId,
+              atual.tipo,
+              { inicio, fim },
+              id,
+            );
+          if (bloqueio) throw new ConflictException(bloqueio);
+          alerta = alertaNovo;
         }
         const dados: Prisma.AusenciaUpdateManyMutationInput = {};
         if (inicioNovo !== undefined) dados.inicio = diaComoData(inicioNovo);
         if (fimNovo !== undefined) dados.fim = diaComoData(fimNovo);
+        if (dto.abonoDias !== undefined) dados.abonoDias = dto.abonoDias;
+        if (dto.especie !== undefined) {
+          dados.especie =
+            dto.especie === null
+              ? null
+              : cifrarEspecie(this.criptografia, escritorioId, id, dto.especie);
+        }
         if (observacao !== undefined) {
           dados.observacao =
             observacao === null
@@ -343,7 +416,8 @@ export class AusenciasService {
           'Ausencia',
           id,
         );
-        return this.obter(tx, escritorioId, id);
+        const resposta = await this.obter(tx, escritorioId, id);
+        return alerta === null ? resposta : { ...resposta, alerta };
       },
       { usuarioId },
     );
@@ -415,6 +489,44 @@ export class AusenciasService {
       },
       { usuarioId },
     );
+  }
+
+  // Competencia FECHADA que cubre o periodo bloqueia a troca de abono ou especie (reabrir antes).
+  // CONSOLIDADA ou CALCULADA: vale reconsolidar a competencia para o calculo usar o novo valor.
+  private async exigirCompetenciaNaoFechada(
+    tx: Prisma.TransactionClient,
+    escritorioId: string,
+    vinculoId: string,
+    inicio: string,
+    fim: string,
+  ): Promise<void> {
+    const vinculo = await tx.vinculo.findFirst({
+      where: { id: vinculoId, escritorioId },
+      select: { empresaClienteId: true },
+    });
+    if (!vinculo) throw new NotFoundException('nao encontrado');
+    const indiceDe = (dia: string) => {
+      const [ano, mes] = dia.split('-').map(Number);
+      return ano * 12 + mes - 1;
+    };
+    const fechadas = await tx.competenciaFolha.findMany({
+      where: {
+        escritorioId,
+        empresaClienteId: vinculo.empresaClienteId,
+        estado: 'FECHADA',
+        ano: { gte: Number(inicio.slice(0, 4)), lte: Number(fim.slice(0, 4)) },
+      },
+      select: { ano: true, mes: true },
+    });
+    const cruza = fechadas.some((c) => {
+      const indice = c.ano * 12 + c.mes - 1;
+      return indice >= indiceDe(inicio) && indice <= indiceDe(fim);
+    });
+    if (cruza) {
+      throw new ConflictException(
+        'competencia fechada: reabra a competencia antes de alterar a ausencia',
+      );
+    }
   }
 
   private async obter(

@@ -9,7 +9,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Icone } from '../../../../../compartilhado/icone/icone';
+import {
+  Icone,
+  type NomeIcone,
+} from '../../../../../compartilhado/icone/icone';
 import type { ErroApi } from '../../../../../nucleo/http/erro-api';
 import { rotuloTipo } from '../../../../../compartilhado/rotulos-documento';
 import {
@@ -32,6 +35,14 @@ import {
   validarArquivo,
 } from '../../../dominio/regras-arquivo';
 import { AvisoErro } from '../../../../../compartilhado/aviso-erro/aviso-erro';
+
+interface FonteDeEnvio {
+  readonly id: string;
+  readonly rotulo: string;
+  readonly icone: NomeIcone;
+  readonly aceite: string;
+  readonly captura?: string;
+}
 
 /** Passo 2 do candidato: envio e reenvio, um arquivo por vez. */
 @Component({
@@ -56,8 +67,37 @@ export class ListaDocumentos implements AfterViewInit {
 
   /* Lidas na hora de desenhar, não na criação do componente: as constantes vêm de
    * módulos carregados de forma preguiçosa, e o campo podia pegá-las ainda não definidas. */
-  protected aceitos(): string {
-    return ACEITOS_NO_SELETOR;
+  protected fontes(): FonteDeEnvio[] {
+    return [
+      {
+        id: 'camera',
+        rotulo: 'Câmera',
+        icone: 'camera',
+        aceite: 'image/*',
+        captura: 'environment',
+      },
+      { id: 'galeria', rotulo: 'Galeria', icone: 'imagem', aceite: 'image/*' },
+      {
+        id: 'arquivos',
+        rotulo: 'Arquivos',
+        icone: 'arquivo',
+        aceite: ACEITOS_NO_SELETOR,
+      },
+    ];
+  }
+
+  protected idDaFonte(tipo: string, fonte: FonteDeEnvio): string {
+    return `arquivo-${tipo}-${fonte.id}`;
+  }
+
+  protected rotuloBotao(documento: DocumentoPublico): string {
+    if (this.enviandoTipo() === documento.tipo) return 'Enviando…';
+    if (this.escolhendo() === documento.tipo) return 'Fechar';
+    return acaoDoDocumento(documento.situacao);
+  }
+
+  protected alternarEscolha(tipo: string): void {
+    this.escolhendo.update((atual) => (atual === tipo ? null : tipo));
   }
 
   protected textoAvisoIlegivel(): string {
@@ -68,6 +108,7 @@ export class ListaDocumentos implements AfterViewInit {
   protected readonly rotuloSituacao = rotuloSituacaoDocumento;
   protected readonly acaoDoDocumento = acaoDoDocumento;
   protected readonly enviandoTipo = signal<string | null>(null);
+  protected readonly escolhendo = signal<string | null>(null);
   protected readonly erros = signal<Record<string, string>>({});
 
   protected async aoEscolher(
@@ -77,6 +118,7 @@ export class ListaDocumentos implements AfterViewInit {
     const campo = evento.target as HTMLInputElement;
     const arquivo = campo.files?.[0] ?? null;
     campo.value = '';
+    this.escolhendo.set(null);
     if (!arquivo || this.enviandoTipo() !== null) return;
 
     const erroArquivo = validarArquivo(arquivo);

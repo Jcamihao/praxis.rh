@@ -54,8 +54,10 @@
         <prax-itens-modelo
           [itens]="servico.itens()"
           [editavel]="servico.podeEditar()"
+          [erros]="servico.errosItens()"
           (alternar)="servico.alternarObrigatorio($event)"
           (remover)="servico.remover($event)"
+          (renomear)="servico.renomear($event)"
         />
 
         @if (servico.podeEditar()) {

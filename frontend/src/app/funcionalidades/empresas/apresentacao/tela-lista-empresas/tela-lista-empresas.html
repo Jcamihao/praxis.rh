@@ -40,9 +40,7 @@
     </section>
   } @else if (servico.itens().length === 0) {
     <section class="cartao vazio">
-      <span class="frase-vazio"
-        >Nenhuma empresa ainda. Cadastre a primeira.</span
-      >
+      <span class="frase-vazio">Nenhuma empresa cadastrada.</span>
       @if (podeCadastrar()) {
         <button type="button" class="nova" (click)="servico.abrirFormulario()">
           Nova empresa

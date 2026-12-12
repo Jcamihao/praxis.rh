@@ -1,0 +1,24 @@
+<prax-dialogo-modal
+  titulo="Exportar"
+  largura="min(560px, calc(100% - 32px))"
+  (fechar)="fechar.emit()"
+>
+  <span class="texto">{{ competencia() }}</span>
+  <div class="guarda">
+    <prax-icone nome="escudo-alerta" />
+    <span>O arquivo tem valores de pagamento por pessoa. Guarde com acesso restrito, não anexe em e-mail nem deixe em pasta aberta.</span>
+  </div>
+  @if (erro(); as texto) {
+    <span class="erro" role="alert"><prax-icone nome="alerta" />{{ texto }}</span>
+  }
+  <div class="opcoes">
+    <button type="button" class="opcao" [disabled]="ocupado()" (click)="exportar.emit('json')">
+      <span class="titulo"><prax-icone nome="file-json" />Baixar JSON</span>
+      <span class="ajuda">Completo, com todas as verbas.</span>
+    </button>
+    <button type="button" class="opcao" [disabled]="ocupado()" (click)="exportar.emit('csv')">
+      <span class="titulo"><prax-icone nome="file-spreadsheet" />Baixar CSV</span>
+      <span class="ajuda">Resumo, uma linha por verba.</span>
+    </button>
+  </div>
+</prax-dialogo-modal>

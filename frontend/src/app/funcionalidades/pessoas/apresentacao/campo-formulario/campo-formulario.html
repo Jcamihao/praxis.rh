@@ -14,6 +14,7 @@
     <select
       [id]="idCampo()"
       [class.com-erro]="!!erro()"
+      [disabled]="desabilitado()"
       [attr.aria-invalid]="erro() ? 'true' : null"
       [attr.aria-describedby]="erro() ? idCampo() + '-erro' : null"
       (change)="aoEscolher($event)"
@@ -31,6 +32,7 @@
       type="text"
       autocomplete="off"
       [class.com-erro]="!!erro()"
+      [disabled]="desabilitado()"
       [attr.inputmode]="modo()"
       [attr.maxlength]="tamanhoMaximo()"
       [attr.placeholder]="placeholder() || null"

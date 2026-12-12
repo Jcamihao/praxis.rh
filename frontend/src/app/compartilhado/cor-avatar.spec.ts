@@ -10,10 +10,16 @@ describe('indiceCorAvatar', () => {
     }
   });
 
-  it('é estável e ignora caixa e espaços nas pontas', () => {
+  it('é estável e ignora espaços nas pontas', () => {
     expect(indiceCorAvatar('Camila Duarte')).toBe(
-      indiceCorAvatar('  camila duarte '),
+      indiceCorAvatar('  Camila Duarte '),
     );
+  });
+
+  it('segue o cálculo do protótipo (hash 31 sobre o nome)', () => {
+    expect(indiceCorAvatar('Otávio Barros')).toBe(5);
+    expect(indiceCorAvatar('Marcos Teixeira')).toBe(4);
+    expect(indiceCorAvatar('Rafael Moura')).toBe(2);
   });
 
   it('nomes diferentes podem cair em cores diferentes', () => {

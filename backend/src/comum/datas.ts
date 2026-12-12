@@ -8,6 +8,14 @@ export function numeroDoDia(data: string): number {
   const [ano, mes, dia] = data.split('-').map(Number);
   return Date.UTC(ano, mes - 1, dia) / MS_POR_DIA;
 }
+
+// Soma dias de calendario a uma data civil AAAA-MM-DD (passado ou futuro), devolvendo data
+// civil. Usado pelos prazos do DP (offset do evento) sem nunca mexer em instante nem fuso.
+export function somarDias(dataIso: string, dias: number): string {
+  return new Date((numeroDoDia(dataIso) + dias) * MS_POR_DIA)
+    .toISOString()
+    .slice(0, 10);
+}
 const FORMATO_DIA = new Intl.DateTimeFormat('en-CA', {
   timeZone: FUSO_ESCRITORIO,
   year: 'numeric',

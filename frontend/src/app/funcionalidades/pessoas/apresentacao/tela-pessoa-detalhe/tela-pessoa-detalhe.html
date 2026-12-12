@@ -52,6 +52,16 @@
       >
         Admissões ligadas<span class="contagem">{{ d.admissoes.length }}</span>
       </button>
+      <button
+        type="button"
+        role="tab"
+        class="aba"
+        [class.ativa]="servico.aba() === 'folha'"
+        [attr.aria-selected]="servico.aba() === 'folha'"
+        (click)="abrir('folha')"
+      >
+        Folha<span class="contagem" aria-hidden="true"></span>
+      </button>
     </div>
   }
 </section>
@@ -76,6 +86,18 @@
       }
       @case ('admissoes') {
         <prax-secao-admissoes />
+      }
+      @case ('folha') {
+        @if (servico.vinculoDoHero(); as v) {
+          <prax-tela-folha-pessoa
+            [vinculoId]="v.id"
+            [empresaClienteId]="v.empresaClienteId"
+          />
+        } @else {
+          <p class="frase">
+            Sem vínculo ainda. A folha aparece depois do primeiro vínculo.
+          </p>
+        }
       }
     }
   }

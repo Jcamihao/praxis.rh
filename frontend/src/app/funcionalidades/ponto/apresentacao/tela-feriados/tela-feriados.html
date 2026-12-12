@@ -1,0 +1,137 @@
+<section class="hero" aria-labelledby="titulo-feriados">
+  <a class="voltar" routerLink="/ponto"
+    ><prax-icone nome="seta-esquerda" />Ponto</a
+  >
+  <div class="texto">
+    <h1 id="titulo-feriados">
+      Feriados<span class="ponto" aria-hidden="true">.</span>
+    </h1>
+    <p class="subtitulo">
+      Feriados e dias sem expediente. Valem para o escritório inteiro.
+    </p>
+  </div>
+  <div class="abas" role="tablist" aria-label="Anos">
+    @for (ano of servico.anos(); track ano) {
+      <button
+        type="button"
+        role="tab"
+        class="aba"
+        [attr.aria-label]="'Feriados de ' + ano"
+        [class.ativa]="servico.ano() === ano"
+        [attr.aria-selected]="servico.ano() === ano"
+        (click)="servico.mudarAno(ano)"
+      >
+        {{ ano }}<span class="contador">{{ servico.contagemAba(ano) }}</span>
+      </button>
+    }
+  </div>
+</section>
+
+<div class="miolo">
+  @if (servico.erro(); as texto) {
+    <section class="estado erro" role="alert">
+      <p class="frase"><prax-icone nome="alerta" />{{ texto }}</p>
+      <button type="button" class="contorno" (click)="tentarDeNovo()">
+        <prax-icone nome="recarregar" />Tentar de novo
+      </button>
+    </section>
+  } @else {
+    <div class="notice">
+      <prax-icone nome="info" /><span
+        >Quem trabalhar num feriado ganha crédito no banco de horas.</span
+      >
+    </div>
+    <prax-secao-editorial
+      idTitulo="titulo-ano"
+      numero="01"
+      [titulo]="'' + servico.ano()"
+      [resumo]="servico.contagem(servico.ano())"
+      [comLinha]="true"
+    >
+      <div class="cartao">
+        @if (servico.carregandoAno()) {
+          <prax-esqueleto-lista rotulo="Carregando os feriados" />
+        } @else if (servico.feriadosAno(); as lista) {
+          @if (!lista.length) {
+            <span class="nada"
+              >Nenhum feriado em {{ servico.ano() }}. Adicione o primeiro.</span
+            >
+          }
+          @for (feriado of lista; track feriado.id) {
+            <div class="feriado">
+              <span class="data"
+                ><b>{{ diaMes(feriado.dia) }}</b
+                ><span class="semana">{{
+                  semanaCurta(feriado.dia)
+                }}</span></span
+              >
+              <span class="nome">{{ feriado.nome }}</span>
+              <button
+                type="button"
+                class="remover"
+                [attr.aria-label]="'Remover feriado ' + feriado.nome"
+                [disabled]="servico.ocupado()"
+                (click)="servico.remover(feriado)"
+              >
+                <prax-icone nome="fechar" />
+              </button>
+            </div>
+          }
+        }
+      </div>
+    </prax-secao-editorial>
+
+    <prax-secao-editorial
+      idTitulo="titulo-adicionar"
+      numero="02"
+      titulo="Adicionar"
+      resumo="Feriado local ou dia sem expediente."
+    >
+      <form
+        class="formulario"
+        novalidate
+        (submit)="$event.preventDefault(); adicionar()"
+      >
+        <div class="linha">
+          <prax-campo-formulario
+            class="campo-data"
+            idCampo="feriado-dia"
+            rotulo="Data"
+            placeholder="dd/mm/aaaa"
+            modo="numeric"
+            [tamanhoMaximo]="10"
+            [mascara]="mascararData"
+            [valor]="dia()"
+            [erro]="erros().dia ?? null"
+            (alterou)="dia.set($event); erros.set({})"
+          />
+          <prax-campo-formulario
+            class="campo-nome"
+            idCampo="feriado-nome"
+            rotulo="Nome"
+            placeholder="Ex.: Aniversário da cidade"
+            [tamanhoMaximo]="80"
+            [contador]="nome().length + '/80'"
+            [valor]="nome()"
+            [erro]="erros().nome ?? null"
+            (alterou)="nome.set($event); erros.set({})"
+          />
+        </div>
+        @if (servico.erroForm(); as texto) {
+          <prax-aviso-erro [texto]="texto" />
+        }
+        <button type="submit" class="azul" [disabled]="servico.ocupado()">
+          <prax-icone nome="mais" />Adicionar feriado
+        </button>
+      </form>
+    </prax-secao-editorial>
+  }
+
+  @if (servico.toast(); as aviso) {
+    <prax-toast
+      [texto]="aviso.texto"
+      [comDesfazer]="!!aviso.desfazer"
+      (desfazer)="aviso.desfazer?.()"
+    />
+  }
+</div>

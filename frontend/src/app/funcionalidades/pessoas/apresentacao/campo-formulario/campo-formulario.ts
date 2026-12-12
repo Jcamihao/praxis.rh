@@ -27,6 +27,8 @@ export class CampoFormulario {
   readonly tipo = input<'texto' | 'select'>('texto');
   readonly valor = input('');
   readonly opcional = input(false);
+  /** Dado que o backend ainda não guarda: a caixa aparece como no design, mas não aceita digitação. */
+  readonly desabilitado = input(false);
   readonly contador = input('');
   readonly placeholder = input('');
   readonly modo = input('text');

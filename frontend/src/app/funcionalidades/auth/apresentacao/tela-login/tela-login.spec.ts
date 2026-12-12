@@ -72,7 +72,7 @@ describe('TelaLogin', () => {
     await submeter();
 
     expect(entrar).toHaveBeenCalledWith('ana@escritorio.com', 'senha-123');
-    expect(irPara).toHaveBeenCalledWith(['/']);
+    expect(irPara).toHaveBeenCalledWith(['/inicio']);
   });
 
   it('401 mostra a mesma mensagem para os dois campos', async () => {
@@ -86,7 +86,7 @@ describe('TelaLogin', () => {
     preencher('input[type=password]', 'errada');
     await submeter();
 
-    expect(alerta()).toBe('E-mail ou senha não conferem. Tente de novo.');
+    expect(alerta()).toBe('E-mail ou senha não conferem.');
     expect(irPara).not.toHaveBeenCalled();
   });
 

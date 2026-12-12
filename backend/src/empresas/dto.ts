@@ -12,6 +12,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { ItemModeloDto } from '../modelos/item-modelo.dto';
+import type { PerfilContabil } from './perfil-contabil.regras';
 
 export type EmpresaDto = {
   id: string;
@@ -19,6 +20,8 @@ export type EmpresaDto = {
   cnpj: string;
   criadoEm: string;
 };
+
+export type EmpresaDetalheDto = EmpresaDto & { perfilContabil: PerfilContabil };
 
 export class CriarEmpresaDto {
   // Espacos nas pontas saem antes de validar: nome so com espacos vira vazio e e recusado.

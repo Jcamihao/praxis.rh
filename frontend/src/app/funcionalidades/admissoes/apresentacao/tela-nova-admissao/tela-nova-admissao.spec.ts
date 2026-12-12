@@ -152,7 +152,7 @@ describe('TelaNovaAdmissao', () => {
     });
     const mensagem = t.elemento.querySelector('.mensagem')!.textContent ?? '';
     expect(mensagem).toContain(
-      `${window.location.origin}/app/admissao/TOKEN43CARACTERES`,
+      `${window.location.origin}/admissao/TOKEN43CARACTERES`,
     );
     expect(mensagem).not.toContain('Maria');
 

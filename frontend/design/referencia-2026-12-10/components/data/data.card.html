@@ -1,0 +1,24 @@
+<!-- @dsCard group="Components" viewport="700x380" name="Data" -->
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+<script src="../../components/ds-loader.js"></script>
+<style>body{background:#F4F4F2;padding:20px;box-sizing:border-box}</style>
+</head><body><div id="root"></div>
+<script type="text/babel">
+const NS = window.DS || {};
+
+const { Avatar, ExpandableRow, DetailGrid, BarRow, StatusPill } = NS;
+function Demo(){ const [o,setO]=React.useState(true);
+return <div style={{display:'flex',flexDirection:'column',gap:14}}>
+  <div style={{display:'flex',gap:10,alignItems:'center'}}><Avatar name="Ana Ribeiro" size={34}/><Avatar name="Lucas Ferreira"/><Avatar initials="MS" tone="dark" size={48}/><Avatar initials="BC" tone="accent" size={30}/></div>
+  <ExpandableRow title="Ana Ribeiro" subtitle="Product designer" open={o} onToggle={()=>setO(!o)} meta={<><span style={{flex:'0 0 60px',fontVariantNumeric:'tabular-nums'}}>08:41</span><StatusPill status="presente" variant="plain"/></>}>
+    <DetailGrid items={[{label:'Na empresa desde',value:'mar 2022'},{label:'Gestor',value:'Henrique Alves'},{label:'Saldo de férias',value:'18 dias'},{label:'Banco de horas'}]}/>
+  </ExpandableRow>
+  <div><BarRow label="Em conferência" shape="accent" value={6} max={6}/><BarRow label="Completas" shape="filled" value={2} max={6}/><BarRow label="Bruno C." value={14} max={14} display="+14h" diverging/><BarRow label="João Pedro M." value={-6} max={14} display="−6h" diverging/></div>
+</div>; }
+ReactDOM.createRoot(root).render(<Demo/>);
+</script></body></html>

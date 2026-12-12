@@ -194,10 +194,12 @@ describe('POST /admissoes', () => {
       201,
     );
     expect(Object.keys(corpo(r)).sort()).toEqual([
+      'emailLink',
       'id',
       'linkExpiraEm',
       'token',
     ]);
+    expect(corpo(r).emailLink).toBe('SEM_EMAIL');
     expect(corpo(r).id).toMatch(UUID_RE);
     tokenA = corpo(r).token as string;
     admissaoA = corpo(r).id as string;

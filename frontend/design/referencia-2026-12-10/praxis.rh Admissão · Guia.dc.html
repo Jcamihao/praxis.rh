@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;900&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F4F2;color:#0B0B0C;font-family:'Red Hat Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#0B0B0C;text-decoration:underline;text-underline-offset:3px}
+a:hover{color:#55555A}
+input,button{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height:100vh">
+  <div style="background:#0B0B0C;color:#fff">
+    <section style="max-width:1200px;margin:0 auto;padding:32px 32px 44px;display:flex;flex-direction:column;gap:28px">
+      <div style="display:flex;align-items:baseline;font-family:'Red Hat Display';font-weight:900;font-size:30px;letter-spacing:-0.045em;line-height:1">praxis<span style="display:inline-block;width:0.22em;height:0.22em;border-radius:50%;background:#38B6FF;margin:0 0.05em"></span>rh</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <h1 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:clamp(44px,5.6vw,76px);line-height:0.92;letter-spacing:-0.05em">Guia de componentes<span style="color:#38B6FF">.</span></h1>
+        <span style="font-size:16px;line-height:1.5;color:#C9C9CC;max-width:680px">Componentes novos do módulo de admissão e onde aparece cada texto. Os textos marcados como “revisar” podem ser trocados à vontade. Todos ficam no objeto <b style="color:#fff">T</b>, no topo da lógica de cada arquivo.</span>
+      </div>
+    </section>
+  </div>
+
+  <main style="max-width:1200px;margin:0 auto;padding:32px 32px 96px;display:flex;flex-direction:column">
+
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 40px;border-bottom:1px solid #DEDEDA">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Etiquetas de status<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Cada status tem uma forma própria além da cor, então nunca depende só dela.</span></div>
+      <div style="flex:1 1 560px;min-width:0;display:flex;flex-direction:column;gap:28px">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <span style="font-size:13px;font-weight:700;color:#55555A">Admissão · painel</span>
+          <sc-for list="{{ admStatus }}" as="x" hint-placeholder-count="5">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:12px 0;border-top:1px solid #DEDEDA">
+              <span style="flex:0 0 230px;display:inline-flex"><span style="display:inline-flex;align-items:center;padding:3px 8px;border-radius:{{ x.tagR }};background:{{ x.tagBg }};border:1px dashed {{ x.tagBd }};color:{{ x.tagFg }};font-size:14px;font-weight:500;line-height:1.15;white-space:nowrap">{{ x.label }}</span></span>
+              <span style="flex:1 1 240px;font-size:14px;line-height:1.45;color:#55555A">{{ x.desc }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <span style="font-size:13px;font-weight:700;color:#55555A">Documento · painel</span>
+          <sc-for list="{{ docStatus }}" as="x" hint-placeholder-count="4">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:12px 0;border-top:1px solid #DEDEDA">
+              <span style="flex:0 0 230px;display:inline-flex"><span style="display:inline-flex;align-items:center;padding:3px 8px;border-radius:{{ x.tagR }};background:{{ x.tagBg }};border:1px dashed {{ x.tagBd }};color:{{ x.tagFg }};font-size:14px;font-weight:500;line-height:1.15;white-space:nowrap">{{ x.label }}</span></span>
+              <span style="flex:1 1 240px;font-size:14px;line-height:1.45;color:#55555A">{{ x.desc }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <span style="font-size:13px;font-weight:700;color:#55555A">Documento · candidato (nunca “aprovado”)</span>
+          <sc-for list="{{ candStatus }}" as="x" hint-placeholder-count="3">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:12px 0;border-top:1px solid #DEDEDA">
+              <span style="flex:0 0 230px;display:inline-flex"><span style="display:inline-flex;align-items:center;padding:3px 8px;border-radius:{{ x.tagR }};background:{{ x.tagBg }};border:1px dashed {{ x.tagBd }};color:{{ x.tagFg }};font-size:14px;font-weight:500;line-height:1.15;white-space:nowrap">{{ x.label }}</span></span>
+              <span style="flex:1 1 240px;font-size:14px;line-height:1.45;color:#55555A">{{ x.desc }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <span style="font-size:13px;font-weight:700;color:#55555A">Prazo até o início · lista</span>
+          <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:12px 0;border-top:1px solid #DEDEDA">
+            <span style="font-size:13px;font-weight:700;color:#55555A">daqui a 12 dias</span>
+            <span style="padding:3px 10px;border-radius:999px;background:#38B6FF;font-size:12px;font-weight:700">daqui a 4 dias</span>
+            <span style="padding:3px 10px;border-radius:999px;background:#38B6FF;font-size:12px;font-weight:700">hoje</span>
+            <span style="padding:3px 10px;border-radius:999px;background:#0B0B0C;color:#fff;font-size:12px;font-weight:700">atrasada há 2 dias</span>
+            <span style="flex:1 1 240px;font-size:14px;line-height:1.45;color:#55555A">O destaque só aparece quando faltam até 7 dias e a admissão ainda não está completa.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 40px;border-bottom:1px solid #DEDEDA">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">02</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Avisos<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Três pesos. O preto é reservado para o que exige atenção.</span></div>
+      <div style="flex:1 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700;color:#55555A">Informativo · fundo branco</span>
+          <div style="display:flex;gap:12px;align-items:center;padding:16px 20px;border-radius:16px;background:#fff;font-size:16px;font-weight:700"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg>A mudança vale só para admissões novas.</div></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700;color:#55555A">Sério · fundo preto, ícone azul</span>
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-radius:16px;background:#0B0B0C;color:#fff;font-size:16px;line-height:1.5;font-weight:700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38B6FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:1px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"></path><path d="M12 8v4M12 16h.01"></path></svg>O arquivo sai com CPF, RG e endereço em texto aberto. Guarde com cuidado e apague depois de usar.</div></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700;color:#55555A">Erro de campo · texto em negrito com ícone, borda do campo engrossa</span>
+          <div style="display:flex;flex-direction:column;gap:8px;max-width:380px">
+            <span style="font-size:14px;font-weight:700">CPF</span>
+            <span style="height:52px;padding:0 16px;border-radius:12px;border:2px solid #0B0B0C;background:#fff;font-size:16px;display:flex;align-items:center;font-variant-numeric:tabular-nums">123.456.789-00</span>
+            <span style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>CPF inválido. Confira os números.</span>
+          </div></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700;color:#55555A">Toast · confirmação de ação, some em 2,4 s</span>
+          <span style="align-self:flex-start;background:#0B0B0C;color:#fff;padding:12px 18px;border-radius:999px;font-size:14px;display:flex;align-items:center;gap:10px"><i style="width:8px;height:8px;border-radius:50%;background:#38B6FF"></i>Link copiado.</span></div>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 40px;border-bottom:1px solid #DEDEDA">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">03</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Carregando<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Esqueleto com o formato da tela final. No candidato, três pontos neutros, sem nome de ninguém.</span></div>
+      <div style="flex:1 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px">
+        <div aria-hidden="true" style="background:#fff;border-radius:20px;padding:8px 24px">
+          <sc-for list="{{ skel }}" as="k" hint-placeholder-count="3">
+            <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.6fr) minmax(0,1.4fr) 80px;gap:20px;align-items:center;padding:18px 0;border-bottom:1px solid #EDEDEA">
+              <div style="display:flex;flex-direction:column;gap:8px"><i style="display:block;height:16px;width:70%;border-radius:6px;background:#E6E6E2"></i><i style="display:block;height:12px;width:45%;border-radius:6px;background:#EDEDEA"></i></div>
+              <i style="display:block;height:14px;width:80%;border-radius:6px;background:#EDEDEA"></i><i style="display:block;height:14px;width:60%;border-radius:6px;background:#EDEDEA"></i><i style="display:block;height:14px;width:40px;border-radius:6px;background:#EDEDEA"></i>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;padding:20px;border-radius:20px;background:#fff">
+          <div style="display:flex;gap:8px"><i style="width:12px;height:12px;border-radius:50%;background:#0B0B0C"></i><i style="width:12px;height:12px;border-radius:50%;background:#38B6FF"></i><i style="width:12px;height:12px;border-radius:50%;background:#C9C9C5"></i></div>
+          <span style="font-size:15px;font-weight:500;color:#55555A">Abrindo sua admissão…</span>
+        </div>
+        <span style="font-size:14px;color:#55555A">Botões que enviam algo mostram o verbo no gerúndio (“Entrando…”, “Salvando…”, “Criando…”) e ficam com 50% de opacidade até a resposta.</span>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 40px;border-bottom:1px solid #DEDEDA">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">04</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Campos<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Rótulo sempre visível acima do campo. 52 px no painel, 54 px no celular. Foco com anel azul de 3 px.</span></div>
+      <div style="flex:1 1 560px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px">
+        <sc-for list="{{ fields }}" as="f" hint-placeholder-count="5">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <span style="font-size:12px;font-weight:700;color:#55555A">{{ f.state }}</span>
+            <span style="font-size:14px;font-weight:700">{{ f.label }}</span>
+            <span style="height:52px;padding:0 16px;border-radius:12px;box-sizing:border-box;border:{{ f.bd }};background:{{ f.bg }};outline:{{ f.ol }};outline-offset:2px;font-size:16px;display:flex;align-items:center;justify-content:space-between;color:{{ f.fg }}">{{ f.value }}<span style="font-size:13px;color:#55555A">{{ f.right }}</span></span>
+          </div>
+        </sc-for>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span style="font-size:12px;font-weight:700;color:#55555A">Interruptor</span>
+          <span style="font-size:14px;font-weight:700">Obrigatório</span>
+          <div style="display:flex;gap:20px;align-items:center;min-height:52px">
+            <span style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700"><span style="width:46px;height:28px;border-radius:999px;background:#0B0B0C;position:relative"><i style="position:absolute;top:4px;left:22px;width:20px;height:20px;border-radius:50%;background:#fff"></i></span>Obrigatório</span>
+            <span style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700"><span style="width:46px;height:28px;border-radius:999px;background:#C9C9C5;position:relative"><i style="position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff"></i></span>Opcional</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 24px">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">05</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Mapa de textos<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">{{ textCount }} textos. Os marcados “revisar” foram escritos por mim, não vieram do briefing.</span></div>
+      <div style="flex:1 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <sc-for list="{{ filters }}" as="c" hint-placeholder-count="3">
+            <button onClick="{{ c.onClick }}" style="cursor:pointer;border:0;height:38px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:700;background:{{ c.bg }};color:{{ c.fg }}">{{ c.label }}</button>
+          </sc-for>
+        </div>
+        <sc-for list="{{ groups }}" as="g" hint-placeholder-count="4">
+          <div style="display:flex;flex-direction:column;padding-top:12px">
+            <span style="font-family:'Red Hat Display';font-weight:700;font-size:20px;letter-spacing:-0.02em;padding-bottom:6px">{{ g.name }}</span>
+            <sc-for list="{{ g.items }}" as="x" hint-placeholder-count="5">
+              <div style="display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 80px;gap:16px;align-items:baseline;padding:11px 0;border-top:1px solid #DEDEDA;font-size:14px">
+                <span style="font-weight:500;line-height:1.45">“{{ x.text }}”</span>
+                <span style="color:#55555A;line-height:1.45">{{ x.where }}</span>
+                <span style="justify-self:end"><sc-if value="{{ x.rev }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#fff;font-size:12px;font-weight:700"><i style="width:7px;height:7px;border-radius:50%;background:#38B6FF"></i>revisar</span></sc-if></span>
+              </div>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const R = true;
+const TEXTS = [
+  ['Painel · Login', [
+    ['E-mail ou senha não conferem.', 'Abaixo dos campos, para qualquer erro'],
+    ['Muitas tentativas. Tente de novo em X minutos.', 'Aviso preto acima do botão Entrar'],
+    ['Sua sessão acabou. Entre de novo.', 'Aviso branco no topo do formulário'],
+  ]],
+  ['Painel · Admissões', [
+    ['Nenhuma admissão ainda. Crie a primeira.', 'Cartão branco no lugar da tabela'],
+    ['Não foi possível carregar a lista.', 'Cartão de erro, com Tentar de novo'],
+    ['Nenhuma admissão com esse status.', 'Tabela, quando o filtro não encontra nada', R],
+  ]],
+  ['Painel · Nova admissão', [
+    ['Escolha a empresa.', 'Abaixo do campo Empresa-cliente', R],
+    ['Escolha uma pessoa ou crie uma nova.', 'Abaixo do campo Pessoa', R],
+    ['O cargo precisa ter de 1 a 80 caracteres.', 'Abaixo do campo Cargo', R],
+    ['Informe a data de início.', 'Abaixo do campo Data de início', R],
+    ['Empresa ou pessoa não encontrada. Atualize a tela.', 'Faixa preta no topo do formulário'],
+    ['Este link aparece só agora. Se perder, gere um novo no detalhe da admissão.', 'Tela de sucesso, abaixo do link'],
+    ['Olá, [nome]! Para sua admissão na [empresa] precisamos dos seus documentos até [data]. Envie por aqui: [link]', 'Tela de sucesso, mensagem de cobrança editável'],
+  ]],
+  ['Painel · Detalhe da admissão', [
+    ['Ainda não preenchido', 'Dados da pessoa, campo vazio'],
+    ['O link anterior deixa de valer agora.', 'Modal Novo link, aviso preto'],
+    ['Olá, [nome]! Para sua admissão na [empresa] ainda precisamos de: [documentos]. Envie até [data] por aqui: [link]', 'Modal Novo link, mensagem de cobrança', R],
+    ['A admissão de [nome] na [empresa] será cancelada.', 'Modal Cancelar, primeira etapa', R],
+    ['Tem certeza? O link do candidato para de funcionar.', 'Modal Cancelar, segunda etapa'],
+    ['O arquivo sai com CPF, RG e endereço em texto aberto. Guarde com cuidado e apague depois de usar.', 'Modal Exportar e Baixar de novo'],
+    ['Você exportou muitas vezes. Tente de novo em X minutos.', 'Modal Exportar, acima dos botões'],
+    ['Admissão completa. Falta exportar.', 'Faixa branca acima de Documentos'],
+    ['Esta admissão está fechada. Não há mais ações além de baixar o CSV.', 'Faixa branca, status Exportada'],
+    ['Exportada em [data]', 'Faixa branca, linha de apoio'],
+    ['Admissão cancelada.', 'Faixa branca, status Cancelada'],
+    ['Admissão não encontrada.', 'Hero preto, no lugar do nome'],
+    ['Não foi possível carregar a admissão.', 'Cartão de erro, com Tentar de novo', R],
+    ['Esta admissão mudou enquanto você estava aqui. Recarregamos a versão atual.', 'Faixa preta, conflito 409', R],
+  ]],
+  ['Painel · Empresas e modelo', [
+    ['Nenhuma empresa cadastrada.', 'Cartão branco no lugar da tabela'],
+    ['Não foi possível carregar as empresas.', 'Cartão de erro', R],
+    ['CNPJ inválido.', 'Abaixo do campo CNPJ, sem repetir o valor'],
+    ['Informe o nome da empresa.', 'Abaixo do campo Nome', R],
+    ['Essa empresa já está cadastrada.', 'Abaixo do campo CNPJ', R],
+    ['A mudança vale só para admissões novas.', 'Aviso fixo no topo do modelo'],
+    ['Modelo salvo.', 'Ao lado do botão Salvar e em toast'],
+    ['Dê um nome ao documento.', 'Abaixo do item vazio', R],
+    ['Esse documento já está na lista.', 'Abaixo do item repetido', R],
+    ['O modelo precisa de pelo menos 1 documento.', 'Ao tentar remover o último', R],
+    ['O modelo aceita até 20 documentos.', 'Ao tentar adicionar o 21º', R],
+    ['Só administradores alteram o modelo.', 'Linha com cadeado, perfil Analista', R],
+  ]],
+  ['Candidato', [
+    ['Este link não está mais disponível. Fale com o RH da empresa para receber um novo.', 'Tela Link inválido'],
+    ['Não foi possível abrir agora. Tente de novo.', 'Abertura, erro de rede'],
+    ['Abrindo sua admissão…', 'Abertura, carregando', R],
+    ['Início em 14 dias. / Início hoje. / Início foi há 2 dias.', 'Topo preto, pílula de prazo'],
+    ['CPF inválido. Confira os números.', 'Dados pessoais, abaixo do CPF'],
+    ['A data de nascimento não pode ser no futuro.', 'Dados pessoais, abaixo da data', R],
+    ['Preencha este campo.', 'Dados pessoais, campo vazio', R],
+    ['Esta admissão já foi fechada. Não é mais possível alterar.', 'Dados e Documentos, aviso preto'],
+    ['Envie foto ou PDF de cada documento. PDF, JPG ou PNG, até 5 MB.', 'Documentos, abaixo do título', R],
+    ['Envie uma foto mais nítida ou um arquivo legível.', 'Documento com situação Ilegível'],
+    ['Arquivo maior que 5 MB. Envie um arquivo menor.', 'Documento, erro de envio'],
+    ['Arquivo vazio. Escolha outro.', 'Documento, erro de envio'],
+    ['Formato não aceito. Envie PDF, JPG ou PNG.', 'Documento, erro de envio'],
+    ['Muitos envios. Tente mais tarde.', 'Documentos, aviso preto no topo'],
+    ['Nenhum documento para enviar. Fale com o RH.', 'Documentos, lista vazia'],
+    ['Recebemos seus dados. Não é mais preciso enviar nada por aqui. Fale com o RH se tiver dúvida.', 'Tela Admissão fechada', R],
+    ['Tudo certo. Seu RH vai conferir os documentos.', 'Tela Confirmação, título'],
+    ['Se o RH pedir, você pode reenviar qualquer documento por este mesmo link.', 'Tela Confirmação, apoio', R],
+  ]],
+];
+
+function TAG(l) {
+  const B = ['Completa','Aprovado','Enviado','Entregue','Ativo','Salvo','Concedido','Presente','Configurado'], Y = ['Aguardando candidato','Em conferência','Para conferir','Pendente','Atrasado','Atrasada','Enviando'], P = ['Ilegível','Falhou','Erro','Indisponível'], DSH = ['Falta','Não enviado','Não configurado','Ausente'], V = ['Exportada','Em férias'];
+  const bg = B.includes(l) ? '#C3D2F0' : Y.includes(l) ? '#F4D56A' : P.includes(l) ? '#F7CDEA' : V.includes(l) ? '#A9BFEA' : DSH.includes(l) ? 'transparent' : '#EDEDEA';
+  const d = DSH.includes(l);
+  return { tagBg: bg, tagBd: d ? '#55555A' : 'transparent', tagR: d ? '999px' : '6px', tagFg: d ? '#55555A' : '#0B0B0C' };
+}
+const AVC = ['#EDD47A','#AEBB7F','#A9BFEA','#F4D56A','#F7CDEA']; function avOf(n) { let s = 0; for (const c of n) s = (s * 31 + c.charCodeAt(0)) >>> 0; return AVC[s % AVC.length]; }
+class Component extends DCLogic {
+  state = { f: 'todos' };
+  renderVals() {
+    const f = this.state.f;
+    const groups = TEXTS.map(([name, items]) => ({ name, items: items.filter(x => f === 'todos' || (f === 'rev' ? x[2] : !x[2])).map(([text, where, rev]) => ({ text, where, rev: !!rev })) })).filter(g => g.items.length);
+    const all = TEXTS.flatMap(g => g[1]);
+    const pill = k => ({ bg: f === k ? '#0B0B0C' : '#fff', fg: f === k ? '#fff' : '#0B0B0C', onClick: () => this.setState({ f: k }) });
+    return {
+      admStatus: [
+        ['Aguardando candidato', '9px', '9px', '50%', 'transparent', '1.5px solid #55555A', 'O link foi enviado e nenhum documento chegou ainda.'],
+        ['Em conferência', '9px', '9px', '50%', '#38B6FF', '0', 'Já chegou pelo menos um documento.'],
+        ['Completa', '9px', '9px', '50%', '#0B0B0C', '0', 'Todos os obrigatórios foram aprovados.'],
+        ['Exportada', '9px', '9px', '2px', '#0B0B0C', '0', 'CSV baixado; só leitura.'],
+        ['Cancelada', '11px', '2px', '2px', '#55555A', '0', 'Link desativado; só leitura.'],
+      ].map(([label, w, h, r, bg, bd, desc]) => ({ label, w, h, r, bg, bd, desc, ...TAG(label) })),
+      docStatus: [
+        ['Falta', '50%', 'transparent', '1.5px dashed #55555A', 'Sem ação.'],
+        ['Para conferir', '50%', '#38B6FF', '0', 'Ações: Ver arquivo, Aprovar, Marcar ilegível.'],
+        ['Aprovado', '50%', '#0B0B0C', '0', 'Ações: Ver arquivo, Marcar ilegível.'],
+        ['Ilegível', '2px', '#fff', '2px solid #0B0B0C', 'Ação: Ver arquivo.'],
+      ].map(([label, r, bg, bd, desc]) => ({ label, r, bg, bd, desc, ...TAG(label) })),
+      candStatus: [
+        ['Falta', '50%', 'transparent', '1.5px dashed #55555A', 'Botão azul Enviar.'],
+        ['Enviado', '50%', '#0B0B0C', '0', 'Botão contornado Reenviar. Aparece também para documentos já aprovados pelo RH.'],
+        ['Ilegível', '2px', '#fff', '2px solid #0B0B0C', 'Botão azul Reenviar e o pedido de foto mais nítida.'],
+      ].map(([label, r, bg, bd, desc]) => ({ label, r, bg, bd, desc, ...TAG(label) })),
+      skel: [1, 2, 3],
+      fields: [
+        ['Padrão', 'Cargo', 'Auxiliar administrativo', '1.5px solid #D6D6D2', '#fff', 'none', '#0B0B0C', '23/80'],
+        ['Foco', 'E-mail', 'marina@contabilbase.com.br', '1.5px solid #D6D6D2', '#fff', '3px solid #38B6FF', '#0B0B0C', ''],
+        ['Erro', 'CPF', '123.456.789-00', '2px solid #0B0B0C', '#fff', 'none', '#0B0B0C', ''],
+        ['Vazio', 'RG', 'Número do RG', '1.5px solid #D6D6D2', '#fff', 'none', '#8A8A8F', ''],
+        ['Somente leitura', 'Nome', 'Lucas Ferreira', '0', '#EDEDEA', 'none', '#0B0B0C', ''],
+      ].map(([state, label, value, bd, bg, ol, fg, right]) => ({ state, label, value, bd, bg, ol, fg, right })),
+      textCount: all.length,
+      filters: [{ label: 'Todos', ...pill('todos') }, { label: `Revisar · ${all.filter(x => x[2]).length}`, ...pill('rev') }, { label: 'Do briefing', ...pill('brief') }],
+      groups,
+    };
+  }
+}
+</script>
+</body>
+</html>

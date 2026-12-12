@@ -8,6 +8,6 @@ import { LimiteExportacao } from './limite-exportacao';
 @Module({
   imports: [AuditoriaModule, PessoasModule, LimiteTentativasModule],
   providers: [ExportacaoService, LimiteExportacao],
-  exports: [ExportacaoService],
+  exports: [ExportacaoService, LimiteExportacao],
 })
 export class ExportacaoModule {}

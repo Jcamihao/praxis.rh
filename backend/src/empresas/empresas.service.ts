@@ -8,12 +8,26 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { validarCnpj } from '../comum/documentos-br';
 import { ModelosService } from '../modelos/modelos.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
-import { CriarEmpresaDto, EmpresaDto } from './dto';
+import { CriarEmpresaDto, EmpresaDetalheDto, EmpresaDto } from './dto';
+import type { RegimeTributario } from './perfil-contabil.regras';
 
 const SELECAO = { id: true, nome: true, cnpj: true, criadoEm: true } as const;
+const SELECAO_DETALHE = {
+  ...SELECAO,
+  regimeTributario: true,
+  grauRisco: true,
+  fap: true,
+  convencaoPadraoId: true,
+} as const;
 const CODIGO_UNICO_VIOLADO = 'P2002';
 
 type LinhaEmpresa = { id: string; nome: string; cnpj: string; criadoEm: Date };
+type LinhaDetalhe = LinhaEmpresa & {
+  regimeTributario: string | null;
+  grauRisco: number | null;
+  fap: Prisma.Decimal | null;
+  convencaoPadraoId: string | null;
+};
 
 function paraDto(linha: LinhaEmpresa): EmpresaDto {
   return {
@@ -21,6 +35,18 @@ function paraDto(linha: LinhaEmpresa): EmpresaDto {
     nome: linha.nome,
     cnpj: linha.cnpj,
     criadoEm: linha.criadoEm.toISOString(),
+  };
+}
+
+function paraDetalhe(linha: LinhaDetalhe): EmpresaDetalheDto {
+  return {
+    ...paraDto(linha),
+    perfilContabil: {
+      regimeTributario: linha.regimeTributario as RegimeTributario | null,
+      grauRisco: linha.grauRisco,
+      fap: linha.fap?.toFixed(4) ?? null,
+      convencaoPadraoId: linha.convencaoPadraoId,
+    },
   };
 }
 
@@ -89,14 +115,14 @@ export class EmpresasService {
     });
   }
 
-  obter(escritorioId: string, id: string): Promise<EmpresaDto> {
+  obter(escritorioId: string, id: string): Promise<EmpresaDetalheDto> {
     return this.tenant.run(escritorioId, async (tx) => {
       const linha = await tx.empresaCliente.findFirst({
         where: { id, escritorioId },
-        select: SELECAO,
+        select: SELECAO_DETALHE,
       });
       if (!linha) throw new NotFoundException('nao encontrado');
-      return paraDto(linha);
+      return paraDetalhe(linha);
     });
   }
 }

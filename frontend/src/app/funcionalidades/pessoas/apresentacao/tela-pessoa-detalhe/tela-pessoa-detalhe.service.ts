@@ -23,6 +23,7 @@ import {
   type AlteracaoVinculo,
   type DadosPessoais,
   type DetalhePessoa,
+  type EdicaoDadosPessoa,
   type VinculoPessoa,
 } from '../../dominio/cadastro';
 import {
@@ -37,7 +38,7 @@ import {
 } from '../../dominio/formulario-pessoa';
 
 export type OpcaoGestor = { vinculoId: string; nome: string };
-export type Aba = 'dados' | 'vinculos' | 'admissoes';
+export type Aba = 'dados' | 'vinculos' | 'admissoes' | 'folha';
 
 /** Dados em edição, já como o usuário vê (máscara, dd/mm/aaaa). */
 export type RascunhoDados = DadosForm;
@@ -217,12 +218,12 @@ export class TelaPessoaDetalheService {
     this.errosDados.set({});
   }
 
-  /** Manda só os campos que mudaram. A API recusa null nos dados pessoais, então dado salvo não pode ficar vazio. */
+  /** Manda só os campos que mudaram. Campo esvaziado vai como null explicito, que limpa o valor salvo. */
   async salvarDados(): Promise<void> {
     const d = this.detalhe();
     const r = this.rascunhoDados();
     if (!d || !r) return;
-    const erros = validarEdicaoDados(d, r);
+    const erros = validarEdicaoDados(r);
     if (haErros(erros)) {
       this.errosDados.set(erros);
       return;
@@ -243,10 +244,10 @@ export class TelaPessoaDetalheService {
       nascimento: d.nascimento,
       endereco: d.endereco,
     };
-    const mudou: Partial<Record<keyof DadosPessoais, string>> = {};
+    const mudou: EdicaoDadosPessoa = {};
     for (const campo of Object.keys(novos) as (keyof DadosPessoais)[]) {
       const valor = novos[campo];
-      if (valor !== null && valor !== atuais[campo]) mudou[campo] = valor;
+      if (valor !== atuais[campo]) mudou[campo] = valor;
     }
     if (!Object.keys(mudou).length) {
       this.cancelarEdicaoDados();

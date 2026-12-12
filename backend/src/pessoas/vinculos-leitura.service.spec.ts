@@ -1,4 +1,5 @@
 import { UnprocessableEntityException } from '@nestjs/common';
+import { LIMITE_VINCULOS } from '../ponto/ponto-leitura';
 import { VinculosLeituraService } from './vinculos-leitura.service';
 
 const ESC = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
@@ -16,7 +17,7 @@ function montar() {
 }
 
 describe('VinculosLeituraService.ativos', () => {
-  it('filtra pelo escritorio e pela empresa, pega no maximo 501 e le so colunas nao sensiveis', async () => {
+  it('filtra pelo escritorio e pela empresa, pega no maximo teto + 1 e le so colunas nao sensiveis', async () => {
     const { servico, tx } = montar();
     await servico.ativos(tx as never, ESC, '2026-06-01', EMP);
     const arg = tx.vinculo.findMany.mock.calls[0] as unknown as [
@@ -26,7 +27,7 @@ describe('VinculosLeituraService.ativos', () => {
       escritorioId: ESC,
       empresaClienteId: EMP,
     });
-    expect(arg[0].take).toBe(501);
+    expect(arg[0].take).toBe(LIMITE_VINCULOS + 1);
     expect(Object.keys(arg[0].select).sort()).toEqual(
       [
         'area',
@@ -40,7 +41,7 @@ describe('VinculosLeituraService.ativos', () => {
     );
   });
 
-  it('501 linhas = 422, sem decifrar nome; 500 passam', async () => {
+  it('um acima do teto = 422, sem decifrar nome; no teto passam', async () => {
     const { servico, tx, pessoas } = montar();
     const linha = (i: number) => ({
       id: String(i),
@@ -52,17 +53,17 @@ describe('VinculosLeituraService.ativos', () => {
       gestorVinculoId: null,
     });
     tx.vinculo.findMany.mockResolvedValueOnce(
-      Array.from({ length: 501 }, (_, i) => linha(i)),
+      Array.from({ length: LIMITE_VINCULOS + 1 }, (_, i) => linha(i)),
     );
     await expect(
       servico.ativos(tx as never, ESC, '2026-06-01'),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
     expect(pessoas.lerNomes).not.toHaveBeenCalled();
     tx.vinculo.findMany.mockResolvedValueOnce(
-      Array.from({ length: 500 }, (_, i) => linha(i)),
+      Array.from({ length: LIMITE_VINCULOS }, (_, i) => linha(i)),
     );
     const ok = await servico.ativos(tx as never, ESC, '2026-06-01');
-    expect(ok).toHaveLength(500);
+    expect(ok).toHaveLength(LIMITE_VINCULOS);
     expect(ok[0].dataAdmissao).toBe('2026-01-01');
   });
 });

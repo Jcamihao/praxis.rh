@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;900&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;font-family:'Red Hat Text',sans-serif;color:#0B0B0C;-webkit-font-smoothing:antialiased;background:#0B0B0C}
+a{color:#0B0B0C;text-underline-offset:3px}
+a:hover{color:#55555A}
+button:focus-visible{outline:3px solid #FFFFFF;outline-offset:2px}
+</style>
+<script>
+customElements.get('px-i')||customElements.define('px-i',class extends HTMLElement{static get observedAttributes(){return['n','s']}connectedCallback(){this.r()}attributeChangedCallback(){this.r()}r(){if(!this.shadowRoot){this.attachShadow({mode:'open'}).innerHTML='<style></style><span></span>';this.setAttribute('aria-hidden','true')}var n=this.getAttribute('n')||'circle',s=(this.getAttribute('s')||18)+'px',u='url(https://unpkg.com/lucide-static@0.460.0/icons/'+n+'.svg) center/contain no-repeat';this.shadowRoot.querySelector('style').textContent=':host{display:inline-block;flex:none;width:'+s+';height:'+s+';vertical-align:middle}span{display:block;width:100%;height:100%;background:currentColor;-webkit-mask:'+u+';mask:'+u+'}'}});
+</script>
+</helmet>
+<div style="height:100vh;display:flex;flex-direction:column;background:#0B0B0C">
+  <header style="flex:none;position:relative;z-index:20;background:#0B0B0C;color:#FFFFFF">
+    <div style="max-width:1360px;margin:0 auto;padding:18px 32px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap">
+      <button onClick="{{ goHome }}" aria-label="praxis.rh, ir para o Início" style="border:0;background:transparent;padding:0;cursor:pointer;color:#FFFFFF;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:32px;letter-spacing:-0.045em;line-height:1">praxis<i style="display:inline-block;width:.2em;height:.2em;border-radius:50%;background:#38B6FF;margin:0 .04em"></i>rh</button>
+      <nav aria-label="Principal" style="display:flex;gap:4px;padding:4px;border-radius:999px;background:#1A1A1C">
+        <sc-for list="{{ nav }}" as="n" hint-placeholder-count="5">
+          <div style="position:relative">
+            <button onClick="{{ n.go }}" aria-current="{{ n.cur }}" aria-expanded="{{ n.exp }}" style="display:flex;align-items:center;gap:7px;border:0;cursor:pointer;padding:10px 16px;border-radius:999px;font-family:inherit;font-size:14px;font-weight:500;white-space:nowrap;background:{{ n.bg }};color:{{ n.fg }}"><px-i n="{{ n.icon }}" s="16"></px-i>{{ n.l }}<sc-if value="{{ n.menu }}"><px-i n="chevron-down" s="14"></px-i></sc-if></button>
+            <sc-if value="{{ n.open }}">
+              <div role="menu" style="position:absolute;top:calc(100% + 10px);left:0;z-index:30;background:#FFFFFF;color:#0B0B0C;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.22);padding:8px;min-width:250px;display:flex;flex-direction:column">
+                <sc-for list="{{ n.items }}" as="m" hint-placeholder-count="4">
+                  <button role="menuitem" onClick="{{ m.go }}" style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:{{ m.bg }};cursor:pointer;font-family:inherit;font-size:15px;font-weight:500;color:#0B0B0C;text-align:left"><px-i n="{{ m.icon }}" s="18"></px-i>{{ m.l }}</button>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </nav>
+      <div style="display:flex;align-items:center;gap:14px;position:relative">
+        <span style="position:relative;width:48px;height:48px;border-radius:50%;background:#1A1A1C;display:grid;place-items:center"><px-i n="bell" s="20"></px-i><i style="position:absolute;top:11px;right:12px;width:9px;height:9px;border-radius:50%;background:#38B6FF"></i></span>
+        <button onClick="{{ toggleUser }}" aria-haspopup="menu" aria-expanded="{{ userOpen }}" style="display:flex;align-items:center;gap:10px;border:0;background:transparent;color:#FFFFFF;cursor:pointer;padding:0;font-family:inherit;text-align:left">
+          <span style="width:48px;height:48px;border-radius:50%;background:#C3D2F0;color:#0B0B0C;display:grid;place-items:center;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:17px">MS</span>
+          <span style="display:flex;flex-direction:column;line-height:1.25"><b style="font-size:16px">Marina Santos</b><span style="font-size:14px;color:#A0A0A5">Administradora</span></span>
+          <px-i n="chevron-down" s="16"></px-i>
+        </button>
+        <sc-if value="{{ userOpen }}">
+          <div role="menu" style="position:absolute;top:calc(100% + 10px);right:0;z-index:30;background:#FFFFFF;color:#0B0B0C;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.22);padding:8px;min-width:280px;display:flex;flex-direction:column">
+            <div style="padding:10px 12px 12px;border-bottom:1px solid #EDEDEA;display:flex;flex-direction:column;gap:2px"><b style="font-size:14px">Marina Santos</b><span style="font-size:13px;color:#55555A">marina@contabilbase.com.br</span></div>
+            <sc-for list="{{ userItems }}" as="m" hint-placeholder-count="6">
+              <button role="menuitem" onClick="{{ m.go }}" style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-top:{{ m.bt }};border-radius:10px;background:{{ m.bg }};cursor:pointer;font-family:inherit;font-size:15px;font-weight:500;color:#0B0B0C;text-align:left"><px-i n="{{ m.icon }}" s="18"></px-i>{{ m.l }}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </header>
+  <sc-if value="{{ anyOpen }}"><div onClick="{{ closeAll }}" style="position:fixed;inset:0;z-index:10"></div></sc-if>
+  <iframe ref="{{ frameRef }}" onLoad="{{ onFrameLoad }}" title="{{ title }}" src="{{ src }}" style="flex:1;width:100%;border:0;background:#0B0B0C;display:block"></iframe>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const F = {
+  dash: 'praxis.rh Dashboard.dc.html', adm: 'praxis.rh Admissão · Painel.dc.html', r2: 'praxis.rh Admissão · Rodada 2.dc.html',
+  r3: 'praxis.rh Rodada 3.dc.html', folha: 'praxis.rh Folha.dc.html', cand: 'praxis.rh Admissão · Candidato.dc.html',
+};
+// id: [label, icon, file, tela]
+const P = {
+  inicio: ['Início', 'house', 'dash', 'home'],
+  pessoas: ['Pessoas', 'users', 'dash', 'people'], novaPessoa: ['Nova pessoa', 'user-plus', 'r3', 'nova'], pessoa: ['Detalhe da pessoa', 'id-card', 'r3', 'pessoa'],
+  inicioAdm: ['Visão geral', 'layout-dashboard', 'r2', 'inicio'], admissoes: ['Todas as admissões', 'clipboard-list', 'adm', 'lista'], novaAdm: ['Nova admissão', 'file-plus', 'adm', 'nova'], detAdm: ['Detalhe da admissão', 'file-text', 'adm', 'detalhe'], empresas: ['Empresas', 'building-2', 'adm', 'empresas'],
+  ponto: ['Ponto', 'clock', 'dash', 'ponto'], mes: ['Mês da pessoa no ponto', 'calendar-days', 'r3', 'mes'], jornada: ['Jornada', 'timer', 'r3', 'jornada'], banco: ['Banco de horas', 'scale', 'r3', 'banco'], feriados: ['Feriados', 'calendar-x', 'r3', 'feriados'],
+  ausencias: ['Ausências', 'calendar', 'dash', 'aus'], novoPedido: ['Novo pedido de ausência', 'calendar-plus', 'r3', 'ausencia'],
+  comp: ['Competências', 'calendar-range', 'folha', 'f1'], fluxo: ['Competência do mês', 'list-ordered', 'folha', 'f2'], linhas: ['Linhas e holerites', 'rows-3', 'folha', 'f3'], mestre: ['Folha da pessoa', 'wallet', 'folha', 'f5'], treze: ['13º salário', 'gift', 'folha', 'f7'], resc: ['Rescisão', 'file-minus', 'folha', 'f8'], custos: ['Custos', 'chart-column', 'folha', 'f9'], conv: ['Convenções', 'scale', 'folha', 'f6'],
+  lembretes: ['Lembretes', 'bell-ring', 'r3', 'lembretes'],
+  config: ['Configurações', 'settings', 'r2', 'config'], modelo: ['Empresas e modelos', 'file-cog', 'adm', 'modelo'], semAcesso: ['Sem acesso (403)', 'lock', 'r2', 'bloq'], candidato: ['Área do candidato', 'smartphone', 'cand', ''], login: ['Sair', 'log-out', 'adm', 'login'],
+};
+const NAV = [
+  ['inicio', 'Início', 'house', ['inicio']],
+  ['adm', 'Admissões', 'clipboard-list', ['inicioAdm', 'admissoes', 'novaAdm', 'detAdm']],
+  ['cad', 'Cadastros', 'users', ['pessoas', 'novaPessoa', 'pessoa', 'empresas']],
+  ['tempo', 'Tempo', 'clock', ['ponto', 'mes', 'jornada', 'banco', 'feriados', 'ausencias', 'novoPedido']],
+  ['folha', 'Folha', 'wallet', ['comp', 'fluxo', 'linhas', 'mestre', 'treze', 'resc', 'custos', 'conv']],
+  ['lem', 'Lembretes', 'bell-ring', ['lembretes']],
+];
+const USER = ['config', 'modelo', 'candidato', 'semAcesso', 'login'];
+const KEY = 'praxis-prototipo-pagina';
+const HIDE = 'header{display:none!important}[aria-label="Controles de revisão"],div[style*="position: fixed"][style*="z-index: 100"]{display:none!important}';
+
+class Component extends DCLogic {
+  state = { page: 'inicio', open: null, user: false };
+  frameRef = React.createRef();
+  componentDidMount() { try { const v = localStorage.getItem(KEY); if (v && P[v]) this.setState({ page: v }); } catch (e) {} }
+  pick(page) { this.setState({ page, open: null, user: false }); try { localStorage.setItem(KEY, page); } catch (e) {} }
+  hide() {
+    const f = this.frameRef.current; if (!f) return;
+    try { const d = f.contentDocument; if (!d || P[this.state.page][2] === 'cand') return;
+      let st = d.getElementById('__px-embed'); if (!st) { st = d.createElement('style'); st.id = '__px-embed'; st.textContent = HIDE; d.head.appendChild(st); }
+    } catch (e) {}
+  }
+  renderVals() {
+    const s = this.state, p = P[s.page];
+    const nav = NAV.map(([k, l, icon, ids]) => {
+      const on = ids.includes(s.page), single = ids.length === 1;
+      return { l, icon, menu: !single, cur: on ? 'page' : undefined, exp: single ? undefined : String(s.open === k), open: s.open === k,
+        bg: on ? '#FFFFFF' : 'transparent', fg: on ? '#0B0B0C' : '#C9C9CC',
+        go: () => single ? this.pick(ids[0]) : this.setState({ open: s.open === k ? null : k, user: false }),
+        items: ids.map(id => ({ l: P[id][0], icon: P[id][1], bg: id === s.page ? '#F4F4F2' : 'transparent', go: () => this.pick(id) })) };
+    });
+    return {
+      nav, userOpen: s.user, anyOpen: !!s.open || s.user,
+      toggleUser: () => this.setState({ user: !s.user, open: null }), closeAll: () => this.setState({ open: null, user: false }),
+      userItems: USER.map((id, i) => ({ l: P[id][0], icon: P[id][1], bg: id === s.page ? '#F4F4F2' : 'transparent', bt: id === 'login' ? '1px solid #EDEDEA' : '0', go: () => this.pick(id) })),
+      goHome: () => this.pick('inicio'),
+      title: p[0], src: './' + encodeURI(F[p[2]]) + (p[3] ? '?tela=' + p[3] + '&perfil=' + (s.page === 'semAcesso' ? 'analista' : 'admin') : ''),
+      frameRef: this.frameRef, onFrameLoad: () => { this.hide(); setTimeout(() => this.hide(), 400); },
+    };
+  }
+}
+
+</script>
+</body>
+</html>

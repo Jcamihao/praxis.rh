@@ -1,0 +1,21 @@
+<!-- @dsCard group="Components" viewport="700x230" name="Actions" -->
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+<script src="../../components/ds-loader.js"></script>
+<style>body{background:#F4F4F2;padding:20px;box-sizing:border-box}</style>
+</head><body><div id="root"></div>
+<script type="text/babel">
+const NS = window.DS || {};
+
+const { Button, IconButton } = NS;
+const Row = ({children, dark}) => <div style={{display:'flex',flexWrap:'wrap',gap:10,alignItems:'center',padding:16,borderRadius:16,background:dark?'#0B0B0C':'#fff'}}>{children}</div>;
+ReactDOM.createRoot(root).render(<div style={{display:'flex',flexDirection:'column',gap:10}}>
+  <Row><Button icon="plus">Nova admissão</Button><Button variant="secondary">Recusar</Button><Button variant="dark">Cancelar admissão</Button><Button variant="link">Desfazer</Button><Button size="sm">Aceitar</Button><Button loading>Salvando…</Button></Row>
+  <Row dark><Button iconRight="arrow-right" size="lg">Entrar</Button><Button variant="inverse" icon="link">Gerar novo link</Button><Button variant="light" size="sm">Atualizar</Button><IconButton icon="bell" label="Notificações" tone="dark" size={48} badge/></Row>
+  <Row><IconButton icon="x" label="Fechar"/><IconButton icon="trash-2" label="Remover" tone="ghost"/><Button disabled>Baixar CSV</Button></Row>
+</div>);
+</script></body></html>

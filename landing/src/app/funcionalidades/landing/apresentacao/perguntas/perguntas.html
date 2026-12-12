@@ -1,0 +1,26 @@
+<div class="wrap sec-grid">
+  <div class="sec-head">
+    <span class="num">06</span>
+    <h2 id="t-faq">Perguntas frequentes<span class="dot">.</span></h2>
+  </div>
+  <div class="faq">
+    @for (item of perguntas; track item.pergunta) {
+      <details>
+        <summary>
+          {{ item.pergunta
+          }}<span class="pm" aria-hidden="true"
+            ><svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <path d="M8 3v10M3 8h10" /></svg
+          ></span>
+        </summary>
+        <p class="answer">{{ item.resposta }}</p>
+      </details>
+    }
+  </div>
+</div>

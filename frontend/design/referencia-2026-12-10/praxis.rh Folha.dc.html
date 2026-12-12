@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;900&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Red Hat Text',sans-serif;color:#0B0B0C;-webkit-font-smoothing:antialiased}
+a{color:#0B0B0C;text-underline-offset:3px}
+a:hover{color:#55555A}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #0B0B0C;outline-offset:2px}
+input::placeholder,textarea::placeholder{color:#8A8A8F}
+</style>
+<script>
+customElements.get('px-i')||customElements.define('px-i',class extends HTMLElement{static get observedAttributes(){return['n','s']}connectedCallback(){this.r()}attributeChangedCallback(){this.r()}r(){if(!this.shadowRoot){this.attachShadow({mode:'open'}).innerHTML='<style></style><span></span>';this.setAttribute('aria-hidden','true')}var n=this.getAttribute('n')||'circle',s=(this.getAttribute('s')||18)+'px',u='url(https://unpkg.com/lucide-static@0.460.0/icons/'+n+'.svg) center/contain no-repeat';this.shadowRoot.querySelector('style').textContent=':host{display:inline-block;flex:none;width:'+s+';height:'+s+';vertical-align:middle}span{display:block;width:100%;height:100%;background:currentColor;-webkit-mask:'+u+';mask:'+u+'}'}});
+</script>
+</helmet>
+
+<div style="min-height:100vh;background:{{ pageBg }};padding:{{ outerPad }};box-sizing:border-box">
+<div data-screen-label="Folha" style="position:relative;margin:0 auto;width:{{ fw }};max-width:100%;height:{{ fh }};border-radius:{{ fr }};overflow:{{ fo }};background:#F4F4F2;box-shadow:{{ fsh }};display:flex;flex-direction:column">
+<div style="flex:1;min-height:0;overflow-y:{{ scrollY }};scrollbar-width:none">
+
+<div style="background:#0B0B0C;color:#FFFFFF">
+  <sc-if value="{{ desk }}" hint-placeholder-val="{{ true }}">
+  <header style="max-width:1360px;margin:0 auto;padding:18px 40px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;position:relative">
+    <span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:32px;letter-spacing:-0.045em;line-height:1">praxis<i style="display:inline-block;width:.2em;height:.2em;border-radius:50%;background:#38B6FF;margin:0 .04em"></i>rh</span>
+    <nav aria-label="Principal" style="display:flex;gap:4px;padding:4px;border-radius:999px;background:#1A1A1C;position:relative">
+      <sc-for list="{{ nav }}" as="it" hint-placeholder-count="5">
+        <button onClick="{{ it.go }}" aria-current="{{ it.cur }}" style="display:flex;align-items:center;gap:7px;border:0;cursor:pointer;padding:10px 16px;border-radius:999px;font-family:inherit;font-size:14px;font-weight:500;white-space:nowrap;background:{{ it.bg }};color:{{ it.fg }}"><px-i n="{{ it.icon }}" s="16"></px-i>{{ it.l }}<sc-if value="{{ it.menu }}"><px-i n="chevron-down" s="14"></px-i></sc-if></button>
+      </sc-for>
+      <sc-if value="{{ navOpen }}">
+        <div role="menu" style="position:absolute;top:calc(100% + 10px);left:{{ menuLeft }};z-index:20;background:#FFFFFF;color:#0B0B0C;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.22);padding:8px;min-width:240px;display:flex;flex-direction:column">
+          <span style="padding:8px 12px 6px;font-size:12px;font-weight:700;color:#55555A">Folha</span>
+          <sc-for list="{{ folhaMenu }}" as="m" hint-placeholder-count="5">
+            <button role="menuitem" onClick="{{ m.go }}" style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:{{ m.bg }};cursor:pointer;font-family:inherit;font-size:15px;font-weight:500;color:#0B0B0C;text-align:left"><px-i n="{{ m.icon }}" s="18"></px-i>{{ m.l }}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </nav>
+    <div style="display:flex;align-items:center;gap:14px">
+      <span style="position:relative;width:48px;height:48px;border-radius:50%;background:#1A1A1C;display:grid;place-items:center"><px-i n="bell" s="20"></px-i><i style="position:absolute;top:11px;right:12px;width:9px;height:9px;border-radius:50%;background:#38B6FF"></i></span>
+      <span style="display:flex;align-items:center;gap:10px"><span style="width:48px;height:48px;border-radius:50%;background:#C3D2F0;color:#0B0B0C;display:grid;place-items:center;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:17px">MS</span><span style="display:flex;flex-direction:column;line-height:1.25"><b style="font-size:16px">Marina Santos</b><span style="font-size:14px;color:#A0A0A5">Administradora</span></span></span>
+    </div>
+  </header>
+  </sc-if>
+  <sc-if value="{{ mob }}" hint-placeholder-val="{{ false }}">
+  <header style="padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:26px;letter-spacing:-0.045em;line-height:1">praxis<i style="display:inline-block;width:.2em;height:.2em;border-radius:50%;background:#38B6FF;margin:0 .04em"></i>rh</span>
+    <span style="display:flex;align-items:center;gap:10px"><span style="position:relative;width:44px;height:44px;border-radius:50%;background:#1A1A1C;display:grid;place-items:center"><px-i n="bell" s="19"></px-i><i style="position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:50%;background:#38B6FF"></i></span><span style="width:40px;height:40px;border-radius:50%;background:#C3D2F0;color:#0B0B0C;display:grid;place-items:center;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:15px">MS</span></span>
+  </header>
+  </sc-if>
+
+  <div style="max-width:1360px;margin:0 auto;padding:{{ heroPad }};box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+    <sc-if value="{{ hero.back }}"><button onClick="{{ hero.backGo }}" style="align-self:flex-start;display:flex;align-items:center;gap:6px;border:0;background:transparent;padding:0;min-height:32px;cursor:pointer;color:#A0A0A5;font-family:inherit;font-size:14px;font-weight:500"><px-i n="arrow-left" s="16"></px-i>{{ hero.back }}</button></sc-if>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
+      <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+        <h1 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:{{ heroFs }};line-height:.92;letter-spacing:-0.05em;text-wrap:pretty">{{ hero.title }}<span style="color:#38B6FF">.</span></h1>
+        <span style="font-size:16px;line-height:1.45;color:#C9C9CC">{{ hero.sub }}</span>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <sc-if value="{{ showHeroPill }}"><span style="display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;background:{{ compPill.bg }};color:#0B0B0C;font-size:14px;font-weight:700"><sc-if value="{{ compPill.locked }}"><px-i n="lock" s="14"></px-i></sc-if><sc-if value="{{ compPill.dot }}"><i style="width:9px;height:9px;border-radius:50%;background:#0B0B0C"></i></sc-if>{{ compPill.st }}</span></sc-if>
+        <sc-if value="{{ isF1 }}"><button onClick="{{ openNovaComp }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap"><px-i n="plus" s="17"></px-i>Nova competência</button></sc-if>
+        <sc-if value="{{ canAdiant }}"><button onClick="{{ openAdiant }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:1px solid #55555A;background:transparent;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap"><px-i n="hand-coins" s="17"></px-i>Lançar adiantamento</button></sc-if>
+        <sc-if value="{{ isFechadaF2 }}">
+          <button onClick="{{ openReabrir }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:1px solid #55555A;background:transparent;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap">Reabrir</button>
+          <button onClick="{{ openExport }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap"><px-i n="download" s="17"></px-i>Exportar</button>
+        </sc-if>
+        <sc-if value="{{ isF4 }}"><button onClick="{{ baixarPdf }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap"><px-i n="download" s="17"></px-i>Baixar PDF</button></sc-if>
+        <sc-if value="{{ isF7 }}">
+          <span style="display:flex;flex-direction:column;gap:4px;align-items:flex-start"><button disabled="{{ true }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:1px solid #55555A;background:transparent;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:500;opacity:.5;cursor:not-allowed;white-space:nowrap">Lançar 1ª parcela</button><span style="font-size:12px;color:#A0A0A5">Décimo já lançado.</span></span>
+          <span style="display:flex;flex-direction:column;gap:4px;align-items:flex-start"><button onClick="{{ openSegunda }}" disabled="{{ seg2 }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap;opacity:{{ seg2Op }}">Lançar 2ª parcela</button><span style="font-size:12px;color:#A0A0A5">{{ seg2Cap }}</span></span>
+        </sc-if>
+      </div>
+    </div>
+    <sc-if value="{{ heroSel }}">
+      <div style="display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center">
+        <label style="display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 16px;border-radius:999px;background:#1A1A1C;color:#C9C9CC;font-size:14px"><px-i n="building-2" s="16"></px-i><select aria-label="Empresa-cliente" value="{{ cust }}" onChange="{{ setCust }}" style="border:0;background:transparent;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:500;height:40px;padding-right:8px;cursor:pointer"><option value="trigo">Padaria Trigo Bom Ltda.</option><option value="base">Construtora Base Forte</option></select></label>
+        <sc-if value="{{ showAnos }}"><div role="tablist" aria-label="Ano" style="display:flex;gap:24px"><sc-for list="{{ anos }}" as="a" hint-placeholder-count="2"><button role="tab" aria-selected="{{ a.on }}" onClick="{{ a.go }}" style="border:0;background:transparent;cursor:pointer;padding:10px 0;font-family:'Red Hat Display',sans-serif;font-weight:700;font-size:19px;color:{{ a.fg }};box-shadow:inset 0 3px 0 {{ a.bar }}">{{ a.l }}</button></sc-for></div></sc-if>
+      </div>
+    </sc-if>
+    <sc-if value="{{ hasStats }}">
+      <div style="display:flex;gap:16px 40px;flex-wrap:wrap;border-top:1px solid #2A2A2D;padding:18px 0 4px">
+        <sc-for list="{{ hero.stats }}" as="s" hint-placeholder-count="3"><div style="display:flex;align-items:baseline;gap:10px"><span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:{{ statFs }};line-height:1;letter-spacing:-0.045em;font-variant-numeric:tabular-nums;color:{{ s.c }}">{{ s.v }}</span><span style="font-size:15px;font-weight:500;color:#C9C9CC">{{ s.l }}</span></div></sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isF5 }}">
+      <div role="tablist" aria-label="Ficha da pessoa" style="display:flex;gap:28px;overflow-x:auto;scrollbar-width:none;border-top:1px solid #2A2A2D">
+        <sc-for list="{{ pTabs }}" as="t" hint-placeholder-count="4"><span role="tab" aria-selected="{{ t.on }}" style="flex:none;padding:16px 0 4px;font-family:'Red Hat Display',sans-serif;font-weight:700;font-size:19px;white-space:nowrap;color:{{ t.fg }};box-shadow:inset 0 3px 0 {{ t.bar }}">{{ t.l }}</span></sc-for>
+      </div>
+    </sc-if>
+    <div style="height:{{ heroTail }}"></div>
+  </div>
+</div>
+
+<main style="max-width:1360px;margin:0 auto;padding:{{ bodyPad }};box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+
+<sc-if value="{{ isLoading }}">
+  <div aria-busy="true" style="display:flex;flex-direction:column;gap:0">
+    <sc-for list="{{ skel }}" as="k" hint-placeholder-count="3">
+      <div style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+        <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:10px"><i style="display:block;width:28px;height:12px;border-radius:6px;background:#E6E6E2"></i><i style="display:block;width:150px;height:30px;border-radius:6px;background:#E6E6E2"></i></div>
+        <div style="flex:1 1 480px;display:flex;flex-direction:column;gap:12px"><i style="display:block;height:56px;border-radius:20px;background:#FFFFFF"></i><i style="display:block;height:56px;border-radius:20px;background:#FFFFFF"></i><i style="display:block;width:60%;height:14px;border-radius:6px;background:#E6E6E2"></i></div>
+      </div>
+    </sc-for>
+  </div>
+</sc-if>
+
+<sc-if value="{{ isEmpty }}">
+  <section style="background:#FFFFFF;border-radius:20px;padding:{{ cardPad }};display:flex;flex-direction:column;align-items:flex-start;gap:18px">
+    <span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:{{ bigFs }};line-height:1.05;letter-spacing:-0.045em;max-width:640px">{{ emptyT.t }}</span>
+    <span style="font-size:16px;line-height:1.5;color:#55555A;max-width:560px">{{ emptyT.d }}</span>
+    <button onClick="{{ emptyGo }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer">{{ emptyT.a }}</button>
+  </section>
+</sc-if>
+
+<sc-if value="{{ isError }}">
+  <section role="alert" style="background:#FFFFFF;border-radius:20px;padding:{{ cardPad }};display:flex;flex-direction:column;align-items:flex-start;gap:18px">
+    <div style="display:flex;gap:12px;align-items:center;background:#F7CDEA;box-shadow:inset 0 0 0 2px #0B0B0C;border-radius:16px;padding:12px 16px;font-size:15px;font-weight:700"><px-i n="circle-alert" s="18"></px-i>{{ errT.d }}</div>
+    <span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:{{ bigFs }};line-height:1.05;letter-spacing:-0.045em;max-width:640px">{{ errT.t }}</span>
+    <button onClick="{{ retry }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer"><px-i n="rotate-cw" s="16"></px-i>Tentar de novo</button>
+  </section>
+</sc-if>
+
+<sc-if value="{{ bodyF1 }}">
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 36px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">{{ ano }}<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Uma linha por mês. O botão mostra o próximo passo.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column">
+      <sc-for list="{{ comp }}" as="c" hint-placeholder-count="12">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:12px 0;border-top:1px solid #DEDEDA;min-height:44px">
+          <span style="flex:0 0 26px;font-size:14px;color:#55555A;font-variant-numeric:tabular-nums">{{ c.n }}</span>
+          <span style="flex:1 1 130px;font-family:'Red Hat Display',sans-serif;font-weight:700;font-size:21px;letter-spacing:-0.02em">{{ c.m }}</span>
+          <span style="flex:0 0 140px;display:flex">
+            <sc-if value="{{ c.has }}"><span style="display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:{{ c.bg }};font-size:13px;font-weight:700;white-space:nowrap"><sc-if value="{{ c.locked }}"><px-i n="lock" s="13"></px-i></sc-if><sc-if value="{{ c.dot }}"><i style="width:9px;height:9px;border-radius:50%;background:#0B0B0C"></i></sc-if>{{ c.st }}</span></sc-if>
+            <sc-if value="{{ c.none }}"><span style="display:inline-flex;align-items:center;gap:7px;font-size:14px;color:#55555A"><i style="width:11px;height:2px;border-radius:2px;background:#55555A"></i>Não criada</span></sc-if>
+          </span>
+          <span style="margin-left:auto;display:flex">
+            <sc-if value="{{ c.primary }}"><button onClick="{{ c.go }}" style="height:40px;padding:0 16px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;min-width:96px">{{ c.next }}</button></sc-if>
+            <sc-if value="{{ c.sec }}"><button onClick="{{ c.go }}" style="height:40px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;color:#0B0B0C;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;min-width:96px">{{ c.next }}</button></sc-if>
+          </span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+</sc-if>
+
+<sc-if value="{{ bodyF2 }}">
+  <sc-if value="{{ isFechadaF2 }}"><div style="display:flex;gap:12px;align-items:center;background:#FFFFFF;border-radius:16px;padding:16px 18px;font-size:15px;font-weight:700"><px-i n="lock" s="18"></px-i>Competência fechada. Para mudar, reabra com motivo.</div></sc-if>
+  <div style="display:flex;flex-wrap:wrap;row-gap:14px;background:#FFFFFF;border-radius:20px;padding:18px 20px">
+    <sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
+      <div style="flex:1 1 150px;display:flex;align-items:center;gap:10px;min-width:0">
+        <span style="flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:{{ s.cbg }};color:{{ s.cfg }};box-shadow:{{ s.cbd }};font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:15px"><sc-if value="{{ s.done }}"><px-i n="check" s="18"></px-i></sc-if><sc-if value="{{ s.lock }}"><px-i n="lock" s="15"></px-i></sc-if><sc-if value="{{ s.avail }}">{{ s.n }}</sc-if></span>
+        <span style="display:flex;flex-direction:column;min-width:0"><b style="font-size:15px">{{ s.t }}</b><span style="font-size:13px;color:#55555A">{{ s.lab }}</span></span>
+        <i style="flex:1;height:1.5px;min-width:12px;background:{{ s.line }};margin-right:12px"></i>
+      </div>
+    </sc-for>
+  </div>
+
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">Consolidar<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Traz as marcações do Ponto, as férias e os afastamentos do mês.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:12px">
+      <sc-if value="{{ e0 }}"><div style="background:#FFFFFF;border-radius:20px;padding:20px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between"><span style="font-size:16px;font-weight:500">Ainda não consolidado.</span><button onClick="{{ consolidar }}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer">Consolidar</button></div></sc-if>
+      <sc-if value="{{ e1p }}">
+        <span style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700"><px-i n="check" s="17"></px-i>Consolidado em 01/12 às 09:02.</span>
+        <div style="background:#FFFFFF;border-radius:20px;padding:6px 20px">
+          <sc-for list="{{ avisosCons }}" as="a" hint-placeholder-count="2"><div style="display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:{{ a.bt }};font-size:15px;line-height:1.45"><px-i n="info" s="17"></px-i><span><b>{{ a.n }}</b> · {{ a.t }}</span></div></sc-for>
+        </div>
+      </sc-if>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">02</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">Conferir<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Confirme o que veio de Ponto e Ausências antes de calcular.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:12px">
+      <sc-if value="{{ e0 }}"><div style="display:flex;gap:10px;align-items:center;background:#FFFFFF;border-radius:16px;padding:14px 16px;font-size:15px;font-weight:700"><px-i n="lock" s="18"></px-i>Consolide primeiro.</div></sc-if>
+      <sc-if value="{{ showPendMsg }}"><div style="display:flex;gap:10px;align-items:center;background:#F4D56A;border-radius:16px;padding:14px 16px;font-size:15px;font-weight:700"><px-i n="triangle-alert" s="18"></px-i>Pendências a confirmar bloqueiam o cálculo.</div></sc-if>
+      <sc-if value="{{ e1p }}">
+        <sc-for list="{{ pend }}" as="p" hint-placeholder-count="3">
+          <div style="background:#FFFFFF;border-radius:20px;padding:18px 20px;display:flex;flex-direction:column;gap:14px">
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <span style="width:36px;height:36px;border-radius:50%;background:{{ p.av }};display:grid;place-items:center;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:13px">{{ p.ini }}</span>
+              <span style="flex:1 1 160px;display:flex;flex-direction:column"><b style="font-family:'Red Hat Display',sans-serif;font-size:19px;letter-spacing:-0.02em">{{ p.n }}</b><span style="font-size:13px;color:#55555A">{{ p.what }}</span></span>
+              <sc-if value="{{ p.ok }}"><span style="display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:#AEBB7F;font-size:13px;font-weight:700"><i style="width:9px;height:9px;border-radius:50%;background:#0B0B0C"></i>Confirmado</span></sc-if>
+              <sc-if value="{{ p.todo }}"><button onClick="{{ p.confirm }}" style="height:40px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Confirmar</button></sc-if>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:14px">
+              <sc-for list="{{ p.fields }}" as="f" hint-placeholder-count="2">
+                <label style="display:flex;flex-direction:column;gap:8px;flex:1 1 200px;min-width:0"><span style="font-size:14px;font-weight:700">{{ f.l }}</span><input defaultValue="{{ f.v }}" readOnly="{{ p.ok }}" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;background:{{ p.fbg }};width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"></label>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </sc-if>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">03</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">Calcular<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Cria uma linha por pessoa. Dá para recalcular.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:12px">
+      <sc-if value="{{ c3blocked }}"><div style="display:flex;gap:10px;align-items:center;background:#FFFFFF;border-radius:16px;padding:14px 16px;font-size:15px;font-weight:700"><px-i n="lock" s="18"></px-i>{{ why3 }}</div></sc-if>
+      <sc-if value="{{ c3avail }}"><div style="background:#FFFFFF;border-radius:20px;padding:20px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between"><span style="font-size:16px;font-weight:500">Tudo conferido. Pode calcular.</span><button onClick="{{ calcular }}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer">Calcular</button></div></sc-if>
+      <sc-if value="{{ c3done }}">
+        <div style="background:#FFFFFF;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <span style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700"><px-i n="check" s="17"></px-i>5 linhas calculadas em 02/12 às 10:14.</span>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+            <button onClick="{{ goF3 }}" style="height:40px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Ver linhas</button>
+            <sc-if value="{{ e2 }}"><button onClick="{{ recalcular }}" style="height:40px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Recalcular</button><span style="font-size:13px;color:#55555A">Recalcular substitui as linhas anteriores.</span></sc-if>
+          </div>
+        </div>
+      </sc-if>
+      <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#55555A"><px-i n="info" s="15"></px-i>Valores calculados por regras ainda em validação.</div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">04</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">Fechar<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Depois de fechada, a competência só muda se for reaberta.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:12px">
+      <sc-if value="{{ c4blocked }}"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#FFFFFF;border-radius:16px;padding:14px 16px;font-size:15px;font-weight:700"><px-i n="lock" s="18"></px-i><span style="flex:1 1 220px">{{ why4 }}</span><sc-if value="{{ e2 }}"><button onClick="{{ goF3 }}" style="height:40px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Ver linhas</button></sc-if></div></sc-if>
+      <sc-if value="{{ e3 }}"><div style="background:#FFFFFF;border-radius:20px;padding:20px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between"><span style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700"><px-i n="lock" s="17"></px-i>Fechada em 03/12 às 16:40 por Marina Santos.</span><button onClick="{{ openExport }}" style="display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer"><px-i n="download" s="16"></px-i>Exportar</button></div></sc-if>
+    </div>
+  </section>
+</sc-if>
+
+<sc-if value="{{ bodyF3 }}">
+  <div role="alert" style="display:flex;gap:10px;align-items:center;background:#F7CDEA;box-shadow:inset 0 0 0 2px #0B0B0C;border-radius:16px;padding:14px 16px;font-size:15px;font-weight:700"><px-i n="circle-alert" s="18"></px-i>Há linha com líquido negativo: não dá para fechar.</div>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">Linhas<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Uma por pessoa. Abra para ver as verbas.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column">
+      <sc-for list="{{ people }}" as="p" hint-placeholder-count="5">
+        <div style="border-top:1px solid #DEDEDA">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:14px 0">
+            <button onClick="{{ p.toggle }}" aria-expanded="{{ p.isOpen }}" style="flex:1 1 220px;display:flex;align-items:center;gap:12px;min-width:0;border:0;background:transparent;padding:0;cursor:pointer;text-align:left;font-family:inherit;color:#0B0B0C">
+              <span style="flex:none;width:40px;height:40px;border-radius:50%;background:{{ p.av }};display:grid;place-items:center;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:14px">{{ p.ini }}</span>
+              <span style="display:flex;flex-direction:column;min-width:0"><b style="font-family:'Red Hat Display',sans-serif;font-size:20px;letter-spacing:-0.02em">{{ p.n }}</b><span style="font-size:13px;color:#55555A">{{ p.c }}</span></span>
+            </button>
+            <span style="flex:0 0 130px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#55555A">Líquido</span><b style="font-size:16px;font-variant-numeric:tabular-nums">{{ p.liq }}</b><sc-if value="{{ p.neg }}"><span style="display:inline-flex;align-self:flex-start;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:#F7CDEA;box-shadow:inset 0 0 0 1.5px #0B0B0C;font-size:12px;font-weight:700"><px-i n="circle-alert" s="12"></px-i>Negativo</span></sc-if></span>
+            <span style="flex:0 0 104px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#55555A">Base INSS</span><span style="font-size:15px;font-variant-numeric:tabular-nums">{{ p.inss }}</span></span>
+            <span style="flex:0 0 104px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#55555A">Base IRRF</span><span style="font-size:15px;font-variant-numeric:tabular-nums">{{ p.irrf }}</span></span>
+            <span style="flex:0 0 104px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#55555A">Base FGTS</span><span style="font-size:15px;font-variant-numeric:tabular-nums">{{ p.fgts }}</span></span>
+            <span style="flex:0 0 92px;display:flex"><sc-if value="{{ p.hasAv }}"><span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:#F4D56A;font-size:13px;font-weight:700;white-space:nowrap"><px-i n="triangle-alert" s="13"></px-i>{{ p.avTxt }}</span></sc-if></span>
+            <span style="margin-left:auto;display:flex;gap:8px;align-items:center">
+              <button onClick="{{ p.hol }}" style="height:40px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Holerite</button>
+              <button onClick="{{ p.toggle }}" aria-label="Ver verbas" style="width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:{{ p.pbg }};color:{{ p.pfg }}"><span style="display:inline-flex;transform:rotate({{ p.rot }});transition:transform .2s"><px-i n="plus" s="16"></px-i></span></button>
+            </span>
+          </div>
+          <sc-if value="{{ p.isOpen }}">
+            <div style="background:#FFFFFF;border-radius:20px;padding:8px 20px 16px;margin-bottom:16px;display:flex;flex-direction:column">
+              <sc-for list="{{ p.avisos }}" as="a" hint-placeholder-count="1"><div style="display:flex;gap:8px;align-items:center;padding:10px 0;font-size:14px;font-weight:700"><px-i n="triangle-alert" s="15"></px-i>{{ a }}</div></sc-for>
+              <sc-for list="{{ p.verbas }}" as="v" hint-placeholder-count="4">
+                <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;padding:10px 0;border-top:1px solid #EDEDEA">
+                  <span style="flex:0 0 40px;font-size:13px;color:#55555A;font-variant-numeric:tabular-nums">{{ v.cod }}</span>
+                  <span style="flex:1 1 180px;font-size:15px;font-weight:500">{{ v.d }}</span>
+                  <span style="flex:0 1 160px;font-size:12px;color:#55555A">{{ v.inc }}</span>
+                  <span style="flex:0 0 120px;text-align:right;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums">{{ v.val }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">02</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">Totais<span style="color:#38B6FF">.</span></h2></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:12px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
+        <div style="background:#FFFFFF;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;color:#55555A">Proventos</span><b style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:28px;letter-spacing:-0.04em;font-variant-numeric:tabular-nums">R$ 13.728,59</b></div>
+        <div style="background:#FFFFFF;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;color:#55555A">Deduções</span><b style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:28px;letter-spacing:-0.04em;font-variant-numeric:tabular-nums">R$ 3.144,41</b></div>
+        <div style="background:#0B0B0C;color:#FFFFFF;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;color:#C9C9CC">Líquido</span><b style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:28px;letter-spacing:-0.04em;font-variant-numeric:tabular-nums">R$ 10.584,18</b></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#55555A"><px-i n="info" s="15"></px-i>Valores calculados por regras ainda em validação.</div>
+    </div>
+  </section>
+</sc-if>
+
+<sc-if value="{{ bodyF4 }}">
+  <sc-if value="{{ holPrev }}"><div style="display:flex;gap:10px;align-items:center;background:#F4D56A;border-radius:16px;padding:14px 16px;font-size:15px;font-weight:700"><px-i n="triangle-alert" s="18"></px-i>PRÉVIA: competência ainda não fechada; valores podem mudar.</div></sc-if>
+  <sc-if value="{{ e3 }}"><div style="display:flex;gap:10px;align-items:center;background:#FFFFFF;border-radius:16px;padding:14px 16px;font-size:15px;font-weight:700"><px-i n="lock" s="18"></px-i>Holerite da competência fechada.</div></sc-if>
+  <article style="background:#FFFFFF;border-radius:20px;padding:{{ cardPad }};display:flex;flex-direction:column;gap:24px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:1px solid #DEDEDA;padding-bottom:20px">
+      <span style="display:flex;flex-direction:column;gap:4px"><b style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:26px;letter-spacing:-0.04em">Padaria Trigo Bom Ltda.</b><span style="font-size:14px;color:#55555A;font-variant-numeric:tabular-nums">CNPJ 12.345.678/0001-90</span></span>
+      <span style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#55555A">Competência</span><b style="font-family:'Red Hat Display',sans-serif;font-size:22px;letter-spacing:-0.02em">Novembro de 2026</b></span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 24px">
+      <span style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#55555A">Empregado</span><b style="font-size:15px">Lucas Ferreira</b></span>
+      <span style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#55555A">CPF</span><span style="font-size:15px;font-weight:500;font-variant-numeric:tabular-nums">***.982.247-**</span></span>
+      <span style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#55555A">Cargo na data</span><span style="font-size:15px;font-weight:500">Auxiliar de padeiro</span></span>
+      <span style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#55555A">CBO</span><span style="font-size:15px;font-weight:500;font-variant-numeric:tabular-nums">848305</span></span>
+    </div>
+    <div style="display:flex;flex-direction:column">
+      <div style="display:grid;grid-template-columns:44px minmax(0,1fr) 96px 96px;gap:12px;padding:0 0 8px;font-size:12px;font-weight:700;color:#55555A"><span>Cód.</span><span>Descrição</span><span style="text-align:right">Proventos</span><span style="text-align:right">Deduções</span></div>
+      <sc-for list="{{ holVerbas }}" as="v" hint-placeholder-count="6">
+        <div style="display:grid;grid-template-columns:44px minmax(0,1fr) 96px 96px;gap:12px;padding:11px 0;border-top:1px solid #EDEDEA;font-size:14px;font-variant-numeric:tabular-nums"><span style="color:#55555A">{{ v.cod }}</span><span style="font-weight:500">{{ v.d }}</span><span style="text-align:right">{{ v.prov }}</span><span style="text-align:right">{{ v.ded }}</span></div>
+      </sc-for>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+      <span style="background:#F4F4F2;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;color:#55555A">Proventos</span><b style="font-size:18px;font-variant-numeric:tabular-nums">R$ 2.296,59</b></span>
+      <span style="background:#F4F4F2;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;color:#55555A">Deduções</span><b style="font-size:18px;font-variant-numeric:tabular-nums">R$ 309,19</b></span>
+      <span style="background:#0B0B0C;color:#FFFFFF;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;color:#C9C9CC">Líquido</span><b style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:26px;letter-spacing:-0.04em;font-variant-numeric:tabular-nums">R$ 1.987,40</b></span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px 28px;font-size:13px;color:#55555A;font-variant-numeric:tabular-nums;border-top:1px solid #DEDEDA;padding-top:16px"><span>Base INSS <b style="color:#0B0B0C">R$ 2.296,59</b></span><span>Base IRRF <b style="color:#0B0B0C">R$ 2.116,40</b></span><span>Base FGTS <b style="color:#0B0B0C">R$ 2.296,59</b></span><span>FGTS do mês <b style="color:#0B0B0C">R$ 183,73</b></span></div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#55555A"><px-i n="info" s="15"></px-i>Valores calculados por regras ainda em validação.</div>
+  </article>
+</sc-if>
+
+<sc-if value="{{ bodyF5 }}">
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:30px;line-height:1;letter-spacing:-0.045em">Cadastro de folha<span style="color:#38B6FF">.</span></h2></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-wrap:wrap;gap:16px">
+      <label style="display:flex;flex-direction:column;gap:8px;flex:1 1 200px;min-width:0"><span style="font-size:14px;font-weight:700">CBO</span><input defaultValue="848305" inputMode="numeric" maxLength="6" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"><span style="font-size:13px;color:#55555A">6 dígitos.</span></label>
+      <label style="display:flex;flex-direction:column;gap:8px;flex:1 1 200px;min-width:0"><span style="font-size:14px;font-weight:700">Sindicato <span style="font-weight:500;color:#55555A">(opcional)</span></span><input defaultValue="Sindipan SP" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box"></label>
+    </div>
+  </section>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">02</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:30px;line-height:1;letter-spacing:-0.045em">Salário<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Cada valor tem uma data de início. O anterior fica no histórico.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:14px">
+      <span style="display:flex;align-items:center;gap:6px;font-size:13px;color:#55555A"><px-i n="eye-off" s="14"></px-i>Dado sensível. Fica visível só para quem cuida da folha.</span>
+      <div style="background:#FFFFFF;border-radius:20px;padding:6px 20px">
+        <sc-for list="{{ salHist }}" as="h" hint-placeholder-count="2"><div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px;padding:14px 0;border-top:{{ h.bt }}"><b style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:24px;letter-spacing:-0.04em;font-variant-numeric:tabular-nums">{{ h.v }}</b><span style="font-size:14px;color:#55555A;font-variant-numeric:tabular-nums">desde {{ h.d }}</span><sc-if value="{{ h.cur }}"><span style="display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border-radius:999px;background:#AEBB7F;font-size:12px;font-weight:700"><i style="width:8px;height:8px;border-radius:50%;background:#0B0B0C"></i>Atual</span></sc-if></div></sc-for>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
+        <label style="display:flex;flex-direction:column;gap:8px;flex:1 1 180px;min-width:0"><span style="font-size:14px;font-weight:700">Novo valor</span><input value="{{ salVal }}" onChange="{{ setSalVal }}" inputMode="decimal" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"></label>
+        <label style="display:flex;flex-direction:column;gap:8px;flex:1 1 180px;min-width:0"><span style="font-size:14px;font-weight:700">Vale desde</span><input value="{{ salData }}" onChange="{{ setSalData }}" placeholder="dd/mm/aaaa" inputMode="numeric" aria-invalid="{{ salHasErr }}" style="height:48px;border-radius:12px;border:{{ salBd }};padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"><sc-if value="{{ salHasErr }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><px-i n="circle-alert" s="15"></px-i>{{ salErr }}</span></sc-if></label>
+        <button onClick="{{ salvarSal }}" style="margin-top:30px;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer">Registrar salário</button>
+      </div>
+      <span style="font-size:13px;line-height:1.45;color:#55555A">Para corrigir um valor, use a mesma data de início. A vigência é reaberta com o valor certo.</span>
+    </div>
+  </section>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">03</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:30px;line-height:1;letter-spacing:-0.045em">Parâmetros de cálculo<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Vêm com o padrão da CLT. Mude só se o contrato pedir.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+      <sc-for list="{{ params }}" as="q" hint-placeholder-count="9">
+        <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">{{ q.l }}</span><input defaultValue="{{ q.v }}" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"><span style="font-size:12px;color:#55555A">{{ q.h }}</span></label>
+      </sc-for>
+    </div>
+  </section>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">04</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:30px;line-height:1;letter-spacing:-0.045em">Dependentes<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Quem deixa de ser dependente ganha data fim. Ninguém é apagado.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:12px">
+      <span style="display:flex;align-items:center;gap:6px;font-size:13px;color:#55555A"><px-i n="eye-off" s="14"></px-i>Dado sensível. Fica visível só para quem cuida da folha.</span>
+      <div style="background:#FFFFFF;border-radius:20px;padding:6px 20px">
+        <sc-for list="{{ deps }}" as="d" hint-placeholder-count="2">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:14px 0;border-top:{{ d.bt }}">
+            <span style="flex:1 1 180px;display:flex;flex-direction:column"><b style="font-size:16px">{{ d.n }}</b><span style="font-size:13px;color:#55555A;font-variant-numeric:tabular-nums">{{ d.cpf }}</span></span>
+            <span style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ d.tags }}" as="t" hint-placeholder-count="2"><span style="padding:4px 10px;border-radius:999px;background:#EDEDEA;font-size:12px;font-weight:700">{{ t }}</span></sc-for></span>
+            <span style="flex:0 0 190px;font-size:14px;color:#55555A;font-variant-numeric:tabular-nums">{{ d.vig }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <button style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer"><px-i n="plus" s="16"></px-i>Adicionar dependente</button>
+    </div>
+  </section>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">05</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:30px;line-height:1;letter-spacing:-0.045em">Pensão<span style="color:#38B6FF">.</span></h2></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:12px">
+      <span style="display:flex;align-items:center;gap:6px;font-size:13px;color:#55555A"><px-i n="eye-off" s="14"></px-i>Dado sensível. Fica visível só para quem cuida da folha.</span>
+      <div role="radiogroup" aria-label="Forma da pensão" style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ pensaoOpts }}" as="o" hint-placeholder-count="3"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.go }}" style="height:44px;padding:0 16px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.bd }}">{{ o.l }}</button></sc-for></div>
+      <sc-if value="{{ pensaoOn }}"><label style="display:flex;flex-direction:column;gap:8px;max-width:260px"><span style="font-size:14px;font-weight:700">{{ pensaoLabel }}</span><input value="{{ pensaoVal }}" onChange="{{ setPensaoVal }}" aria-invalid="{{ pensaoBad }}" style="height:48px;border-radius:12px;border:{{ pensaoBd }};padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"><sc-if value="{{ pensaoBad }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><px-i n="circle-alert" s="15"></px-i>Pensão inválida.</span></sc-if></label></sc-if>
+    </div>
+  </section>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">06</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:30px;line-height:1;letter-spacing:-0.045em">Dados bancários<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Só para consulta. A praxis.rh não faz pagamentos.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-wrap:wrap;gap:16px">
+      <label style="display:flex;flex-direction:column;gap:8px;flex:2 1 220px;min-width:0"><span style="font-size:14px;font-weight:700">Banco</span><input defaultValue="341 · Itaú Unibanco" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box"></label>
+      <label style="display:flex;flex-direction:column;gap:8px;flex:1 1 110px;min-width:0"><span style="font-size:14px;font-weight:700">Agência</span><input defaultValue="0482" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"></label>
+      <label style="display:flex;flex-direction:column;gap:8px;flex:1 1 140px;min-width:0"><span style="font-size:14px;font-weight:700">Conta</span><input defaultValue="23817-4" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"></label>
+    </div>
+  </section>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">07</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:30px;line-height:1;letter-spacing:-0.045em">Convenção e benefícios<span style="color:#38B6FF">.</span></h2></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:16px">
+      <label style="display:flex;flex-direction:column;gap:8px;max-width:420px"><span style="font-size:14px;font-weight:700">Convenção coletiva</span><select style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 12px;font-family:inherit;font-size:16px;background:#FFFFFF"><option>CCT Padarias SP 2026/2027</option><option>Nenhuma</option></select></label>
+      <div style="display:flex;flex-wrap:wrap;gap:16px">
+        <label style="display:flex;flex-direction:column;gap:8px;flex:1 1 200px;min-width:0"><span style="font-size:14px;font-weight:700">Vale-transporte por mês</span><input defaultValue="R$ 264,00" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"></label>
+        <label style="display:flex;flex-direction:column;gap:8px;flex:1 1 200px;min-width:0"><span style="font-size:14px;font-weight:700">Benefício <span style="font-weight:500;color:#55555A">(opcional)</span></span><input defaultValue="R$ 450,00" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"></label>
+      </div>
+      <button onClick="{{ salvarMestre }}" style="align-self:flex-start;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer">Salvar folha da pessoa</button>
+    </div>
+  </section>
+</sc-if>
+
+<sc-if value="{{ bodyF6 }}">
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">Vigentes<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Convenção não se apaga. Para encerrar, informe a data fim.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column">
+      <sc-for list="{{ convs }}" as="c" hint-placeholder-count="2">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:14px 0;border-top:1px solid #DEDEDA">
+          <span style="flex:1 1 220px;display:flex;flex-direction:column"><b style="font-family:'Red Hat Display',sans-serif;font-size:20px;letter-spacing:-0.02em">{{ c.n }}</b><span style="font-size:14px;color:#55555A;font-variant-numeric:tabular-nums">{{ c.p }}</span></span>
+          <sc-if value="{{ c.open }}"><span style="display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:#C3D2F0;font-size:13px;font-weight:700"><i style="width:9px;height:9px;border-radius:50%;background:#0B0B0C"></i>Aberta</span><button onClick="{{ openEncerrar }}" style="height:40px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Encerrar</button></sc-if>
+          <sc-if value="{{ c.closed }}"><span style="display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:#EDEDEA;font-size:13px;font-weight:700"><i style="width:11px;height:2px;border-radius:2px;background:#55555A"></i>Encerrada</span></sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">02</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">Nova convenção<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Os valores da convenção valem no lugar dos padrões da CLT.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:16px">
+      <label style="display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:700">Nome</span><input defaultValue="CCT Padarias SP 2027/2028" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box"></label>
+      <div style="display:flex;flex-wrap:wrap;gap:16px">
+        <label style="display:flex;flex-direction:column;gap:8px;flex:1 1 180px;min-width:0"><span style="font-size:14px;font-weight:700">De</span><input value="{{ cvIni }}" onChange="{{ setCvIni }}" placeholder="dd/mm/aaaa" inputMode="numeric" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"></label>
+        <label style="display:flex;flex-direction:column;gap:8px;flex:1 1 180px;min-width:0"><span style="font-size:14px;font-weight:700">Até <span style="font-weight:500;color:#55555A">(opcional)</span></span><input value="{{ cvFim }}" onChange="{{ setCvFim }}" placeholder="dd/mm/aaaa" inputMode="numeric" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"><span style="font-size:12px;color:#55555A">Sem data fim, a convenção fica aberta.</span></label>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px">
+        <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">Hora extra 50%</span><input value="{{ cvHe }}" onChange="{{ setCvHe }}" inputMode="numeric" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"><span style="font-size:12px;color:#55555A">Em %, de 0 a 200.</span></label>
+        <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">Hora extra 100%</span><input defaultValue="100" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"><span style="font-size:12px;color:#55555A">Em %, de 0 a 200.</span></label>
+        <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">Adicional noturno</span><input defaultValue="20" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"><span style="font-size:12px;color:#55555A">Em %, de 0 a 200.</span></label>
+        <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">Piso salarial</span><input defaultValue="R$ 2.050,00" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"></label>
+        <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">Limite mensal de HE</span><input defaultValue="2640" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"><span style="font-size:12px;color:#55555A">Em minutos.</span></label>
+        <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">Aviso prévio</span><input defaultValue="30" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"><span style="font-size:12px;color:#55555A">Em dias, de 1 a 90.</span></label>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:700">Texto da convenção <span style="font-weight:500;color:#55555A">(opcional)</span></span><span style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer"><px-i n="paperclip" s="16"></px-i>Escolher arquivo</button><span style="font-size:13px;color:#55555A">Nenhum arquivo.</span></span></div>
+      <sc-if value="{{ cvHasErr }}"><div role="alert" style="display:flex;gap:10px;align-items:flex-start;background:#F7CDEA;box-shadow:inset 0 0 0 2px #0B0B0C;border-radius:16px;padding:14px 16px;font-size:15px;font-weight:700"><px-i n="circle-alert" s="18"></px-i><span style="display:flex;flex-direction:column;gap:4px"><span>{{ cvErr }}</span><span style="font-weight:500">{{ cvErrHint }}</span></span></div></sc-if>
+      <button onClick="{{ salvarConv }}" style="align-self:flex-start;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer">Salvar convenção</button>
+    </div>
+  </section>
+</sc-if>
+
+<sc-if value="{{ bodyF7 }}">
+  <sc-if value="{{ seg2 }}"><div style="display:flex;gap:10px;align-items:center;background:#FFFFFF;border-radius:16px;padding:14px 16px;font-size:15px;font-weight:700"><px-i n="lock" s="18"></px-i>2ª parcela lançada em 10/12. Parcela lançada não muda.</div></sc-if>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">Pessoas<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Erro em uma pessoa não impede o lançamento das outras.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column">
+      <sc-for list="{{ treze }}" as="p" hint-placeholder-count="5">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:14px 0;border-top:1px solid #DEDEDA">
+          <span style="flex:1 1 200px;display:flex;align-items:center;gap:12px;min-width:0"><span style="flex:none;width:40px;height:40px;border-radius:50%;background:{{ p.av }};display:grid;place-items:center;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:14px">{{ p.ini }}</span><b style="font-family:'Red Hat Display',sans-serif;font-size:20px;letter-spacing:-0.02em">{{ p.n }}</b></span>
+          <span style="flex:0 0 64px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#55555A">Avos</span><span style="font-size:15px;font-variant-numeric:tabular-nums">{{ p.avos }}</span></span>
+          <span style="flex:0 0 110px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#55555A">13º</span><b style="font-size:15px;font-variant-numeric:tabular-nums">{{ p.v }}</b></span>
+          <sc-if value="{{ p.ok }}">
+            <span style="flex:0 0 130px;display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#55555A">1ª parcela</span><span style="display:inline-flex;align-self:flex-start;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#A9BFEA;font-size:12px;font-weight:700"><px-i n="lock" s="12"></px-i>Lançada</span></span>
+            <span style="flex:0 0 130px;display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#55555A">2ª parcela</span><span style="display:inline-flex;align-self:flex-start;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:{{ p2bg }};font-size:12px;font-weight:700">{{ p2txt }}</span></span>
+          </sc-if>
+          <sc-if value="{{ p.err }}"><span style="flex:1 1 260px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#F7CDEA;box-shadow:inset 0 0 0 1.5px #0B0B0C;font-size:12px;font-weight:700"><px-i n="circle-alert" s="12"></px-i>Erro</span><span style="font-size:14px;font-weight:500">Falta salário vigente em dezembro.</span></span></sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">02</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">Parcelas<span style="color:#38B6FF">.</span></h2></div>
+    <div style="flex:1 1 480px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+      <div style="background:#FFFFFF;border-radius:20px;padding:18px 20px;display:flex;flex-direction:column;gap:6px"><b style="font-family:'Red Hat Display',sans-serif;font-size:20px">1ª parcela</b><span style="font-size:15px;line-height:1.45;color:#55555A">Adiantamento de metade do 13º, sem INSS nem IRRF.</span></div>
+      <div style="background:#FFFFFF;border-radius:20px;padding:18px 20px;display:flex;flex-direction:column;gap:6px"><b style="font-family:'Red Hat Display',sans-serif;font-size:20px">2ª parcela</b><span style="font-size:15px;line-height:1.45;color:#55555A">O restante, com INSS e IRRF calculados sobre o 13º inteiro.</span></div>
+    </div>
+  </section>
+  <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#55555A"><px-i n="info" s="15"></px-i>Valores calculados por regras ainda em validação.</div>
+</sc-if>
+
+<sc-if value="{{ bodyF8 }}">
+  <div style="display:flex;gap:10px;align-items:center;background:#FFFFFF;border-radius:16px;padding:14px 16px;font-size:15px;font-weight:700"><px-i n="info" s="18"></px-i>Este cálculo não desliga a pessoa. O desligamento continua em Pessoas.</div>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">Dados<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Simular não grava nada.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:18px">
+      <label style="display:flex;flex-direction:column;gap:8px;max-width:420px"><span style="font-size:14px;font-weight:700">Pessoa</span><select style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 12px;font-family:inherit;font-size:16px;background:#FFFFFF"><option>Lucas Ferreira · Auxiliar de padeiro</option><option>Camila Duarte · Atendente</option></select></label>
+      <div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:700">Tipo de rescisão</span><div role="radiogroup" style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ tipos }}" as="o" hint-placeholder-count="4"><button role="radio" aria-checked="{{ o.on }}" disabled="{{ o.dis }}" onClick="{{ o.go }}" style="height:44px;padding:0 16px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.bd }};opacity:{{ o.op }}">{{ o.l }}</button></sc-for></div><span style="font-size:13px;color:#55555A">Acordo: aguardando definição do contador.</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:700">Aviso prévio</span><div role="radiogroup" style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ avisos }}" as="o" hint-placeholder-count="3"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.go }}" style="height:44px;padding:0 16px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.bd }}">{{ o.l }}</button></sc-for></div></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px">
+        <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">Data de desligamento</span><input value="{{ rData }}" onChange="{{ setRData }}" placeholder="dd/mm/aaaa" inputMode="numeric" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"></label>
+        <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">Dias de saldo de salário</span><input value="{{ rDias }}" onChange="{{ setRDias }}" inputMode="numeric" aria-invalid="{{ rDiasBad }}" style="height:48px;border-radius:12px;border:{{ rDiasBd }};padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"><sc-if value="{{ rDiasBad }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><px-i n="circle-alert" s="15"></px-i>Informe até 30 dias.</span></sc-if></label>
+        <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">Férias vencidas</span><input defaultValue="30" inputMode="numeric" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"><span style="font-size:12px;color:#55555A">Em dias.</span></label>
+        <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">Avos de férias proporcionais</span><input defaultValue="9" inputMode="numeric" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"></label>
+        <label style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-size:14px;font-weight:700">Saldo de FGTS informado</span><input defaultValue="R$ 8.032,00" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"></label>
+      </div>
+      <label style="display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer;font-size:15px"><input type="checkbox" checked="{{ fvPrazo }}" onChange="{{ toggleFv }}" style="width:22px;height:22px;accent-color:#0B0B0C;margin:0">As férias vencidas passaram do prazo de concessão.</label>
+      <sc-if value="{{ rHasErr }}"><div role="alert" style="display:flex;gap:10px;align-items:center;background:#F7CDEA;box-shadow:inset 0 0 0 2px #0B0B0C;border-radius:16px;padding:14px 16px;font-size:15px;font-weight:700"><px-i n="circle-alert" s="18"></px-i>{{ rErr }}</div></sc-if>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button onClick="{{ simular }}" style="height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">Simular</button>
+        <button onClick="{{ gravar }}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer">Gravar cálculo</button>
+      </div>
+    </div>
+  </section>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">02</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">Resultado<span style="color:#38B6FF">.</span></h2></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:12px">
+      <sc-if value="{{ noRes }}"><span style="font-size:16px;color:#55555A">Preencha os dados e toque em Simular.</span></sc-if>
+      <sc-if value="{{ hasRes }}">
+        <span style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700"><px-i n="{{ resIcon }}" s="17"></px-i>{{ resLabel }}</span>
+        <div style="background:#FFFFFF;border-radius:20px;padding:6px 20px">
+          <sc-for list="{{ resVerbas }}" as="v" hint-placeholder-count="6"><div style="display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:{{ v.bt }};font-size:15px;font-variant-numeric:tabular-nums"><span style="font-weight:500">{{ v.d }}</span><b>{{ v.val }}</b></div></sc-for>
+        </div>
+        <div style="background:#0B0B0C;color:#FFFFFF;border-radius:20px;padding:18px 20px;display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap"><span style="font-size:15px;color:#C9C9CC">Líquido da rescisão</span><b style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;letter-spacing:-0.045em;font-variant-numeric:tabular-nums">{{ resLiq }}</b></div>
+        <sc-if value="{{ showMulta }}"><div style="background:#C3D2F0;border-radius:16px;padding:14px 16px;display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.45"><px-i n="info" s="18"></px-i><span><b>Multa de 40% do FGTS: R$ 3.212,80.</b> Multa depositada na conta do FGTS, não paga na rescisão.</span></div></sc-if>
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#55555A"><px-i n="info" s="15"></px-i>Valores calculados por regras ainda em validação.</div>
+      </sc-if>
+    </div>
+  </section>
+</sc-if>
+
+<sc-if value="{{ bodyF9 }}">
+  <div style="display:flex;gap:10px;align-items:center;background:#FFFFFF;border-radius:16px;padding:14px 16px;font-size:15px;font-weight:700"><px-i n="info" s="18"></px-i>Custo apurado para decisão. Não é guia de recolhimento.</div>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">Totais<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Soma das competências fechadas no ano.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+      <sc-for list="{{ custTot }}" as="k" hint-placeholder-count="3"><div style="background:{{ k.bg }};color:{{ k.fg }};border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;opacity:.8">{{ k.l }}</span><b style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:28px;letter-spacing:-0.04em;font-variant-numeric:tabular-nums">{{ k.v }}</b></div></sc-for>
+    </div>
+  </section>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">02</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">Encargos<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">FGTS, CPP e RAT sobre a folha do ano.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:12px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+        <sc-for list="{{ encargos }}" as="k" hint-placeholder-count="3"><div style="background:#FFFFFF;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;color:#55555A">{{ k.l }}</span><b style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:28px;letter-spacing:-0.04em;font-variant-numeric:tabular-nums">{{ k.v }}</b><span style="font-size:13px;color:#55555A">{{ k.h }}</span></div></sc-for>
+      </div>
+      <sc-if value="{{ simples }}"><div style="background:#C3D2F0;border-radius:16px;padding:14px 16px;display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.45"><px-i n="info" s="18"></px-i><span>Empresa do Simples Nacional: CPP e RAT entram no DAS. Por isso aparecem zerados aqui.</span></div></sc-if>
+    </div>
+  </section>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">03</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">Por mês<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">Proventos de cada competência fechada.</span></div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column">
+      <sc-for list="{{ meses }}" as="m" hint-placeholder-count="10"><div style="display:grid;grid-template-columns:90px minmax(0,1fr) 110px;gap:14px;align-items:center;padding:9px 0;border-top:1px solid #DEDEDA"><span style="font-size:14px;font-weight:500">{{ m.l }}</span><span style="height:14px;border-radius:999px;background:#E6E6E2;overflow:hidden"><i style="display:block;height:100%;width:{{ m.w }};background:#0B0B0C;border-radius:999px"></i></span><span style="text-align:right;font-family:'Red Hat Display',sans-serif;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums">{{ m.v }}</span></div></sc-for>
+    </div>
+  </section>
+</sc-if>
+
+<sc-if value="{{ bodyNotas }}">
+  <sc-for list="{{ notas }}" as="g" hint-placeholder-count="4">
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">{{ g.n }}</span><h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:30px;line-height:1;letter-spacing:-0.045em">{{ g.t }}<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;line-height:1.45;color:#55555A">{{ g.d }}</span></div>
+      <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column">
+        <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="4"><div style="display:flex;flex-wrap:wrap;gap:4px 20px;padding:12px 0;border-top:1px solid #DEDEDA;font-size:15px;line-height:1.45"><b style="flex:0 0 220px">{{ it.k }}</b><span style="flex:1 1 280px;color:#55555A">{{ it.v }}</span></div></sc-for>
+      </div>
+    </section>
+  </sc-for>
+</sc-if>
+
+</main>
+</div>
+
+<sc-if value="{{ mob }}" hint-placeholder-val="{{ false }}">
+  <nav aria-label="Principal" style="position:absolute;left:0;right:0;bottom:0;z-index:30;background:#FFFFFF;border-top:1px solid #E2E2DE;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px 22px">
+    <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5"><button onClick="{{ t.go }}" aria-current="{{ t.cur }}" style="border:0;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;padding-top:4px;font-family:inherit;font-size:11px;font-weight:700;color:{{ t.fg }}"><px-i n="{{ t.icon }}" s="22"></px-i>{{ t.l }}<i style="width:5px;height:5px;border-radius:50%;background:{{ t.dot }}"></i></button></sc-for>
+  </nav>
+  <sc-if value="{{ sheet }}">
+    <div style="position:absolute;inset:0;z-index:40;background:rgba(11,11,12,.5);display:flex;align-items:flex-end" onClick="{{ closeSheet }}">
+      <div role="dialog" aria-label="Mais" onClick="{{ stop }}" style="width:100%;max-height:82%;overflow-y:auto;background:#FFFFFF;border-radius:24px 24px 0 0;padding:12px 20px 28px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+        <i style="align-self:center;width:40px;height:4px;border-radius:2px;background:#C9C9C5;margin-bottom:8px"></i>
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:28px;letter-spacing:-0.045em">Mais<span style="color:#38B6FF">.</span></span><button onClick="{{ closeSheet }}" aria-label="Fechar" style="width:44px;height:44px;border-radius:50%;border:0;background:#F4F4F2;display:grid;place-items:center;cursor:pointer"><px-i n="x" s="18"></px-i></button></div>
+        <sc-for list="{{ sheetGroups }}" as="g" hint-placeholder-count="4">
+          <span style="font-size:12px;font-weight:700;color:#55555A;padding:14px 0 4px">{{ g.t }}</span>
+          <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="3"><button onClick="{{ it.go }}" style="display:flex;align-items:center;gap:12px;min-height:48px;border:0;border-top:1px solid #EDEDEA;background:transparent;cursor:pointer;font-family:inherit;font-size:16px;font-weight:500;color:#0B0B0C;text-align:left;padding:0 4px"><px-i n="{{ it.icon }}" s="20"></px-i><span style="flex:1">{{ it.l }}</span><sc-if value="{{ it.admin }}"><span style="font-size:12px;font-weight:700;color:#55555A">Admin</span></sc-if><sc-if value="{{ it.on }}"><i style="width:8px;height:8px;border-radius:50%;background:#38B6FF"></i></sc-if></button></sc-for>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+</sc-if>
+
+<sc-if value="{{ hasModal }}">
+  <div style="position:{{ mPos }};inset:0;z-index:50;background:rgba(11,11,12,.5);display:flex;align-items:{{ mAlign }};justify-content:center" onClick="{{ closeModal }}">
+    <div role="dialog" aria-modal="true" onClick="{{ stop }}" style="width:{{ mW }};max-height:88%;overflow-y:auto;background:#FFFFFF;border-radius:{{ mR }};padding:26px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px"><span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:32px;line-height:1;letter-spacing:-0.045em">{{ mTitle }}<span style="color:#38B6FF">.</span></span><button onClick="{{ closeModal }}" aria-label="Fechar" style="flex:none;width:44px;height:44px;border-radius:50%;border:0;background:#F4F4F2;display:grid;place-items:center;cursor:pointer"><px-i n="x" s="18"></px-i></button></div>
+
+      <sc-if value="{{ mNova }}">
+        <label style="display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:700">Mês</span><select value="{{ mesNovo }}" onChange="{{ setMesNovo }}" aria-invalid="{{ mesHasErr }}" style="height:48px;border-radius:12px;border:{{ mesBd }};padding:0 12px;font-family:inherit;font-size:16px;background:#FFFFFF"><sc-for list="{{ mesOpts }}" as="o" hint-placeholder-count="12"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select><sc-if value="{{ mesHasErr }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><px-i n="circle-alert" s="15"></px-i>Essa competência já existe.</span></sc-if></label>
+        <span style="font-size:14px;color:#55555A">Padaria Trigo Bom Ltda. · {{ ano }}</span>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button onClick="{{ closeModal }}" style="height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">Cancelar</button><button onClick="{{ criarComp }}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer">Criar competência</button></div>
+      </sc-if>
+
+      <sc-if value="{{ mReabrir }}">
+        <span style="font-size:15px;line-height:1.5">A competência volta para Calculada. O motivo fica registrado.</span>
+        <label style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;justify-content:space-between;font-size:14px;font-weight:700">Motivo<span style="font-weight:500;color:#55555A;font-variant-numeric:tabular-nums">{{ motivoCount }}/500</span></span><textarea value="{{ motivo }}" onChange="{{ setMotivo }}" maxLength="500" rows="4" placeholder="Por que reabrir?" style="border-radius:12px;border:1.5px solid #D6D6D2;padding:14px;font-family:inherit;font-size:16px;line-height:1.5;resize:vertical"></textarea><span style="font-size:13px;color:#55555A">De 10 a 500 caracteres.</span></label>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button onClick="{{ closeModal }}" style="height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">Voltar</button><button onClick="{{ reabrir }}" disabled="{{ motivoBad }}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#0B0B0C;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;opacity:{{ motivoOp }}">Reabrir competência</button></div>
+      </sc-if>
+
+      <sc-if value="{{ mAdiant }}">
+        <label style="display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:700">Pessoa</span><select style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 12px;font-family:inherit;font-size:16px;background:#FFFFFF"><option>Lucas Ferreira</option><option>Camila Duarte</option><option>Rafael Moura</option><option>Joana Lima</option><option>Pedro Alves</option></select></label>
+        <div style="display:flex;flex-wrap:wrap;gap:14px">
+          <label style="display:flex;flex-direction:column;gap:8px;flex:1 1 160px"><span style="font-size:14px;font-weight:700">Valor</span><input value="{{ adVal }}" onChange="{{ setAdVal }}" placeholder="R$ 0,00" inputMode="decimal" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"></label>
+          <label style="display:flex;flex-direction:column;gap:8px;flex:1 1 160px"><span style="font-size:14px;font-weight:700">Dia planejado <span style="font-weight:500;color:#55555A">(opcional)</span></span><input placeholder="dd/mm/aaaa" inputMode="numeric" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box"></label>
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-start;background:#F4F4F2;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.45"><px-i n="info" s="17"></px-i><span>Adiantamento lançado não se apaga. Se errar, lance outro valor para compensar.</span></div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button onClick="{{ closeModal }}" style="height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">Cancelar</button><button onClick="{{ lancarAd }}" disabled="{{ adBad }}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;opacity:{{ adOp }}">Lançar adiantamento</button></div>
+      </sc-if>
+
+      <sc-if value="{{ mExport }}">
+        <span style="font-size:15px;line-height:1.5">Novembro de 2026 · Padaria Trigo Bom Ltda. · 5 pessoas.</span>
+        <div style="display:flex;gap:12px;align-items:flex-start;background:#0B0B0C;color:#FFFFFF;border-radius:16px;padding:16px 18px;font-size:15px;font-weight:700;line-height:1.45"><span style="color:#38B6FF;display:flex"><px-i n="shield-alert" s="20"></px-i></span>O arquivo tem valores de pagamento por pessoa. Guarde com acesso restrito, não anexe em e-mail nem deixe em pasta aberta.</div>
+        <sc-if value="{{ expErr }}"><div role="alert" style="display:flex;gap:10px;align-items:center;background:#F7CDEA;box-shadow:inset 0 0 0 2px #0B0B0C;border-radius:16px;padding:14px 16px;font-size:15px;font-weight:700"><px-i n="clock" s="18"></px-i>Muitas exportações. Tente de novo em 12 minutos.</div></sc-if>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+          <button onClick="{{ baixarJson }}" disabled="{{ expErr }}" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;border-radius:16px;border:1px solid #C9C9C5;background:transparent;cursor:pointer;font-family:inherit;text-align:left;color:#0B0B0C;opacity:{{ expOp }}"><span style="display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700"><px-i n="file-json" s="18"></px-i>Baixar JSON</span><span style="font-size:13px;color:#55555A">Completo, com todas as verbas.</span></button>
+          <button onClick="{{ baixarCsv }}" disabled="{{ expErr }}" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;border-radius:16px;border:1px solid #C9C9C5;background:transparent;cursor:pointer;font-family:inherit;text-align:left;color:#0B0B0C;opacity:{{ expOp }}"><span style="display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700"><px-i n="file-spreadsheet" s="18"></px-i>Baixar CSV</span><span style="font-size:13px;color:#55555A">Resumo, uma linha por pessoa.</span></button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ mSegunda }}">
+        <span style="font-size:15px;line-height:1.5">Confira antes de lançar. Parcela lançada não muda.</span>
+        <div style="background:#F4F4F2;border-radius:16px;padding:6px 18px">
+          <sc-for list="{{ segRes }}" as="r" hint-placeholder-count="5"><div style="display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:{{ r.bt }};font-size:15px;font-variant-numeric:tabular-nums"><span style="font-weight:500">{{ r.l }}</span><b>{{ r.v }}</b></div></sc-for>
+        </div>
+        <span style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700"><px-i n="circle-alert" s="16"></px-i>Pedro Alves fica de fora até o erro ser resolvido.</span>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button onClick="{{ closeModal }}" style="height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">Cancelar</button><button onClick="{{ lancarSeg }}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer">Lançar 2ª parcela</button></div>
+      </sc-if>
+
+      <sc-if value="{{ mEncerrar }}">
+        <span style="font-size:15px;line-height:1.5">CCT Padarias SP 2026/2027 deixa de valer depois desta data.</span>
+        <label style="display:flex;flex-direction:column;gap:8px;max-width:240px"><span style="font-size:14px;font-weight:700">Data fim</span><input defaultValue="30/04/2027" placeholder="dd/mm/aaaa" inputMode="numeric" style="height:48px;border-radius:12px;border:1.5px solid #D6D6D2;padding:0 14px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums"></label>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button onClick="{{ closeModal }}" style="height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">Cancelar</button><button onClick="{{ encerrar }}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#0B0B0C;color:#FFFFFF;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer">Encerrar convenção</button></div>
+      </sc-if>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{ hasToast }}"><div role="status" style="position:{{ mPos }};left:50%;bottom:{{ toastB }};transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:999px;background:#0B0B0C;color:#FFFFFF;font-size:14px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.18)"><i style="width:8px;height:8px;border-radius:50%;background:#38B6FF"></i>{{ toast }}</div></sc-if>
+</div>
+</div>
+
+<div style="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:100;width:max-content;max-width:calc(100% - 24px);background:#0B0B0C;color:#FFFFFF;border-radius:20px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 12px 32px rgba(0,0,0,.3);font-family:'Red Hat Text',sans-serif">
+  <div style="display:flex;gap:4px;overflow-x:auto;scrollbar-width:none"><sc-for list="{{ scrChips }}" as="c" hint-placeholder-count="11"><button onClick="{{ c.go }}" style="flex:none;border:0;cursor:pointer;padding:7px 11px;border-radius:999px;font-family:inherit;font-size:12px;font-weight:700;background:{{ c.bg }};color:{{ c.fg }}">{{ c.l }}</button></sc-for></div>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12px;color:#A0A0A5">
+    <span style="display:flex;gap:4px;align-items:center">Tela<sc-for list="{{ devChips }}" as="c" hint-placeholder-count="2"><button onClick="{{ c.go }}" style="border:0;cursor:pointer;padding:6px 10px;border-radius:999px;font-family:inherit;font-size:12px;font-weight:700;background:{{ c.bg }};color:{{ c.fg }}">{{ c.l }}</button></sc-for></span>
+    <span style="display:flex;gap:4px;align-items:center">Estado<sc-for list="{{ estChips }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.go }}" style="border:0;cursor:pointer;padding:6px 10px;border-radius:999px;font-family:inherit;font-size:12px;font-weight:700;background:{{ c.bg }};color:{{ c.fg }}">{{ c.l }}</button></sc-for></span>
+    <sc-if value="{{ showEtChips }}"><span style="display:flex;gap:4px;align-items:center">Competência<sc-for list="{{ etChips }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.go }}" style="border:0;cursor:pointer;padding:6px 10px;border-radius:999px;font-family:inherit;font-size:12px;font-weight:700;background:{{ c.bg }};color:{{ c.fg }}">{{ c.l }}</button></sc-for></span></sc-if>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const MES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const PILL = { Aberta: '#F4D56A', Consolidada: '#C3D2F0', Calculada: '#AEBB7F', Fechada: '#A9BFEA' };
+const ET = ['Aberta','Consolidada','Calculada','Fechada'];
+const SCR = [['f1','F1 Competências'],['f2','F2 Competência'],['f3','F3 Linhas'],['f4','F4 Holerite'],['f5','F5 Mestre'],['f6','F6 Convenções'],['f7','F7 13º'],['f8','F8 Rescisão'],['f9','F9 Custos'],['f10','F10 Exportação'],['notas','Notas']];
+const FOLHA = [['f1','Competências','calendar-range'],['f7','13º salário','gift'],['f8','Rescisão','file-minus'],['f9','Custos','chart-column'],['f6','Convenções','scale']];
+const V = (cod, d, val, t, inc) => ({ cod, d, val: (t === 'p' ? '+ R$ ' : '− R$ ') + val, inc: inc || '', t });
+const PEOPLE = [
+  { n: 'Lucas Ferreira', c: 'Auxiliar de padeiro', ini: 'LF', av: '#EDD47A', liq: 'R$ 1.987,40', inss: 'R$ 2.296,59', irrf: 'R$ 2.116,40', fgts: 'R$ 2.296,59', avisos: [],
+    verbas: [V('001','Salário base','2.150,00','p','INSS · IRRF · FGTS'), V('050','Hora extra 50% (6h)','87,95','p','INSS · IRRF · FGTS'), V('055','DSR sobre horas extras','35,19','p','INSS · IRRF · FGTS'), V('060','Adicional noturno (12h)','23,45','p','INSS · IRRF · FGTS'), V('901','INSS','180,19','d'), V('910','Vale-transporte (6%)','129,00','d')] },
+  { n: 'Camila Duarte', c: 'Atendente', ini: 'CD', av: '#C3D2F0', liq: 'R$ 2.214,85', inss: 'R$ 2.540,00', irrf: 'R$ 2.367,25', fgts: 'R$ 2.540,00', avisos: ['Férias no mês: confira o abono.'],
+    verbas: [V('001','Salário base','2.540,00','p','INSS · IRRF · FGTS'), V('901','INSS','172,75','d'), V('910','Vale-transporte (6%)','152,40','d')] },
+  { n: 'Rafael Moura', c: 'Gerente de loja', ini: 'RM', av: '#A9BFEA', liq: 'R$ 4.812,33', inss: 'R$ 5.900,00', irrf: 'R$ 5.249,00', fgts: 'R$ 5.900,00', avisos: [],
+    verbas: [V('001','Salário base','5.900,00','p','INSS · IRRF · FGTS'), V('901','INSS','651,00','d'), V('902','IRRF','436,67','d')] },
+  { n: 'Joana Lima', c: 'Confeiteira', ini: 'JL', av: '#F7CDEA', liq: '−R$ 132,50', neg: true, inss: 'R$ 1.012,00', irrf: 'R$ 935,10', fgts: 'R$ 1.012,00', avisos: ['Líquido negativo: o adiantamento passou do valor do mês.', 'Afastamento de 03/11 a 05/11 reduziu a base.'],
+    verbas: [V('001','Salário base (14 dias)','1.012,00','p','INSS · IRRF · FGTS'), V('901','INSS','76,90','d'), V('910','Vale-transporte (6%)','60,72','d'), V('920','Pensão alimentícia (15%)','146,88','d'), V('930','Adiantamento','860,00','d')] },
+  { n: 'Pedro Alves', c: 'Entregador', ini: 'PA', av: '#AEBB7F', liq: 'R$ 1.702,10', inss: 'R$ 1.980,00', irrf: 'R$ 1.820,90', fgts: 'R$ 1.980,00', avisos: ['2 dias com marcação incompleta no Ponto.'],
+    verbas: [V('001','Salário base','1.980,00','p','INSS · IRRF · FGTS'), V('901','INSS','159,10','d'), V('910','Vale-transporte (6%)','118,80','d')] },
+];
+const fmt = n => 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const md = v => { const d = (v || '').replace(/\D/g, '').slice(0, 8); return d.length > 4 ? d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; };
+const pd = s => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s || ''); if (!m) return null; const d = new Date(+m[3], +m[2] - 1, +m[1]); return d.getMonth() === +m[2] - 1 ? d : null; };
+const chip = (on) => ({ bg: on ? '#FFFFFF' : 'transparent', fg: on ? '#0B0B0C' : '#C9C9CC' });
+const radio = (on) => ({ bg: on ? '#0B0B0C' : '#FFFFFF', fg: on ? '#FFFFFF' : '#0B0B0C', bd: on ? 'none' : 'inset 0 0 0 1px #C9C9C5' });
+
+class Component extends DCLogic {
+  state = { scr: (typeof location !== 'undefined' && new URLSearchParams(location.search).get('tela')) || 'f1', dev: 'desk', est: 'ok', et: 2, modal: null, toast: '', navOpen: false, sheet: false, open: 'Joana Lima', ano: '2026', dez: false,
+    mesNovo: '12', mesErr: false, pend: {}, motivo: '', adVal: '', exp: 0, salData: '01/02/2026', salVal: 'R$ 2.300,00', salErr: '', salNew: null,
+    pensao: 'pct', pensaoVal: '15', cvIni: '01/05/2027', cvFim: '', cvHe: '60', cvErr: '', cvEnc: false, cvSaved: false,
+    tipo: 'sem', aviso: 'indenizado', rData: '28/11/2026', rDias: '28', rErr: '', res: null, fv: false, seg2: false, cust: 'trigo' };
+
+  t(m) { this.setState({ toast: m }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: '' }), 2400); }
+  go(scr, extra) { this.setState({ scr, navOpen: false, sheet: false, modal: null, est: 'ok', ...(extra || {}) }); }
+  componentWillUnmount() { clearTimeout(this._t); }
+
+  renderVals() {
+    const s = this.state, mob = s.dev === 'mob', e = s.et;
+    const isF2 = s.scr === 'f2' || s.scr === 'f10';
+    const ok = s.est === 'ok';
+    const pendKeys = ['c', 'p', 'j'];
+    const pendLeft = e === 1 ? pendKeys.filter(k => !s.pend[k]).length : 0;
+    const folhaScr = ['f1','f2','f3','f4','f6','f7','f8','f9','f10'].includes(s.scr);
+
+    const compList = MES.map((m, i) => {
+      const st = s.ano === '2025' ? 'Fechada' : i < 10 ? 'Fechada' : i === 10 ? 'Calculada' : (s.dez ? 'Aberta' : null);
+      const next = { Aberta: 'Consolidar', Consolidada: 'Conferir', Calculada: 'Fechar', Fechada: 'Ver' }[st] || 'Criar';
+      return { m, n: String(i + 1).padStart(2, '0'), st: st || '', has: !!st, none: !st, bg: PILL[st] || 'transparent', locked: st === 'Fechada', dot: !!st && st !== 'Fechada',
+        primary: !!st && st !== 'Fechada', sec: !st || st === 'Fechada', next,
+        go: () => st ? this.go('f2', { et: ET.indexOf(st) }) : this.setState({ modal: 'nova', mesNovo: String(i + 1), mesErr: false }) };
+    });
+    const exists = (mi) => s.ano === '2025' || mi <= 11 || (mi === 12 && s.dez);
+
+    const compSt = ET[e];
+    const compPill = { st: compSt, bg: PILL[compSt], locked: e === 3, dot: e !== 3 };
+
+    const stepDefs = [
+      { n: '01', t: 'Consolidar', st: e >= 1 ? 'done' : 'avail' },
+      { n: '02', t: 'Conferir', st: e === 0 ? 'lock' : (e === 1 && pendLeft > 0 ? 'avail' : 'done') },
+      { n: '03', t: 'Calcular', st: e === 0 || (e === 1 && pendLeft > 0) ? 'lock' : e >= 2 ? 'done' : 'avail' },
+      { n: '04', t: 'Fechar', st: e === 3 ? 'done' : 'lock' },
+    ];
+    const steps = stepDefs.map((d, i) => ({ ...d, done: d.st === 'done', lock: d.st === 'lock', avail: d.st === 'avail',
+      lab: d.st === 'done' ? 'Feito' : d.st === 'lock' ? 'Bloqueada' : 'Agora',
+      cbg: d.st === 'done' ? '#0B0B0C' : d.st === 'avail' ? '#38B6FF' : '#FFFFFF', cfg: d.st === 'done' ? '#FFFFFF' : '#0B0B0C',
+      cbd: d.st === 'lock' ? 'inset 0 0 0 1.5px #C9C9C5' : 'none', line: i === 3 ? 'transparent' : (d.st === 'done' ? '#0B0B0C' : '#DEDEDA') }));
+
+    const PENDS = [
+      { k: 'c', n: 'Camila Duarte', ini: 'CD', av: '#C3D2F0', what: 'Férias no mês', fields: [{ l: 'Períodos de férias', v: '10/11/2026 a 19/11/2026' }, { l: 'Abono de férias', v: 'Não' }] },
+      { k: 'p', n: 'Pedro Alves', ini: 'PA', av: '#AEBB7F', what: 'Faltas no período aquisitivo', fields: [{ l: 'Faltas do período aquisitivo', v: '2' }] },
+      { k: 'j', n: 'Joana Lima', ini: 'JL', av: '#F7CDEA', what: 'Afastamento', fields: [{ l: 'Afastamentos', v: 'Atestado de 03/11 a 05/11' }] },
+    ].map(p => { const okp = e >= 2 || !!s.pend[p.k]; return { ...p, ok: okp, todo: !okp, fbg: okp ? '#EDEDEA' : '#FFFFFF',
+      confirm: () => { this.setState(st => ({ pend: { ...st.pend, [p.k]: true } })); this.t('Pendência confirmada.'); } }; });
+
+    const people = PEOPLE.map(p => { const o = s.open === p.n; return { ...p, isOpen: o, hasAv: p.avisos.length > 0, avTxt: p.avisos.length + (p.avisos.length > 1 ? ' avisos' : ' aviso'),
+      verbas: [...p.verbas.filter(v => v.t === 'p'), ...p.verbas.filter(v => v.t === 'd')], rot: o ? '45deg' : '0deg', pbg: o ? '#0B0B0C' : '#EDEDEA', pfg: o ? '#FFFFFF' : '#0B0B0C',
+      toggle: () => this.setState({ open: o ? null : p.n }), hol: () => this.go('f4') }; });
+    const holVerbas = PEOPLE[0].verbas.map(v => ({ cod: v.cod, d: v.d, prov: v.t === 'p' ? v.val.replace('+ R$ ', '') : '', ded: v.t === 'd' ? v.val.replace('− R$ ', '') : '' }));
+
+    // salário
+    const salHist = [
+      ...(s.salNew ? [{ v: s.salNew.v, d: s.salNew.d, cur: true }] : []),
+      { v: 'R$ 2.150,00', d: '01/03/2026', cur: !s.salNew }, { v: 'R$ 1.980,00', d: '01/03/2025', cur: false }, { v: 'R$ 1.850,00', d: '14/02/2024', cur: false },
+    ].map((h, i) => ({ ...h, bt: i ? '1px solid #EDEDEA' : '0' }));
+
+    const pensaoNum = parseFloat((s.pensaoVal || '').replace(/[^\d,]/g, '').replace(',', '.'));
+    const pensaoBad = s.pensao !== 'nao' && (!(pensaoNum > 0) || (s.pensao === 'pct' && pensaoNum > 100));
+
+    // convenções
+    const convs = [{ n: 'CCT Padarias SP 2025/2026', p: '01/05/2025 a 30/04/2026', open: false, closed: true },
+      { n: 'CCT Padarias SP 2026/2027', p: s.cvEnc ? '01/05/2026 a 30/04/2027' : 'Desde 01/05/2026 · sem data fim', open: !s.cvEnc, closed: s.cvEnc },
+      ...(s.cvSaved ? [{ n: 'CCT Padarias SP 2027/2028', p: s.cvFim ? s.cvIni + ' a ' + s.cvFim : 'Desde ' + s.cvIni + ' · sem data fim', open: !s.cvFim, closed: !!s.cvFim }] : [])];
+    const cvHints = { 'Convenções com período sobreposto.': 'Encerre a convenção aberta antes ou comece depois do fim dela.', 'Parâmetros da convenção inválidos.': 'Os adicionais vão de 0 a 200%.', 'Período inválido.': 'Use dd/mm/aaaa e uma data fim depois do início.' };
+
+    // rescisão
+    const tiposDef = [['sem', 'Sem justa causa'], ['pedido', 'Pedido de demissão'], ['justa', 'Justa causa'], ['acordo', 'Acordo']];
+    const tipos = tiposDef.map(([k, l]) => ({ l, on: s.tipo === k, dis: k === 'acordo', op: k === 'acordo' ? '.45' : '1', ...radio(s.tipo === k), go: () => this.setState({ tipo: k, res: null, rErr: '' }) }));
+    const avisos = [['trabalhado', 'Trabalhado'], ['indenizado', 'Indenizado'], ['ninguem', 'Sem aviso']].map(([k, l]) => ({ l, on: s.aviso === k, ...radio(s.aviso === k), go: () => this.setState({ aviso: k, res: null, rErr: '' }) }));
+    const rDiasN = parseInt(s.rDias, 10);
+    const rDiasBad = !(rDiasN >= 0 && rDiasN <= 30);
+    const calcRes = () => {
+      const saldo = Math.min(rDiasN || 0, 30) * 2150 / 30; const v = [['Saldo de salário (' + (rDiasN || 0) + ' dias)', saldo, 'p']];
+      if (s.tipo !== 'justa') { v.push(['13º proporcional (11/12)', 1970.83, 'p']); v.push(['Férias proporcionais (9/12) + 1/3', 2150, 'p']); }
+      v.push(['Férias vencidas + 1/3' + (s.fv ? ', em dobro' : ''), s.fv ? 5733.33 : 2866.67, 'p']);
+      if (s.aviso === 'indenizado' && s.tipo === 'sem') v.push(['Aviso prévio indenizado (36 dias)', 2580, 'p']);
+      if (s.aviso === 'indenizado' && s.tipo === 'pedido') v.push(['Aviso prévio descontado', 2150, 'd']);
+      const base = saldo + (s.tipo !== 'justa' ? 1970.83 : 0);
+      v.push(['INSS', Math.round(base * 0.085 * 100) / 100, 'd']); v.push(['IRRF', Math.round(base * 0.04 * 100) / 100, 'd']);
+      const liq = v.reduce((a, [, n, t]) => a + (t === 'p' ? n : -n), 0);
+      return { list: v.map(([d, n, t], i) => ({ d, val: (t === 'p' ? '+ ' : '− ') + fmt(n), bt: i ? '1px solid #EDEDEA' : '0' })), liq: (liq < 0 ? '−' : '') + fmt(Math.abs(liq)) };
+    };
+    const validR = () => {
+      if (rDiasBad) return 'Confira os dias de saldo de salário.';
+      const d = pd(s.rData); if (!d) return 'Informe a data completa.';
+      if (s.tipo === 'justa' && s.aviso !== 'ninguem') return 'Combinação de aviso e rescisão inválida.';
+      if (d.getFullYear() === 2026 && d.getMonth() === 11) return 'Falta calcular a folha do mês do desligamento.';
+      return '';
+    };
+
+    // custos
+    const simples = s.cust === 'trigo';
+    const custTot = [{ l: 'Proventos', v: simples ? 'R$ 131.842,60' : 'R$ 486.210,00' }, { l: 'Deduções', v: simples ? 'R$ 30.118,22' : 'R$ 112.904,35' }, { l: 'Líquido', v: simples ? 'R$ 101.724,38' : 'R$ 373.305,65', dark: true }]
+      .map(k => ({ ...k, bg: k.dark ? '#0B0B0C' : '#FFFFFF', fg: k.dark ? '#FFFFFF' : '#0B0B0C' }));
+    const encargos = simples
+      ? [{ l: 'FGTS', v: 'R$ 10.547,41', h: '8% sobre a base.' }, { l: 'CPP', v: 'R$ 0,00', h: 'Dentro do DAS.' }, { l: 'RAT', v: 'R$ 0,00', h: 'Dentro do DAS.' }]
+      : [{ l: 'FGTS', v: 'R$ 38.896,80', h: '8% sobre a base.' }, { l: 'CPP', v: 'R$ 97.242,00', h: '20% sobre a base.' }, { l: 'RAT', v: 'R$ 14.586,30', h: '3% sobre a base.' }];
+    const mv = simples ? [12480, 12610, 12890, 13020, 13150, 13310, 13240, 13405, 13519, 14218] : [46100, 47200, 47900, 48300, 48800, 49100, 49400, 49800, 49510, 50100];
+    const mx = Math.max(...mv);
+    const meses = mv.map((n, i) => ({ l: MES[i].slice(0, 3) + '.', v: fmt(n).replace(',00', ''), w: Math.round(n / mx * 100) + '%' }));
+
+    const hero = {
+      f1: { title: 'Competências', sub: 'Uma competência por mês. Abra, consolide, confira, calcule e feche.', stats: s.ano === '2025' ? [{ v: '12', l: 'fechadas' }] : [{ v: '10', l: 'fechadas' }, { v: '1', l: 'calculada' }, { v: s.dez ? '1' : '1', l: s.dez ? 'aberta' : 'sem competência', accent: true }] },
+      f2: { title: 'Novembro 2026', sub: 'Padaria Trigo Bom Ltda. · CNPJ 12.345.678/0001-90', back: 'Competências', stats: [{ v: '5', l: 'pessoas' }, { v: 'R$ 10.584,18', l: 'líquido total' }, { v: '1', l: 'líquido negativo', accent: true }] },
+      f3: { title: 'Linhas', sub: 'Novembro 2026 · Padaria Trigo Bom Ltda.', back: 'Competência', stats: [{ v: '5', l: 'pessoas' }, { v: 'R$ 10.584,18', l: 'líquido' }, { v: '4', l: 'avisos', accent: true }] },
+      f4: { title: 'Holerite', sub: 'Lucas Ferreira · Novembro 2026', back: 'Linhas' },
+      f5: { title: 'Lucas Ferreira', sub: 'Auxiliar de padeiro · Padaria Trigo Bom Ltda. · desde 14/02/2024', back: 'Pessoas' },
+      f6: { title: 'Convenções', sub: 'Padaria Trigo Bom Ltda.', stats: [{ v: String(convs.length), l: 'convenções' }, { v: String(convs.filter(c => c.open).length), l: 'sem data fim' }] },
+      f7: { title: '13º salário', sub: 'Padaria Trigo Bom Ltda. · 2026', stats: [{ v: '5', l: 'pessoas' }, { v: '4', l: '1ª parcela lançada' }, { v: '1', l: 'com erro', accent: true }] },
+      f8: { title: 'Rescisão', sub: 'Simule e grave o cálculo das verbas rescisórias.' },
+      f9: { title: 'Custos', sub: 'Quanto a folha custou no ano, por empresa.', stats: [{ v: '10', l: 'competências fechadas' }, { v: custTot[0].v, l: 'proventos' }] },
+      notas: { title: 'Notas', sub: 'Componentes e textos desta rodada.' },
+    }[isF2 ? 'f2' : s.scr];
+    hero.stats = (hero.stats || []).map(x => ({ ...x, c: x.accent ? '#38B6FF' : '#FFFFFF' }));
+    hero.backGo = () => this.go({ 'Competências': 'f1', 'Competência': 'f2', 'Linhas': 'f3', 'Pessoas': 'f5' }[hero.back] || 'f1');
+
+    const emptyMap = {
+      f1: ['Nenhuma competência neste ano.', 'Crie a primeira para começar a folha.', 'Nova competência'],
+      f2: ['Nenhuma pessoa com vínculo ativo neste mês.', 'A competência só consolida quem tem vínculo na empresa.', 'Ir para Pessoas'],
+      f3: ['Competência ainda sem cálculo.', 'Conclua as etapas até Calcular.', 'Ver competência'],
+      f4: ['Competência ainda sem cálculo.', 'O holerite aparece depois do cálculo.', 'Ver competência'],
+      f5: ['Esta pessoa ainda não tem dados de folha.', 'Comece pelo CBO e pelo salário.', 'Preencher folha'],
+      f6: ['Nenhuma convenção cadastrada.', 'Sem convenção, valem os padrões da CLT.', 'Nova convenção'],
+      f7: ['Nenhuma pessoa com 13º neste ano.', 'O 13º aparece para quem tem vínculo no ano.', 'Ir para Pessoas'],
+      f8: ['Nenhuma pessoa com vínculo ativo.', 'A rescisão é calculada sobre um vínculo.', 'Ir para Pessoas'],
+      f9: ['Nenhuma competência fechada neste ano.', 'O custo aparece quando a primeira competência fechar.', 'Ver competências'],
+      notas: ['Nada por aqui.', '', 'Voltar'],
+    };
+    const ek = isF2 ? 'f2' : s.scr;
+    const em = emptyMap[ek];
+    const errMap = { f4: 'Holerite inválido.', f2: 'Não foi possível carregar a competência.', f3: 'Não foi possível carregar as linhas.' };
+
+    const navItems = [['inicio', 'Início', 'house'], ['cad', 'Cadastros', 'users', true], ['tempo', 'Tempo', 'clock', true], ['folha', 'Folha', 'wallet', true], ['lemb', 'Lembretes', 'bell-ring']];
+    const navActive = s.scr === 'f5' ? 'cad' : s.scr === 'notas' ? '' : 'folha';
+    const nav = navItems.map(([k, l, icon, menu]) => ({ l, icon, menu: !!menu, cur: k === navActive ? 'page' : undefined, bg: k === navActive ? '#FFFFFF' : 'transparent', fg: k === navActive ? '#0B0B0C' : '#C9C9CC',
+      go: () => k === 'folha' ? this.setState({ navOpen: !s.navOpen }) : this.t(l + ' fica nas telas já aprovadas.') }));
+    const folhaMenu = FOLHA.map(([k, l, icon]) => ({ l, icon, bg: (s.scr === k || (k === 'f1' && ['f2','f3','f4','f10'].includes(s.scr))) ? '#F4F4F2' : 'transparent', go: () => this.go(k) }));
+
+    const tabsDef = [['inicio', 'Início', 'house'], ['pessoas', 'Pessoas', 'users'], ['ponto', 'Ponto', 'clock'], ['aus', 'Ausências', 'calendar'], ['mais', 'Mais', 'ellipsis']];
+    const tabAct = s.sheet || folhaScr || s.scr === 'notas' ? 'mais' : 'pessoas';
+    const tabs = tabsDef.map(([k, l, icon]) => ({ l, icon, cur: k === tabAct ? 'page' : undefined, fg: k === tabAct ? '#0B0B0C' : '#8A8A8F', dot: k === tabAct ? '#38B6FF' : 'transparent',
+      go: () => k === 'mais' ? this.setState({ sheet: true }) : k === 'pessoas' ? this.go('f5') : this.t(l + ' fica nas telas já aprovadas.') }));
+    const G = (icon, l, k, admin) => ({ icon, l, admin: !!admin, on: s.scr === k, go: () => k ? this.go(k) : this.setState({ sheet: false }) });
+    const sheetGroups = [
+      { t: 'Cadastros', items: [G('users', 'Pessoas', 'f5'), G('user-plus', 'Início de admissões'), G('clipboard-list', 'Admissões'), G('building-2', 'Empresas', null, true)] },
+      { t: 'Tempo', items: [G('clock', 'Ponto'), G('calendar', 'Ausências'), G('bell-ring', 'Lembretes')] },
+      { t: 'Folha', items: FOLHA.map(([k, l, icon]) => G(icon, l, k)) },
+      { t: 'Conta', items: [G('settings', 'Configurações', null, true), G('file-text', 'Empresas e modelos', null, true), G('log-out', 'Sair')] },
+    ];
+
+    const modalTitles = { nova: 'Nova competência', reabrir: 'Reabrir competência', adiant: 'Lançar adiantamento', export: 'Exportar', segunda: 'Lançar 2ª parcela', encerrar: 'Encerrar convenção' };
+    const adNum = parseFloat((s.adVal || '').replace(/[^\d,]/g, '').replace(',', '.'));
+    const motivoLen = (s.motivo || '').trim().length;
+
+    const notas = [
+      { n: '01', t: 'Reaproveitados', d: 'Peças do kit usadas sem mudança.', items: [
+        { k: 'Moldura', v: 'Topo preto, pílula de navegação com menu, sino, perfil. Hero com título, ponto azul, números e abas.' },
+        { k: 'Seção editorial', v: 'Todas as telas: número, título com ponto, descrição à esquerda.' },
+        { k: 'Linha expansível', v: 'F3 Linhas (verbas) e F1 Competências (linha por mês).' },
+        { k: 'Pílula de status', v: 'Aberta, Consolidada, Calculada e Fechada nos pastéis existentes; Fechada troca o ponto por cadeado.' },
+        { k: 'Cartão, aviso, toast, modal, esqueleto', v: 'Sem mudança. Aviso de erro rosa com contorno preto.' },
+        { k: 'Campo, lista, data com máscara', v: 'F5, F6, F8 e modais. Datas sempre dd/mm/aaaa.' },
+        { k: 'Barra horizontal', v: 'F9 Por mês.' },
+        { k: 'Dica sensível', v: 'F5 Salário, Dependentes e Pensão.' } ] },
+      { n: '02', t: 'Componentes novos propostos', d: 'Só onde o kit não cobre.', items: [
+        { k: 'Etapas (stepper)', v: 'F2. Mostra 4 etapas, a atual e as bloqueadas com cadeado. Reaproveita a bolinha e a pílula.' },
+        { k: 'Folha Mais (celular)', v: '5ª aba da barra inferior. Abre todos os destinos agrupados, com marca Admin. Reaproveita a folha que sobe de baixo.' },
+        { k: 'Linha de verba', v: 'F3 e F4. Código, descrição, incidência e valor com sinal. Reaproveita a grade de rótulo e valor.' },
+        { k: 'Botão de opção em pílula', v: 'F5 Pensão e F8 Tipo e Aviso. Hoje o kit só tem lista suspensa; com 3 ou 4 opções a escolha fica visível.' } ] },
+      { n: '03', t: 'Textos a revisar', d: 'Provisórios. Ficam em um lugar só do código.', items: [
+        { k: 'Regras em validação', v: '“Valores calculados por regras ainda em validação.”' },
+        { k: 'Dica sensível', v: '“Dado sensível. Fica visível só para quem cuida da folha.”' },
+        { k: 'Dados bancários', v: '“Só para consulta. A praxis.rh não faz pagamentos.”' },
+        { k: 'Adiantamento', v: '“Adiantamento lançado não se apaga. Se errar, lance outro valor para compensar.”' },
+        { k: 'Simples Nacional', v: '“Empresa do Simples Nacional: CPP e RAT entram no DAS. Por isso aparecem zerados aqui.”' },
+        { k: 'Acordo', v: '“Acordo: aguardando definição do contador.”' } ] },
+      { n: '04', t: 'Próxima rodada', d: 'O que ainda falta do pedido.', items: [
+        { k: 'Telas existentes', v: 'Redesenho das 16 telas com as correções 2 a 8.' },
+        { k: 'Guia de componentes', v: 'Hero, seção, cartão, tabela, pílula e campo como peças únicas (correção 8).' } ] },
+    ];
+
+    return {
+      desk: !mob, mob, ano: s.ano,
+      pageBg: mob ? '#E6E6E2' : '#F4F4F2', outerPad: mob ? '24px 16px 150px' : '0 0 150px', fw: mob ? '390px' : '100%', fh: mob ? '844px' : 'auto', fr: mob ? '44px' : '0', fo: mob ? 'hidden' : 'visible',
+      fsh: mob ? '0 0 0 10px #0B0B0C, 0 30px 60px rgba(11,11,12,.2)' : 'none', scrollY: mob ? 'auto' : 'visible',
+      heroPad: mob ? '18px 20px 0' : '28px 40px 0', heroFs: mob ? '44px' : '76px', statFs: mob ? '30px' : '40px', heroTail: s.scr === 'f5' ? '0px' : (mob ? '14px' : '24px'),
+      bodyPad: mob ? '20px 20px 110px' : '28px 40px 40px', cardPad: mob ? '24px 20px' : '40px', bigFs: mob ? '28px' : '40px',
+      hero, hasStats: hero.stats.length > 0, heroSel: ['f1', 'f7', 'f9'].includes(s.scr), showAnos: s.scr === 'f1',
+      anos: ['2025', '2026'].map(a => ({ l: a, on: s.ano === a, fg: s.ano === a ? '#FFFFFF' : '#8A8A8F', bar: s.ano === a ? '#38B6FF' : 'transparent', go: () => this.setState({ ano: a }) })),
+      cust: s.cust, setCust: ev => this.setState({ cust: ev.target.value }),
+      nav, navOpen: s.navOpen, folhaMenu, menuLeft: '196px', tabs, sheet: s.sheet, sheetGroups,
+      closeSheet: () => this.setState({ sheet: false }), stop: ev => ev.stopPropagation(),
+      isF1: s.scr === 'f1' && ok, isF4: s.scr === 'f4' && ok, isF5: s.scr === 'f5', isF7: s.scr === 'f7' && ok,
+      showHeroPill: isF2, compPill, canAdiant: isF2 && ok && (e === 1 || e === 2), isFechadaF2: isF2 && e === 3 && ok,
+      isLoading: s.est === 'load', isEmpty: s.est === 'empty', isError: s.est === 'err', skel: [1, 2, 3],
+      emptyT: { t: em[0], d: em[1], a: em[2] }, errT: { t: errMap[ek] || 'Não foi possível carregar esta página.', d: 'A conexão falhou ou o servidor não respondeu.' },
+      emptyGo: () => ek === 'f1' ? this.setState({ est: 'ok', modal: 'nova', mesNovo: '1', mesErr: false }) : this.go(ek === 'f9' ? 'f1' : ek === 'f3' || ek === 'f4' ? 'f2' : ek === 'f6' ? 'f6' : 'f5'),
+      retry: () => { this.setState({ est: 'load' }); setTimeout(() => this.setState({ est: 'ok' }), 900); },
+      bodyF1: ok && s.scr === 'f1', bodyF2: ok && isF2, bodyF3: ok && s.scr === 'f3', bodyF4: ok && s.scr === 'f4', bodyF5: ok && s.scr === 'f5',
+      bodyF6: ok && s.scr === 'f6', bodyF7: ok && s.scr === 'f7', bodyF8: ok && s.scr === 'f8', bodyF9: ok && s.scr === 'f9', bodyNotas: ok && s.scr === 'notas',
+      comp: compList, openNovaComp: () => this.setState({ modal: 'nova', mesNovo: s.dez ? '11' : '12', mesErr: false }),
+      steps, e0: e === 0, e1p: e >= 1, e2: e === 2, e3: e === 3,
+      avisosCons: [{ n: 'Pedro Alves', t: '2 dias com marcação incompleta no Ponto.' }, { n: 'Camila Duarte', t: 'Férias de 10/11 a 19/11 trazidas de Ausências.' }, { n: 'Joana Lima', t: 'Atestado de 03/11 a 05/11.' }].map((a, i) => ({ ...a, bt: i ? '1px solid #EDEDEA' : '0' })),
+      consolidar: () => { this.setState({ et: 1, pend: {} }); this.t('Mês consolidado.'); },
+      pend: PENDS, showPendMsg: e === 1 && pendLeft > 0,
+      c3blocked: e === 0 || (e === 1 && pendLeft > 0), c3avail: e === 1 && pendLeft === 0, c3done: e >= 2,
+      why3: e === 0 ? 'Consolide primeiro.' : 'Pendências a confirmar bloqueiam o cálculo.',
+      calcular: () => { this.setState({ et: 2 }); this.t('Folha calculada. 5 linhas.'); }, recalcular: () => this.t('Linhas recalculadas.'),
+      c4blocked: e < 3, why4: e === 2 ? 'Há linha com líquido negativo: não dá para fechar.' : 'Calcule primeiro.',
+      goF3: () => this.go('f3'),
+      people, holVerbas, holPrev: e !== 3,
+      baixarPdf: () => this.t('PDF baixado.'),
+      pTabs: ['Dados', 'Vínculos', 'Admissões ligadas', 'Folha'].map(l => ({ l, on: l === 'Folha', fg: l === 'Folha' ? '#FFFFFF' : '#8A8A8F', bar: l === 'Folha' ? '#38B6FF' : 'transparent' })),
+      salHist, salVal: s.salVal, salData: s.salData, salErr: s.salErr, salHasErr: !!s.salErr, salBd: s.salErr ? '2px solid #0B0B0C' : '1.5px solid #D6D6D2',
+      setSalVal: ev => this.setState({ salVal: ev.target.value }), setSalData: ev => this.setState({ salData: md(ev.target.value), salErr: '' }),
+      salvarSal: () => { const d = pd(s.salData); if (!d) return this.setState({ salErr: 'Informe a data completa.' }); if (d < new Date(2024, 1, 14)) return this.setState({ salErr: 'Salário anterior à admissão.' }); if (d < new Date(2026, 2, 1)) return this.setState({ salErr: 'Salário não pode retroagir.' }); this.setState({ salNew: { v: s.salVal, d: s.salData }, salErr: '' }); this.t('Salário registrado.'); },
+      params: [{ l: 'Minutos mensais', v: '13.200', h: 'Padrão CLT: 220 h.' }, { l: 'Hora extra 50%', v: '50%', h: 'Padrão CLT.' }, { l: 'Hora extra 100%', v: '100%', h: 'Domingos e feriados.' }, { l: 'Adicional noturno', v: '20%', h: 'Padrão CLT.' }, { l: 'Hora noturna', v: '52,5 min', h: 'Padrão CLT: 52 min 30 s.' }, { l: 'Janela noturna', v: '22:00 às 05:00', h: 'Padrão CLT.' }, { l: 'Limite mensal de HE', v: '2.640 min', h: 'Em minutos.' }, { l: 'Insalubridade', v: 'Não se aplica', h: '10, 20 ou 40%.' }, { l: 'Periculosidade', v: 'Não se aplica', h: '30%.' }],
+      deps: [{ n: 'Miguel Ferreira', cpf: '***.456.789-**', tags: ['IRRF', 'Salário-família'], vig: 'Desde 12/05/2021' }, { n: 'Ana Ferreira', cpf: '***.321.654-**', tags: ['IRRF'], vig: 'De 03/08/2019 a 31/01/2026' }].map((d, i) => ({ ...d, bt: i ? '1px solid #EDEDEA' : '0' })),
+      pensaoOpts: [['nao', 'Sem pensão'], ['pct', 'Percentual'], ['fixo', 'Valor fixo']].map(([k, l]) => ({ l, on: s.pensao === k, ...radio(s.pensao === k), go: () => this.setState({ pensao: k, pensaoVal: k === 'pct' ? '15' : k === 'fixo' ? 'R$ 450,00' : '' }) })),
+      pensaoOn: s.pensao !== 'nao', pensaoLabel: s.pensao === 'pct' ? 'Percentual sobre o líquido' : 'Valor por mês', pensaoVal: s.pensaoVal, setPensaoVal: ev => this.setState({ pensaoVal: ev.target.value }),
+      pensaoBad, pensaoBd: pensaoBad ? '2px solid #0B0B0C' : '1.5px solid #D6D6D2',
+      salvarMestre: () => pensaoBad ? this.t('Confira a pensão antes de salvar.') : this.t('Folha da pessoa salva.'),
+      convs, cvIni: s.cvIni, cvFim: s.cvFim, cvHe: s.cvHe, cvErr: s.cvErr, cvHasErr: !!s.cvErr, cvErrHint: cvHints[s.cvErr] || '',
+      setCvIni: ev => this.setState({ cvIni: md(ev.target.value), cvErr: '' }), setCvFim: ev => this.setState({ cvFim: md(ev.target.value), cvErr: '' }), setCvHe: ev => this.setState({ cvHe: ev.target.value.replace(/\D/g, '').slice(0, 3), cvErr: '' }),
+      salvarConv: () => { const a = pd(s.cvIni), b = s.cvFim ? pd(s.cvFim) : null; let err = '';
+        if (!a || (s.cvFim && (!b || b <= a))) err = 'Período inválido.'; else if (!(+s.cvHe >= 0 && +s.cvHe <= 200) || s.cvHe === '') err = 'Parâmetros da convenção inválidos.'; else if (!s.cvEnc || s.cvSaved) err = 'Convenções com período sobreposto.';
+        if (err) return this.setState({ cvErr: err }); this.setState({ cvSaved: true, cvErr: '' }); this.t('Convenção salva.'); },
+      openEncerrar: () => this.setState({ modal: 'encerrar' }), encerrar: () => { this.setState({ cvEnc: true, modal: null }); this.t('Convenção encerrada.'); },
+      treze: [{ n: 'Lucas Ferreira', ini: 'LF', av: '#EDD47A', avos: '12/12', v: 'R$ 2.150,00' }, { n: 'Camila Duarte', ini: 'CD', av: '#C3D2F0', avos: '12/12', v: 'R$ 2.540,00' }, { n: 'Rafael Moura', ini: 'RM', av: '#A9BFEA', avos: '12/12', v: 'R$ 5.900,00' }, { n: 'Joana Lima', ini: 'JL', av: '#F7CDEA', avos: '7/12', v: 'R$ 1.312,50' }, { n: 'Pedro Alves', ini: 'PA', av: '#AEBB7F', avos: '10/12', v: '—', err: true }].map(p => ({ ...p, ok: !p.err, err: !!p.err })),
+      p2bg: s.seg2 ? '#A9BFEA' : '#F4D56A', p2txt: s.seg2 ? 'Lançada' : 'A lançar',
+      seg2: s.seg2, seg2Op: s.seg2 ? '.5' : '1', seg2Cap: s.seg2 ? 'Décimo já lançado.' : 'INSS e IRRF sobre o 13º inteiro.',
+      openSegunda: () => this.setState({ modal: 'segunda' }),
+      segRes: [['Valor bruto do 13º', 'R$ 11.902,50'], ['Já pago na 1ª parcela', '− R$ 5.951,25'], ['INSS', '− R$ 1.006,92'], ['IRRF', '− R$ 412,37'], ['Líquido da 2ª parcela', 'R$ 4.531,96']].map(([l, v], i) => ({ l, v, bt: i ? '1px solid #DEDEDA' : '0' })),
+      lancarSeg: () => { this.setState({ seg2: true, modal: null }); this.t('2ª parcela lançada.'); },
+      tipos, avisos, rData: s.rData, rDias: s.rDias, rDiasBad, rDiasBd: rDiasBad ? '2px solid #0B0B0C' : '1.5px solid #D6D6D2',
+      setRData: ev => this.setState({ rData: md(ev.target.value), rErr: '', res: null }), setRDias: ev => this.setState({ rDias: ev.target.value.replace(/\D/g, '').slice(0, 2), rErr: '', res: null }),
+      fvPrazo: s.fv, toggleFv: () => this.setState({ fv: !s.fv, res: null }), rErr: s.rErr, rHasErr: !!s.rErr,
+      simular: () => { const er = validR(); if (er) return this.setState({ rErr: er, res: null }); this.setState({ rErr: '', res: 'sim' }); },
+      gravar: () => { const er = validR(); if (er) return this.setState({ rErr: er, res: null }); this.setState({ rErr: '', res: 'grav' }); this.t('Cálculo gravado.'); },
+      noRes: !s.res, hasRes: !!s.res, resVerbas: s.res ? calcRes().list : [], resLiq: s.res ? calcRes().liq : '',
+      resLabel: s.res === 'grav' ? 'Cálculo gravado em 10/12 às 14:20.' : 'Simulação. Nada foi gravado.', resIcon: s.res === 'grav' ? 'check' : 'flask-conical', showMulta: s.tipo === 'sem',
+      simples, custTot, encargos, meses,
+      notas,
+      hasModal: !!s.modal, mPos: mob ? 'absolute' : 'fixed', mAlign: mob ? 'flex-end' : 'center', mW: mob ? '100%' : 'min(560px, calc(100% - 32px))', mR: mob ? '24px 24px 0 0' : '24px',
+      mTitle: modalTitles[s.modal] || '', closeModal: () => this.setState({ modal: null }),
+      mNova: s.modal === 'nova', mReabrir: s.modal === 'reabrir', mAdiant: s.modal === 'adiant', mExport: s.modal === 'export', mSegunda: s.modal === 'segunda', mEncerrar: s.modal === 'encerrar',
+      mesNovo: s.mesNovo, mesOpts: MES.map((m, i) => ({ v: String(i + 1), l: m })), mesHasErr: s.mesErr, mesBd: s.mesErr ? '2px solid #0B0B0C' : '1.5px solid #D6D6D2',
+      setMesNovo: ev => this.setState({ mesNovo: ev.target.value, mesErr: false }),
+      criarComp: () => { const mi = +s.mesNovo; if (exists(mi)) return this.setState({ mesErr: true }); this.setState({ dez: true, modal: null, est: 'ok' }); this.t('Competência de ' + MES[mi - 1].toLowerCase() + ' criada.'); },
+      openReabrir: () => this.setState({ modal: 'reabrir', motivo: '' }), motivo: s.motivo, motivoCount: (s.motivo || '').length, setMotivo: ev => this.setState({ motivo: ev.target.value }),
+      motivoBad: motivoLen < 10, motivoOp: motivoLen < 10 ? '.4' : '1',
+      reabrir: () => { this.setState({ et: 2, modal: null }); this.t('Competência reaberta.'); },
+      openAdiant: () => this.setState({ modal: 'adiant', adVal: '' }), adVal: s.adVal, setAdVal: ev => this.setState({ adVal: ev.target.value }), adBad: !(adNum > 0), adOp: adNum > 0 ? '1' : '.4',
+      lancarAd: () => { this.setState({ modal: null }); this.t('Adiantamento lançado.'); },
+      openExport: () => this.setState({ modal: 'export' }), expErr: s.exp >= 3, expOp: s.exp >= 3 ? '.4' : '1',
+      baixarJson: () => { this.setState({ exp: s.exp + 1 }); this.t('JSON baixado.'); }, baixarCsv: () => { this.setState({ exp: s.exp + 1 }); this.t('CSV baixado.'); },
+      hasToast: !!s.toast, toast: s.toast, toastB: mob ? '96px' : '120px',
+      scrChips: SCR.map(([k, l]) => ({ l, ...chip(s.scr === k), go: () => k === 'f10' ? this.go('f10', { et: 3, modal: 'export', exp: 0 }) : this.go(k, k === 'f2' && s.scr !== 'f2' && s.scr !== 'f10' ? { et: 2 } : {}) })),
+      devChips: [['desk', 'Desktop'], ['mob', 'Celular']].map(([k, l]) => ({ l, ...chip(s.dev === k), go: () => this.setState({ dev: k, sheet: false, navOpen: false }) })),
+      estChips: [['ok', 'Normal'], ['load', 'Carregando'], ['empty', 'Vazio'], ['err', 'Erro']].map(([k, l]) => ({ l, ...chip(s.est === k), go: () => this.setState({ est: k, modal: null }) })),
+      showEtChips: isF2 || s.scr === 'f3' || s.scr === 'f4',
+      etChips: ET.map((l, i) => ({ l, ...chip(e === i), go: () => this.setState({ et: i, pend: {}, modal: null }) })),
+    };
+  }
+}
+
+</script>
+</body>
+</html>

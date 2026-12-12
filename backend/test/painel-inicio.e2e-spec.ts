@@ -3,6 +3,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { AuditoriaService } from '../src/auditoria/auditoria.service';
 import { hojeEmSaoPaulo } from '../src/comum/datas';
+import { LIMITE_VINCULOS } from '../src/ponto/ponto-leitura';
 import { somarDias } from '../src/ponto/regras/dias';
 import { ModulosService } from '../src/modulos/modulos.service';
 import { apagarEscritorios } from './acesso-owner';
@@ -20,7 +21,7 @@ import {
 } from './auth-fixtures';
 
 // HTTP real do painel de pessoas (GET /pessoas/painel) e do inicio (GET /inicio): rotas, papel, modulos,
-// filtros, validacoes, gestor, isolamento entre escritorios e teto de 500 vinculos.
+// filtros, validacoes, gestor, isolamento entre escritorios e teto de vinculos.
 const sufixo = randomUUID().slice(0, 8);
 const modulos = new ModulosService(new AuditoriaService());
 const CNPJ_1 = '11222333000181';
@@ -436,11 +437,13 @@ describe('GET /pessoas/painel', () => {
     });
   });
 
-  it('mais de 500 vinculos ativos: 422 antes de decifrar qualquer nome', async () => {
+  it('um acima do teto de vinculos ativos: 422 antes de decifrar qualquer nome', async () => {
     const s = await sessaoDe(`adm-c-${sufixo}@escritorio.com`);
     const empresaC = await empresa(C, 'Empresa C', CNPJ_1);
     await tenant.run(C, async (tx) => {
-      const pessoas = Array.from({ length: 501 }, () => randomUUID());
+      const pessoas = Array.from({ length: LIMITE_VINCULOS + 1 }, () =>
+        randomUUID(),
+      );
       await tx.pessoa.createMany({
         data: pessoas.map((id) => ({ id, escritorioId: C, nome: 'x' })),
       });

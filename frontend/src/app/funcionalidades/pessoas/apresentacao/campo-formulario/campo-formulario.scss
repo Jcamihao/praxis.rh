@@ -4,6 +4,7 @@
 }
 
 .campo {
+  line-height: normal; /* o design não define line-height: vale o normal da fonte */
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -34,7 +35,7 @@ select {
   height: 52px;
   padding: 0 16px;
   box-sizing: border-box;
-  border: 1.5px solid var(--prax-cinza);
+  border: 1.5px solid #d6d6d2;
   border-radius: var(--prax-raio-campo);
   background: var(--prax-branco);
   color: var(--prax-preto);
@@ -45,6 +46,12 @@ select {
   &.com-erro {
     border: 2px solid var(--prax-preto);
   }
+}
+
+input:disabled,
+select:disabled {
+  cursor: not-allowed;
+  opacity: 1;
 }
 
 select {

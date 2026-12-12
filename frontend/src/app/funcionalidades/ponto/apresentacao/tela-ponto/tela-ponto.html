@@ -1,8 +1,10 @@
 <section class="hero" aria-labelledby="titulo-ponto">
-  <h1 id="titulo-ponto">
-    Ponto<span class="ponto" aria-hidden="true">.</span>
-  </h1>
-  <p class="subtitulo">{{ servico.subtitulo() }}</p>
+  <div class="texto">
+    <h1 id="titulo-ponto">
+      Ponto<span class="ponto" aria-hidden="true">.</span>
+    </h1>
+    <p class="subtitulo">{{ servico.subtitulo() }}</p>
+  </div>
   @if (servico.painel(); as painel) {
     <ul class="numeros" aria-label="Resumo do ponto de hoje">
       <li>
@@ -26,7 +28,11 @@
 </section>
 
 @if (servico.aviso(); as texto) {
-  <p class="aviso-acao" role="status">{{ texto }}</p>
+  @if (servico.avisoErro()) {
+    <prax-aviso-erro [texto]="texto" />
+  } @else {
+    <p class="aviso-acao" role="status">{{ texto }}</p>
+  }
 }
 
 @if (servico.erro(); as texto) {
@@ -49,7 +55,7 @@
       <h2 id="titulo-pendencias">
         Pendências<span class="ponto" aria-hidden="true">.</span>
       </h2>
-      <p>Dia útil sem registro. Ajuste ou lembre quem esqueceu.</p>
+      <p>Registros que faltam. Lembre a pessoa ou ajuste você mesmo.</p>
     </header>
 
     @if (servico.pendencias().length) {
@@ -120,23 +126,25 @@
 
     @if (servico.itensHoje().length) {
       <div class="tabela-wrap">
-        <table>
+        <table role="table">
           <caption class="sem-visual">
             Registros de hoje
           </caption>
-          <thead>
-            <tr>
-              <th scope="col">Pessoa</th>
-              <th scope="col">Entrada</th>
-              <th scope="col">Intervalo</th>
-              <th scope="col">Retorno</th>
-              <th scope="col" class="direita">Horas hoje</th>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">Pessoa</th>
+              <th role="columnheader" scope="col">Entrada</th>
+              <th role="columnheader" scope="col">Intervalo</th>
+              <th role="columnheader" scope="col">Retorno</th>
+              <th role="columnheader" scope="col" class="direita">
+                Horas<span class="so-desktop"> hoje</span>
+              </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             @for (item of servico.itensHoje(); track item.vinculoId) {
-              <tr>
-                <td>
+              <tr role="row">
+                <td role="cell">
                   <span class="pessoa">
                     <span
                       class="bolinha"
@@ -154,13 +162,16 @@
                     }}</span>
                   </span>
                 </td>
-                <td [class.atrasado-texto]="item.situacao === 'ATRASADO'">
+                <td
+                  role="cell"
+                  [class.atrasado-texto]="item.situacao === 'ATRASADO'"
+                >
                   {{ item.entrada ?? '—' }}
                 </td>
-                <td>{{ item.saidaIntervalo ?? '—' }}</td>
-                <td>{{ item.retornoIntervalo ?? '—' }}</td>
-                <td class="direita horas">
-                  {{ formatarDuracao(item.trabalhadoHojeMin) }}
+                <td role="cell">{{ item.saidaIntervalo ?? '—' }}</td>
+                <td role="cell">{{ item.retornoIntervalo ?? '—' }}</td>
+                <td role="cell" class="direita horas">
+                  {{ horasHoje(item.trabalhadoHojeMin) }}
                 </td>
               </tr>
             }
@@ -178,7 +189,10 @@
       <h2 id="titulo-banco">
         Banco de horas<span class="ponto" aria-hidden="true">.</span>
       </h2>
-      <p>Positivo vai para a direita. Negativo, para a esquerda.</p>
+      <p>
+        <span class="so-desktop">Saldo acumulado de cada pessoa. </span>Azul está
+        devendo horas.
+      </p>
     </header>
 
     @if (servico.banco().length) {
@@ -189,7 +203,10 @@
               class="nome"
               [routerLink]="['/ponto', linha.vinculoId]"
               [attr.aria-label]="'Ver ponto de ' + linha.nome"
-              >{{ linha.nome }}</a
+              ><span class="completo">{{ linha.nome }}</span
+              ><span class="curto" aria-hidden="true">{{
+                nomeCurto(linha.nome)
+              }}</span></a
             >
             <div class="trilho" aria-hidden="true">
               <span class="eixo-central"></span>

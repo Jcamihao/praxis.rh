@@ -53,18 +53,26 @@ describe('Moldura', () => {
     return fixture;
   };
 
-  it('mostra Admissões e Empresas com o módulo ativo', () => {
-    const painel = montar(base).nativeElement as HTMLElement;
-    const links = [...painel.querySelectorAll('.barra a')].map((a) =>
-      a.textContent?.trim(),
-    );
+  const rotulosDaBarra = (painel: HTMLElement) =>
+    [...painel.querySelectorAll('.barra a')].map((a) => a.textContent?.trim());
 
-    expect(links).toEqual([
+  const linksDoGrupo = (painel: HTMLElement, id: string) =>
+    [...painel.querySelectorAll(`#${id} a`)].map((a) => [
+      a.textContent?.trim(),
+      a.getAttribute('href'),
+    ]);
+
+  it('barra do celular mostra Início, Pessoas, Ponto e Ausências com os módulos', () => {
+    const painel = montar({
+      ...base,
+      modulos: ['PESSOAS', 'ADMISSAO', 'PONTO', 'FERIAS'],
+    }).nativeElement as HTMLElement;
+
+    expect(rotulosDaBarra(painel)).toEqual([
       'Início',
       'Pessoas',
-      'Admissões',
-      'Empresas',
-      'Lembretes',
+      'Ponto',
+      'Ausências',
     ]);
     expect(painel.querySelector('.nome')?.textContent?.trim()).toBe('Ana');
     expect(painel.querySelector('.papel')?.textContent?.trim()).toBe(
@@ -72,14 +80,46 @@ describe('Moldura', () => {
     );
   });
 
-  it('sem módulo, esconde as áreas e mantém só Lembretes (não depende de módulo)', () => {
+  it('cada aba da barra tem ícone e rótulo, como o nav do Mobile', () => {
+    const painel = montar({
+      ...base,
+      modulos: ['PESSOAS', 'PONTO', 'FERIAS'],
+    }).nativeElement as HTMLElement;
+
+    const abas = [...painel.querySelectorAll('.barra a')];
+    expect(abas).toHaveLength(4);
+    expect(
+      abas.every(
+        (a) => a.querySelector('prax-icone') && a.querySelector('span'),
+      ),
+    ).toBe(true);
+  });
+
+  it('sem módulo, a barra fica vazia e Lembretes segue no desktop e no menu', () => {
     const painel = montar({ ...base, modulos: [] })
       .nativeElement as HTMLElement;
-    const links = [...painel.querySelectorAll('.barra a')].map((a) =>
-      a.textContent?.trim(),
-    );
 
-    expect(links).toEqual(['Lembretes']);
+    expect(rotulosDaBarra(painel)).toEqual([]);
+    expect(painel.querySelector('.pill a[href="/lembretes"]')).not.toBeNull();
+  });
+
+  it('pílula segue a ordem da referência: Início, Admissões, Cadastros, Tempo, Folha, Lembretes', () => {
+    const painel = montar({
+      ...base,
+      modulos: ['PESSOAS', 'ADMISSAO', 'PONTO', 'FERIAS', 'FOLHA'],
+    }).nativeElement as HTMLElement;
+    const itens = [
+      ...painel.querySelectorAll('.pill > a, .pill .grupo > button'),
+    ].map((el) => el.textContent?.trim());
+
+    expect(itens).toEqual([
+      'Início',
+      'Admissões',
+      'Cadastros',
+      'Tempo',
+      'Folha',
+      'Lembretes',
+    ]);
   });
 
   it('agrupa a navegação do desktop em menus e abre/fecha o grupo', () => {
@@ -90,11 +130,12 @@ describe('Moldura', () => {
     const painel = fixture.nativeElement as HTMLElement;
     const botoes = [...painel.querySelectorAll('.pill .grupo > button')];
     expect(botoes.map((b) => b.textContent?.trim())).toEqual([
+      'Admissões',
       'Cadastros',
       'Tempo',
     ]);
 
-    const cadastros = botoes[0] as HTMLButtonElement;
+    const cadastros = botoes[1] as HTMLButtonElement;
     cadastros.click();
     fixture.detectChanges();
     expect(cadastros.getAttribute('aria-expanded')).toBe('true');
@@ -105,6 +146,54 @@ describe('Moldura', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
     expect(cadastros.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('Admissões tem Visão geral, Todas as admissões e Nova admissão', () => {
+    const painel = montar({ ...base, modulos: ['ADMISSAO'] })
+      .nativeElement as HTMLElement;
+
+    expect(linksDoGrupo(painel, 'grupo-admissoes')).toEqual([
+      ['Visão geral', '/admissoes/inicio'],
+      ['Todas as admissões', '/admissoes'],
+      ['Nova admissão', '/admissoes/nova'],
+    ]);
+  });
+
+  it('Cadastros tem Pessoas, Nova pessoa e Empresas', () => {
+    const painel = montar({ ...base, modulos: ['PESSOAS', 'ADMISSAO'] })
+      .nativeElement as HTMLElement;
+
+    expect(linksDoGrupo(painel, 'grupo-cadastros')).toEqual([
+      ['Pessoas', '/pessoas'],
+      ['Nova pessoa', '/pessoas/nova'],
+      ['Empresas', '/empresas'],
+    ]);
+  });
+
+  it('Tempo tem Ponto e Ausências', () => {
+    const painel = montar({ ...base, modulos: ['PONTO', 'FERIAS'] })
+      .nativeElement as HTMLElement;
+
+    expect(linksDoGrupo(painel, 'grupo-tempo')).toEqual([
+      ['Ponto', '/ponto'],
+      ['Ausências', '/ausencias'],
+    ]);
+  });
+
+  it('Folha só aparece com o módulo FOLHA e lista as telas sem id', () => {
+    const sem = montar({ ...base, modulos: ['PESSOAS'] })
+      .nativeElement as HTMLElement;
+    expect(sem.querySelector('#grupo-folha')).toBeNull();
+
+    const com = montar({ ...base, modulos: ['FOLHA'] })
+      .nativeElement as HTMLElement;
+    expect(linksDoGrupo(com, 'grupo-folha')).toEqual([
+      ['Competências', '/folha'],
+      ['13º salário', '/folha/decimo-terceiro'],
+      ['Rescisão', '/folha/rescisao'],
+      ['Custos', '/folha/custos'],
+      ['Convenções', '/folha/convencoes'],
+    ]);
   });
 
   it('mostra o papel de administrador', () => {
@@ -130,6 +219,28 @@ describe('Moldura', () => {
     expect(sair).toHaveBeenCalledTimes(1);
     expect(TestBed.inject(SessaoStore).autenticado()).toBe(false);
     expect(irPara).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('menu da conta lista Configurações, Empresas e modelos, Sair e Sair de todos', () => {
+    const fixture = montar({ ...base, papel: 'ADMIN' });
+    const painel = fixture.nativeElement as HTMLElement;
+    (painel.querySelector('.perfil') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const itens = [
+      ...painel.querySelectorAll('#menu-conta [role="menuitem"]'),
+    ].map((i) => i.textContent?.trim());
+    expect(itens).toEqual([
+      'Admissões',
+      'Lembretes',
+      'Configurações',
+      'Empresas e modelos',
+      'Sair',
+      'Sair de todos os dispositivos',
+    ]);
+    expect(painel.querySelector('#menu-conta')?.textContent).not.toMatch(
+      /Área do candidato|Sem acesso|Login/,
+    );
   });
 
   it('abre o menu da conta com nome, e-mail e as saídas', () => {

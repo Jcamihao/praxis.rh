@@ -5,7 +5,7 @@
         >{{ servico.saudacao()
         }}{{ primeiroNome() ? ', ' + primeiroNome() : '' }}.</span
       >
-      <span class="data">{{ servico.dataExtenso() }}</span>
+      <span class="data">{{ dataDoDia() }}</span>
     </span>
     @if (servico.dados(); as dados) {
       @if (dados.pedidos !== null) {
@@ -92,5 +92,9 @@
 }
 
 @if (servico.aviso(); as texto) {
-  <prax-toast [texto]="texto" />
+  @if (servico.avisoErro()) {
+    <prax-aviso-erro [texto]="texto" />
+  } @else {
+    <prax-toast [texto]="texto" />
+  }
 }

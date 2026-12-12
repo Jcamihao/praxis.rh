@@ -11,7 +11,7 @@ import {
   pedidoParaDto,
   SELECAO_AUSENCIA,
 } from './ausencia-dto';
-import { aadDaObservacao, aadDoMotivoRecusa } from './campos';
+import { aadDaEspecie, aadDaObservacao, aadDoMotivoRecusa } from './campos';
 import { SITUACOES_QUE_OCUPAM, TipoAusencia, VinculoDatas } from './regras';
 
 // Peca comum do modulo FERIAS: travas, leitura de ausencias e cifra. Usada por AusenciasService e pela aceitacao de pedidos.
@@ -75,14 +75,20 @@ export async function exigirAusencia(
   return linha;
 }
 
-// Leitura de texto de saude (observacao ou motivo) deixa rastro: uma linha LEU por resposta que trouxe algum.
+// Leitura de texto de saude (observacao, motivo ou especie) deixa rastro: uma linha LEU por resposta que trouxe algum.
 export async function auditarLeituraDeTexto(
   auditoria: AuditoriaService,
   tx: Tx,
   ator: Ator,
-  itens: { observacao: string | null; motivoRecusa?: string | null }[],
+  itens: {
+    observacao: string | null;
+    motivoRecusa?: string | null;
+    especie?: string | null;
+  }[],
 ): Promise<void> {
-  if (itens.some((i) => i.observacao !== null || !!i.motivoRecusa)) {
+  if (
+    itens.some((i) => i.observacao !== null || !!i.motivoRecusa || !!i.especie)
+  ) {
     await auditoria.registrar(tx, ator, 'LEU', 'Ausencia');
   }
 }
@@ -99,6 +105,28 @@ export function decifrarObservacao(
     linha.observacao,
     aadDaObservacao(linha.id, escritorioId),
   );
+}
+
+export function decifrarEspecie(
+  cripto: CriptografiaService,
+  escritorioId: string,
+  linha: LinhaAusencia,
+): string | null {
+  if (linha.especie === null) return null;
+  return cripto.decifrar(
+    escritorioId,
+    linha.especie,
+    aadDaEspecie(linha.id, escritorioId),
+  );
+}
+
+export function cifrarEspecie(
+  cripto: CriptografiaService,
+  escritorioId: string,
+  id: string,
+  texto: string,
+): string {
+  return cripto.cifrar(escritorioId, texto, aadDaEspecie(id, escritorioId));
 }
 
 export function cifrarObservacao(
@@ -131,6 +159,7 @@ export function paraDtoAusencia(
   return ausenciaParaDto(
     linha,
     decifrarObservacao(cripto, escritorioId, linha),
+    decifrarEspecie(cripto, escritorioId, linha),
   );
 }
 
@@ -151,6 +180,7 @@ export function paraDtoPedido(
     linha,
     decifrarObservacao(cripto, escritorioId, linha),
     motivo,
+    decifrarEspecie(cripto, escritorioId, linha),
   );
 }
 

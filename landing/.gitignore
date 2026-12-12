@@ -1,0 +1,9 @@
+# Saída de build e cache
+/dist
+/.angular
+/out-tsc
+/coverage
+/test-results
+/node_modules
+npm-debug.log
+.DS_Store

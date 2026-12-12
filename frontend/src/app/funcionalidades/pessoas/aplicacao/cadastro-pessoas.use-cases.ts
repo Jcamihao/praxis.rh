@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import type {
   AlteracaoVinculo,
   DadosPessoais,
+  EdicaoDadosPessoa,
   NovoVinculo,
   VinculoPessoa,
 } from '../dominio/cadastro';
@@ -112,7 +113,7 @@ export class ObterPessoaUseCase {
 export class AtualizarDadosPessoaUseCase {
   private readonly repositorio = inject(RepositorioCadastroPessoas);
 
-  executar(id: string, campos: Partial<DadosPessoais>) {
+  executar(id: string, campos: EdicaoDadosPessoa) {
     return this.repositorio.atualizarPessoa(id, campos);
   }
 }

@@ -5,6 +5,7 @@ import type { Pagina } from '../../../../compartilhado/pagina';
 import type { AdmissaoPainel } from '../../dominio/admissao-painel';
 import { ListarAdmissoesUseCase } from '../../aplicacao/listar-admissoes.use-case';
 import { CarregarIndicadoresAdmissoesUseCase } from '../../aplicacao/carregar-indicadores-admissoes.use-case';
+import { ObterAdmissaoUseCase } from '../../aplicacao/obter-admissao.use-case';
 import { TelaListaAdmissoes } from './tela-lista-admissoes';
 
 type Resultado = Pagina<AdmissaoPainel> & { limitado: boolean };
@@ -33,6 +34,7 @@ const paginaCheia: Resultado = {
 
 describe('TelaListaAdmissoes', () => {
   const executar = vi.fn<(...args: unknown[]) => Promise<Resultado>>();
+  const obter = vi.fn();
 
   /**
    * Espera a promessa que o componente está aguardando. As reações de uma
@@ -69,10 +71,12 @@ describe('TelaListaAdmissoes', () => {
     vi.useFakeTimers();
     executar.mockReset();
     executar.mockResolvedValue(paginaCheia);
+    obter.mockReset();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: ListarAdmissoesUseCase, useValue: { executar } },
+        { provide: ObterAdmissaoUseCase, useValue: { executar: obter } },
         {
           provide: CarregarIndicadoresAdmissoesUseCase,
           useValue: {
@@ -150,9 +154,7 @@ describe('TelaListaAdmissoes', () => {
     );
 
     const alerta = t.elemento.querySelector('[role="alert"]');
-    expect(alerta?.textContent).toContain(
-      'Não deu para carregar a lista. Tente de novo.',
-    );
+    expect(alerta?.textContent).toContain('Não foi possível carregar a lista.');
     expect(alerta?.textContent).not.toContain('Erro interno');
 
     t.buscarBotao('Tentar de novo')!.click();
@@ -204,16 +206,7 @@ describe('TelaListaAdmissoes', () => {
     expect(t.texto()).not.toContain('Pessoa Velha');
   });
 
-  it('indicadores dizem que valem só para a página', async () => {
-    const t = montar();
-    await t.estabilizar();
-
-    expect(t.texto()).toContain('abertas');
-    expect(t.texto()).not.toContain('nesta página');
-    expect(t.texto()).toContain('para conferir');
-  });
-
-  it('cada filtro sem resultados mostra o cartão de primeira admissão', async () => {
+  it('distingue filtro sem resultados de lista sem admissões', async () => {
     const t = montar();
     await t.estabilizar();
     executar.mockResolvedValue({ itens: [], total: 0, limitado: false });
@@ -223,19 +216,20 @@ describe('TelaListaAdmissoes', () => {
       'Completa',
       'Exportada',
       'Cancelada',
-      'Todas',
     ]) {
       t.buscarBotao(nome)!.click();
       await t.estabilizar();
-      const cartao = t.elemento.querySelector('.vazio-principal');
-      expect(cartao?.textContent).toContain(
-        'Nenhuma admissão ainda. Crie a primeira.',
-      );
-      expect(cartao?.querySelector('a[href="/admissoes/nova"]')).toBeTruthy();
+      expect(
+        t.elemento.querySelector('.vazio-filtrado')?.textContent,
+      ).toContain('Nenhuma admissão com esse status.');
+      expect(t.elemento.querySelector('.vazio-principal')).toBeNull();
     }
+    t.buscarBotao('Todas')!.click();
+    await t.estabilizar();
+    expect(t.elemento.querySelector('.vazio-principal')).toBeTruthy();
   });
 
-  it('cada status tem uma forma própria na bolinha', async () => {
+  it('exibe o rótulo de cada status nos dois layouts', async () => {
     executar.mockResolvedValue({
       itens: [
         item('a1', { status: 'AGUARDANDO_CANDIDATO' }),
@@ -250,16 +244,18 @@ describe('TelaListaAdmissoes', () => {
     const t = montar();
     await t.estabilizar();
 
-    const formas = [
-      ...t.elemento.querySelectorAll('.pill-status .bolinha'),
-    ].map((bolinha) => bolinha.className.replace('bolinha', '').trim());
-    expect(formas).toEqual([
-      'anel',
-      'disco',
-      'quadrado',
-      'quadrado-duplo',
-      'traco',
-    ]);
+    for (const layout of ['.lista-desktop', '.lista-celular']) {
+      const etiquetas = [
+        ...t.elemento.querySelectorAll(`${layout} .etiqueta`),
+      ].map((etiqueta) => etiqueta.textContent?.trim());
+      expect(etiquetas).toEqual([
+        'Aguardando candidato',
+        'Em conferência',
+        'Completa',
+        'Exportada',
+        'Cancelada',
+      ]);
+    }
   });
 
   it('indicadores mostram os números da rota do escritório, não a conta da página', async () => {
@@ -272,6 +268,53 @@ describe('TelaListaAdmissoes', () => {
     // A página tem 2 abertas e 4 para conferir; a rota diz 4, 2 e 1.
     expect(texto).toContain('4 abertas');
     expect(texto).toContain('2 começam em até 7 dias');
-    expect(texto).toContain('1 para conferir');
+    expect(texto).toContain('1 com documento para conferir');
+  });
+
+  it('só mostra contagem por status quando recebeu a lista completa', async () => {
+    const t = montar();
+    await t.estabilizar();
+    expect(t.buscarBotao('Todas')?.textContent?.trim()).toMatch(/^Todas\s+30$/);
+    expect(t.buscarBotao('Em conferência')?.textContent?.trim()).toBe(
+      'Em conferência',
+    );
+
+    executar.mockResolvedValue({ ...paginaCheia, total: 2 });
+    const completa = montar();
+    await completa.estabilizar();
+    expect(completa.buscarBotao('Em conferência')?.textContent?.trim()).toMatch(
+      /^Em conferência\s+1$/,
+    );
+    expect(completa.texto()).toContain('2 admissões em 1 empresa.');
+  });
+
+  it('expande a linha com o detalhe real e mantém o link do candidato', async () => {
+    obter.mockResolvedValue({
+      documentos: [
+        { tipo: 'CPF', obrigatorio: true, status: 'ILEGIVEL' },
+        { tipo: 'RG', obrigatorio: false, status: 'PENDENTE' },
+        { tipo: 'Foto', obrigatorio: false, status: 'ENVIADO' },
+      ],
+      linksGerados: 4,
+    });
+    const t = montar();
+    await t.estabilizar();
+    const botao = t.elemento.querySelector<HTMLButtonElement>('.expandir')!;
+    botao.click();
+    await t.estabilizar();
+
+    expect(obter).toHaveBeenCalledWith('a1');
+    expect(botao.getAttribute('aria-expanded')).toBe('true');
+    const resumo = t.elemento.querySelector('.resumo');
+    expect(resumo?.textContent).toContain('CPF (ilegível)');
+    expect(resumo?.textContent).toContain('Foto');
+    expect(resumo?.textContent).not.toContain('RG');
+    expect(resumo?.textContent).toMatch(/Links gerados\s*4/);
+    expect(resumo?.querySelector('a')?.getAttribute('href')).toBe(
+      '/admissoes/a1',
+    );
+    botao.click();
+    t.fixture.detectChanges();
+    expect(t.elemento.querySelector('.resumo')).toBeNull();
   });
 });

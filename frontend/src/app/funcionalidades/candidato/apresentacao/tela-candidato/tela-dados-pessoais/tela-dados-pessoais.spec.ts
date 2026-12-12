@@ -115,7 +115,7 @@ describe('TelaDadosPessoais', () => {
 
     expect(salvar).not.toHaveBeenCalled();
     expect(elemento.textContent).toContain(
-      'Use uma data de nascimento que já passou.',
+      'A data de nascimento não pode ser no futuro.',
     );
   });
 

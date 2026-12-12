@@ -63,7 +63,7 @@ describe('ListarAdmissoesUseCase', () => {
 });
 
 describe('MontarMensagemLink', () => {
-  it('monta o endereço /app/admissao/<token> com a validade em Brasília', () => {
+  it('monta o endereço /admissao/<token> com a validade em Brasília', () => {
     const mensagem = TestBed.runInInjectionContext(() =>
       new MontarMensagemLink().montar(
         'http://localhost:4200',
@@ -72,7 +72,7 @@ describe('MontarMensagemLink', () => {
       ),
     );
 
-    expect(mensagem).toContain('http://localhost:4200/app/admissao/TOKEN123');
+    expect(mensagem).toContain('http://localhost:4200/admissao/TOKEN123');
     expect(mensagem).toContain('08/12/2026');
     expect(mensagem).toContain('12:00');
   });
@@ -89,7 +89,7 @@ describe('MontarMensagemLink', () => {
     expect(mensagem).not.toMatch(/Maria|CPF|cpf/);
     const linhas = mensagem.split('\n');
     expect(linhas).toHaveLength(4);
-    expect(linhas[1]).toBe('http://x/app/admissao/T');
+    expect(linhas[1]).toBe('http://x/admissao/T');
   });
 
   it('tolera origem com barra final', () => {
@@ -101,6 +101,6 @@ describe('MontarMensagemLink', () => {
       ),
     );
 
-    expect(mensagem).toContain('https://praxis.com.br/app/admissao/T');
+    expect(mensagem).toContain('https://praxis.com.br/admissao/T');
   });
 });

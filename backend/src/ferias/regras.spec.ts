@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import {
   diasCorridos,
+  exigirCamposDaFolha,
   exigirDentroDoVinculo,
   exigirFracionamento,
   exigirSemSobreposicao,
@@ -333,5 +334,29 @@ describe('saldo de ferias', () => {
       '2026-03-10',
     ]);
     expect(saldo[1]).toMatchObject({ previsto: 5, saldo: 25, fracoes: 1 });
+  });
+});
+
+describe('campos da folha (abono e especie)', () => {
+  it('abono so vale para ferias', () => {
+    expect(() => exigirCamposDaFolha('LICENCA', { abonoDias: 3 })).toThrow(
+      'abono so vale para ferias',
+    );
+    expect(() => exigirCamposDaFolha('FERIAS', { abonoDias: 3 })).not.toThrow();
+  });
+
+  it('especie so vale para licenca', () => {
+    expect(() => exigirCamposDaFolha('FERIAS', { especie: 'OUTRA' })).toThrow(
+      'especie so vale para licenca',
+    );
+    expect(() =>
+      exigirCamposDaFolha('LICENCA', { especie: 'OUTRA' }),
+    ).not.toThrow();
+  });
+
+  it('null limpa o campo em qualquer tipo', () => {
+    expect(() =>
+      exigirCamposDaFolha('FALTA', { abonoDias: null, especie: null }),
+    ).not.toThrow();
   });
 });

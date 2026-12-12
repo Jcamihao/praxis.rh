@@ -1,0 +1,55 @@
+/* 04 · Como funciona */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+  counter-reset: step;
+}
+.step {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 4px 16px;
+  padding: 24px 0;
+  border-top: 1px solid var(--gray-200);
+}
+.step:last-child {
+  border-bottom: 1px solid var(--gray-200);
+}
+.step-n {
+  grid-row: span 2;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 32px;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.step h3 {
+  font-size: 22px;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  line-height: 1.2;
+  align-self: center;
+}
+.step p {
+  color: var(--gray-600);
+  font-size: 16px;
+  max-width: 40em;
+}
+@media (min-width: 768px) {
+  .steps {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 40px;
+  }
+  .step:nth-last-child(2) {
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .step {
+    grid-template-columns: 60px 1fr;
+  }
+  .step-n {
+    font-size: 40px;
+  }
+}

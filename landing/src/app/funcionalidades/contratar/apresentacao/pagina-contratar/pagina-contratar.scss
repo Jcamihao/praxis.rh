@@ -1,0 +1,57 @@
+.page-head {
+  background: var(--black);
+  color: var(--white);
+  padding: 40px 0 48px;
+}
+.page-head h1 {
+  font-size: clamp(40px, 9vw, 72px);
+  letter-spacing: -0.05em;
+}
+.page-head p {
+  margin-top: 16px;
+  color: var(--ink-text-2);
+  font-size: 18px;
+  max-width: 34em;
+}
+.form-wrap {
+  padding: 40px 0 80px;
+}
+.form-card {
+  background: var(--white);
+  border-radius: var(--r-card);
+  padding: 24px 20px;
+  max-width: 760px;
+}
+.form-card h2 {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 24px;
+  letter-spacing: -0.035em;
+}
+.form-resumo {
+  margin-top: 8px;
+  color: var(--gray-600);
+  font-size: 16px;
+}
+.passos {
+  display: grid;
+  gap: 10px;
+  margin: 24px 0 0;
+  padding-left: 22px;
+  font-size: 16px;
+}
+.form-actions {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+@media (min-width: 768px) {
+  .page-head {
+    padding: 72px 0 64px;
+  }
+  .form-card {
+    padding: 40px;
+  }
+}

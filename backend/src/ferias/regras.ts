@@ -13,6 +13,14 @@ export const TIPOS_AUSENCIA = [
   'OUTRO',
 ] as const;
 export type TipoAusencia = (typeof TIPOS_AUSENCIA)[number];
+export const ESPECIES_LICENCA = [
+  'AUXILIO_DOENCA',
+  'ACIDENTE_TRABALHO',
+  'MATERNIDADE',
+  'OUTRA',
+] as const;
+export type EspecieLicenca = (typeof ESPECIES_LICENCA)[number];
+export const ABONO_MAXIMO_DIAS = 10;
 export const SITUACOES_AUSENCIA = [
   'PEDIDA',
   'PREVISTA',
@@ -227,6 +235,20 @@ export function validarAusencia(
 }
 
 // Observacao: opcional, aparada, ate 500 caracteres; vazia vira null. Nunca ecoa o texto na mensagem.
+// Abono so existe em ferias; especie so existe em licenca. null limpa o campo em qualquer tipo.
+// Mensagem fixa: o valor recebido nunca volta na resposta.
+export function exigirCamposDaFolha(
+  tipo: TipoAusencia,
+  campos: { abonoDias?: number | null; especie?: string | null },
+): void {
+  if (campos.abonoDias != null && tipo !== 'FERIAS') {
+    throw new BadRequestException('abono so vale para ferias');
+  }
+  if (campos.especie != null && tipo !== 'LICENCA') {
+    throw new BadRequestException('especie so vale para licenca');
+  }
+}
+
 export function observacaoValida(valor: unknown): string | null {
   return textoLivreValido(valor, TAMANHO_OBSERVACAO, 'observacao');
 }

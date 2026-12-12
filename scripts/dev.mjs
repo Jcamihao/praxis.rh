@@ -202,7 +202,7 @@ function subirApps(env) {
 
   iniciar('back ', 'npm', ['run', 'start:dev'], BACK, { PORT: '3000' });
   iniciar('front', 'npm', ['start'], FRONT, {});
-  dizer('app em http://localhost:4200/app/  (API em http://localhost:3000). Ctrl+C encerra.');
+  dizer('app em http://localhost:4200/  (API em http://localhost:3000). Ctrl+C encerra.');
   dizer('primeiro acesso: npm run escritorio:criar -- --nome "..." --email "..." --nome-admin "..."');
 }
 

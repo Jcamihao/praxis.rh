@@ -127,6 +127,24 @@ describe('interceptoSessao', () => {
     httpMock.expectNone('/admissoes');
   });
 
+  it('renovação falha sem sessão anterior leva ao login sem o aviso de sessão vencida', async () => {
+    renovar.mockResolvedValue(false);
+
+    const chamada = firstValueFrom(http.get('/auth/eu')).catch(
+      (erro: unknown) => erro,
+    );
+    httpMock
+      .expectOne('/auth/eu')
+      .flush(
+        { message: 'Unauthorized' },
+        { status: 401, statusText: 'Unauthorized' },
+      );
+    await drenar();
+
+    await expect(chamada).resolves.toMatchObject({ status: 401 });
+    expect(irParaLogin).toHaveBeenCalledWith(['/login'], {});
+  });
+
   it('401 em rota pública não renova, não repete e não navega', async () => {
     const chamada = firstValueFrom(http.get('/publico/admissao')).catch(
       (erro: unknown) => erro,

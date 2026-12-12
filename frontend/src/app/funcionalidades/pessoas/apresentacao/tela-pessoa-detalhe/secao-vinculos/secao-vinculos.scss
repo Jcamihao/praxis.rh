@@ -1,4 +1,5 @@
 .vinculos {
+  line-height: normal; /* o design não define line-height: vale o normal da fonte */
   display: flex;
   flex-direction: column;
   gap: 12px;

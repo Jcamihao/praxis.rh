@@ -1,0 +1,170 @@
+@use '../botoes-folha' as botoes;
+
+.pagina {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 40px 60px;
+  box-sizing: border-box;
+}
+
+.carregando {
+  padding: 20px 0;
+  color: #55555a;
+}
+
+.secao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  padding: 20px 0 32px;
+  border-top: 1px solid #dededa;
+}
+
+.cabeca {
+  flex: 0 0 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  h2 {
+    margin: 0;
+    font-family: 'Red Hat Display', sans-serif;
+    font-weight: 900;
+    font-size: 34px;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+}
+
+.ponto {
+  color: #38b6ff;
+}
+
+.numero,
+.explicacao {
+  font-size: 14px;
+  color: #55555a;
+}
+
+.explicacao {
+  line-height: 1.45;
+}
+
+.corpo {
+  flex: 1 1 480px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 14px 0;
+  border-top: 1px solid #dededa;
+}
+
+.pessoa {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  b {
+    font-family: 'Red Hat Display', sans-serif;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+}
+
+.cargo {
+  font-size: 14px;
+  color: #55555a;
+}
+
+.campo,
+.parcela {
+  flex: 0 0 130px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rotulo {
+  font-size: 12px;
+  color: #55555a;
+}
+
+.pilula,
+.erro {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pilula {
+  background: #a9bfea;
+}
+
+.erro {
+  flex: 1 1 260px;
+  background: #f7cdea;
+  box-shadow: inset 0 0 0 1.5px #0b0b0c;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.azul {
+  @include botoes.botao-azul(36px, 14px, 13px);
+}
+
+.vazio {
+  margin: 0;
+  padding: 12px 0;
+  color: #55555a;
+}
+
+.explicacoes {
+  flex: 1 1 480px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.cartao {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 1.45;
+
+  b {
+    font-family: 'Red Hat Display', sans-serif;
+    font-size: 20px;
+  }
+
+  span {
+    color: #55555a;
+  }
+}
+
+.aviso-regras {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #55555a;
+}

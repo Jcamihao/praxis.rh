@@ -29,14 +29,17 @@ describe('Configurações de lembretes', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const tela = fixture.nativeElement as HTMLElement;
-    expect(tela.textContent).toContain(
-      'O envio automático de lembretes ainda não está disponível',
-    );
+    expect(tela.textContent).toContain('Lembretes desligados');
     expect(
       tela.querySelector('[role=switch]')?.getAttribute('aria-checked'),
     ).toBe('false');
     (tela.querySelector('[role=switch]') as HTMLButtonElement).click();
     fixture.detectChanges();
+    expect(tela.textContent).toContain('Lembretes ligados');
+    const teste = [...tela.querySelectorAll('button')].find((botao) =>
+      botao.textContent?.includes('Enviar um teste'),
+    );
+    expect(teste?.disabled).toBe(true);
     [...tela.querySelectorAll('button')]
       .find((botao) => botao.textContent?.trim() === 'Salvar')
       ?.click();
@@ -47,6 +50,47 @@ describe('Configurações de lembretes', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(tela.textContent).toContain('Configurações salvas.');
+    http.verify();
+  });
+  it('marca o cartão do canal escolhido e bloqueia o SMS indisponível', async () => {
+    const { fixture, http } = iniciar();
+    http.expectOne('/configuracao-lembretes').flush(regra);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const tela = fixture.nativeElement as HTMLElement;
+    const cartoes = [
+      ...tela.querySelectorAll<HTMLButtonElement>('[role=radio]'),
+    ];
+    expect(cartoes).toHaveLength(3);
+    expect(
+      cartoes[0].getAttribute('aria-checked') === 'true' &&
+        cartoes
+          .slice(1)
+          .every((c) => c.getAttribute('aria-checked') !== 'true'),
+    ).toBe(true);
+    expect(cartoes[2].disabled).toBe(true);
+    const whatsapp = cartoes[1];
+    whatsapp.click();
+    fixture.detectChanges();
+    expect(whatsapp.getAttribute('aria-checked')).toBe('true');
+    http.verify();
+  });
+  it('lista os prazos do maior para o menor e aceita remover', async () => {
+    const { fixture, http } = iniciar();
+    http.expectOne('/configuracao-lembretes').flush(regra);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const tela = fixture.nativeElement as HTMLElement;
+    const prazos = [...tela.querySelectorAll('.prazo')].map((p) =>
+      p.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(prazos[0]).toContain('7 dias');
+    expect(prazos[2]).toContain('1 dia');
+    tela
+      .querySelector<HTMLButtonElement>('button[aria-label="Remover 3 dias"]')!
+      .click();
+    fixture.detectChanges();
+    expect(tela.querySelectorAll('.prazo')).toHaveLength(2);
     http.verify();
   });
   it('permite tentar novamente quando não consegue carregar', async () => {

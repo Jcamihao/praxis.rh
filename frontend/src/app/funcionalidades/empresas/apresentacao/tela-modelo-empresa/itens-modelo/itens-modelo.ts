@@ -8,7 +8,9 @@ import { Icone } from '../../../../../compartilhado/icone/icone';
 import { rotuloTipo } from '../../../../../compartilhado/rotulos-documento';
 import type { ItemModelo } from '../../../dominio/modelo-documentos';
 
-/** Linhas do modelo: editável (chave de obrigatório e remover) ou só leitura (ponto e texto). */
+export type RenomeacaoItem = { indice: number; valor: string };
+
+/** Linhas do modelo: editável (nome digitável, chave de obrigatório e remover) ou só leitura (ponto e texto). */
 @Component({
   selector: 'prax-itens-modelo',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,8 +21,10 @@ import type { ItemModelo } from '../../../dominio/modelo-documentos';
 export class ItensModelo {
   readonly itens = input.required<ItemModelo[]>();
   readonly editavel = input(false);
+  readonly erros = input<(string | null)[]>([]);
   readonly alternar = output<number>();
   readonly remover = output<number>();
+  readonly renomear = output<RenomeacaoItem>();
 
   protected readonly rotuloTipo = rotuloTipo;
 

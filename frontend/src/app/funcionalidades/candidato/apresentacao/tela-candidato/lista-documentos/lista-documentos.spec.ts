@@ -46,7 +46,9 @@ describe('ListaDocumentos', () => {
   const itemDo = (tipo: string) =>
     elemento.querySelector<HTMLElement>(`li[data-tipo="${tipo}"]`)!;
   const escolher = (tipo: string, arq: File | null) => {
-    const campo = elemento.querySelector<HTMLInputElement>(`#arquivo-${tipo}`)!;
+    const campo = elemento.querySelector<HTMLInputElement>(
+      `#arquivo-${tipo}-arquivos`,
+    )!;
     Object.defineProperty(campo, 'files', {
       value: arq ? [arq] : [],
       configurable: true,
@@ -90,6 +92,25 @@ describe('ListaDocumentos', () => {
     expect(itemDo('CPF').textContent).toContain('Reenviar');
   });
 
+  it('Enviar abre as três fontes e Fechar as esconde', () => {
+    const botao = elemento.querySelector<HTMLButtonElement>(
+      'li[data-tipo="RG_CNH"] button.acao',
+    )!;
+    const fontes = elemento.querySelector<HTMLElement>(
+      'li[data-tipo="RG_CNH"] .fontes',
+    )!;
+
+    botao.click();
+    fixture.detectChanges();
+    expect(botao.getAttribute('aria-expanded')).toBe('true');
+    expect(botao.textContent).toContain('Fechar');
+    expect(fontes.hidden).toBe(false);
+
+    botao.click();
+    fixture.detectChanges();
+    expect(fontes.hidden).toBe(true);
+  });
+
   it('ilegível mostra o aviso de arquivo mais nítido e o reenvio', () => {
     const item = itemDo('COMPROVANTE_RESIDENCIA');
     expect(item.textContent).toContain('Ilegível');
@@ -106,7 +127,9 @@ describe('ListaDocumentos', () => {
 
   it('o campo aceita só PDF, JPEG e PNG', () => {
     expect(
-      elemento.querySelector('#arquivo-RG_CNH')!.getAttribute('accept'),
+      elemento
+        .querySelector('#arquivo-RG_CNH-arquivos')!
+        .getAttribute('accept'),
     ).toBe('application/pdf,image/jpeg,image/png');
   });
 
@@ -154,7 +177,8 @@ describe('ListaDocumentos', () => {
     fixture.detectChanges();
 
     expect(
-      elemento.querySelector<HTMLInputElement>('#arquivo-CPF')!.disabled,
+      elemento.querySelector<HTMLInputElement>('#arquivo-CPF-arquivos')!
+        .disabled,
     ).toBe(true);
     escolher('CPF', arquivo('application/pdf'));
     expect(enviar).toHaveBeenCalledTimes(1);

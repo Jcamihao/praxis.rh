@@ -24,6 +24,7 @@ export async function recalcularEstado(
   tx: Tx,
   pessoas: Pick<PessoasService, 'ler'>,
   admissao: AdmissaoEmJogo,
+  agora: Date = new Date(),
 ): Promise<StatusAdmissao> {
   const { escritorioId, admissaoId, pessoaId, status: atual } = admissao;
   const pessoa = await pessoas.ler(tx, escritorioId, pessoaId);
@@ -41,9 +42,17 @@ export async function recalcularEstado(
   });
   if (status !== atual) {
     await tx.admissao.updateMany({
-      where: { id: admissaoId, escritorioId },
-      data: { status },
+      where: { id: admissaoId, escritorioId, status: { not: 'COMPLETA' } },
+      data: dadosDaMudanca(status, agora),
     });
   }
   return status;
+}
+
+// Ao completar, a data entra na mesma gravacao do status. Estado final nao volta aqui (calcularStatus).
+export function dadosDaMudanca(
+  status: StatusAdmissao,
+  agora: Date,
+): { status: StatusAdmissao; completaEm?: Date } {
+  return status === 'COMPLETA' ? { status, completaEm: agora } : { status };
 }

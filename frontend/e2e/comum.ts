@@ -15,7 +15,10 @@ export const ANALISTA = {
   senha: process.env.E2E_ANALISTA_SENHA ?? '',
 };
 export const API = process.env.E2E_URL_API ?? 'http://127.0.0.1:3210';
-export const ORIGEM = 'http://127.0.0.1:3200';
+export const ORIGEM =
+  process.env.E2E_BASE_URL?.replace(/\/$/, '') ?? 'http://127.0.0.1:3200';
+// A API fica em /api na mesma origem do app (o servidor do e2e e o nginx tiram o prefixo).
+export const URL_API_PROXY = `${ORIGEM}/api/`;
 const COOKIE_CSRF = 'praxis_rh_csrf';
 
 type Conta = { email: string; senha: string };
@@ -49,16 +52,7 @@ export async function cadastrarEmpresa(
   nome: string,
   cnpj: string,
 ): Promise<string> {
-  const empresas = pagina.getByRole('link', { name: 'Empresas' });
-  if (await empresas.isVisible()) {
-    await empresas.click();
-  } else {
-    await pagina.getByRole('button', { name: 'Abrir mais opções' }).click();
-    await pagina
-      .getByRole('menu', { name: 'Mais opções' })
-      .getByRole('menuitem', { name: 'Empresas' })
-      .click();
-  }
+  await pagina.goto('empresas');
   // Com a lista vazia o botão aparece também no estado vazio: vale o do topo.
   await botao(pagina, 'Nova empresa').first().click();
   await pagina.getByLabel('Nome da empresa').fill(nome);
@@ -112,12 +106,12 @@ export async function criarAdmissao(
   await botao(pagina, 'Criar pessoa').click();
   await pagina.getByLabel('Cargo').fill('Auxiliar Administrativo');
   await pagina.locator('input[type=date]').fill('2026-12-15');
-  await botao(pagina, 'Salvar admissão').click();
+  await botao(pagina, 'Criar admissão').click();
   const mensagem = pagina.locator('pre.mensagem');
-  await expect(mensagem).toContainText('/app/admissao/');
+  await expect(mensagem).toContainText('/admissao/');
   return (
     ((await mensagem.textContent()) ?? '').match(
-      /\/app\/admissao\/([A-Za-z0-9_-]+)/,
+      /\/admissao\/([A-Za-z0-9_-]+)/,
     )?.[1] ?? ''
   );
 }
@@ -140,7 +134,7 @@ export async function abrirAdmissao(
 /** Cliente de API com a sessão do usuário: passa pelo proxy do front (mesma origem, cookies). */
 export async function apiComo(conta: Conta): Promise<APIRequestContext> {
   const api = await requisicaoApi.newContext({
-    baseURL: ORIGEM,
+    baseURL: URL_API_PROXY,
     extraHTTPHeaders: { origin: ORIGEM },
   });
   const login = await api.post('auth/login', { data: conta });

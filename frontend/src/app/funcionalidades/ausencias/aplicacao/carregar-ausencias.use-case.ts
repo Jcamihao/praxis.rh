@@ -43,6 +43,7 @@ export class CarregarAusenciasUseCase {
           vinculoId: pessoa.vinculoId,
           nome: pessoa.nome,
           cargo: pessoa.cargo,
+          area: area.area,
           dataAdmissao: pessoa.dataAdmissao,
         });
       }

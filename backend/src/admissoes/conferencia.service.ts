@@ -3,6 +3,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
@@ -10,8 +11,15 @@ import {
   type ArmazenamentoDocumento,
 } from '../armazenamento/armazenamento-documento';
 import { AuditoriaService } from '../auditoria/auditoria.service';
+import {
+  classificarValidade,
+  validadeValida,
+  type SituacaoValidade,
+} from '../documentos/validade';
 import { LinkCandidatoService } from '../links/link-candidato.service';
 import { PessoasService } from '../pessoas/pessoas.service';
+import { diaCivil } from '../comum/datas';
+import { diaComoData } from '../pessoas/regras';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { AdmissoesService } from './admissoes.service';
 import { type AdmissaoDetalheDto } from './dto';
@@ -54,10 +62,40 @@ async function lerDocumentoDaAdmissao(
 ) {
   const documento = await tx.documentoEnviado.findFirst({
     where: { id: documentoId, admissaoId, escritorioId },
-    select: { id: true, status: true, arquivoId: true, mime: true },
+    select: {
+      id: true,
+      status: true,
+      arquivoId: true,
+      mime: true,
+      enviadoEm: true,
+      tipo: true,
+      validade: true,
+    },
   });
   if (!documento) throw new NotFoundException('nao encontrado');
   return documento;
+}
+
+// Trava a admissao; so recusa CANCELADA (a validade vale em qualquer outro estado).
+async function travarAdmissaoNaoCancelada(
+  tx: Tx,
+  escritorioId: string,
+  admissaoId: string,
+): Promise<void> {
+  const status = await travarAdmissao(tx, escritorioId, admissaoId);
+  if (status === 'CANCELADA') throw new ConflictException('admissao cancelada');
+}
+
+export type ReciboValidade = {
+  documentoId: string;
+  tipo: string;
+  validade: string | null;
+  diasRestantes: number | null;
+  situacao: SituacaoValidade | null;
+};
+
+function mesmoDia(atual: Date | null, novo: Date | null): boolean {
+  return (atual?.getTime() ?? null) === (novo?.getTime() ?? null);
 }
 
 function motivoRecusa(atual: string, destino: StatusDocumento): string {
@@ -84,6 +122,7 @@ export class ConferenciaService {
     usuarioId: string,
     admissaoId: string,
     documentoId: string,
+    validade?: string | null,
   ): Promise<AdmissaoDetalheDto> {
     return this.conferirDocumento(
       escritorioId,
@@ -95,6 +134,7 @@ export class ConferenciaService {
         origens: ['ENVIADO'],
         acao: 'APROVOU',
       },
+      validade,
     );
   }
 
@@ -104,6 +144,7 @@ export class ConferenciaService {
     usuarioId: string,
     admissaoId: string,
     documentoId: string,
+    validade?: string | null,
   ): Promise<AdmissaoDetalheDto> {
     return this.conferirDocumento(
       escritorioId,
@@ -115,6 +156,7 @@ export class ConferenciaService {
         origens: ['ENVIADO', 'APROVADO'],
         acao: 'MARCOU_ILEGIVEL',
       },
+      validade,
     );
   }
 
@@ -187,12 +229,97 @@ export class ConferenciaService {
     );
   }
 
+  // Corrige ou preenche a validade de documento APROVADO. Nao muda status, estado da admissao nem a
+  // conferencia (conferidoPor/conferidoEm). Valor igual ao atual: sem UPDATE e sem auditoria.
+  definirValidade(
+    escritorioId: string,
+    usuarioId: string,
+    admissaoId: string,
+    documentoId: string,
+    validade: string | null,
+  ): Promise<ReciboValidade> {
+    return this.tenant.run(
+      escritorioId,
+      async (tx) => {
+        await travarAdmissaoNaoCancelada(tx, escritorioId, admissaoId);
+        const documento = await lerDocumentoDaAdmissao(
+          tx,
+          escritorioId,
+          admissaoId,
+          documentoId,
+        );
+        if (documento.status !== 'APROVADO') {
+          throw new UnprocessableEntityException('documento nao aprovado');
+        }
+        const validadeNova = validadeDaConferencia(
+          documento,
+          validade,
+          new Date(),
+        );
+        if (!mesmoDia(documento.validade, validadeNova)) {
+          const { count } = await tx.documentoEnviado.updateMany({
+            where: {
+              id: documentoId,
+              escritorioId,
+              admissaoId,
+              status: 'APROVADO',
+            },
+            data: { validade: validadeNova },
+          });
+          if (count !== 1) {
+            throw new ConflictException('documento nao esta para conferir');
+          }
+          await this.auditoria.registrar(
+            tx,
+            { escritorioId, usuarioId },
+            'ALTEROU',
+            'Admissao',
+            admissaoId,
+          );
+        }
+        return this.reciboDaValidade(tx, escritorioId, admissaoId, documentoId);
+      },
+      { usuarioId },
+    );
+  }
+
+  // Recibo com a validade relida do banco na mesma transacao.
+  private async reciboDaValidade(
+    tx: Tx,
+    escritorioId: string,
+    admissaoId: string,
+    documentoId: string,
+  ): Promise<ReciboValidade> {
+    const linha = await lerDocumentoDaAdmissao(
+      tx,
+      escritorioId,
+      admissaoId,
+      documentoId,
+    );
+    const validade = linha.validade ? diaCivil(linha.validade) : null;
+    if (validade === null) {
+      return {
+        documentoId,
+        tipo: linha.tipo,
+        validade: null,
+        diasRestantes: null,
+        situacao: null,
+      };
+    }
+    const { diasRestantes, situacao } = classificarValidade(
+      validade,
+      new Date(),
+    );
+    return { documentoId, tipo: linha.tipo, validade, diasRestantes, situacao };
+  }
+
   private conferirDocumento(
     escritorioId: string,
     usuarioId: string,
     admissaoId: string,
     documentoId: string,
     transicao: Transicao,
+    validade: string | null | undefined,
   ): Promise<AdmissaoDetalheDto> {
     return this.tenant.run(
       escritorioId,
@@ -208,6 +335,10 @@ export class ConferenciaService {
           admissaoId,
           documentoId,
         );
+        const validadeNova =
+          validade === undefined
+            ? undefined
+            : validadeDaConferencia(documento, validade, new Date());
         if (!transicao.origens.includes(documento.status as StatusDocumento)) {
           throw new ConflictException(
             motivoRecusa(documento.status, transicao.destino),
@@ -223,22 +354,48 @@ export class ConferenciaService {
             status: transicao.destino,
             conferidoPor: usuarioId,
             conferidoEm: new Date(),
+            ...(validadeNova === undefined ? {} : { validade: validadeNova }),
           },
         });
         if (count !== 1) {
           throw new ConflictException('documento nao esta para conferir');
         }
         await recalcularEstado(tx, this.pessoas, admissao);
+        const ator = { escritorioId, usuarioId };
         await this.auditoria.registrar(
           tx,
-          { escritorioId, usuarioId },
+          ator,
           transicao.acao,
           'Admissao',
           admissaoId,
         );
+        if (validadeNova !== undefined) {
+          await this.auditoria.registrar(
+            tx,
+            ator,
+            'ALTEROU',
+            'Admissao',
+            admissaoId,
+          );
+        }
         return this.admissoes.lerDetalhe(tx, escritorioId, admissaoId);
       },
       { usuarioId },
     );
   }
+}
+
+type DocumentoConferido = { arquivoId: string | null; enviadoEm: Date | null };
+
+// Validade so entra em documento com arquivo (422). null limpa; texto passa pelas regras puras (400).
+function validadeDaConferencia(
+  documento: DocumentoConferido,
+  validade: string | null,
+  agora: Date,
+): Date | null {
+  if (documento.arquivoId === null || documento.enviadoEm === null) {
+    throw new UnprocessableEntityException('documento sem arquivo');
+  }
+  if (validade === null) return null;
+  return diaComoData(validadeValida(validade, documento.enviadoEm, agora));
 }

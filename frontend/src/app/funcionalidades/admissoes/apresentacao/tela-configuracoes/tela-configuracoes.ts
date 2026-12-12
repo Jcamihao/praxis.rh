@@ -34,6 +34,68 @@ interface PaginaHistorico {
   total: number;
 }
 
+/** Traços dos ícones do design (stroke 2, viewBox 24). */
+const ICONE = {
+  email: 'M2 4h20v16H2zM22 7l-10 6L2 7',
+  whatsapp: 'M7.9 20A9 9 0 1 0 4 16.1L2 22z',
+  sms: 'M5 2h14v20H5zM12 18h.01',
+} as const;
+
+type EstadoCartao = 'ativo' | 'naoconf' | 'indisp';
+interface CartaoCanal {
+  chave: Canal | null;
+  rotulo: string;
+  icone: string;
+  descricao: string;
+  estado: EstadoCartao;
+  selo: string;
+}
+
+/** O mesmo trio da referência: só e-mail é selecionável de fato; SMS não existe no back-end. */
+const CARTOES: readonly CartaoCanal[] = [
+  {
+    chave: 'EMAIL',
+    rotulo: 'E-mail',
+    icone: ICONE.email,
+    descricao: 'Sai de avisos@praxis.rh. Mais simples de auditar.',
+    estado: 'ativo',
+    selo: 'Ativo',
+  },
+  {
+    chave: 'WHATSAPP',
+    rotulo: 'WhatsApp',
+    icone: ICONE.whatsapp,
+    descricao: 'Precisa de uma conta comercial verificada.',
+    estado: 'naoconf',
+    selo: 'Não configurado',
+  },
+  {
+    chave: null,
+    rotulo: 'SMS',
+    icone: ICONE.sms,
+    descricao: 'Ainda não está disponível no praxis.rh.',
+    estado: 'indisp',
+    selo: 'Indisponível',
+  },
+];
+
+/** Texto da mensagem do design: o que vem entre { } é campo variável. */
+const MENSAGEM: readonly string[] = [
+  'Olá, ',
+  '{nome}',
+  '! Para sua admissão na ',
+  '{empresa}',
+  ' ainda falta: ',
+  '{o que falta}',
+  '. Envie por aqui: ',
+  '{link}',
+];
+
+interface TrechoPrevia {
+  texto: string;
+  variavel: boolean;
+}
+
 @Component({
   selector: 'prax-configuracoes',
   imports: [FormsModule],
@@ -42,6 +104,17 @@ interface PaginaHistorico {
   styleUrl: './tela-configuracoes.scss',
 })
 export class TelaConfiguracoes {
+  protected readonly cartoes = CARTOES;
+  protected readonly horas = [
+    '08:00',
+    '09:00',
+    '10:00',
+    '11:00',
+    '12:00',
+    '14:00',
+    '16:00',
+    '18:00',
+  ];
   private readonly http = inject(HttpClient);
   private readonly sessao = inject(SessaoStore);
   protected readonly escritorio = computed(
@@ -66,16 +139,25 @@ export class TelaConfiguracoes {
   protected readonly pagina = signal(1);
   protected readonly erroDia = signal('');
   protected novoDia = '';
-  protected readonly horas = [
-    '08:00',
-    '09:00',
-    '10:00',
-    '11:00',
-    '12:00',
-    '14:00',
-    '16:00',
-    '18:00',
-  ];
+  /** O maior prazo primeiro, como na referência. */
+  protected readonly prazos = computed(() =>
+    [...this.config().dias].sort((a, b) => b - a),
+  );
+  protected readonly previa = signal<readonly TrechoPrevia[]>(
+    MENSAGEM.map((texto) => ({
+      texto: texto.startsWith('{') ? texto.slice(1, -1) : texto,
+      variavel: texto.startsWith('{'),
+    })),
+  );
+  /** Cabeçalho da prévia: o canal escolhido e o remetente fixo do design. */
+  protected readonly canalPrevia = computed(() => {
+    const cartao =
+      CARTOES.find((c) => c.chave === this.config().canal) ?? CARTOES[0];
+    return {
+      icone: cartao.icone,
+      rotulo: `${cartao.rotulo} · de avisos@praxis.rh`,
+    };
+  });
   constructor() {
     void this.carregar();
   }
@@ -99,6 +181,14 @@ export class TelaConfiguracoes {
     this.config.update((atual) => ({ ...atual, ...patch }));
     this.sucesso.set(false);
   }
+  protected selecionarCanal(cartao: CartaoCanal): void {
+    if (cartao.chave) this.atualizar({ canal: cartao.chave });
+  }
+  /** Só dígitos, até dois, como no campo "+ dia" da referência. */
+  protected somenteDigitos(valor: string | null): string {
+    this.erroDia.set('');
+    return (valor ?? '').replace(/\D/g, '').slice(0, 2);
+  }
   protected adicionarDia(): void {
     const valor = Number(this.novoDia);
     if (!Number.isInteger(valor) || valor < 1 || valor > 30) {
@@ -113,9 +203,7 @@ export class TelaConfiguracoes {
       this.erroDia.set('Use no máximo oito prazos.');
       return;
     }
-    this.atualizar({
-      dias: [...this.config().dias, valor].sort((a, b) => b - a),
-    });
+    this.atualizar({ dias: [...this.config().dias, valor] });
     this.novoDia = '';
     this.erroDia.set('');
   }
@@ -126,6 +214,11 @@ export class TelaConfiguracoes {
     }
     this.atualizar({ dias: this.config().dias.filter((dia) => dia !== valor) });
     this.erroDia.set('');
+  }
+  protected mudarRepeticao(valor: string | null): void {
+    this.atualizar({
+      repetirACadaDias: Number(this.somenteDigitos(valor)) || 0,
+    });
   }
   protected async salvar(): Promise<void> {
     const config = this.config();
@@ -171,6 +264,7 @@ export class TelaConfiguracoes {
       (
         {
           ENVIADO: 'Enviado',
+          ENTREGUE: 'Entregue',
           FALHOU: 'Falhou',
           PULADO: 'Não enviado',
         } as Record<string, string>
@@ -183,6 +277,9 @@ export class TelaConfiguracoes {
       : valor === 'WHATSAPP'
         ? 'WhatsApp'
         : valor;
+  }
+  protected iconeCanal(valor: string): string {
+    return valor === 'WHATSAPP' ? ICONE.whatsapp : ICONE.email;
   }
 
   protected mudarAba(aba: 'regras' | 'historico'): void {

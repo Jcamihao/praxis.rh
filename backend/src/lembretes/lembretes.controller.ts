@@ -13,6 +13,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
+import { Papeis } from '../auth/papeis';
 import {
   AtualizarLembreteDto,
   CriarLembreteDto,
@@ -51,6 +52,18 @@ export class LembretesController {
   @SEM_CACHE()
   resumo(@UsuarioAtual() usuario: UsuarioAutenticado) {
     return this.lembretes.resumo(usuario.escritorioId);
+  }
+
+  // Mensageria M3: manda um e-mail por usuario com seus vencidos do dia (ADMIN).
+  @Papeis('ADMIN')
+  @Post('avisar-vencidos')
+  @HttpCode(HttpStatus.OK)
+  @SEM_CACHE()
+  avisarVencidos(@UsuarioAtual() usuario: UsuarioAutenticado) {
+    return this.lembretes.avisarVencidos(
+      usuario.escritorioId,
+      usuario.usuarioId,
+    );
   }
 
   @Patch(':id')

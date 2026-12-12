@@ -88,6 +88,10 @@
     font-variant-numeric: tabular-nums;
   }
 
+  input[readonly] {
+    background: var(--prax-apoio-1);
+  }
+
   /* Erro: borda de 2 px preta, ícone e frase em negrito (forma, não só cor). */
   input[aria-invalid='true'] {
     border: 2px solid var(--prax-preto);

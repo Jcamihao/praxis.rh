@@ -12,7 +12,12 @@ import {
   type ValorDuracao,
 } from '../../../../../compartilhado/campo-duracao/campo-duracao';
 import { ChipsEscolha } from '../../../../../compartilhado/chips-escolha/chips-escolha';
-import { brParaIso, mascararData } from '../../../../../compartilhado/data-br';
+import {
+  brParaIso,
+  isoParaBr,
+  mascararData,
+} from '../../../../../compartilhado/data-br';
+import { hojeIsoSaoPaulo } from '../../../../../compartilhado/dominio/data-sao-paulo';
 import { Icone } from '../../../../../compartilhado/icone/icone';
 import { SecaoEditorial } from '../../../../../compartilhado/secao-editorial/secao-editorial';
 import { CampoFormulario } from '../../../../pessoas/apresentacao/campo-formulario/campo-formulario';
@@ -57,8 +62,9 @@ export class AbaBanco {
     { valor: '+', rotulo: 'Creditar' },
     { valor: '-', rotulo: 'Compensar' },
   ];
+  // A referência já abre com o dia de hoje preenchido (TODAY do protótipo).
   protected readonly formulario = signal<FormAjusteBanco>({
-    dia: '',
+    dia: isoParaBr(hojeIsoSaoPaulo()),
     sinal: '+',
     horas: '',
     minutos: '',

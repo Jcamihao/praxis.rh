@@ -20,6 +20,9 @@ export type Lembrete = {
   diasAteVencer: number;
   criadoEm: string;
   concluidoEm: string | null;
+  /** Opcionais: o backend ainda não devolve a pessoa da admissão nem quem criou. */
+  admissaoPessoaNome?: string;
+  criadoPorNome?: string;
 };
 
 export type GrupoLembretes = {

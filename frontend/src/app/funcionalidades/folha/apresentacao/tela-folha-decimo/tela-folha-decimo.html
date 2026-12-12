@@ -1,0 +1,88 @@
+<prax-cabecalho-folha
+  titulo="13º salário"
+  [subtitulo]="servico.subtitulo()"
+  voltarTexto="Folha"
+  [voltarLink]="['/folha']"
+  [estatisticas]="servico.estatisticas()"
+/>
+
+<div class="pagina">
+  @if (servico.erro(); as texto) {
+    <prax-aviso-erro [texto]="texto" />
+  } @else if (servico.carregando()) {
+    <div class="carregando" aria-busy="true">Carregando o 13º…</div>
+  } @else {
+    <section class="secao">
+      <div class="cabeca">
+        <span class="numero">01</span>
+        <h2>13º<span class="ponto">.</span></h2>
+        <span class="explicacao">Parcelas do ano, por pessoa. Lançar não mexe em competência.</span>
+      </div>
+      <div class="corpo">
+        @if (servico.erroLancamento(); as texto) {
+          <span class="erro" role="alert"><prax-icone nome="alerta" />{{ texto }}</span>
+        }
+        @if (servico.linhas().length === 0) {
+          <p class="vazio">Nenhuma pessoa com 13º neste ano.</p>
+        }
+        @for (linha of servico.linhas(); track linha.vinculoId) {
+          <div class="linha">
+            <span class="pessoa">
+              <b>{{ linha.nome }}</b>
+              <span class="cargo">{{ linha.cargo }}</span>
+            </span>
+            <span class="campo">
+              <span class="rotulo">Avos</span>
+              {{ linha.avos }}
+            </span>
+            <span class="campo">
+              <span class="rotulo">13º</span>
+              <b>{{ linha.valor }}</b>
+            </span>
+            @if (linha.mensagem; as texto) {
+              <span class="erro" role="alert"><prax-icone nome="alerta" />{{ texto }}</span>
+            }
+            @for (parcela of parcelas; track parcela.numero) {
+              <span class="parcela">
+                <span class="rotulo">{{ parcela.rotulo }}</span>
+                @if (recibo(linha, parcela.numero); as r) {
+                  <span class="pilula"><prax-icone nome="cadeado" />Lançada · {{ reais(r.liquido) }}</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="azul"
+                    [disabled]="!linha.podeLancar || servico.ocupado() !== null"
+                    (click)="lancar(linha, parcela.numero)"
+                  >
+                    {{ ocupada(linha, parcela.numero) ? 'Lançando…' : 'Lançar ' + parcela.rotulo.toLowerCase() }}
+                  </button>
+                }
+              </span>
+            }
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="secao">
+      <div class="cabeca">
+        <span class="numero">02</span>
+        <h2>Parcelas<span class="ponto">.</span></h2>
+      </div>
+      <div class="explicacoes">
+        <div class="cartao">
+          <b>1ª parcela</b>
+          <span>Adiantamento de metade do 13º, sem INSS nem IRRF.</span>
+        </div>
+        <div class="cartao">
+          <b>2ª parcela</b>
+          <span>O restante, com INSS e IRRF calculados sobre o 13º inteiro.</span>
+        </div>
+      </div>
+    </section>
+
+    <p class="aviso-regras">
+      <prax-icone nome="info" />Valores calculados por regras ainda em validação.
+    </p>
+  }
+</div>

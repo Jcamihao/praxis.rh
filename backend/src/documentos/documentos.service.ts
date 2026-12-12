@@ -69,12 +69,14 @@ export class DocumentosService {
     );
     const { count } = await tx.documentoEnviado.updateMany({
       where: { id: documento.id, escritorioId },
+      // Reenvio zera a validade: quem confere de novo define a validade do arquivo novo.
       data: {
         status: 'ENVIADO',
         mime,
         tamanho: conteudo.length,
         arquivoId,
         enviadoEm: new Date(),
+        validade: null,
       },
     });
     if (count !== 1) throw new NotFoundException('nao encontrado');

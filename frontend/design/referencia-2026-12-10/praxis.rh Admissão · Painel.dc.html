@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;900&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F4F2;color:#0B0B0C;font-family:'Red Hat Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#0B0B0C;text-decoration:underline;text-underline-offset:3px}
+a:hover{color:#55555A}
+input,select,button,textarea{font-family:inherit}
+:focus-visible{outline:3px solid #38B6FF;outline-offset:2px}
+input::placeholder,textarea::placeholder{color:#8A8A8F}
+</style>
+</helmet>
+<div style="min-height:100vh;background:{{ F.outerBg }};display:flex;justify-content:center;align-items:flex-start;padding:{{ F.outerPad }};box-sizing:border-box">
+<div style="width:{{ F.w }};height:{{ F.h }};border-radius:{{ F.r }};background:#0B0B0C;padding:{{ F.pad }};box-sizing:border-box;box-shadow:{{ F.shadow }};flex:none">
+<div style="position:relative;width:100%;height:{{ F.innerH }};border-radius:{{ F.innerR }};overflow:hidden;container-type:inline-size;background:#F4F4F2;display:flex;flex-direction:column">
+<sc-if value="{{ mob }}" hint-placeholder-val="{{ false }}"><div style="flex:none;height:50px;background:#0B0B0C;color:#fff;display:flex;align-items:center;padding:0 34px;font-size:15px;font-weight:700;position:relative">9:41<i style="position:absolute;left:50%;top:10px;transform:translateX(-50%);width:120px;height:32px;border-radius:20px;background:#000"></i></div></sc-if>
+<div style="flex:1;min-height:0;overflow-y:{{ F.scroll }};scrollbar-width:none;display:flex;flex-direction:column">
+
+<!-- ============ LOGIN ============ -->
+<sc-if value="{{ isLogin }}" hint-placeholder-val="{{ false }}">
+  <div style="min-height:{{ F.minH }};display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))">
+    <div style="background:#0B0B0C;color:#fff;padding:{{ L.loginPad }};display:flex;flex-direction:column;justify-content:space-between;gap:64px;min-height:320px">
+      <div style="display:flex;align-items:baseline;font-family:'Red Hat Display';font-weight:900;font-size:34px;letter-spacing:-0.045em;line-height:1">praxis<span style="display:inline-block;width:0.22em;height:0.22em;border-radius:50%;background:#38B6FF;margin:0 0.05em"></span>rh</div>
+      <h1 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:clamp(40px,4.6cqw,68px);line-height:0.95;letter-spacing:-0.05em;max-width:620px;text-wrap:pretty">Admissão digital para escritórios de contabilidade<span style="color:#38B6FF">.</span></h1>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:center;padding:{{ L.formPad }}">
+      <form onSubmit="{{ login.onSubmit }}" style="width:100%;max-width:400px;display:flex;flex-direction:column;gap:20px">
+        <h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:48px;line-height:1;letter-spacing:-0.05em">Entrar<span style="color:#38B6FF">.</span></h2>
+        <sc-if value="{{ login.sessao }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#fff;font-size:15px;line-height:1.45;font-weight:500">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>{{ login.sessaoMsg }}</div>
+        </sc-if>
+        <label style="display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:700">E-mail
+          <input type="email" autocomplete="username" value="{{ login.email }}" onChange="{{ login.onEmail }}" disabled="{{ login.disabled }}" style="height:52px;padding:0 16px;border-radius:12px;border:1.5px solid #D6D6D2;background:#fff;font-size:16px;font-weight:400;color:#0B0B0C;box-sizing:border-box;width:100%">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:700">Senha
+          <input type="password" autocomplete="current-password" value="{{ login.senha }}" onChange="{{ login.onSenha }}" disabled="{{ login.disabled }}" style="height:52px;padding:0 16px;border-radius:12px;border:1.5px solid #D6D6D2;background:#fff;font-size:16px;font-weight:400;color:#0B0B0C;box-sizing:border-box;width:100%">
+        </label>
+        <sc-if value="{{ login.erro }}" hint-placeholder-val="{{ false }}">
+          <span role="alert" style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{ login.erroMsg }}</span>
+        </sc-if>
+        <sc-if value="{{ login.bloqueio }}" hint-placeholder-val="{{ false }}">
+          <div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#0B0B0C;color:#fff;font-size:15px;line-height:1.45;font-weight:500">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38B6FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:1px"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>{{ login.bloqueioMsg }}</div>
+        </sc-if>
+        <button type="submit" disabled="{{ login.btnDisabled }}" style="height:52px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:16px;font-weight:700;cursor:{{ login.cursor }};opacity:{{ login.opacity }}">{{ login.btn }}</button>
+      </form>
+    </div>
+  </div>
+</sc-if>
+
+<!-- ============ APP ============ -->
+<sc-if value="{{ isApp }}" hint-placeholder-val="{{ true }}">
+<div style="background:#0B0B0C;color:#fff">
+  <header style="max-width:1360px;margin:0 auto;padding:{{ L.headPad }};box-sizing:border-box;justify-content:space-between;display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+    <button onClick="{{ goLista }}" aria-label="praxis.rh, ir para Admissões" style="border:0;background:transparent;padding:0;cursor:pointer;display:flex;align-items:baseline;font-family:'Red Hat Display';font-weight:900;font-size:{{ L.logo }};letter-spacing:-0.045em;line-height:1;color:#fff">praxis<span style="display:inline-block;width:0.22em;height:0.22em;border-radius:50%;background:#38B6FF;margin:0 0.05em"></span>rh</button>
+    <sc-if value="{{ desk }}" hint-placeholder-val="{{ true }}"><nav style="display:flex;gap:4px;margin:0 auto;padding:4px;border-radius:999px;background:#1A1A1C">
+      <button onClick="{{ nav.adm.onClick }}" aria-current="{{ nav.adm.current }}" style="display:flex;align-items:center;gap:8px;border:0;cursor:pointer;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:500;background:{{ nav.adm.bg }};color:{{ nav.adm.fg }}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M19 8v6M22 11h-6"></path></svg>Admissões</button>
+      <button onClick="{{ nav.emp.onClick }}" aria-current="{{ nav.emp.current }}" style="display:flex;align-items:center;gap:8px;border:0;cursor:pointer;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:500;background:{{ nav.emp.bg }};color:{{ nav.emp.fg }}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"></path><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"></path><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"></path><path d="M10 6h4M10 10h4M10 14h4M10 18h4"></path></svg>Empresas</button>
+    </nav></sc-if>
+    <div style="display:flex;align-items:center;gap:16px">
+      <sc-if value="{{ desk }}" hint-placeholder-val="{{ true }}"><button aria-label="Notificações" onClick="{{ soon }}" style="position:relative;width:48px;height:48px;border-radius:50%;border:0;background:#1A1A1C;color:#fff;display:grid;place-items:center;cursor:pointer">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+        <span style="position:absolute;top:11px;right:12px;width:9px;height:9px;border-radius:50%;background:#38B6FF"></span>
+      </button></sc-if>
+      <div style="position:relative">
+        <button onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}" aria-haspopup="menu" style="display:flex;align-items:center;gap:10px;border:0;background:transparent;color:#fff;cursor:pointer;padding:0;text-align:left">
+          <span style="width:{{ L.av }};height:{{ L.av }};border-radius:50%;background:#fff;color:#0B0B0C;display:grid;place-items:center;font-family:'Red Hat Display';font-weight:900;font-size:18px;letter-spacing:-0.03em">{{ user.initials }}</span>
+          <sc-if value="{{ desk }}" hint-placeholder-val="{{ true }}"><span style="display:flex;flex-direction:column;line-height:1.25"><span style="font-size:16px;font-weight:700">{{ user.name }}</span><span style="font-size:14px;color:#A0A0A5">{{ user.role }}</span></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A0A0A5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></sc-if>
+        </button>
+        <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+          <div role="menu" style="position:absolute;right:0;top:calc(100% + 12px);z-index:30;background:#fff;color:#0B0B0C;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,0.22);padding:8px;min-width:270px;display:flex;flex-direction:column">
+            <div style="padding:10px 12px 12px;margin-bottom:4px;border-bottom:1px solid #EDEDEA;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:700">{{ user.name }}</span><span style="font-size:13px;color:#55555A">{{ user.email }}</span></div>
+            <button role="menuitem" onClick="{{ logout }}" style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-size:15px;font-weight:500;color:#0B0B0C;text-align:left" style-hover="background:#F4F4F2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5M21 12H9"></path></svg>Sair</button>
+            <button role="menuitem" onClick="{{ logoutAll }}" style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-size:15px;font-weight:500;color:#0B0B0C;text-align:left" style-hover="background:#F4F4F2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg>Sair de todos os dispositivos</button>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </header>
+
+  <!-- hero: lista -->
+  <sc-if value="{{ isLista }}" hint-placeholder-val="{{ true }}">
+    <section style="max-width:1360px;margin:0 auto;padding:36px {{ L.px }} 0;box-sizing:border-box;display:flex;flex-direction:column;gap:28px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <h1 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:clamp(44px,5.6cqw,76px);line-height:0.92;letter-spacing:-0.05em">Admissões<span style="color:#38B6FF">.</span></h1>
+          <span style="font-size:16px;color:#C9C9CC">{{ lista.sub }}</span>
+        </div>
+        <button onClick="{{ goNova }}" style="display:flex;align-items:center;gap:6px;border:0;cursor:pointer;height:46px;padding:0 20px;border-radius:999px;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Nova admissão</button>
+      </div>
+      <div style="display:flex;gap:40px;flex-wrap:wrap;border-top:1px solid #2A2A2D;padding-top:18px">
+        <sc-for list="{{ listaStats }}" as="st" hint-placeholder-count="3">
+          <div style="display:flex;align-items:baseline;gap:10px"><span style="font-family:'Red Hat Display';font-weight:900;font-size:40px;line-height:1;letter-spacing:-0.045em;color:{{ st.color }}">{{ st.value }}</span><span style="font-size:15px;font-weight:500;color:#C9C9CC">{{ st.label }}</span></div>
+        </sc-for>
+      </div>
+      <div role="tablist" aria-label="Filtrar por status" style="display:flex;gap:28px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-top:1px solid #2A2A2D">
+        <sc-for list="{{ statusTabs }}" as="c" hint-placeholder-count="6">
+          <button role="tab" aria-selected="{{ c.on }}" onClick="{{ c.onClick }}" style="flex:none;white-space:nowrap;cursor:pointer;border:0;background:transparent;padding:16px 0 18px;font-family:'Red Hat Display';font-weight:700;font-size:19px;letter-spacing:-0.02em;color:{{ c.fg }};box-shadow:inset 0 3px 0 {{ c.line }};display:flex;gap:6px;align-items:baseline" style-hover="color:#fff">{{ c.label }}<span style="font-family:'Red Hat Text';font-size:13px;font-weight:500">{{ c.count }}</span></button>
+        </sc-for>
+      </div>
+    </section>
+  </sc-if>
+
+  <!-- hero: nova -->
+  <sc-if value="{{ isNova }}" hint-placeholder-val="{{ false }}">
+    <section style="max-width:1360px;margin:0 auto;padding:28px {{ L.px }} 44px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px">
+      <button onClick="{{ goLista }}" style="align-self:flex-start;display:flex;align-items:center;gap:6px;border:0;background:transparent;padding:0;min-height:32px;cursor:pointer;color:#A0A0A5;font-size:14px;font-weight:500" style-hover="color:#fff"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>Admissões</button>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <h1 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:clamp(44px,5.6cqw,76px);line-height:0.92;letter-spacing:-0.05em">{{ nova.title }}<span style="color:#38B6FF">.</span></h1>
+        <span style="font-size:16px;color:#C9C9CC">{{ nova.sub }}</span>
+      </div>
+    </section>
+  </sc-if>
+
+  <!-- hero: detalhe -->
+  <sc-if value="{{ isDet }}" hint-placeholder-val="{{ false }}">
+    <section style="max-width:1360px;margin:0 auto;padding:28px {{ L.px }} 0;box-sizing:border-box;display:flex;flex-direction:column;gap:18px">
+      <button onClick="{{ goLista }}" style="align-self:flex-start;display:flex;align-items:center;gap:6px;border:0;background:transparent;padding:0;min-height:32px;cursor:pointer;color:#A0A0A5;font-size:14px;font-weight:500" style-hover="color:#fff"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>Admissões</button>
+      <sc-if value="{{ det.loading }}" hint-placeholder-val="{{ false }}">
+        <div aria-busy="true" style="display:flex;flex-direction:column;gap:14px;padding-bottom:40px">
+          <i style="display:block;height:64px;width:min(520px,80%);border-radius:12px;background:#2A2A2D"></i>
+          <i style="display:block;height:16px;width:280px;border-radius:6px;background:#2A2A2D"></i>
+          <div style="display:flex;gap:40px;padding-top:18px;border-top:1px solid #2A2A2D"><i style="display:block;height:40px;width:120px;border-radius:8px;background:#1A1A1C"></i><i style="display:block;height:40px;width:120px;border-radius:8px;background:#1A1A1C"></i><i style="display:block;height:40px;width:160px;border-radius:8px;background:#1A1A1C"></i></div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ det.notFound }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:20px;padding-bottom:48px">
+          <h1 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:clamp(40px,5cqw,68px);line-height:0.95;letter-spacing:-0.05em">{{ det.notFoundMsg }}</h1>
+          <button onClick="{{ goLista }}" style="align-self:flex-start;cursor:pointer;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700">Voltar para Admissões</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ det.error }}" hint-placeholder-val="{{ false }}">
+        <div style="height:24px"></div>
+      </sc-if>
+      <sc-if value="{{ det.ok }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <h1 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:clamp(44px,5.6cqw,76px);line-height:0.92;letter-spacing:-0.05em">{{ det.name }}<span style="color:#38B6FF">.</span></h1>
+            <span style="font-size:17px;color:#C9C9CC">{{ det.cargo }} · {{ det.empresa }}</span>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <sc-if value="{{ det.canCancel }}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{ det.openCancel }}" style="cursor:pointer;height:46px;padding:0 14px;border:0;background:transparent;color:#C9C9CC;font-size:15px;font-weight:500;text-decoration:underline;text-underline-offset:3px" style-hover="color:#fff">Cancelar admissão</button>
+            </sc-if>
+            <sc-if value="{{ det.canLink }}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{ det.openLink }}" style="display:flex;align-items:center;gap:8px;cursor:pointer;height:46px;padding:0 20px;border-radius:999px;border:1px solid #3A3A3E;background:transparent;color:#fff;font-size:15px;font-weight:500" style-hover="border-color:#fff"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>Gerar novo link</button>
+            </sc-if>
+            <sc-if value="{{ det.canExport }}" hint-placeholder-val="{{ false }}">
+              <button onClick="{{ det.openExport }}" style="display:flex;align-items:center;gap:8px;cursor:pointer;height:46px;padding:0 22px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5M12 15V3"></path></svg>{{ det.exportLabel }}</button>
+            </sc-if>
+          </div>
+        </div>
+        <div style="display:flex;gap:44px;flex-wrap:wrap;border-top:1px solid #2A2A2D;padding:18px 0 26px;align-items:flex-end">
+          <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;color:#A0A0A5">Início</span><span style="font-family:'Red Hat Display';font-weight:700;font-size:24px;letter-spacing:-0.02em;font-variant-numeric:tabular-nums">{{ det.inicio }}</span></div>
+          <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;color:#A0A0A5">Até o início</span><span style="font-family:'Red Hat Display';font-weight:700;font-size:24px;letter-spacing:-0.02em;color:{{ det.diasColor }}">{{ det.dias }}</span></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:#A0A0A5">Status</span>
+            <span style="display:inline-flex;align-items:center;padding:3px 8px;border-radius:{{ det.st.tagR }};background:{{ det.st.tagBg }};border:1px dashed {{ det.st.tagBd }};color:{{ det.st.tagFg }};font-size:14px;font-weight:500;line-height:1.15;white-space:nowrap">{{ det.st.label }}</span>
+          </div>
+          <span style="font-size:15px;font-weight:500;color:#C9C9CC;padding-bottom:4px">Links gerados: {{ det.links }}</span>
+        </div>
+      </sc-if>
+    </section>
+  </sc-if>
+
+  <!-- hero: empresas -->
+  <sc-if value="{{ isEmp }}" hint-placeholder-val="{{ false }}">
+    <section style="max-width:1360px;margin:0 auto;padding:36px {{ L.px }} 44px;box-sizing:border-box;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <h1 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:clamp(44px,5.6cqw,76px);line-height:0.92;letter-spacing:-0.05em">Empresas<span style="color:#38B6FF">.</span></h1>
+        <span style="font-size:16px;color:#C9C9CC">{{ emp.sub }}</span>
+      </div>
+      <sc-if value="{{ emp.canCreate }}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{ emp.openForm }}" style="display:flex;align-items:center;gap:6px;border:0;cursor:pointer;height:46px;padding:0 20px;border-radius:999px;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Nova empresa</button>
+      </sc-if>
+    </section>
+  </sc-if>
+
+  <!-- hero: modelo -->
+  <sc-if value="{{ isMod }}" hint-placeholder-val="{{ false }}">
+    <section style="max-width:1360px;margin:0 auto;padding:28px {{ L.px }} 44px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px">
+      <button onClick="{{ goEmp }}" style="align-self:flex-start;display:flex;align-items:center;gap:6px;border:0;background:transparent;padding:0;min-height:32px;cursor:pointer;color:#A0A0A5;font-size:14px;font-weight:500" style-hover="color:#fff"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>Empresas</button>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <h1 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:clamp(44px,5.6cqw,76px);line-height:0.92;letter-spacing:-0.05em">Modelo de documentos<span style="color:#38B6FF">.</span></h1>
+        <span style="font-size:16px;color:#C9C9CC">{{ mod.empresa }} · CNPJ {{ mod.cnpj }}</span>
+      </div>
+    </section>
+  </sc-if>
+</div>
+
+<main style="max-width:1360px;width:100%;min-width:0;margin:0 auto;padding:{{ L.mainPad }};box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+
+<!-- ============ LISTA ============ -->
+<sc-if value="{{ isLista }}" hint-placeholder-val="{{ true }}">
+  <sc-if value="{{ lista.loading }}" hint-placeholder-val="{{ false }}">
+    <section aria-busy="true" aria-label="Carregando admissões" style="background:#fff;border-radius:20px;padding:8px 24px">
+      <sc-for list="{{ skel }}" as="k" hint-placeholder-count="6">
+        <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.6fr) minmax(0,1.4fr) minmax(0,1.4fr) 80px;gap:20px;align-items:center;padding:20px 0;border-bottom:1px solid #EDEDEA">
+          <div style="display:flex;flex-direction:column;gap:8px"><i style="display:block;height:16px;width:70%;border-radius:6px;background:#E6E6E2"></i><i style="display:block;height:12px;width:45%;border-radius:6px;background:#EDEDEA"></i></div>
+          <i style="display:block;height:14px;width:80%;border-radius:6px;background:#EDEDEA"></i>
+          <i style="display:block;height:14px;width:60%;border-radius:6px;background:#EDEDEA"></i>
+          <i style="display:block;height:14px;width:75%;border-radius:6px;background:#EDEDEA"></i>
+          <i style="display:block;height:14px;width:40px;border-radius:6px;background:#EDEDEA"></i>
+        </div>
+      </sc-for>
+    </section>
+  </sc-if>
+  <sc-if value="{{ lista.empty }}" hint-placeholder-val="{{ false }}">
+    <section style="background:#fff;border-radius:20px;padding:64px 40px;display:flex;flex-direction:column;align-items:flex-start;gap:20px">
+      <span style="font-family:'Red Hat Display';font-weight:900;font-size:clamp(28px,3cqw,40px);line-height:1.05;letter-spacing:-0.045em;max-width:560px">{{ lista.emptyMsg }}</span>
+      <button onClick="{{ goNova }}" style="display:flex;align-items:center;gap:6px;border:0;cursor:pointer;height:46px;padding:0 20px;border-radius:999px;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700">Nova admissão</button>
+    </section>
+  </sc-if>
+  <sc-if value="{{ lista.error }}" hint-placeholder-val="{{ false }}">
+    <section role="alert" style="background:#fff;border-radius:20px;padding:{{ L.cardPadL }};display:flex;flex-direction:column;align-items:flex-start;gap:20px">
+      <span style="display:flex;align-items:center;gap:12px;font-family:'Red Hat Display';font-weight:900;font-size:clamp(26px,3cqw,36px);line-height:1.05;letter-spacing:-0.045em"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{ lista.errorMsg }}</span>
+      <button onClick="{{ retry }}" style="cursor:pointer;height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;color:#0B0B0C" style-hover="border-color:#0B0B0C">Tentar de novo</button>
+    </section>
+  </sc-if>
+  <sc-if value="{{ listaMob }}" hint-placeholder-val="{{ false }}">
+    <section style="background:#fff;border-radius:20px;padding:0 16px">
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="6">
+        <button onClick="{{ r.openDetail }}" style="width:100%;text-align:left;border:0;border-bottom:1px solid #EDEDEA;background:transparent;cursor:pointer;display:flex;flex-direction:column;gap:10px;padding:16px 0;color:#0B0B0C;font-family:inherit;min-height:44px">
+          <span style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+            <span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-family:'Red Hat Display';font-weight:700;font-size:19px;letter-spacing:-0.02em">{{ r.name }}</span><span style="font-size:13px;color:#55555A">{{ r.cargo }} · {{ r.empresa }}</span></span>
+            <span style="display:inline-flex;align-items:center;padding:3px 8px;border-radius:{{ r.st.tagR }};background:{{ r.st.tagBg }};border:1px dashed {{ r.st.tagBd }};color:{{ r.st.tagFg }};font-size:13px;font-weight:500;line-height:1.15;white-space:nowrap;flex:none">{{ r.st.label }}</span>
+          </span>
+          <span style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:13px;color:#55555A">
+            <span style="font-variant-numeric:tabular-nums;color:#0B0B0C">{{ r.inicio }}</span>
+            <span style="display:inline-flex;padding:{{ r.dPad }};border-radius:999px;font-size:12px;font-weight:700;background:{{ r.dBg }};color:{{ r.dFg }};white-space:nowrap">{{ r.dias }}</span>
+            <span>Pendentes <b style="color:#0B0B0C">{{ r.pend }}</b></span>
+            <span>Para conferir <b style="color:#0B0B0C">{{ r.conf }}</b></span>
+          </span>
+        </button>
+      </sc-for>
+      <sc-if value="{{ lista.filteredEmpty }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:36px 0;font-family:'Red Hat Display';font-weight:700;font-size:19px">{{ lista.filterEmptyMsg }}</div>
+      </sc-if>
+    </section>
+  </sc-if>
+  <sc-if value="{{ listaDesk }}" hint-placeholder-val="{{ true }}">
+    <section style="background:#fff;border-radius:20px;overflow:hidden">
+      <div style="overflow-x:auto">
+        <div style="min-width:1000px">
+          <div style="display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1.7fr) minmax(0,1.4fr) minmax(0,1.6fr) 92px 104px 32px;gap:16px;padding:12px 24px;background:#F4F4F2;font-size:13px;font-weight:500;color:#55555A">
+            <span>Pessoa e cargo</span><span>Empresa</span><span>Início</span><span>Status</span><span>Pendentes</span><span>Para conferir</span><span></span>
+          </div>
+          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+            <div onClick="{{ r.toggle }}" style="display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1.7fr) minmax(0,1.4fr) minmax(0,1.6fr) 92px 104px 32px;gap:16px;padding:14px 24px;align-items:center;border-bottom:1px solid #EDEDEA;font-size:14px;cursor:pointer;background:{{ r.bg }}" style-hover="background:#FAFAF8">
+              <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                <button onClick="{{ r.openDetail }}" style="align-self:flex-start;border:0;background:transparent;padding:0;text-align:left;cursor:pointer;font-family:'Red Hat Display';font-weight:700;font-size:18px;letter-spacing:-0.02em;color:#0B0B0C" style-hover="text-decoration:underline;text-underline-offset:3px">{{ r.name }}</button>
+                <span style="font-size:13px;color:#55555A">{{ r.cargo }}</span>
+              </div>
+              <span>{{ r.empresa }}</span>
+              <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start">
+                <span style="font-variant-numeric:tabular-nums">{{ r.inicio }}</span>
+                <span style="display:inline-flex;align-items:center;gap:5px;padding:{{ r.dPad }};border-radius:999px;font-size:12px;font-weight:700;background:{{ r.dBg }};color:{{ r.dFg }};white-space:nowrap">{{ r.dias }}</span>
+              </div>
+              <span style="display:flex;align-items:center;gap:8px;font-weight:500"><span style="display:inline-flex;align-items:center;padding:3px 8px;border-radius:{{ r.st.tagR }};background:{{ r.st.tagBg }};border:1px dashed {{ r.st.tagBd }};color:{{ r.st.tagFg }};font-size:14px;font-weight:500;line-height:1.15;white-space:nowrap">{{ r.st.label }}</span></span>
+              <span style="font-family:'Red Hat Display';font-weight:700;font-size:18px;color:{{ r.pendColor }}">{{ r.pend }}</span>
+              <span style="justify-self:start;display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 8px;box-sizing:border-box;border-radius:999px;font-family:'Red Hat Display';font-weight:700;font-size:16px;background:{{ r.confBg }};color:{{ r.confFg }}">{{ r.conf }}</span>
+              <span aria-hidden="true" style="width:28px;height:28px;border-radius:50%;background:{{ r.plusBg }};color:{{ r.plusFg }};display:grid;place-items:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="transform:rotate({{ r.plusRot }});transition:transform .2s"><path d="M12 5v14M5 12h14"></path></svg></span>
+            </div>
+            <sc-if value="{{ r.open }}" hint-placeholder-val="{{ false }}">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;padding:6px 24px 22px;background:#FAFAF8;border-bottom:1px solid #EDEDEA;font-size:14px;align-items:start">
+                <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#55555A">Faltam ou estão ilegíveis</span><span style="font-weight:500;line-height:1.45">{{ r.pendList }}</span></div>
+                <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#55555A">Para conferir</span><span style="font-weight:500;line-height:1.45">{{ r.confList }}</span></div>
+                <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;color:#55555A">Links gerados</span><span style="font-weight:500">{{ r.links }}</span></div>
+                <button onClick="{{ r.openDetail }}" style="justify-self:start;align-self:center;display:flex;align-items:center;gap:6px;cursor:pointer;height:44px;padding:0 18px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:14px;font-weight:700">Abrir admissão<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"></path></svg></button>
+              </div>
+            </sc-if>
+          </sc-for>
+          <sc-if value="{{ lista.filteredEmpty }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:48px 24px;font-family:'Red Hat Display';font-weight:700;font-size:20px">{{ lista.filterEmptyMsg }}</div>
+          </sc-if>
+        </div>
+      </div>
+    </section>
+  </sc-if>
+  <sc-if value="{{ lista.cards }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+        <button onClick="{{ r.openDetail }}" style="text-align:left;border:0;background:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;cursor:pointer;color:#0B0B0C">
+          <span style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Red Hat Display';font-weight:700;font-size:20px;letter-spacing:-0.02em">{{ r.name }}</span><span style="font-size:14px;color:#55555A">{{ r.cargo }} · {{ r.empresa }}</span></span>
+          <span style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+            <span style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500"><span style="display:inline-flex;align-items:center;padding:3px 8px;border-radius:{{ r.st.tagR }};background:{{ r.st.tagBg }};border:1px dashed {{ r.st.tagBd }};color:{{ r.st.tagFg }};font-size:14px;font-weight:500;line-height:1.15;white-space:nowrap">{{ r.st.label }}</span></span>
+            <span style="display:inline-flex;padding:{{ r.dPad }};border-radius:999px;font-size:12px;font-weight:700;background:{{ r.dBg }};color:{{ r.dFg }}">{{ r.dias }}</span>
+          </span>
+          <span style="display:flex;flex-wrap:wrap;gap:6px 18px;padding-top:12px;border-top:1px solid #EDEDEA;font-size:13px;color:#55555A"><span>Início {{ r.inicio }}</span><span>Pendentes <b style="color:#0B0B0C">{{ r.pend }}</b></span><span>Para conferir <b style="color:#0B0B0C">{{ r.conf }}</b></span></span>
+        </button>
+      </sc-for>
+    </div>
+  </sc-if>
+  <sc-if value="{{ lista.showPager }}" hint-placeholder-val="{{ true }}">
+    <nav aria-label="Paginação" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px;color:#55555A">
+      <span>{{ lista.pagerText }}</span>
+      <div style="display:flex;gap:8px">
+        <button disabled="{{ true }}" style="height:40px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:14px;font-weight:500;color:#0B0B0C;opacity:0.4">Anterior</button>
+        <button disabled="{{ true }}" style="height:40px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:14px;font-weight:500;color:#0B0B0C;opacity:0.4">Próxima</button>
+      </div>
+    </nav>
+  </sc-if>
+</sc-if>
+
+<!-- ============ NOVA ADMISSÃO ============ -->
+<sc-if value="{{ isNova }}" hint-placeholder-val="{{ false }}">
+  <sc-if value="{{ nova.showForm }}" hint-placeholder-val="{{ true }}">
+    <sc-if value="{{ nova.notFound }}" hint-placeholder-val="{{ false }}">
+      <div role="alert" style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:18px 22px;border-radius:20px;background:#0B0B0C;color:#fff;font-size:16px;font-weight:500">
+        <span style="display:flex;align-items:center;gap:12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38B6FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{ nova.notFoundMsg }}</span>
+        <button onClick="{{ nova.reload }}" style="cursor:pointer;height:42px;padding:0 18px;border-radius:999px;border:0;background:#fff;color:#0B0B0C;font-size:14px;font-weight:700">Atualizar</button>
+      </div>
+    </sc-if>
+    <form onSubmit="{{ nova.onSubmit }}" style="display:flex;flex-direction:column">
+      <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px;border-bottom:1px solid #DEDEDA">
+        <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Empresa<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">A empresa-cliente que está contratando.</span></div>
+        <div style="flex:1 1 min(100%,420px);min-width:0;max-width:560px;display:flex;flex-direction:column;gap:8px">
+          <label for="nova-empresa" style="font-size:14px;font-weight:700">Empresa-cliente</label>
+          <select id="nova-empresa" value="{{ nova.empresa }}" onChange="{{ nova.onEmpresa }}" disabled="{{ nova.busy }}" aria-invalid="{{ nova.empInvalid }}" style="height:52px;padding:0 14px;border-radius:12px;border:{{ nova.empBd }};background:#fff;font-size:16px;color:#0B0B0C;cursor:pointer;width:100%">
+            <option value="">Escolha a empresa</option>
+            <sc-for list="{{ empresaOptions }}" as="o" hint-placeholder-count="6"><option value="{{ o.value }}">{{ o.label }}</option></sc-for>
+          </select>
+          <sc-if value="{{ nova.errEmpresa }}" hint-placeholder-val="{{ false }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{ nova.errEmpresa }}</span></sc-if>
+        </div>
+      </section>
+      <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px;border-bottom:1px solid #DEDEDA">
+        <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">02</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Pessoa<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">Busque quem já está cadastrado ou crie só com o nome.</span></div>
+        <div style="flex:1 1 min(100%,420px);min-width:0;max-width:560px;display:flex;flex-direction:column;gap:12px">
+          <div role="radiogroup" aria-label="Pessoa" style="display:inline-flex;align-self:flex-start;padding:4px;border-radius:999px;background:#fff;gap:4px">
+            <button type="button" role="radio" aria-checked="{{ nova.modeBuscar }}" onClick="{{ nova.setBuscar }}" style="cursor:pointer;border:0;height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:700;background:{{ nova.bBg }};color:{{ nova.bFg }}">Buscar existente</button>
+            <button type="button" role="radio" aria-checked="{{ nova.modeNova }}" onClick="{{ nova.setNova }}" style="cursor:pointer;border:0;height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:700;background:{{ nova.nBg }};color:{{ nova.nFg }}">Criar nova</button>
+          </div>
+          <sc-if value="{{ nova.modeBuscar }}" hint-placeholder-val="{{ true }}">
+            <sc-if value="{{ nova.hasPick }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#fff">
+                <span style="width:40px;height:40px;flex:none;border-radius:50%;background:#0B0B0C;color:#fff;display:grid;place-items:center;font-family:'Red Hat Display';font-weight:900;font-size:14px">{{ nova.pickInitials }}</span>
+                <span style="flex:1;font-size:16px;font-weight:700">{{ nova.pick }}</span>
+                <button type="button" onClick="{{ nova.clearPick }}" style="cursor:pointer;height:40px;padding:0 14px;border:0;background:transparent;font-size:14px;color:#55555A;text-decoration:underline;text-underline-offset:3px">Trocar</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ nova.showSearch }}" hint-placeholder-val="{{ true }}">
+              <label style="display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;border-radius:12px;border:{{ nova.pesBd }};background:#fff;color:#55555A;box-sizing:border-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                <input aria-label="Buscar pessoa pelo nome" placeholder="Nome da pessoa" value="{{ nova.q }}" onChange="{{ nova.onQ }}" disabled="{{ nova.busy }}" style="border:0;background:transparent;font-size:16px;flex:1;min-width:0;color:#0B0B0C;height:100%">
+              </label>
+              <sc-if value="{{ nova.hasResults }}" hint-placeholder-val="{{ false }}">
+                <div role="listbox" style="display:flex;flex-direction:column;background:#fff;border-radius:14px;padding:6px">
+                  <sc-for list="{{ nova.results }}" as="p" hint-placeholder-count="3">
+                    <button type="button" role="option" onClick="{{ p.onPick }}" style="display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 10px;border:0;border-radius:10px;background:transparent;cursor:pointer;text-align:left;color:#0B0B0C" style-hover="background:#F4F4F2">
+                      <span style="width:34px;height:34px;flex:none;border-radius:50%;background:{{ p.av }};display:grid;place-items:center;font-family:'Red Hat Text';font-weight:500;font-size:12px">{{ p.initials }}</span>
+                      <span style="font-size:15px;font-weight:500">{{ p.name }}</span>
+                    </button>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{ nova.noResults }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;font-size:15px">Ninguém com esse nome.<button type="button" onClick="{{ nova.createFromQ }}" style="cursor:pointer;height:40px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:14px;font-weight:700;color:#0B0B0C">Criar “{{ nova.q }}”</button></div>
+              </sc-if>
+            </sc-if>
+          </sc-if>
+          <sc-if value="{{ nova.modeNova }}" hint-placeholder-val="{{ false }}">
+            <label style="display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:700">Nome completo
+              <input value="{{ nova.nome }}" onChange="{{ nova.onNome }}" disabled="{{ nova.busy }}" placeholder="Como está no documento" style="height:52px;padding:0 16px;border-radius:12px;border:{{ nova.pesBd }};background:#fff;font-size:16px;font-weight:400;color:#0B0B0C;box-sizing:border-box;width:100%">
+            </label>
+          </sc-if>
+          <sc-if value="{{ nova.errPessoa }}" hint-placeholder-val="{{ false }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{ nova.errPessoa }}</span></sc-if>
+        </div>
+      </section>
+      <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px;border-bottom:1px solid #DEDEDA">
+        <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">03</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Cargo e início<span style="color:#38B6FF">.</span></h2></div>
+        <div style="flex:1 1 min(100%,420px);min-width:0;max-width:560px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <label for="nova-cargo" style="display:flex;justify-content:space-between;font-size:14px;font-weight:700">Cargo<span style="font-weight:500;color:#55555A;font-variant-numeric:tabular-nums">{{ nova.cargoCount }}/80</span></label>
+            <input id="nova-cargo" maxlength="80" value="{{ nova.cargo }}" onChange="{{ nova.onCargo }}" disabled="{{ nova.busy }}" placeholder="Ex.: Auxiliar administrativo" style="height:52px;padding:0 16px;border-radius:12px;border:{{ nova.cargoBd }};background:#fff;font-size:16px;color:#0B0B0C;box-sizing:border-box;width:100%">
+            <sc-if value="{{ nova.errCargo }}" hint-placeholder-val="{{ false }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{ nova.errCargo }}</span></sc-if>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <label for="nova-inicio" style="font-size:14px;font-weight:700">Data de início</label>
+            <input id="nova-inicio" type="date" value="{{ nova.inicio }}" onChange="{{ nova.onInicio }}" disabled="{{ nova.busy }}" style="height:52px;padding:0 16px;border-radius:12px;border:{{ nova.inicioBd }};background:#fff;font-size:16px;color:#0B0B0C;box-sizing:border-box;width:100%">
+            <sc-if value="{{ nova.errInicio }}" hint-placeholder-val="{{ false }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{ nova.errInicio }}</span></sc-if>
+          </div>
+        </div>
+      </section>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-top:28px">
+        <button type="submit" disabled="{{ nova.busy }}" style="display:flex;align-items:center;gap:8px;cursor:{{ nova.cursor }};height:52px;padding:0 26px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:16px;font-weight:700;opacity:{{ nova.opacity }}">{{ nova.btn }}</button>
+        <button type="button" onClick="{{ goLista }}" disabled="{{ nova.busy }}" style="cursor:pointer;height:52px;padding:0 18px;border:0;background:transparent;font-size:15px;font-weight:500;color:#55555A;text-decoration:underline;text-underline-offset:3px">Cancelar</button>
+      </div>
+    </form>
+  </sc-if>
+
+  <sc-if value="{{ nova.showDone }}" hint-placeholder-val="{{ false }}">
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 36px;border-bottom:1px solid #DEDEDA">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Link<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">O endereço que o candidato abre no celular.</span></div>
+      <div style="flex:1 1 min(100%,520px);min-width:0;display:flex;flex-direction:column;gap:14px">
+        <div style="background:#fff;border-radius:20px;padding:24px;display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between">
+          <span style="font-family:'Red Hat Display';font-weight:700;font-size:clamp(20px,2.2cqw,28px);letter-spacing:-0.02em;word-break:break-all;min-width:0">{{ nova.done.link }}</span>
+          <button onClick="{{ nova.copyLink }}" style="display:flex;align-items:center;gap:8px;cursor:pointer;height:48px;padding:0 22px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700;flex:none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>Copiar link</button>
+        </div>
+        <div role="note" style="display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-radius:16px;background:#0B0B0C;color:#fff;font-size:15px;line-height:1.45;font-weight:500">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38B6FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:1px"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>{{ nova.linkSoAgora }}</div>
+      </div>
+    </section>
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 36px;border-bottom:1px solid #DEDEDA">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">02</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Mensagem<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">Edite se quiser, copie e mande pelo WhatsApp. O praxis.rh não envia nada.</span></div>
+      <div style="flex:1 1 min(100%,520px);min-width:0;display:flex;flex-direction:column;gap:12px">
+        <label for="nova-msg" style="font-size:14px;font-weight:700">Mensagem de cobrança</label>
+        <textarea id="nova-msg" rows="4" value="{{ nova.done.msg }}" onChange="{{ nova.onMsg }}" style="padding:16px;border-radius:14px;border:1.5px solid #D6D6D2;background:#fff;font-size:16px;line-height:1.5;color:#0B0B0C;resize:vertical;box-sizing:border-box;width:100%"></textarea>
+        <button onClick="{{ nova.copyMsg }}" style="align-self:flex-start;display:flex;align-items:center;gap:8px;cursor:pointer;height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:700;color:#0B0B0C" style-hover="border-color:#0B0B0C"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>Copiar mensagem</button>
+      </div>
+    </section>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;padding-top:8px">
+      <button onClick="{{ nova.openNew }}" style="cursor:pointer;height:52px;padding:0 24px;border-radius:999px;border:0;background:#0B0B0C;color:#fff;font-size:15px;font-weight:700">Ver admissão</button>
+      <button onClick="{{ nova.again }}" style="cursor:pointer;height:52px;padding:0 22px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;color:#0B0B0C" style-hover="border-color:#0B0B0C">Criar outra admissão</button>
+    </div>
+  </sc-if>
+</sc-if>
+
+<!-- ============ DETALHE ============ -->
+<sc-if value="{{ isDet }}" hint-placeholder-val="{{ false }}">
+  <sc-if value="{{ det.loading }}" hint-placeholder-val="{{ false }}">
+    <div aria-busy="true" style="display:flex;flex-direction:column;gap:12px">
+      <sc-for list="{{ skel }}" as="k" hint-placeholder-count="6">
+        <div style="display:flex;gap:24px;align-items:center;padding:18px 0;border-top:1px solid #DEDEDA"><i style="display:block;height:18px;width:30%;border-radius:6px;background:#E4E4E0"></i><i style="display:block;height:28px;width:120px;border-radius:999px;background:#E4E4E0"></i><i style="display:block;height:14px;width:140px;border-radius:6px;background:#EBEBE7"></i></div>
+      </sc-for>
+    </div>
+  </sc-if>
+  <sc-if value="{{ det.error }}" hint-placeholder-val="{{ false }}">
+    <section role="alert" style="background:#fff;border-radius:20px;padding:{{ L.cardPadL }};display:flex;flex-direction:column;align-items:flex-start;gap:20px">
+      <span style="display:flex;align-items:center;gap:12px;font-family:'Red Hat Display';font-weight:900;font-size:clamp(26px,3cqw,36px);line-height:1.05;letter-spacing:-0.045em"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{ det.errorMsg }}</span>
+      <button onClick="{{ retry }}" style="cursor:pointer;height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;color:#0B0B0C" style-hover="border-color:#0B0B0C">Tentar de novo</button>
+    </section>
+  </sc-if>
+  <sc-if value="{{ det.ok }}" hint-placeholder-val="{{ false }}">
+    <sc-if value="{{ det.conflict }}" hint-placeholder-val="{{ false }}">
+      <div role="alert" style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:18px 22px;border-radius:20px;background:#0B0B0C;color:#fff;font-size:16px;font-weight:500">
+        <span style="display:flex;align-items:center;gap:12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38B6FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>{{ det.conflictMsg }}</span>
+        <button onClick="{{ retry }}" style="cursor:pointer;height:42px;padding:0 18px;border-radius:999px;border:0;background:#fff;color:#0B0B0C;font-size:14px;font-weight:700">Entendi</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{ det.hasBanner }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="background:#fff;border-radius:20px;padding:22px 24px;display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center">
+        <span style="width:44px;height:44px;flex:none;border-radius:50%;background:{{ det.banner.iconBg }};color:#fff;display:grid;place-items:center">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{ det.banner.icon }}"></path></svg>
+        </span>
+        <div style="flex:1 1 300px;display:flex;flex-direction:column;gap:2px">
+          <span style="font-family:'Red Hat Display';font-weight:700;font-size:22px;letter-spacing:-0.02em">{{ det.banner.text }}</span>
+          <span style="font-size:14px;color:#55555A">{{ det.banner.sub }}</span>
+        </div>
+        <sc-if value="{{ det.canExport }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ det.openExport }}" style="display:flex;align-items:center;gap:8px;cursor:pointer;height:48px;padding:0 22px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5M12 15V3"></path></svg>{{ det.exportLabel }}</button>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 36px;border-bottom:1px solid #DEDEDA">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Documentos<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">{{ det.docSummary }}</span></div>
+      <div style="flex:1 1 560px;min-width:0;display:flex;flex-direction:column">
+        <sc-for list="{{ det.docs }}" as="d" hint-placeholder-count="7">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:16px 0;border-top:1px solid #DEDEDA">
+            <div style="flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px">
+              <span style="font-family:'Red Hat Display';font-weight:700;font-size:20px;line-height:1.15;letter-spacing:-0.02em">{{ d.tipo }}</span>
+              <span style="font-size:13px;color:#55555A">{{ d.req }}</span>
+            </div>
+            <span style="flex:0 0 150px"><span style="display:inline-flex;align-items:center;padding:3px 8px;border-radius:{{ d.s.tagR }};background:{{ d.s.tagBg }};border:1px dashed {{ d.s.tagBd }};color:{{ d.s.tagFg }};font-size:14px;font-weight:500;line-height:1.15;white-space:nowrap">{{ d.s.label }}</span></span>
+            <span style="flex:0 0 170px;font-size:13px;color:#55555A;font-variant-numeric:tabular-nums">{{ d.meta }}</span>
+            <div style="flex:0 0 auto;margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+              <sc-if value="{{ d.canView }}" hint-placeholder-val="{{ true }}">
+                <button onClick="{{ d.onView }}" style="display:flex;align-items:center;gap:6px;cursor:pointer;height:40px;padding:0 12px;border:0;background:transparent;font-size:14px;font-weight:500;color:#0B0B0C;text-decoration:underline;text-underline-offset:3px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>Ver arquivo</button>
+              </sc-if>
+              <sc-if value="{{ d.canIll }}" hint-placeholder-val="{{ false }}">
+                <button onClick="{{ d.onIll }}" style="cursor:pointer;height:40px;padding:0 14px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:14px;font-weight:500;color:#0B0B0C" style-hover="border-color:#0B0B0C">Marcar ilegível</button>
+              </sc-if>
+              <sc-if value="{{ d.canApprove }}" hint-placeholder-val="{{ false }}">
+                <button onClick="{{ d.onApprove }}" style="cursor:pointer;height:40px;padding:0 16px;border-radius:999px;border:0;background:#38B6FF;font-size:14px;font-weight:700;color:#0B0B0C">Aprovar</button>
+              </sc-if>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 24px">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">02</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Dados da pessoa<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">Preenchidos pelo candidato.</span></div>
+      <div style="flex:1 1 560px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:22px 28px;padding-top:8px">
+        <sc-for list="{{ det.fields }}" as="f" hint-placeholder-count="5">
+          <div style="display:flex;flex-direction:column;gap:4px;grid-column:{{ f.span }}"><span style="font-size:13px;color:#55555A">{{ f.label }}</span><span style="font-size:17px;font-weight:{{ f.w }};color:{{ f.color }};font-variant-numeric:tabular-nums">{{ f.value }}</span></div>
+        </sc-for>
+      </div>
+    </section>
+  </sc-if>
+</sc-if>
+
+<!-- ============ EMPRESAS ============ -->
+<sc-if value="{{ isEmp }}" hint-placeholder-val="{{ false }}">
+  <sc-if value="{{ emp.showForm }}" hint-placeholder-val="{{ false }}">
+    <form onSubmit="{{ emp.onSubmit }}" style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 36px;border-bottom:1px solid #DEDEDA">
+      <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">Nova</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Empresa<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">O modelo de documentos começa com os 7 itens padrão.</span></div>
+      <div style="flex:1 1 min(100%,520px);min-width:0;display:flex;flex-direction:column;gap:20px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <label for="emp-nome" style="font-size:14px;font-weight:700">Nome da empresa</label>
+            <input id="emp-nome" value="{{ emp.form.nome }}" onChange="{{ emp.onNome }}" style="height:52px;padding:0 16px;border-radius:12px;border:{{ emp.nomeBd }};background:#fff;font-size:16px;color:#0B0B0C;box-sizing:border-box;width:100%">
+            <sc-if value="{{ emp.errNome }}" hint-placeholder-val="{{ false }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{ emp.errNome }}</span></sc-if>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <label for="emp-cnpj" style="font-size:14px;font-weight:700">CNPJ</label>
+            <input id="emp-cnpj" inputmode="numeric" placeholder="00.000.000/0000-00" value="{{ emp.form.cnpj }}" onChange="{{ emp.onCnpj }}" style="height:52px;padding:0 16px;border-radius:12px;border:{{ emp.cnpjBd }};background:#fff;font-size:16px;color:#0B0B0C;box-sizing:border-box;width:100%;font-variant-numeric:tabular-nums">
+            <sc-if value="{{ emp.errCnpj }}" hint-placeholder-val="{{ false }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{ emp.errCnpj }}</span></sc-if>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center">
+          <button type="submit" style="cursor:pointer;height:48px;padding:0 22px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700">Salvar empresa</button>
+          <button type="button" onClick="{{ emp.closeForm }}" style="cursor:pointer;height:48px;padding:0 16px;border:0;background:transparent;font-size:15px;font-weight:500;color:#55555A;text-decoration:underline;text-underline-offset:3px">Cancelar</button>
+        </div>
+      </div>
+    </form>
+  </sc-if>
+  <sc-if value="{{ emp.loading }}" hint-placeholder-val="{{ false }}">
+    <section aria-busy="true" style="background:#fff;border-radius:20px;padding:8px 24px">
+      <sc-for list="{{ skel }}" as="k" hint-placeholder-count="6">
+        <div style="display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1.4fr) minmax(0,1fr) 180px;gap:20px;align-items:center;padding:20px 0;border-bottom:1px solid #EDEDEA"><i style="display:block;height:16px;width:65%;border-radius:6px;background:#E6E6E2"></i><i style="display:block;height:14px;width:80%;border-radius:6px;background:#EDEDEA"></i><i style="display:block;height:14px;width:60%;border-radius:6px;background:#EDEDEA"></i><i style="display:block;height:36px;width:100%;border-radius:999px;background:#EDEDEA"></i></div>
+      </sc-for>
+    </section>
+  </sc-if>
+  <sc-if value="{{ emp.empty }}" hint-placeholder-val="{{ false }}">
+    <section style="background:#fff;border-radius:20px;padding:64px 40px;display:flex;flex-direction:column;align-items:flex-start;gap:20px">
+      <span style="font-family:'Red Hat Display';font-weight:900;font-size:clamp(28px,3cqw,40px);line-height:1.05;letter-spacing:-0.045em">{{ emp.emptyMsg }}</span>
+      <sc-if value="{{ emp.canCreate }}" hint-placeholder-val="{{ true }}"><button onClick="{{ emp.openForm }}" style="cursor:pointer;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700">Nova empresa</button></sc-if>
+    </section>
+  </sc-if>
+  <sc-if value="{{ emp.error }}" hint-placeholder-val="{{ false }}">
+    <section role="alert" style="background:#fff;border-radius:20px;padding:{{ L.cardPadL }};display:flex;flex-direction:column;align-items:flex-start;gap:20px">
+      <span style="display:flex;align-items:center;gap:12px;font-family:'Red Hat Display';font-weight:900;font-size:clamp(26px,3cqw,36px);line-height:1.05;letter-spacing:-0.045em"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{ emp.errorMsg }}</span>
+      <button onClick="{{ retry }}" style="cursor:pointer;height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;color:#0B0B0C" style-hover="border-color:#0B0B0C">Tentar de novo</button>
+    </section>
+  </sc-if>
+  <sc-if value="{{ empMob }}" hint-placeholder-val="{{ false }}">
+    <section style="background:#fff;border-radius:20px;padding:0 16px">
+      <sc-for list="{{ emp.rows }}" as="e" hint-placeholder-count="6">
+        <div style="display:flex;flex-direction:column;gap:10px;padding:16px 0;border-bottom:1px solid #EDEDEA">
+          <span style="font-family:'Red Hat Display';font-weight:700;font-size:19px;letter-spacing:-0.02em">{{ e.nome }}</span>
+          <span style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px"><span style="font-variant-numeric:tabular-nums">{{ e.cnpj }}</span><span style="color:#55555A;font-variant-numeric:tabular-nums">Cadastro {{ e.cad }}</span></span>
+          <button onClick="{{ e.openModelo }}" style="display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;height:46px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;color:#0B0B0C">Modelo de documentos<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></button>
+        </div>
+      </sc-for>
+    </section>
+  </sc-if>
+  <sc-if value="{{ emp.ok }}" hint-placeholder-val="{{ true }}">
+    <sc-if value="{{ desk }}" hint-placeholder-val="{{ true }}">
+    <section style="background:#fff;border-radius:20px;overflow:hidden">
+      <div style="overflow-x:auto">
+        <div style="min-width:760px">
+          <div style="display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1.4fr) minmax(0,1fr) 220px;gap:16px;padding:12px 24px;background:#F4F4F2;font-size:13px;font-weight:500;color:#55555A"><span>Empresa</span><span>CNPJ</span><span>Cadastro</span><span></span></div>
+          <sc-for list="{{ emp.rows }}" as="e" hint-placeholder-count="6">
+            <div style="display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1.4fr) minmax(0,1fr) 220px;gap:16px;padding:14px 24px;align-items:center;border-bottom:1px solid #EDEDEA;font-size:15px">
+              <span style="font-family:'Red Hat Display';font-weight:700;font-size:18px;letter-spacing:-0.02em">{{ e.nome }}</span>
+              <span style="font-variant-numeric:tabular-nums">{{ e.cnpj }}</span>
+              <span style="color:#55555A;font-variant-numeric:tabular-nums">{{ e.cad }}</span>
+              <button onClick="{{ e.openModelo }}" style="justify-self:end;display:flex;align-items:center;gap:6px;cursor:pointer;height:40px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:14px;font-weight:500;color:#0B0B0C" style-hover="border-color:#0B0B0C">Modelo de documentos<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></button>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+    </sc-if>
+    <nav aria-label="Paginação" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px;color:#55555A">
+      <span>{{ emp.pagerText }}</span>
+      <div style="display:flex;gap:8px">
+        <button disabled="{{ true }}" style="height:40px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:14px;font-weight:500;color:#0B0B0C;opacity:0.4">Anterior</button>
+        <button disabled="{{ true }}" style="height:40px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:14px;font-weight:500;color:#0B0B0C;opacity:0.4">Próxima</button>
+      </div>
+    </nav>
+  </sc-if>
+</sc-if>
+
+<!-- ============ MODELO ============ -->
+<sc-if value="{{ isMod }}" hint-placeholder-val="{{ false }}">
+  <div role="note" style="display:flex;gap:12px;align-items:center;padding:16px 20px;border-radius:16px;background:#fff;font-size:16px;font-weight:700">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg>{{ mod.aviso }}</div>
+  <sc-if value="{{ mod.ro }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;gap:12px;align-items:center;padding:0 4px;font-size:15px;color:#55555A"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>{{ mod.roMsg }}</div>
+  </sc-if>
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:16px 0 32px">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:500;color:#55555A">01</span><h2 style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:36px;line-height:1;letter-spacing:-0.045em">Documentos exigidos<span style="color:#38B6FF">.</span></h2><span style="font-size:14px;color:#55555A">{{ mod.summary }}</span></div>
+    <div style="flex:1 1 560px;min-width:0;display:flex;flex-direction:column">
+      <sc-for list="{{ mod.items }}" as="it" hint-placeholder-count="7">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:12px 0;border-top:1px solid #DEDEDA">
+          <span style="flex:0 0 28px;font-size:13px;font-weight:500;color:#55555A;font-variant-numeric:tabular-nums">{{ it.n }}</span>
+          <sc-if value="{{ mod.edit }}" hint-placeholder-val="{{ true }}">
+            <input aria-label="Nome do documento" value="{{ it.tipo }}" onChange="{{ it.onRename }}" style="flex:1 1 240px;min-width:0;height:46px;padding:0 14px;border-radius:12px;border:{{ it.bd }};background:#fff;font-size:16px;font-weight:500;color:#0B0B0C;box-sizing:border-box">
+            <button role="switch" aria-checked="{{ it.obrig }}" aria-label="Obrigatório" onClick="{{ it.onToggle }}" style="flex:0 0 160px;display:flex;align-items:center;gap:10px;border:0;background:transparent;cursor:pointer;min-height:44px;padding:0;font-size:14px;font-weight:700;color:#0B0B0C">
+              <span style="width:46px;height:28px;border-radius:999px;background:{{ it.track }};position:relative;flex:none;transition:background .15s"><i style="position:absolute;top:4px;left:{{ it.knob }};width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s"></i></span>{{ it.reqLabel }}</button>
+            <button aria-label="Remover {{ it.tipo }}" onClick="{{ it.onRemove }}" style="flex:none;width:44px;height:44px;border-radius:50%;border:0;background:transparent;cursor:pointer;display:grid;place-items:center;color:#55555A" style-hover="background:#fff;color:#0B0B0C"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg></button>
+          </sc-if>
+          <sc-if value="{{ mod.ro }}" hint-placeholder-val="{{ false }}">
+            <span style="flex:1 1 240px;font-family:'Red Hat Display';font-weight:700;font-size:20px;letter-spacing:-0.02em">{{ it.tipo }}</span>
+            <span style="flex:0 0 140px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500"><i style="width:9px;height:9px;border-radius:50%;box-sizing:border-box;background:{{ it.dot }};border:1.5px solid #0B0B0C"></i>{{ it.reqLabel }}</span>
+          </sc-if>
+        </div>
+        <sc-if value="{{ it.err }}" hint-placeholder-val="{{ false }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:0 0 12px 48px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{ it.err }}</span></sc-if>
+      </sc-for>
+      <sc-if value="{{ mod.edit }}" hint-placeholder-val="{{ true }}">
+        <form onSubmit="{{ mod.onAdd }}" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:16px 0 0 48px;border-top:1px solid #DEDEDA">
+          <input aria-label="Novo documento" placeholder="Novo documento" value="{{ mod.newDoc }}" onChange="{{ mod.onNewDoc }}" disabled="{{ mod.full }}" style="flex:1 1 240px;min-width:0;height:46px;padding:0 14px;border-radius:12px;border:1.5px dashed #C9C9C5;background:transparent;font-size:16px;color:#0B0B0C;box-sizing:border-box">
+          <button type="submit" disabled="{{ mod.full }}" style="display:flex;align-items:center;gap:6px;cursor:pointer;height:44px;padding:0 18px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:14px;font-weight:700;color:#0B0B0C;opacity:{{ mod.addOpacity }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Adicionar</button>
+          <span style="font-size:13px;color:#55555A;font-variant-numeric:tabular-nums">{{ mod.count }} de 20</span>
+        </form>
+      </sc-if>
+      <sc-if value="{{ mod.err }}" hint-placeholder-val="{{ false }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:12px 0 0 48px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{ mod.err }}</span></sc-if>
+    </div>
+  </section>
+  <sc-if value="{{ mod.edit }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding-top:20px;border-top:1px solid #DEDEDA">
+      <button onClick="{{ mod.onSave }}" style="cursor:pointer;height:52px;padding:0 26px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:16px;font-weight:700">Salvar modelo</button>
+      <sc-if value="{{ mod.saved }}" hint-placeholder-val="{{ false }}"><span role="status" style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>{{ mod.savedMsg }}</span></sc-if>
+      <sc-if value="{{ mod.dirty }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:8px;font-size:15px;color:#55555A"><i style="width:8px;height:8px;border-radius:50%;background:#38B6FF"></i>Alterações não salvas.</span></sc-if>
+    </div>
+  </sc-if>
+</sc-if>
+</main>
+</sc-if>
+
+</div>
+<sc-if value="{{ showTabs }}" hint-placeholder-val="{{ false }}">
+  <nav aria-label="Principal" style="flex:none;background:#fff;border-top:1px solid #E2E2DE;display:grid;grid-template-columns:1fr 1fr;padding:6px 8px 26px">
+    <button onClick="{{ nav.adm.onClick }}" aria-current="{{ nav.adm.current }}" style="border:0;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:52px;padding-top:4px;font-size:11px;font-weight:700;color:{{ tabs.adm.fg }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M19 8v6M22 11h-6"></path></svg>Admissões<i style="width:5px;height:5px;border-radius:50%;background:{{ tabs.adm.dot }}"></i></button>
+    <button onClick="{{ nav.emp.onClick }}" aria-current="{{ nav.emp.current }}" style="border:0;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:52px;padding-top:4px;font-size:11px;font-weight:700;color:{{ tabs.emp.fg }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"></path><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"></path><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"></path><path d="M10 6h4M10 10h4M10 14h4M10 18h4"></path></svg>Empresas<i style="width:5px;height:5px;border-radius:50%;background:{{ tabs.emp.dot }}"></i></button>
+  </nav>
+</sc-if>
+<sc-if value="{{ mob }}" hint-placeholder-val="{{ false }}"><i style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#0B0B0C;z-index:60"></i></sc-if>
+<!-- ============ MODAIS ============ -->
+<sc-if value="{{ modal.open }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ modal.close }}" style="position:{{ F.fix }};inset:0;background:rgba(11,11,12,0.5);z-index:40"></div>
+  <div role="dialog" aria-modal="true" aria-labelledby="modal-title" style="position:{{ F.fix }};left:50%;top:{{ M.top }};bottom:{{ M.bottom }};transform:{{ M.tf }};z-index:41;width:{{ M.w }};max-height:{{ M.maxH }};overflow-y:auto;background:#fff;border-radius:{{ M.r }};padding:28px;display:flex;flex-direction:column;gap:20px;box-sizing:border-box">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
+      <h2 id="modal-title" style="margin:0;font-family:'Red Hat Display';font-weight:900;font-size:34px;line-height:1;letter-spacing:-0.045em">{{ modal.title }}<span style="color:#38B6FF">.</span></h2>
+      <button aria-label="Fechar" onClick="{{ modal.close }}" style="flex:none;width:44px;height:44px;border-radius:50%;border:0;background:#F4F4F2;cursor:pointer;display:grid;place-items:center;color:#0B0B0C"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+    </div>
+
+    <sc-if value="{{ modal.isLink }}" hint-placeholder-val="{{ false }}">
+      <div role="alert" style="display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:16px;background:#0B0B0C;color:#fff;font-size:15px;font-weight:700"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38B6FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="m10.29 3.86-8.2 14.2A2 2 0 0 0 3.8 21h16.4a2 2 0 0 0 1.71-2.94l-8.2-14.2a2 2 0 0 0-3.42 0Z"></path><path d="M12 9v4M12 17h.01"></path></svg>{{ modal.linkAnterior }}</div>
+      <div style="display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:16px;background:#F4F4F2">
+        <span style="font-family:'Red Hat Display';font-weight:700;font-size:20px;letter-spacing:-0.02em;word-break:break-all">{{ modal.link }}</span>
+        <button onClick="{{ modal.copyLink }}" style="align-self:flex-start;display:flex;align-items:center;gap:8px;cursor:pointer;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>Copiar link</button>
+      </div>
+      <span style="font-size:14px;color:#55555A">{{ modal.soAgora }}</span>
+      <label style="display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:700">Mensagem de cobrança
+        <textarea rows="5" value="{{ modal.msg }}" onChange="{{ modal.onMsg }}" style="padding:14px 16px;border-radius:14px;border:1.5px solid #D6D6D2;background:#fff;font-size:15px;font-weight:400;line-height:1.5;color:#0B0B0C;resize:vertical;box-sizing:border-box;width:100%"></textarea>
+      </label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between">
+        <button onClick="{{ modal.copyMsg }}" style="display:flex;align-items:center;gap:8px;cursor:pointer;height:46px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:700;color:#0B0B0C">Copiar mensagem</button>
+        <button onClick="{{ modal.close }}" style="cursor:pointer;height:46px;padding:0 22px;border-radius:999px;border:0;background:#0B0B0C;color:#fff;font-size:15px;font-weight:700">Pronto</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ modal.isCancel1 }}" hint-placeholder-val="{{ false }}">
+      <p style="margin:0;font-size:17px;line-height:1.5">{{ modal.cancelText }}</p>
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+        <button onClick="{{ modal.close }}" style="cursor:pointer;height:48px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;color:#0B0B0C">Voltar</button>
+        <button onClick="{{ modal.cancelNext }}" style="cursor:pointer;height:48px;padding:0 22px;border-radius:999px;border:0;background:#0B0B0C;color:#fff;font-size:15px;font-weight:700">Continuar</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{ modal.isCancel2 }}" hint-placeholder-val="{{ false }}">
+      <div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-radius:16px;background:#0B0B0C;color:#fff;font-size:16px;line-height:1.45;font-weight:700"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38B6FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:1px"><path d="m10.29 3.86-8.2 14.2A2 2 0 0 0 3.8 21h16.4a2 2 0 0 0 1.71-2.94l-8.2-14.2a2 2 0 0 0-3.42 0Z"></path><path d="M12 9v4M12 17h.01"></path></svg>{{ modal.cancelConfirm }}</div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+        <button onClick="{{ modal.close }}" style="cursor:pointer;height:48px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;color:#0B0B0C">Voltar</button>
+        <button onClick="{{ modal.cancelDo }}" style="cursor:pointer;height:48px;padding:0 22px;border-radius:999px;border:0;background:#0B0B0C;color:#fff;font-size:15px;font-weight:700">Cancelar admissão</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ modal.isExport }}" hint-placeholder-val="{{ false }}">
+      <div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:18px;border-radius:16px;background:#0B0B0C;color:#fff;font-size:16px;line-height:1.5;font-weight:700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38B6FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:1px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"></path><path d="M12 8v4M12 16h.01"></path></svg>{{ modal.exportAviso }}</div>
+      <div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:#F4F4F2;font-size:15px">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><path d="M14 2v6h6"></path></svg><span style="font-weight:500;word-break:break-all">{{ modal.fileName }}</span></div>
+      <sc-if value="{{ modal.limit }}" hint-placeholder-val="{{ false }}">
+        <span role="alert" style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>{{ modal.limitMsg }}</span>
+      </sc-if>
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+        <button onClick="{{ modal.close }}" style="cursor:pointer;height:48px;padding:0 20px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;color:#0B0B0C">Voltar</button>
+        <button onClick="{{ modal.exportDo }}" disabled="{{ modal.limit }}" style="display:flex;align-items:center;gap:8px;cursor:pointer;height:48px;padding:0 22px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700;opacity:{{ modal.exportOpacity }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5M12 15V3"></path></svg>Baixar CSV</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ modal.isFile }}" hint-placeholder-val="{{ false }}">
+      <div style="aspect-ratio:4/3;border-radius:16px;background:#F4F4F2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#55555A;font-size:14px">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></svg>
+        <span>Pré-visualização do arquivo</span>
+      </div>
+      <span style="font-size:14px;color:#55555A">{{ modal.fileMeta }}</span>
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+        <sc-if value="{{ modal.fileCanIll }}" hint-placeholder-val="{{ false }}"><button onClick="{{ modal.fileIll }}" style="cursor:pointer;height:46px;padding:0 18px;border-radius:999px;border:1px solid #C9C9C5;background:transparent;font-size:15px;font-weight:500;color:#0B0B0C">Marcar ilegível</button></sc-if>
+        <sc-if value="{{ modal.fileCanApprove }}" hint-placeholder-val="{{ false }}"><button onClick="{{ modal.fileApprove }}" style="cursor:pointer;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-size:15px;font-weight:700">Aprovar</button></sc-if>
+      </div>
+    </sc-if>
+  </div>
+</sc-if>
+
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+  <div role="status" style="position:{{ F.fix }};left:50%;bottom:{{ F.toastB }};transform:translateX(-50%);z-index:50;background:#0B0B0C;color:#fff;padding:12px 18px;border-radius:999px;font-size:14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,0.18);white-space:nowrap"><i style="width:8px;height:8px;border-radius:50%;background:#38B6FF"></i>{{ toast }}</div>
+</sc-if>
+
+</div></div>
+<sc-if value="{{ showReview }}" hint-placeholder-val="{{ true }}">
+  <div aria-label="Controles de revisão" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:45;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 16px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px #E2E2DE,0 8px 24px rgba(0,0,0,0.1);font-size:13px;max-width:calc(100% - 24px);overflow-x:auto">
+    <span style="color:#55555A;font-weight:700;white-space:nowrap">Revisão</span>
+    <sc-for list="{{ devices }}" as="dv" hint-placeholder-count="2"><button onClick="{{ dv.onClick }}" style="height:34px;padding:0 12px;border-radius:999px;border:0;cursor:pointer;font-size:13px;font-weight:700;background:{{ dv.bg }};color:{{ dv.fg }}">{{ dv.label }}</button></sc-for>
+    <select aria-label="Tela" key="{{ review.screen }}" value="{{ review.screen }}" onChange="{{ review.onScreen }}" style="height:34px;padding:0 10px;border-radius:999px;border:1px solid #E2E2DE;background:#F4F4F2;font-size:13px;color:#0B0B0C;cursor:pointer">
+      <sc-for list="{{ review.screens }}" as="o" hint-placeholder-count="6"><option value="{{ o.value }}" selected="{{ o.selected }}">{{ o.label }}</option></sc-for>
+    </select>
+    <select aria-label="Estado" key="{{ review.stateKey }}" value="{{ review.state }}" onChange="{{ review.onState }}" style="height:34px;padding:0 10px;border-radius:999px;border:1px solid #E2E2DE;background:#F4F4F2;font-size:13px;color:#0B0B0C;cursor:pointer">
+      <sc-for list="{{ review.states }}" as="o" hint-placeholder-count="4"><option value="{{ o.value }}" selected="{{ o.selected }}">{{ o.label }}</option></sc-for>
+    </select>
+    
+    <div style="display:flex;gap:2px;padding:2px;border-radius:999px;background:#F4F4F2">
+      <button onClick="{{ review.setAdmin }}" style="cursor:pointer;border:0;height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;background:{{ review.admin.bg }};color:{{ review.admin.fg }}">Admin</button>
+      <button onClick="{{ review.setAnalista }}" style="cursor:pointer;border:0;height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;background:{{ review.analista.bg }};color:{{ review.analista.fg }}">Analista</button>
+    </div>
+  </div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;telaInicial&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Login&quot;,&quot;Admissões&quot;,&quot;Detalhe&quot;,&quot;Empresas&quot;],&quot;default&quot;:&quot;Login&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;perfil&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Admin&quot;,&quot;Analista&quot;],&quot;default&quot;:&quot;Admin&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;mostrarRevisao&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+// ===== TEXTOS =====
+// Todos os textos entre aspas do briefing ficam aqui. Os marcados com REVISAR são sujeitos a revisão.
+const T = {
+  loginErro: 'E-mail ou senha não conferem.',
+  loginBloqueio: m => `Muitas tentativas. Tente de novo em ${m} minutos.`,
+  sessaoVencida: 'Sua sessão acabou. Entre de novo.',
+  listaVazia: 'Nenhuma admissão ainda. Crie a primeira.',
+  listaErro: 'Não foi possível carregar a lista.',
+  filtroVazio: 'Nenhuma admissão com esse status.', // REVISAR
+  errEmpresa: 'Escolha a empresa.', // REVISAR
+  errPessoa: 'Escolha uma pessoa ou crie uma nova.', // REVISAR
+  errCargo: 'O cargo precisa ter de 1 a 80 caracteres.', // REVISAR
+  errInicio: 'Informe a data de início.', // REVISAR
+  naoEncontradaNova: 'Empresa ou pessoa não encontrada. Atualize a tela.',
+  linkSoAgora: 'Este link aparece só agora. Se perder, gere um novo no detalhe da admissão.',
+  cobranca: (nome, empresa, data, link) => `Olá, ${nome}! Para sua admissão na ${empresa} precisamos dos seus documentos até ${data}. Envie por aqui: ${link}`,
+  cobrancaFaltam: (nome, empresa, docs, data, link) => `Olá, ${nome}! Para sua admissão na ${empresa} ainda precisamos de: ${docs}. Envie até ${data} por aqui: ${link}`, // REVISAR
+  naoPreenchido: 'Ainda não preenchido',
+  linkAnterior: 'O link anterior deixa de valer agora.',
+  cancelarTexto: (n, e) => `A admissão de ${n} na ${e} será cancelada.`, // REVISAR
+  cancelarConfirma: 'Tem certeza? O link do candidato para de funcionar.',
+  exportAviso: 'O arquivo sai com CPF, RG e endereço em texto aberto. Guarde com cuidado e apague depois de usar.',
+  exportLimite: m => `Você exportou muitas vezes. Tente de novo em ${m} minutos.`,
+  completa: 'Admissão completa. Falta exportar.',
+  exportada: 'Esta admissão está fechada. Não há mais ações além de baixar o CSV.',
+  exportadaEm: d => `Exportada em ${d}`,
+  cancelada: 'Admissão cancelada.',
+  admNaoEncontrada: 'Admissão não encontrada.',
+  admErro: 'Não foi possível carregar a admissão.', // REVISAR
+  conflito: 'Esta admissão mudou enquanto você estava aqui. Recarregamos a versão atual.', // REVISAR
+  empresasVazio: 'Nenhuma empresa cadastrada.',
+  empresasErro: 'Não foi possível carregar as empresas.', // REVISAR
+  cnpjInvalido: 'CNPJ inválido.',
+  errNomeEmpresa: 'Informe o nome da empresa.', // REVISAR
+  cnpjRepetido: 'Essa empresa já está cadastrada.', // REVISAR
+  modeloAviso: 'A mudança vale só para admissões novas.',
+  modeloSalvo: 'Modelo salvo.',
+  modeloVazio: 'Dê um nome ao documento.', // REVISAR
+  modeloRepetido: 'Esse documento já está na lista.', // REVISAR
+  modeloMin: 'O modelo precisa de pelo menos 1 documento.', // REVISAR
+  modeloMax: 'O modelo aceita até 20 documentos.', // REVISAR
+  modeloLeitura: 'Só administradores alteram o modelo.', // REVISAR
+};
+
+const HOJE = Date.UTC(2026, 11, 3);
+const d2 = n => String(n).padStart(2, '0');
+const D = (y, m, d) => Date.UTC(y, m - 1, d);
+const fmtD = ms => { const d = new Date(ms); return `${d2(d.getUTCDate())}/${d2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`; };
+const isoD = ms => new Date(ms).toISOString().slice(0, 10);
+const daysTo = ms => Math.round((ms - HOJE) / 864e5);
+const diasLabel = n => n === 0 ? 'hoje' : n > 0 ? `daqui a ${n} ${n === 1 ? 'dia' : 'dias'}` : `atrasada há ${-n} ${n === -1 ? 'dia' : 'dias'}`;
+const first = n => n.trim().split(' ')[0];
+const initials = n => { const p = n.trim().split(/\s+/); return ((p[0] || '')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); };
+const fmtCNPJ = c => c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+const maskCNPJ = v => { const c = v.replace(/\D/g, '').slice(0, 14); let o = c.slice(0, 2); if (c.length > 2) o += '.' + c.slice(2, 5); if (c.length > 5) o += '.' + c.slice(5, 8); if (c.length > 8) o += '/' + c.slice(8, 12); if (c.length > 12) o += '-' + c.slice(12); return o; };
+const cnpjOk = c => { if (c.length !== 14 || /^(\d)\1+$/.test(c)) return false; const dv = n => { const w = n === 12 ? [5,4,3,2,9,8,7,6,5,4,3,2] : [6,5,4,3,2,9,8,7,6,5,4,3,2]; let s = 0; for (let i = 0; i < n; i++) s += +c[i] * w[i]; const r = s % 11; return r < 2 ? 0 : 11 - r; }; return dv(12) === +c[12] && dv(13) === +c[13]; };
+const token = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; for (let i = 0; i < 12; i++) s += a[Math.floor(Math.random() * a.length)] + (i === 3 || i === 7 ? '-' : ''); return s; };
+const newLink = () => `https://praxis.rh/a/${token()}`;
+const prazo = inicio => fmtD(Math.max(inicio - 2 * 864e5, HOJE + 2 * 864e5));
+const nowHM = () => { const d = new Date(); return `${d2(d.getHours())}:${d2(d.getMinutes())}`; };
+
+const MODELO_PADRAO = [['RG ou CNH', 1], ['CPF', 1], ['Comprovante de residência', 1], ['Foto 3x4', 0], ['Carteira de trabalho', 1], ['Título de eleitor', 0], ['Certidão de nascimento ou casamento', 1]].map(([tipo, o]) => ({ tipo, obrig: !!o }));
+const EMPRESAS0 = [
+  { id: 1, nome: 'Padaria Trigo Bom Ltda.', cnpj: '12345678000190', cad: D(2025, 3, 14) },
+  { id: 2, nome: 'Clínica Vida Plena', cnpj: '23456789000101', cad: D(2025, 5, 2) },
+  { id: 3, nome: 'Ótica Visão Clara', cnpj: '34567890000112', cad: D(2025, 8, 21) },
+  { id: 4, nome: 'Construtora Base Forte', cnpj: '45678901000123', cad: D(2025, 11, 9) },
+  { id: 5, nome: 'Mercado Bom Preço', cnpj: '56789012000134', cad: D(2026, 2, 17) },
+  { id: 6, nome: 'Studio Pilates Equilíbrio', cnpj: '67890123000145', cad: D(2026, 7, 30) },
+];
+const FAKE = [
+  { cpf: '529.982.247-25', rg: '34.218.774-6', nasc: '14/08/1996', end: 'Rua das Acácias, 118, apto 32 · Vila Mariana · São Paulo/SP · 04117-020', tel: '(11) 98412-3307' },
+  { cpf: '111.444.777-35', rg: '28.905.331-2', nasc: '02/03/1989', end: 'Av. Brasil, 2040 · Centro · Campinas/SP · 13010-061', tel: '(19) 99733-1180' },
+  { cpf: '935.411.347-80', rg: '41.776.019-X', nasc: '27/11/2001', end: 'Rua Pedro Álvares, 55 · Jardim América · Sorocaba/SP · 18046-720', tel: '(15) 98102-4466' },
+  { cpf: '714.602.380-01', rg: '19.330.582-7', nasc: '09/06/1993', end: 'Travessa do Sol, 12 · Boqueirão · Santos/SP · 11045-300', tel: '(13) 99654-0921' },
+];
+const SIZES = ['1,2 MB', '840 KB', '2,1 MB', '310 KB', '3,4 MB', '1,7 MB', '960 KB'];
+const SEED = [
+  [1, 'Lucas Ferreira', 1, 'Auxiliar de padeiro', D(2026, 12, 7), 'AACFCFI', 1],
+  [2, 'Juliana Prado', 2, 'Recepcionista', D(2026, 12, 3), 'FFFFFFF', 1],
+  [3, 'Rodrigo Siqueira', 4, 'Mestre de obras', D(2026, 12, 1), 'ACFAIFA', 2],
+  [4, 'Beatriz Lopes', 3, 'Vendedora', D(2026, 12, 15), 'AAAAAFA', 1],
+  [5, 'Thiago Nascimento', 5, 'Operador de caixa', D(2026, 12, 10), 'FFFFFFF', 1],
+  [6, 'Fernanda Castro', 6, 'Instrutora de pilates', D(2027, 1, 5), 'CCACAFA', 1],
+  [7, 'Gustavo Ramos', 1, 'Entregador', D(2026, 11, 20), 'AAAAAAA', 1, 'exportada', '21/11/2026 às 10:14'],
+  [8, 'Carolina Mendes', 2, 'Técnica de enfermagem', D(2026, 12, 8), 'AAAFAAA', 3],
+  [9, 'André Pacheco', 5, 'Repositor', D(2026, 12, 12), 'AFFFFFF', 1, 'cancelada'],
+  [10, 'Letícia Barbosa', 4, 'Assistente administrativa', D(2027, 1, 4), 'FFFFFFF', 1],
+  [11, 'Mateus Oliveira', 3, 'Optometrista', D(2026, 11, 25), 'AAAAAAA', 2, 'exportada', '24/11/2026 às 16:02'],
+  [12, 'Sofia Almeida', 5, 'Fiscal de caixa', D(2026, 12, 16), 'AACFAFF', 1],
+];
+const mkDocs = (code, id, model) => model.map((m, i) => { const s = code ? code[i] || 'F' : 'F';
+  return { tipo: m.tipo, obrig: m.obrig, sit: s, size: s === 'F' ? null : SIZES[(i + id) % 7], when: s === 'F' ? null : `${d2(1 + ((i + id) % 3))}/12 às ${d2(8 + ((i * 3 + id) % 10))}:${d2((i * 17 + id * 7) % 60)}` }; });
+const OUTRAS_PESSOAS = ['Renata Vieira', 'Paulo Henrique Dias', 'Marcela Torres', 'Lucas Andrade'];
+
+const ST = {
+  aguardando: { label: 'Aguardando candidato', w: '9px', h: '9px', r: '50%', bg: 'transparent', bd: '1.5px solid #55555A', ...TAG('Aguardando candidato') },
+  conferencia: { label: 'Em conferência', w: '9px', h: '9px', r: '50%', bg: '#38B6FF', bd: '0', ...TAG('Em conferência') },
+  completa: { label: 'Completa', w: '9px', h: '9px', r: '50%', bg: '#0B0B0C', bd: '0', ...TAG('Completa') },
+  exportada: { label: 'Exportada', w: '9px', h: '9px', r: '2px', bg: '#0B0B0C', bd: '0', ...TAG('Exportada') },
+  cancelada: { label: 'Cancelada', w: '11px', h: '2px', r: '2px', bg: '#55555A', bd: '0', ...TAG('Cancelada') },
+};
+const SIT = {
+  F: { label: 'Falta', r: '50%', bg: 'transparent', bd: '1.5px dashed #55555A', ...TAG('Falta') },
+  C: { label: 'Para conferir', r: '50%', bg: '#38B6FF', bd: '0', ...TAG('Para conferir') },
+  A: { label: 'Aprovado', r: '50%', bg: '#0B0B0C', bd: '0', ...TAG('Aprovado') },
+  I: { label: 'Ilegível', r: '2px', bg: '#fff', bd: '2px solid #0B0B0C', ...TAG('Ilegível') },
+};
+const FORCED = {
+  login: [['normal', 'Normal'], ['carregando', 'Carregando'], ['erro', 'Erro'], ['bloqueio', 'Bloqueio'], ['sessao', 'Sessão vencida']],
+  lista: [['normal', 'Normal'], ['carregando', 'Carregando'], ['vazio', 'Vazio'], ['erro', 'Erro']],
+  nova: [['normal', 'Normal'], ['erros', 'Erros nos campos'], ['enviando', 'Enviando'], ['naoencontrada', 'Empresa/pessoa não encontrada'], ['sucesso', 'Sucesso']],
+  detalhe: [['normal', 'Normal'], ['carregando', 'Carregando'], ['naoencontrada', 'Não encontrada'], ['erro', 'Erro'], ['conflito', 'Conflito (409)'], ['limite', 'Limite de exportação']],
+  empresas: [['normal', 'Normal'], ['carregando', 'Carregando'], ['vazio', 'Vazio'], ['erro', 'Erro'], ['cnpj', 'CNPJ inválido']],
+  modelo: [['normal', 'Normal'], ['salvo', 'Salvo']],
+};
+const SCREENS = [['login', 'Login'], ['lista', 'Admissões'], ['nova', 'Nova admissão'], ['detalhe', 'Detalhe'], ['empresas', 'Empresas'], ['modelo', 'Modelo de documentos']];
+const NOVA0 = () => ({ empresa: '', mode: 'buscar', q: '', pick: '', nome: '', cargo: '', inicio: '', errs: {} });
+const init = () => ({
+  screen: (typeof location !== 'undefined' && new URLSearchParams(location.search).get('tela')) || null, role: (typeof location !== 'undefined' && new URLSearchParams(location.search).get('perfil')) || null, forced: {}, filter: 'todas', open: null, w: typeof window !== 'undefined' ? window.innerWidth : 1400,
+  adms: SEED.map(([id, name, emp, cargo, inicio, code, links, fixed, expAt]) => ({ id, name, emp, cargo, inicio, links, fixed: fixed || null, expAt: expAt || '', docs: mkDocs(code, id, MODELO_PADRAO), data: code === 'FFFFFFF' ? null : FAKE[id % 4] })),
+  admId: 1, empresas: EMPRESAS0.slice(), modelos: {}, modEmp: 1, draft: null, newDoc: '', modErr: '', modItemErr: {}, modSaved: false,
+  modal: null, toast: '', menu: false, login: { email: 'marina@contabilbase.com.br', senha: 'praxis2026' }, loggingIn: false, loginErr: false,
+  nova: NOVA0(), novaBusy: false, novaDone: null, empForm: null,
+});
+
+function TAG(l) {
+  const B = ['Completa','Aprovado','Enviado','Entregue','Ativo','Salvo','Concedido','Presente','Configurado'], Y = ['Aguardando candidato','Em conferência','Para conferir','Pendente','Atrasado','Atrasada','Enviando'], P = ['Ilegível','Falhou','Erro','Indisponível'], DSH = ['Falta','Não enviado','Não configurado','Ausente'], V = ['Exportada','Em férias'];
+  const bg = B.includes(l) ? '#C3D2F0' : Y.includes(l) ? '#F4D56A' : P.includes(l) ? '#F7CDEA' : V.includes(l) ? '#A9BFEA' : DSH.includes(l) ? 'transparent' : '#EDEDEA';
+  const d = DSH.includes(l);
+  return { tagBg: bg, tagBd: d ? '#55555A' : 'transparent', tagR: d ? '999px' : '6px', tagFg: d ? '#55555A' : '#0B0B0C' };
+}
+const AVC = ['#EDD47A','#AEBB7F','#A9BFEA','#F4D56A','#F7CDEA']; function avOf(n) { let s = 0; for (const c of n) s = (s * 31 + c.charCodeAt(0)) >>> 0; return AVC[s % AVC.length]; }
+class Component extends DCLogic {
+  state = init();
+  componentDidMount() { this._r = () => this.setState({ w: window.innerWidth }); window.addEventListener('resize', this._r); }
+  componentWillUnmount() { window.removeEventListener('resize', this._r); clearTimeout(this._t); }
+  flash(m) { clearTimeout(this._t); this.setState({ toast: m }); this._t = setTimeout(() => this.setState({ toast: '' }), 2400); }
+  copy(text, m) { try { navigator.clipboard.writeText(text).catch(() => {}); } catch (e) {} this.flash(m); }
+  scr() { return this.state.screen ?? ({ 'Login': 'login', 'Admissões': 'lista', 'Detalhe': 'detalhe', 'Empresas': 'empresas' }[this.props.telaInicial] || 'login'); }
+  go(screen, patch = {}) { this.setState({ screen, open: null, menu: false, modal: null, ...patch }); window.scrollTo({ top: 0 }); }
+  status(a) { if (a.fixed) return a.fixed; const req = a.docs.filter(d => d.obrig); if (req.length && req.every(d => d.sit === 'A')) return 'completa'; if (a.docs.some(d => d.sit !== 'F')) return 'conferencia'; return 'aguardando'; }
+  setAdm(id, fn) { this.setState(s => ({ adms: s.adms.map(a => a.id === id ? fn(a) : a) })); }
+  setDoc(id, i, sit) { this.setAdm(id, a => ({ ...a, docs: a.docs.map((d, j) => j === i ? { ...d, sit } : d) })); }
+  empName(id) { return (this.state.empresas.find(e => e.id === id) || {}).nome || ''; }
+  modelOf(id) { return this.state.modelos[id] || MODELO_PADRAO; }
+  openModelo(id) { this.go('modelo', { modEmp: id, draft: this.modelOf(id).map(x => ({ ...x })), newDoc: '', modErr: '', modItemErr: {}, modSaved: false }); }
+  missingMsg(a, link) { const miss = a.docs.filter(d => d.obrig && (d.sit === 'F' || d.sit === 'I')).map(d => d.sit === 'I' ? `${d.tipo} (enviar de novo)` : d.tipo);
+    return miss.length ? T.cobrancaFaltam(first(a.name), this.empName(a.emp), miss.join(', '), prazo(a.inicio), link) : T.cobranca(first(a.name), this.empName(a.emp), prazo(a.inicio), link); }
+  csv(a) { const f = a.data || {}; const rows = [['nome', 'cpf', 'rg', 'nascimento', 'endereco', 'telefone', 'empresa', 'cargo', 'inicio'], [a.name, f.cpf, f.rg, f.nasc, f.end, f.tel, this.empName(a.emp), a.cargo, fmtD(a.inicio)]];
+    try { const b = new Blob([rows.map(r => r.map(x => `"${(x || '').replace(/"/g, '""')}"`).join(';')).join('\n')], { type: 'text/csv' }); const u = URL.createObjectURL(b); const el = document.createElement('a'); el.href = u; el.download = `admissao-${a.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-')}.csv`; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); } catch (e) {} }
+
+  renderVals() {
+    const v = this._rv();
+    const mob = this.state.mob ?? (this.props.dispositivo === 'Celular');
+    const F = mob
+      ? { outerBg: '#E6E6E2', outerPad: '28px 16px 120px', w: '390px', h: '844px', r: '56px', pad: '10px', shadow: '0 30px 60px rgba(11,11,12,0.18)', innerH: '100%', innerR: '46px', scroll: 'auto', fix: 'absolute', toastB: '100px', minH: '794px' }
+      : { outerBg: '#F4F4F2', outerPad: '0', w: '100%', h: 'auto', r: '0', pad: '0', shadow: 'none', innerH: 'auto', innerR: '0', scroll: 'visible', fix: 'fixed', toastB: '92px', minH: '100vh' };
+    const L = mob
+      ? { px: '20px', headPad: '10px 20px', logo: '26px', av: '40px', mainPad: '24px 20px 40px', cardPadL: '32px 22px', loginPad: '28px 24px 36px', formPad: '32px 20px 48px' }
+      : { px: '32px', headPad: '18px 32px', logo: '34px', av: '48px', mainPad: '32px 32px 140px', cardPadL: '56px 40px', loginPad: '40px 48px 110px', formPad: '48px 32px 110px' };
+    const M = mob
+      ? { top: 'auto', bottom: '0', tf: 'translateX(-50%)', w: '100%', maxH: '88%', r: '24px 24px 0 0' }
+      : { top: '50%', bottom: 'auto', tf: 'translate(-50%,-50%)', w: 'min(600px,calc(100% - 32px))', maxH: 'calc(100vh - 48px)', r: '24px' };
+    const tab = on => ({ fg: on ? '#0B0B0C' : '#8A8A8F', dot: on ? '#38B6FF' : 'transparent' });
+    const pl = on => ({ bg: on ? '#0B0B0C' : '#F4F4F2', fg: on ? '#fff' : '#0B0B0C' });
+    const table = !!(v.lista && v.lista.table), empOk = !!(v.emp && v.emp.ok);
+    return { ...v, mob, desk: !mob, F, L, M, showTabs: mob && v.isApp,
+      tabs: { adm: tab(v.nav.adm.current === 'page'), emp: tab(v.nav.emp.current === 'page') },
+      listaDesk: table && !mob, listaMob: table && mob, empMob: empOk && mob,
+      devices: [['Desktop', false], ['Celular', true]].map(([label, m]) => ({ label, ...pl(mob === m), onClick: () => this.setState({ mob: m }) })) };
+  }
+
+  _rv() {
+    const s = this.state;
+    const screen = this.scr();
+    const role = s.role ?? (this.props.perfil === 'Analista' ? 'analista' : 'admin');
+    const isAdmin = role === 'admin';
+    const forced = s.forced[screen] || 'normal';
+    const setForced = v => this.setState(st => ({ forced: { ...st.forced, [screen]: v }, modal: null }));
+    const retry = () => setForced('normal');
+
+    // login
+    const lf = screen === 'login' ? forced : 'normal';
+    const loading = s.loggingIn || lf === 'carregando';
+    const blocked = lf === 'bloqueio';
+    const login = {
+      email: s.login.email, senha: s.login.senha,
+      onEmail: e => this.setState({ login: { ...s.login, email: e.target.value }, loginErr: false }),
+      onSenha: e => this.setState({ login: { ...s.login, senha: e.target.value }, loginErr: false }),
+      onSubmit: e => { e.preventDefault(); if (loading || blocked) return; if (lf === 'erro' || !s.login.email.trim() || !s.login.senha) return this.setState({ loginErr: true });
+        this.setState({ loggingIn: true }); setTimeout(() => this.setState(st => ({ loggingIn: false, loginErr: false, forced: { ...st.forced, login: 'normal' } }), () => this.go('lista')), 800); },
+      disabled: loading, btnDisabled: loading || blocked, btn: loading ? 'Entrando…' : 'Entrar', opacity: loading || blocked ? 0.5 : 1, cursor: loading || blocked ? 'not-allowed' : 'pointer',
+      sessao: lf === 'sessao' || s.sessionMsg, sessaoMsg: T.sessaoVencida,
+      erro: (lf === 'erro' || s.loginErr) && !blocked, erroMsg: T.loginErro, bloqueio: blocked, bloqueioMsg: T.loginBloqueio(12),
+    };
+
+    // lista
+    const all = s.adms.map(a => ({ a, st: this.status(a) }));
+    const closed = st => st === 'exportada' || st === 'cancelada';
+    const openA = all.filter(x => !closed(x.st));
+    const lfL = screen === 'lista' ? forced : 'normal';
+    const lLoading = lfL === 'carregando', lEmpty = lfL === 'vazio', lErr = lfL === 'erro';
+    const showData = !lLoading && !lEmpty && !lErr;
+    const filtered = all.filter(x => s.filter === 'todas' || x.st === s.filter).sort((x, y) => x.a.inicio - y.a.inicio);
+    const narrow = s.w < 820;
+    const pendOf = a => a.docs.filter(d => d.obrig && (d.sit === 'F' || d.sit === 'I'));
+    const confOf = a => a.docs.filter(d => d.sit === 'C');
+    const rows = filtered.map(({ a, st }) => { const n = daysTo(a.inicio), hl = (st === 'aguardando' || st === 'conferencia') && n <= 7, open = s.open === a.id, pend = pendOf(a), conf = confOf(a), cl = closed(st);
+      return { name: a.name, cargo: a.cargo, empresa: this.empName(a.emp), inicio: fmtD(a.inicio), st: ST[st], links: a.links,
+        dias: cl ? '—' : diasLabel(n), dPad: hl ? '3px 10px' : '0', dBg: hl ? (n < 0 ? '#0B0B0C' : '#38B6FF') : 'transparent', dFg: hl ? (n < 0 ? '#fff' : '#0B0B0C') : '#55555A',
+        pend: cl ? '—' : pend.length, pendColor: !cl && pend.length ? '#0B0B0C' : '#8A8A8F',
+        conf: cl ? '—' : conf.length, confBg: !cl && conf.length ? '#38B6FF' : 'transparent', confFg: !cl && conf.length ? '#0B0B0C' : '#8A8A8F',
+        pendList: pend.length ? pend.map(d => d.sit === 'I' ? `${d.tipo} (ilegível)` : d.tipo).join(', ') : 'Nada', confList: conf.length ? conf.map(d => d.tipo).join(', ') : 'Nada',
+        open, bg: open ? '#FAFAF8' : '#fff', plusBg: open ? '#0B0B0C' : '#EDEDEA', plusFg: open ? '#fff' : '#0B0B0C', plusRot: open ? '45deg' : '0deg',
+        toggle: () => this.setState({ open: open ? null : a.id }), openDetail: e => { e && e.stopPropagation && e.stopPropagation(); this.go('detalhe', { admId: a.id }); } }; });
+    const em7 = openA.filter(x => { const n = daysTo(x.a.inicio); return n >= 0 && n <= 7; }).length;
+    const comConf = openA.filter(x => confOf(x.a).length).length;
+    const listaStats = [
+      { value: showData ? openA.length : (lEmpty ? 0 : '—'), label: 'abertas', color: '#fff' },
+      { value: showData ? em7 : (lEmpty ? 0 : '—'), label: 'começam em até 7 dias', color: '#38B6FF' },
+      { value: showData ? comConf : (lEmpty ? 0 : '—'), label: 'com documento para conferir', color: '#fff' },
+    ];
+    const statusTabs = [['todas', 'Todas'], ...Object.keys(ST).map(k => [k, ST[k].label])].map(([k, label]) => { const on = s.filter === k;
+      return { label, count: showData ? (k === 'todas' ? all.length : all.filter(x => x.st === k).length) : '', on, fg: on ? '#fff' : '#8A8A8F', line: on ? '#38B6FF' : 'transparent', onClick: () => this.setState({ filter: k, open: null }) }; });
+    const lista = { loading: lLoading, empty: lEmpty, error: lErr, table: showData && !narrow, cards: showData && narrow, filteredEmpty: showData && !rows.length, showPager: showData && rows.length > 0,
+      pagerText: `Mostrando 1–${rows.length} de ${rows.length} · até 50 por página`, sub: showData ? `${all.length} admissões em ${new Set(s.adms.map(a => a.emp)).size} empresas.` : 'Admissões de todas as empresas-clientes.',
+      emptyMsg: T.listaVazia, errorMsg: T.listaErro, filterEmptyMsg: T.filtroVazio };
+
+    // nova
+    const nf = screen === 'nova' ? forced : 'normal';
+    const nv = s.nova;
+    const errs = nf === 'erros' ? { empresa: T.errEmpresa, pessoa: T.errPessoa, cargo: T.errCargo, inicio: T.errInicio } : nv.errs;
+    const busy = s.novaBusy || nf === 'enviando';
+    const setNv = patch => this.setState(st => ({ nova: { ...st.nova, ...patch, errs: { ...st.nova.errs, ...(patch._clr ? { [patch._clr]: '' } : {}) } } }));
+    const pool = [...new Set([...s.adms.map(a => a.name), ...OUTRAS_PESSOAS])].sort();
+    const q = nv.q.trim().toLowerCase();
+    const results = q ? pool.filter(n => n.toLowerCase().includes(q)).slice(0, 5) : [];
+    const bd = e => e ? '2px solid #0B0B0C' : '1.5px solid #D6D6D2';
+    const sampleDone = { id: 1, link: 'https://praxis.rh/a/k7qm-2xpt-9wr4', msg: T.cobranca('Lucas', 'Padaria Trigo Bom Ltda.', '05/12/2026', 'https://praxis.rh/a/k7qm-2xpt-9wr4') };
+    const done = nf === 'sucesso' ? (s.novaDone || sampleDone) : s.novaDone;
+    const nova = {
+      title: done ? 'Admissão criada' : 'Nova admissão', sub: done ? 'Copie o link e mande para o candidato.' : 'Cadastre a admissão e mande o link para o candidato.',
+      showForm: !done, showDone: !!done, done: done || {}, notFound: nf === 'naoencontrada', notFoundMsg: T.naoEncontradaNova, reload: retry,
+      empresa: nv.empresa, onEmpresa: e => setNv({ empresa: e.target.value, _clr: 'empresa' }), errEmpresa: errs.empresa || '', empBd: bd(errs.empresa), empInvalid: !!errs.empresa,
+      modeBuscar: nv.mode === 'buscar', modeNova: nv.mode === 'nova',
+      bBg: nv.mode === 'buscar' ? '#0B0B0C' : 'transparent', bFg: nv.mode === 'buscar' ? '#fff' : '#0B0B0C', nBg: nv.mode === 'nova' ? '#0B0B0C' : 'transparent', nFg: nv.mode === 'nova' ? '#fff' : '#0B0B0C',
+      setBuscar: () => setNv({ mode: 'buscar' }), setNova: () => setNv({ mode: 'nova' }),
+      hasPick: !!nv.pick, pick: nv.pick, pickInitials: nv.pick ? initials(nv.pick) : '', clearPick: () => setNv({ pick: '' }),
+      showSearch: !nv.pick, q: nv.q, onQ: e => setNv({ q: e.target.value }), results: results.map(n => ({ name: n, initials: initials(n), av: avOf(n), onPick: () => setNv({ pick: n, q: '', _clr: 'pessoa' }) })),
+      hasResults: results.length > 0, noResults: !!q && !results.length, createFromQ: () => setNv({ mode: 'nova', nome: nv.q.trim(), q: '', _clr: 'pessoa' }),
+      nome: nv.nome, onNome: e => setNv({ nome: e.target.value, _clr: 'pessoa' }), errPessoa: errs.pessoa || '', pesBd: bd(errs.pessoa),
+      cargo: nv.cargo, cargoCount: nv.cargo.length, onCargo: e => setNv({ cargo: e.target.value.slice(0, 80), _clr: 'cargo' }), errCargo: errs.cargo || '', cargoBd: bd(errs.cargo),
+      inicio: nv.inicio, onInicio: e => setNv({ inicio: e.target.value, _clr: 'inicio' }), errInicio: errs.inicio || '', inicioBd: bd(errs.inicio),
+      busy, btn: busy ? 'Criando…' : 'Criar admissão', opacity: busy ? 0.5 : 1, cursor: busy ? 'not-allowed' : 'pointer',
+      onSubmit: e => { e.preventDefault(); if (busy) return; const pessoa = nv.mode === 'buscar' ? nv.pick : nv.nome.trim(); const c = nv.cargo.trim();
+        const er = { empresa: nv.empresa ? '' : T.errEmpresa, pessoa: pessoa ? '' : T.errPessoa, cargo: c.length >= 1 && c.length <= 80 ? '' : T.errCargo, inicio: nv.inicio ? '' : T.errInicio };
+        if (Object.values(er).some(Boolean)) return this.setState(st => ({ nova: { ...st.nova, errs: er } }));
+        this.setState({ novaBusy: true });
+        setTimeout(() => { const st = this.state; const id = Math.max(...st.adms.map(a => a.id)) + 1; const emp = +st.nova.empresa; const [y, m, d] = st.nova.inicio.split('-').map(Number); const inicio = D(y, m, d); const link = newLink();
+          const a = { id, name: pessoa, emp, cargo: c, inicio, links: 1, fixed: null, expAt: '', docs: mkDocs('', id, this.modelOf(emp)), data: null };
+          this.setState({ adms: [...st.adms, a], novaBusy: false, novaDone: { id, link, msg: T.cobranca(first(pessoa), this.empName(emp), prazo(inicio), link) } }); }, 700); },
+      linkSoAgora: T.linkSoAgora,
+      copyLink: () => this.copy((done || {}).link, 'Link copiado.'), copyMsg: () => this.copy((done || {}).msg, 'Mensagem copiada.'),
+      onMsg: e => this.setState({ novaDone: { ...(done || sampleDone), msg: e.target.value } }),
+      openNew: () => this.go('detalhe', { admId: (done || {}).id || 1, novaDone: null, nova: NOVA0() }),
+      again: () => this.setState(st => ({ novaDone: null, nova: NOVA0(), forced: { ...st.forced, nova: 'normal' } })),
+    };
+
+    // detalhe
+    const df = screen === 'detalhe' ? forced : 'normal';
+    const a = s.adms.find(x => x.id === s.admId);
+    const dOk = !!a && !['carregando', 'naoencontrada', 'erro'].includes(df);
+    let det = { loading: df === 'carregando', notFound: df === 'naoencontrada' || (!a && df === 'normal'), notFoundMsg: T.admNaoEncontrada, error: df === 'erro', errorMsg: T.admErro, ok: dOk, st: ST.aguardando, docs: [], fields: [], banner: {} };
+    if (dOk) {
+      const st = this.status(a), n = daysTo(a.inicio), cl = closed(st), hl = (st === 'aguardando' || st === 'conferencia') && n <= 7;
+      const docs = a.docs.map((d, i) => ({ tipo: d.tipo, req: d.obrig ? 'Obrigatório' : 'Opcional', s: SIT[d.sit], meta: d.size ? `${d.size} · ${d.when}` : '—',
+        canView: d.sit !== 'F', canApprove: !cl && d.sit === 'C', canIll: !cl && (d.sit === 'C' || d.sit === 'A'),
+        onView: () => this.setState({ modal: { type: 'file', i } }), onApprove: () => { this.setDoc(a.id, i, 'A'); this.flash('Documento aprovado.'); }, onIll: () => { this.setDoc(a.id, i, 'I'); this.flash('Marcado como ilegível.'); } }));
+      const cnt = k => a.docs.filter(d => d.sit === k).length;
+      const parts = [`${a.docs.filter(d => d.obrig).length} obrigatórios`]; if (cnt('C')) parts.push(`${cnt('C')} para conferir`); if (cnt('F')) parts.push(`${cnt('F')} ${cnt('F') === 1 ? 'falta' : 'faltam'}`); if (cnt('I')) parts.push(`${cnt('I')} ilegível`);
+      const f = a.data || {};
+      const fields = [['CPF', f.cpf], ['RG', f.rg], ['Nascimento', f.nasc], ['Telefone', f.tel], ['Endereço', f.end, '1 / -1']].map(([label, v, span]) => ({ label, value: v || T.naoPreenchido, w: v ? 500 : 400, color: v ? '#0B0B0C' : '#8A8A8F', span: span || 'auto' }));
+      const CHECK = 'M20 6 9 17l-5-5', LOCK = 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', XX = 'M18 6 6 18M6 6l12 12';
+      const banner = st === 'completa' ? { text: T.completa, sub: 'Todos os documentos obrigatórios foram aprovados.', icon: CHECK, iconBg: '#0B0B0C' }
+        : st === 'exportada' ? { text: T.exportada, sub: T.exportadaEm(a.expAt), icon: LOCK, iconBg: '#0B0B0C' }
+        : st === 'cancelada' ? { text: T.cancelada, sub: 'Só leitura. O link do candidato não funciona mais.', icon: XX, iconBg: '#55555A' } : null;
+      det = { ...det, name: a.name, cargo: a.cargo, empresa: this.empName(a.emp), inicio: fmtD(a.inicio), dias: cl ? '—' : diasLabel(n), diasColor: hl ? '#38B6FF' : '#fff',
+        st: ST[st], links: a.links, docs, fields, docSummary: parts.join(' · ') + '.', conflict: df === 'conflito', conflictMsg: T.conflito,
+        hasBanner: !!banner, banner: banner || {}, canLink: !cl && st !== 'completa', canCancel: !cl && st !== 'completa', canExport: st === 'completa' || st === 'exportada',
+        exportLabel: st === 'exportada' ? 'Baixar de novo' : 'Exportar CSV',
+        openLink: () => { const link = newLink(); this.setAdm(a.id, x => ({ ...x, links: x.links + 1 })); this.setState({ modal: { type: 'link', link, msg: this.missingMsg(a, link) } }); },
+        openCancel: () => this.setState({ modal: { type: 'cancel', step: 1 } }), openExport: () => this.setState({ modal: { type: 'export' } }) };
+    }
+
+    // modal
+    const md = s.modal;
+    const close = () => this.setState({ modal: null });
+    let modal = { open: false };
+    if (md && a) {
+      const st = this.status(a), d = md.type === 'file' ? a.docs[md.i] : null, cl = closed(st);
+      const limit = md.type === 'export' && df === 'limite';
+      modal = { open: true, close, title: { link: 'Novo link', cancel: md.step === 2 ? 'Tem certeza?' : 'Cancelar admissão?', export: st === 'exportada' ? 'Baixar CSV de novo' : 'Exportar CSV', file: d ? d.tipo : '' }[md.type],
+        isLink: md.type === 'link', isCancel1: md.type === 'cancel' && md.step === 1, isCancel2: md.type === 'cancel' && md.step === 2, isExport: md.type === 'export', isFile: md.type === 'file',
+        link: md.link, msg: md.msg, linkAnterior: T.linkAnterior, soAgora: T.linkSoAgora, onMsg: e => this.setState({ modal: { ...md, msg: e.target.value } }),
+        copyLink: () => this.copy(md.link, 'Link copiado.'), copyMsg: () => this.copy(md.msg, 'Mensagem copiada.'),
+        cancelText: T.cancelarTexto(a.name, this.empName(a.emp)), cancelConfirm: T.cancelarConfirma, cancelNext: () => this.setState({ modal: { type: 'cancel', step: 2 } }),
+        cancelDo: () => { this.setAdm(a.id, x => ({ ...x, fixed: 'cancelada' })); close(); this.flash('Admissão cancelada.'); },
+        exportAviso: T.exportAviso, fileName: `admissao-${a.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-')}.csv`,
+        limit, limitMsg: T.exportLimite(8), exportOpacity: limit ? 0.4 : 1,
+        exportDo: () => { if (limit) return; this.csv(a); if (st === 'completa') this.setAdm(a.id, x => ({ ...x, fixed: 'exportada', expAt: `${fmtD(HOJE)} às ${nowHM()}` })); close(); this.flash('CSV baixado.'); },
+        fileMeta: d ? `${d.tipo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')}.jpg · ${d.size || ''} · enviado em ${d.when || ''}` : '',
+        fileCanApprove: !!d && !cl && d.sit === 'C', fileCanIll: !!d && !cl && (d.sit === 'C' || d.sit === 'A'),
+        fileApprove: () => { this.setDoc(a.id, md.i, 'A'); close(); this.flash('Documento aprovado.'); }, fileIll: () => { this.setDoc(a.id, md.i, 'I'); close(); this.flash('Marcado como ilegível.'); } };
+    }
+
+    // empresas
+    const ef = screen === 'empresas' ? forced : 'normal';
+    const showEmpForm = isAdmin && (!!s.empForm || ef === 'cnpj');
+    const form = ef === 'cnpj' && !s.empForm ? { nome: 'Lavanderia Bolha Azul', cnpj: '11.111.111/1111-11', errs: { cnpj: T.cnpjInvalido } } : (s.empForm || { nome: '', cnpj: '', errs: {} });
+    const setForm = p => this.setState({ empForm: { ...form, ...p, errs: { ...form.errs, ...(p._clr ? { [p._clr]: '' } : {}) } } });
+    const eOk = !['carregando', 'vazio', 'erro'].includes(ef);
+    const emp = {
+      sub: eOk ? `${s.empresas.length} empresas-clientes.` : 'Empresas-clientes do escritório.', canCreate: isAdmin,
+      openForm: () => this.setState({ empForm: { nome: '', cnpj: '', errs: {} } }), closeForm: () => this.setState(st => ({ empForm: null, forced: { ...st.forced, empresas: 'normal' } })),
+      showForm: showEmpForm, form, onNome: e => setForm({ nome: e.target.value, _clr: 'nome' }), onCnpj: e => setForm({ cnpj: maskCNPJ(e.target.value), _clr: 'cnpj' }),
+      errNome: form.errs.nome || '', errCnpj: form.errs.cnpj || '', nomeBd: bd(form.errs.nome), cnpjBd: bd(form.errs.cnpj),
+      onSubmit: e => { e.preventDefault(); const c = form.cnpj.replace(/\D/g, ''); const er = { nome: form.nome.trim() ? '' : T.errNomeEmpresa, cnpj: !cnpjOk(c) ? T.cnpjInvalido : s.empresas.some(x => x.cnpj === c) ? T.cnpjRepetido : '' };
+        if (er.nome || er.cnpj) return this.setState({ empForm: { ...form, errs: er } });
+        const id = Math.max(...s.empresas.map(x => x.id)) + 1; this.setState(st => ({ empresas: [{ id, nome: form.nome.trim(), cnpj: c, cad: HOJE }, ...st.empresas], empForm: null, forced: { ...st.forced, empresas: 'normal' } })); this.flash('Empresa cadastrada.'); },
+      loading: ef === 'carregando', empty: ef === 'vazio', error: ef === 'erro', ok: eOk, emptyMsg: T.empresasVazio, errorMsg: T.empresasErro,
+      rows: s.empresas.map(x => ({ nome: x.nome, cnpj: fmtCNPJ(x.cnpj), cad: fmtD(x.cad), openModelo: () => this.openModelo(x.id) })),
+      pagerText: `Mostrando 1–${s.empresas.length} de ${s.empresas.length} · até 50 por página`,
+    };
+
+    // modelo
+    const mf = screen === 'modelo' ? forced : 'normal';
+    const me = s.empresas.find(x => x.id === s.modEmp) || s.empresas[0];
+    const draft = s.draft || this.modelOf(me.id).map(x => ({ ...x }));
+    const saved = this.modelOf(me.id);
+    const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+    const setDraft = (nd, extra = {}) => this.setState({ draft: nd, modSaved: false, modErr: '', ...extra });
+    const items = isAdmin ? draft : saved;
+    const mod = {
+      empresa: me.nome, cnpj: fmtCNPJ(me.cnpj), aviso: T.modeloAviso, edit: isAdmin, ro: !isAdmin, roMsg: T.modeloLeitura,
+      summary: `${items.length} ${items.length === 1 ? 'documento' : 'documentos'} · ${items.filter(x => x.obrig).length} obrigatórios`, count: items.length, full: items.length >= 20, addOpacity: items.length >= 20 ? 0.4 : 1,
+      items: items.map((it, i) => ({ n: d2(i + 1), tipo: it.tipo, obrig: it.obrig, reqLabel: it.obrig ? 'Obrigatório' : 'Opcional', dot: it.obrig ? '#0B0B0C' : 'transparent',
+        track: it.obrig ? '#0B0B0C' : '#C9C9C5', knob: it.obrig ? '22px' : '4px', err: s.modItemErr[i] || '', bd: bd(s.modItemErr[i]),
+        onRename: e => { const nd = draft.map((x, j) => j === i ? { ...x, tipo: e.target.value } : x); const ie = { ...s.modItemErr }; delete ie[i]; setDraft(nd, { modItemErr: ie }); },
+        onToggle: () => setDraft(draft.map((x, j) => j === i ? { ...x, obrig: !x.obrig } : x)),
+        onRemove: () => { if (draft.length <= 1) return this.setState({ modErr: T.modeloMin }); setDraft(draft.filter((_, j) => j !== i), { modItemErr: {} }); } })),
+      newDoc: s.newDoc, onNewDoc: e => this.setState({ newDoc: e.target.value, modErr: '' }),
+      onAdd: e => { e.preventDefault(); const v = s.newDoc.trim(); if (!v) return this.setState({ modErr: T.modeloVazio }); if (draft.length >= 20) return this.setState({ modErr: T.modeloMax });
+        if (draft.some(x => x.tipo.trim().toLowerCase() === v.toLowerCase())) return this.setState({ modErr: T.modeloRepetido }); setDraft([...draft, { tipo: v, obrig: true }], { newDoc: '' }); },
+      err: s.modErr,
+      onSave: () => { const ie = {}; const seen = {}; draft.forEach((x, i) => { const k = x.tipo.trim().toLowerCase(); if (!k) ie[i] = T.modeloVazio; else if (seen[k] !== undefined) ie[i] = T.modeloRepetido; seen[k] = i; });
+        if (Object.keys(ie).length) return this.setState({ modItemErr: ie });
+        const clean = draft.map(x => ({ ...x, tipo: x.tipo.trim() })); this.setState(st => ({ modelos: { ...st.modelos, [me.id]: clean }, draft: clean.map(x => ({ ...x })), modSaved: true, modItemErr: {} })); this.flash(T.modeloSalvo); },
+      saved: (s.modSaved || mf === 'salvo') && !dirty, savedMsg: T.modeloSalvo, dirty: dirty && isAdmin,
+    };
+
+    const navItem = (keys, onClick) => { const on = keys.includes(screen); return { bg: on ? '#fff' : 'transparent', fg: on ? '#0B0B0C' : '#A0A0A5', current: on ? 'page' : 'false', onClick }; };
+    const user = isAdmin ? { name: 'Marina Santos', role: 'Administradora', initials: 'MS', email: 'marina@contabilbase.com.br' } : { name: 'Caio Moreira', role: 'Analista', initials: 'CM', email: 'caio@contabilbase.com.br' };
+    const pill = on => ({ bg: on ? '#0B0B0C' : 'transparent', fg: on ? '#fff' : '#0B0B0C' });
+
+    return {
+      isLogin: screen === 'login', isApp: screen !== 'login', isLista: screen === 'lista', isNova: screen === 'nova', isDet: screen === 'detalhe', isEmp: screen === 'empresas', isMod: screen === 'modelo',
+      nav: { adm: navItem(['lista', 'nova', 'detalhe'], () => this.go('lista')), emp: navItem(['empresas', 'modelo'], () => this.go('empresas')) },
+      goLista: () => this.go('lista'), goNova: () => this.go('nova', { novaDone: null, nova: NOVA0() }), goEmp: () => this.go('empresas'),
+      soon: () => this.flash('Notificações não fazem parte deste protótipo.'),
+      menuOpen: s.menu, toggleMenu: () => this.setState({ menu: !s.menu }), user,
+      logout: () => this.go('login', { sessionMsg: false }), logoutAll: () => { this.go('login', { sessionMsg: false }); this.flash('Você saiu de todos os dispositivos.'); },
+      login, lista, listaStats, statusTabs, rows, skel: [1, 2, 3, 4, 5, 6], retry,
+      nova, empresaOptions: s.empresas.map(x => ({ value: String(x.id), label: x.nome })),
+      det, modal, emp, mod,
+      toast: s.toast, hasToast: !!s.toast,
+      showReview: this.props.mostrarRevisao ?? true,
+      review: { stateKey: 'st-' + screen + '-' + forced, screens: SCREENS.map(([value, label]) => ({ value, label, selected: value === screen })), screen, onScreen: e => { const v = e.target.value; if (v === 'modelo') this.openModelo(s.modEmp); else this.go(v); },
+        states: (FORCED[screen] || []).map(([value, label]) => ({ value, label, selected: value === forced })), state: forced, onState: e => setForced(e.target.value),
+        admin: pill(isAdmin), analista: pill(!isAdmin), setAdmin: () => this.setState({ role: 'admin', empForm: null }), setAnalista: () => this.setState({ role: 'analista', empForm: null }) },
+    };
+  }
+}
+</script>
+</body>
+</html>

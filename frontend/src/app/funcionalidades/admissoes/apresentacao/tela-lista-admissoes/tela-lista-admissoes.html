@@ -1,16 +1,12 @@
-<section class="hero" aria-label="Admissões">
+<section class="hero" aria-labelledby="titulo-admissoes">
   <div class="cabeca">
-    <div>
-      <h1>Admissões<span class="ponto" aria-hidden="true">.</span></h1>
-      <p class="subtitulo">
-        {{
-          carregando() || erro() || total() === 0
-            ? 'Admissões de todas as empresas-clientes.'
-            : pluralizar(total(), 'admissão', 'admissões')
-        }}
-      </p>
+    <div class="titulo">
+      <h1 id="titulo-admissoes">Admissões<span aria-hidden="true">.</span></h1>
+      <p class="subtitulo">{{ subtitulo() }}</p>
     </div>
-    <a class="acao" routerLink="/admissoes/nova">Nova admissão</a>
+    <a class="acao" routerLink="/admissoes/nova">
+      <prax-icone nome="mais" />Nova admissão
+    </a>
   </div>
 
   <div class="indicadores" role="status">
@@ -21,138 +17,276 @@
       <strong class="destaque">{{ vencendo() }}</strong> começam em até 7 dias
     </p>
     <p>
-      <strong>{{ paraConferir() }}</strong> para conferir
+      <strong>{{ paraConferir() }}</strong> com documento para conferir
     </p>
   </div>
 
-  @if (filtroInicio(); as especial) {
-    <p class="subtitulo">
-      Filtro:
-      {{
-        especial === 'abertas'
-          ? 'Abertas'
-          : especial === 'em7'
-            ? 'Começam em até 7 dias'
-            : especial === 'conferir'
-              ? 'Com documento para conferir'
-              : 'Atrasadas'
-      }}
-      <button type="button" (click)="mudarStatus(null)">Limpar filtro</button>
+  @if (rotuloFiltroInicio(); as especial) {
+    <p class="filtro-inicio">
+      Filtro: {{ especial }}
+      <button class="contorno" type="button" (click)="mudarStatus(null)">
+        Limpar filtro
+      </button>
     </p>
   }
-  <div class="filtros">
+
+  <div class="filtros" role="group" aria-label="Filtrar por status">
     <button
-      type="button"
       class="filtro"
-      [class.ativo]="filtro() === null && !filtroInicio()"
-      [attr.aria-pressed]="filtro() === null && !filtroInicio()"
+      type="button"
+      [attr.aria-pressed]="!filtrada()"
       (click)="mudarStatus(null)"
     >
       Todas
+      @if (totalGeral(); as quantidade) {
+        <span class="contagem">{{ quantidade }}</span>
+      }
     </button>
     @for (opcao of statusOpcoes; track opcao.valor) {
       <button
-        type="button"
         class="filtro"
-        [class.ativo]="filtro() === opcao.valor"
+        type="button"
         [attr.aria-pressed]="filtro() === opcao.valor"
         (click)="mudarStatus(opcao.valor)"
       >
         {{ opcao.rotulo }}
+        @if (resumoStatus(); as quantidades) {
+          <span class="contagem">{{ quantidades.get(opcao.valor) ?? 0 }}</span>
+        }
       </button>
     }
   </div>
 </section>
 
-<section class="painel">
+<ng-template #etiqueta let-admissao>
+  <span class="etiqueta" [class]="admissao.status">{{
+    rotuloStatus(admissao.status)
+  }}</span>
+</ng-template>
+
+<ng-template #prazo let-admissao>
+  <span
+    class="prazo"
+    [class.prazo-destacado]="prazoDestacado(admissao)"
+    [class.prazo-atrasado]="admissao.diasAteInicio < 0"
+    >{{ rotuloPrazo(admissao) }}</span
+  >
+</ng-template>
+
+<section class="painel" aria-label="Lista de admissões">
   @if (erro(); as mensagem) {
-    <div class="erro">
-      <prax-aviso-erro [texto]="mensagem" />
-      <button type="button" class="acao" (click)="procurar()">
+    <div class="cartao erro">
+      <p role="alert"><prax-icone nome="alerta" />{{ mensagem }}</p>
+      <button type="button" class="contorno" (click)="procurar()">
         Tentar de novo
       </button>
     </div>
   } @else if (carregando()) {
-    <ul class="esqueleto" aria-label="Carregando">
-      @for (linha of [1, 2, 3, 4, 5]; track linha) {
-        <li></li>
+    <div
+      class="cartao esqueleto"
+      aria-busy="true"
+      aria-label="Carregando admissões"
+    >
+      @for (linha of [1, 2, 3, 4, 5, 6]; track linha) {
+        <div class="esqueleto-linha" aria-hidden="true">
+          <div><i></i><i></i></div>
+          <i></i><i></i><i></i><i></i>
+        </div>
       }
-    </ul>
-  } @else if (itens().length === 0) {
-    <div class="vazio-principal">
-      <p>Nenhuma admissão ainda. Crie a primeira.</p>
-      <a class="acao" routerLink="/admissoes/nova">Nova admissão</a>
     </div>
+  } @else if (!itens().length) {
+    @if (filtrada()) {
+      <p class="cartao vazio-filtrado" role="status">
+        {{
+          filtro()
+            ? 'Nenhuma admissão com esse status.'
+            : 'Nenhuma admissão com esse filtro.'
+        }}
+      </p>
+    } @else {
+      <div class="cartao vazio-principal">
+        <p role="status">Nenhuma admissão ainda. Crie a primeira.</p>
+        <a class="acao" routerLink="/admissoes/nova">Nova admissão</a>
+      </div>
+    }
   } @else {
-    <table>
-      <thead>
-        <tr>
-          <th>Pessoa e cargo</th>
-          <th>Empresa</th>
-          <th>Início</th>
-          <th>Status</th>
-          <th>Pendentes</th>
-          <th>Para conferir</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (admissao of itens(); track admissao.id) {
-          <tr>
-            <td data-label="Pessoa e cargo">
-              <a [routerLink]="linkAdmissao(admissao)">{{
-                admissao.pessoaNome
-              }}</a>
-              <span class="cargo">{{ admissao.cargo }}</span>
-            </td>
-            <td data-label="Empresa">{{ admissao.empresaNome }}</td>
-            <td data-label="Início">
-              {{ formatarData(admissao.dataInicio) }}
-              @if (admissao.diasAteInicio >= 0 && admissao.diasAteInicio <= 7) {
-                <span class="alerta-dias"
-                  >em
-                  {{ pluralizar(admissao.diasAteInicio, 'dia', 'dias') }}</span
-                >
-              }
-            </td>
-            <td data-label="Status">
-              <span class="pill-status" [class]="admissao.status">
-                <span
-                  class="bolinha"
-                  aria-hidden="true"
-                  [class]="'bolinha ' + formaDoStatus(admissao.status)"
-                ></span>
-                {{ rotuloStatus(admissao.status) }}
+    <div class="cartao lista-desktop">
+      <div class="tabela-rolavel">
+        <div class="tabela" role="table" aria-label="Admissões">
+          <div class="linha colunas" role="row">
+            <span role="columnheader">Pessoa e cargo</span>
+            <span role="columnheader">Empresa</span>
+            <span role="columnheader">Início</span>
+            <span role="columnheader">Status</span>
+            <span role="columnheader">Pendentes</span>
+            <span role="columnheader">Para conferir</span>
+            <span role="columnheader" aria-label="Resumo da admissão"></span>
+          </div>
+
+          @for (admissao of itens(); track admissao.id) {
+            @let aberto = expansao()?.id === admissao.id;
+            @let encerrada = fechada(admissao.status);
+            @let detalheId = 'resumo-admissao-' + admissao.id;
+
+            <div class="linha admissao" role="row" [class.aberta]="aberto">
+              <div class="pessoa" role="cell">
+                <a class="nome" [routerLink]="linkAdmissao(admissao)">{{
+                  admissao.pessoaNome
+                }}</a>
+                <span class="cargo">{{ admissao.cargo }}</span>
+              </div>
+              <span role="cell">{{ admissao.empresaNome }}</span>
+              <div class="inicio" role="cell">
+                <span class="data">{{
+                  formatarData(admissao.dataInicio)
+                }}</span>
+                <ng-container
+                  [ngTemplateOutlet]="prazo"
+                  [ngTemplateOutletContext]="{ $implicit: admissao }"
+                />
+              </div>
+              <span role="cell">
+                <ng-container
+                  [ngTemplateOutlet]="etiqueta"
+                  [ngTemplateOutletContext]="{ $implicit: admissao }"
+                />
               </span>
-            </td>
-            <td data-label="Pendentes">{{ admissao.pendentes }}</td>
-            <td data-label="Para conferir">
               <span
-                class="conferir"
-                [class.destaque]="admissao.paraConferir > 0"
-                >{{ admissao.paraConferir }}</span
+                class="pendentes"
+                role="cell"
+                [class.com-pendencias]="!encerrada && admissao.pendentes > 0"
               >
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
+                {{ encerrada ? '—' : admissao.pendentes }}
+              </span>
+              <div role="cell">
+                <span
+                  class="conferir"
+                  [class.com-conferencia]="
+                    !encerrada && admissao.paraConferir > 0
+                  "
+                >
+                  {{ encerrada ? '—' : admissao.paraConferir }}
+                </span>
+              </div>
+              <div role="cell">
+                <button
+                  type="button"
+                  class="expandir"
+                  [attr.aria-expanded]="aberto"
+                  [attr.aria-label]="
+                    'Resumo da admissão de ' + admissao.pessoaNome
+                  "
+                  [attr.aria-controls]="aberto ? detalheId : null"
+                  (click)="alternarExpansao(admissao.id)"
+                >
+                  <prax-icone nome="mais" />
+                </button>
+              </div>
+            </div>
+
+            @if (aberto) {
+              <div role="row">
+                <div
+                  class="resumo"
+                  role="cell"
+                  aria-colspan="7"
+                  [id]="detalheId"
+                >
+                  @if (resumoDetalhe(); as resumo) {
+                    <div>
+                      <span>Faltam ou estão ilegíveis</span
+                      >{{ resumo.pendentes || 'Nada' }}
+                    </div>
+                    <div>
+                      <span>Para conferir</span
+                      >{{ resumo.paraConferir || 'Nada' }}
+                    </div>
+                    <div>
+                      <span>Links gerados</span>{{ resumo.linksGerados }}
+                    </div>
+                  } @else if (expansao()?.estado === 'erro') {
+                    <p role="alert">Não foi possível carregar o resumo.</p>
+                    <button
+                      type="button"
+                      class="contorno"
+                      (click)="carregarDetalhe(admissao.id)"
+                    >
+                      Tentar de novo
+                    </button>
+                  } @else {
+                    <p role="status">Carregando resumo da admissão…</p>
+                  }
+                  <a class="acao" [routerLink]="linkAdmissao(admissao)"
+                    >Abrir admissão <prax-icone nome="seta-direita"
+                  /></a>
+                </div>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="cartao lista-celular">
+      @for (admissao of itens(); track admissao.id) {
+        @let encerrada = fechada(admissao.status);
+        <a class="admissao-celular" [routerLink]="linkAdmissao(admissao)">
+          <span class="cabeca-celular">
+            <span class="pessoa">
+              <span class="nome">{{ admissao.pessoaNome }}</span>
+              <span class="cargo"
+                >{{ admissao.cargo }} · {{ admissao.empresaNome }}</span
+              >
+            </span>
+            <ng-container
+              [ngTemplateOutlet]="etiqueta"
+              [ngTemplateOutletContext]="{ $implicit: admissao }"
+            />
+          </span>
+          <span class="dados-celular">
+            <span class="data"
+              ><span class="sr-only">Início </span
+              >{{ formatarData(admissao.dataInicio) }}</span
+            >
+            <ng-container
+              [ngTemplateOutlet]="prazo"
+              [ngTemplateOutletContext]="{ $implicit: admissao }"
+            />
+            <span
+              >Pendentes <b>{{ encerrada ? '—' : admissao.pendentes }}</b></span
+            >
+            <span
+              >Para conferir
+              <b>{{ encerrada ? '—' : admissao.paraConferir }}</b></span
+            >
+          </span>
+        </a>
+      }
+    </div>
 
     <nav class="paginacao" aria-label="Paginação">
-      <button
-        type="button"
-        (click)="mudarPagina(pagina() - 1)"
-        [disabled]="pagina() <= 1"
+      <span
+        >Mostrando {{ primeiraPosicao() }}–{{ ultimaPosicao() }} de
+        {{ total() }} · até {{ limite }} por página</span
       >
-        Anterior
-      </button>
-      <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
-      <button
-        type="button"
-        (click)="mudarPagina(pagina() + 1)"
-        [disabled]="pagina() >= totalPaginas()"
-      >
-        Próxima
-      </button>
+      <div>
+        <button
+          class="contorno"
+          type="button"
+          (click)="mudarPagina(pagina() - 1)"
+          [disabled]="pagina() <= 1"
+        >
+          Anterior
+        </button>
+        <button
+          class="contorno"
+          type="button"
+          (click)="mudarPagina(pagina() + 1)"
+          [disabled]="pagina() >= totalPaginas()"
+        >
+          Próxima
+        </button>
+      </div>
     </nav>
   }
 </section>

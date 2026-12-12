@@ -4,6 +4,7 @@ import {
   inject,
   input,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Avatar } from '../../../../../compartilhado/avatar/avatar';
 import { formatarPeriodoIso } from '../../../../../compartilhado/data-iso';
 import { SecaoPainel } from '../../../../../compartilhado/secao-painel/secao-painel';
@@ -14,7 +15,7 @@ import { TelaInicioService } from '../tela-inicio.service';
 @Component({
   selector: 'prax-secao-pendencias',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Avatar, SecaoPainel],
+  imports: [Avatar, RouterLink, SecaoPainel],
   templateUrl: './secao-pendencias.html',
   styleUrl: './secao-pendencias.scss',
 })

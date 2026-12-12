@@ -30,7 +30,7 @@ export const exigeModulo =
     });
   };
 
-/** Rota "/": Início se PESSOAS estiver ligado; senão a primeira área liberada. */
+/** Rota "/inicio": Início se PESSOAS estiver ligado; senão a primeira área liberada. */
 export const rotaInicial: CanActivateFn = (): boolean | UrlTree => {
   const sessao = inject(SessaoStore);
   const router = inject(Router);

@@ -5,7 +5,12 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { diaCivil, hojeEmSaoPaulo } from '../comum/datas';
 import { CriptografiaService } from '../criptografia/criptografia.service';
 import { diaCivilValido, diaComoData } from '../pessoas/regras';
+import { ModulosService } from '../modulos/modulos.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
+import {
+  outrasParaSobreposicao,
+  verificarBloqueioAusencia,
+} from './bloqueio-saude';
 import {
   auditarLeituraDeTexto,
   ausenciasQueOcupam,
@@ -47,6 +52,7 @@ export class PedidosAusenciaService {
     private readonly auditoria: AuditoriaService,
     private readonly criptografia: CriptografiaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
+    private readonly modulos: ModulosService,
   ) {}
 
   // Regras objetivas ja no pedido (sem sobreposicao). Fracionamento conta so o que ocupa o vinculo.
@@ -173,8 +179,27 @@ export class PedidosAusenciaService {
             },
             vinculo,
             agora,
-            await ausenciasQueOcupam(tx, escritorioId, atual.vinculoId),
+            await outrasParaSobreposicao(
+              tx,
+              this.modulos,
+              escritorioId,
+              atual.vinculoId,
+              tipo,
+            ),
           );
+          const { bloqueio } = await verificarBloqueioAusencia(
+            tx,
+            this.modulos,
+            escritorioId,
+            atual.vinculoId,
+            tipo,
+            {
+              inicio: diaCivil(atual.inicio),
+              fim: diaCivil(atual.fim),
+            },
+            id,
+          );
+          if (bloqueio) throw new ConflictException(bloqueio);
           const { count } = await tx.ausencia.updateMany({
             where: { id, escritorioId, situacao: 'PEDIDA' },
             data: {

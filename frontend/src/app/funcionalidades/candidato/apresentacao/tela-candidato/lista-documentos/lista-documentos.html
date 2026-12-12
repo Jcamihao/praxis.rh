@@ -15,6 +15,7 @@
         class="documento"
         [attr.data-tipo]="documento.tipo"
         [class.ilegivel]="documento.situacao === 'ILEGIVEL'"
+        [class.aberto]="escolhendo() === documento.tipo"
       >
         <div class="cabecalho">
           <span class="nome">
@@ -42,27 +43,40 @@
         }
 
         <div class="acao-arquivo">
-          <input
-            type="file"
-            class="arquivo"
-            [id]="'arquivo-' + documento.tipo"
-            [accept]="aceitos()"
-            [disabled]="enviandoTipo() !== null"
-            (change)="aoEscolher(documento, $event)"
-          />
-          <label
+          <div
+            class="fontes"
+            role="group"
+            [attr.aria-label]="'De onde enviar ' + rotuloTipo(documento.tipo)"
+            [hidden]="escolhendo() !== documento.tipo"
+          >
+            @for (fonte of fontes(); track fonte.id) {
+              <label class="fonte">
+                <input
+                  type="file"
+                  class="arquivo"
+                  [id]="idDaFonte(documento.tipo, fonte)"
+                  [accept]="fonte.aceite"
+                  [attr.capture]="fonte.captura ?? null"
+                  [disabled]="enviandoTipo() !== null"
+                  (change)="aoEscolher(documento, $event)"
+                />
+                <prax-icone [nome]="fonte.icone" />
+                {{ fonte.rotulo }}
+              </label>
+            }
+          </div>
+          <button
+            type="button"
             class="acao"
             [class.primaria]="documento.situacao === 'FALTA'"
-            [attr.for]="'arquivo-' + documento.tipo"
+            [attr.aria-expanded]="escolhendo() === documento.tipo"
+            [disabled]="enviandoTipo() !== null"
+            (click)="alternarEscolha(documento.tipo)"
           >
             <prax-icone nome="enviar" />
-            {{
-              enviandoTipo() === documento.tipo
-                ? 'Enviando…'
-                : acaoDoDocumento(documento.situacao)
-            }}
+            {{ rotuloBotao(documento) }}
             <span class="sr-only">{{ rotuloTipo(documento.tipo) }}</span>
-          </label>
+          </button>
         </div>
       </li>
     }

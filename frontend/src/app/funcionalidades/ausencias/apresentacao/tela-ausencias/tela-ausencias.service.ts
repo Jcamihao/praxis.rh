@@ -57,8 +57,6 @@ export class TelaAusenciasService {
   readonly aviso = signal<string | null>(null);
   /** Aviso de falha de ação: fundo de erro (pastel rosa), não de sucesso. */
   readonly avisoErro = signal(false);
-  /** Largura medida do trilho do gantt em px; undefined até a tela medir. */
-  readonly larguraTrilho = signal<number | undefined>(undefined);
   readonly dialogoAberto = signal(false);
   readonly salvandoNovo = signal(false);
   readonly erroNovo = signal<string | null>(null);
@@ -92,7 +90,6 @@ export class TelaAusenciasService {
       painel.calendario,
       this.de(),
       (id) => painel.nomes.get(id) ?? 'Pessoa',
-      this.larguraTrilho(),
     );
   });
   readonly saldos = computed(() => maioresSaldos(this.painel()?.saldos ?? []));
@@ -192,7 +189,7 @@ export class TelaAusenciasService {
   abrirDialogo(): void {
     this.erroNovo.set(null);
     this.falhaNovo.set(false);
-    this.periodosSaldo.set(null);
+    void this.escolherPessoa(null);
     this.dialogoAberto.set(true);
   }
 

@@ -106,3 +106,30 @@ describe('ListarPedidosDto e SaldosAusenciasDto', () => {
     expect(await erros(RecusarPedidoDto, { motivo: 'a'.repeat(201) })).toBe(1);
   });
 });
+
+describe('abono e especie no DTO', () => {
+  it('abono entre 0 e 10 passa; fora disso ou nao inteiro, erro', async () => {
+    expect(await erros(CriarAusenciaDto, { ...BASE, abonoDias: 0 })).toBe(0);
+    expect(await erros(CriarAusenciaDto, { ...BASE, abonoDias: 10 })).toBe(0);
+    expect(
+      await erros(CriarAusenciaDto, { ...BASE, abonoDias: 11 }),
+    ).toBeGreaterThan(0);
+    expect(
+      await erros(CriarAusenciaDto, { ...BASE, abonoDias: -1 }),
+    ).toBeGreaterThan(0);
+    expect(
+      await erros(CriarAusenciaDto, { ...BASE, abonoDias: 1.5 }),
+    ).toBeGreaterThan(0);
+  });
+
+  it('especie so aceita a lista fechada; null na atualizacao limpa', async () => {
+    const licenca = { ...BASE, tipo: 'LICENCA', especie: 'AUXILIO_DOENCA' };
+    expect(await erros(CriarAusenciaDto, licenca)).toBe(0);
+    expect(
+      await erros(CriarAusenciaDto, { ...licenca, especie: 'CID-10' }),
+    ).toBeGreaterThan(0);
+    expect(
+      await erros(AtualizarAusenciaDto, { abonoDias: null, especie: null }),
+    ).toBe(0);
+  });
+});

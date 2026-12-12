@@ -44,6 +44,7 @@ Thumbs.db
 
 # Saída do Playwright (relatórios e resultados)
 /test-results
+/e2e/visual/saida
 
 # Saída local do graphify (não versionada)
 /graphify-out

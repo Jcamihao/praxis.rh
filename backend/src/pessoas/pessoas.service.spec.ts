@@ -569,3 +569,111 @@ describe('PessoasService.lerNomes', () => {
     await expect(m.service.lerNomes(m.tx, ESC, [b])).rejects.toThrow();
   });
 });
+
+describe('PessoasService.atualizarCampos', () => {
+  const original = process.env.PRAXIS_RH_MASTER_KEY;
+  beforeAll(() => {
+    process.env.PRAXIS_RH_MASTER_KEY = CHAVE;
+  });
+  afterAll(() => {
+    if (original === undefined) delete process.env.PRAXIS_RH_MASTER_KEY;
+    else process.env.PRAXIS_RH_MASTER_KEY = original;
+  });
+
+  it('null explicito limpa a coluna cifrada; os outros campos ficam intactos', async () => {
+    const m = montar();
+    const { id } = await m.service.criar(ESC, randomUUID(), 'Pessoa Teste');
+    await m.service.salvarDados(m.tx, ESC, id, DADOS);
+    await m.service.atualizarCampos(m.tx, ESC, id, {
+      cpf: null,
+      telefone: null,
+    });
+    const dados = await m.service.ler(m.tx, ESC, id);
+    expect(dados.cpf).toBeUndefined();
+    expect(dados.telefone).toBeUndefined();
+    expect(dados.rg).toBe('12.345.678-9');
+    expect(dados.nascimento).toBe('1990-05-17');
+    expect(dados.endereco).toBe('Rua Exemplo, 100, Centro');
+  });
+
+  it('null no nome lanca 400 antes de gravar: nome nao se limpa', async () => {
+    const m = montar();
+    const { id } = await m.service.criar(ESC, randomUUID(), 'Pessoa Teste');
+    await expect(
+      m.service.atualizarCampos(m.tx, ESC, id, { nome: null }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(m.updateMany).not.toHaveBeenCalled();
+    const dados = await m.service.ler(m.tx, ESC, id);
+    expect(dados.nome).toBe('Pessoa Teste');
+  });
+
+  it('texto troca e null limpa no mesmo chamado', async () => {
+    const m = montar();
+    const { id } = await m.service.criar(ESC, randomUUID(), 'Pessoa Teste');
+    await m.service.salvarDados(m.tx, ESC, id, DADOS);
+    await m.service.atualizarCampos(m.tx, ESC, id, {
+      telefone: null,
+      rg: '98.765.432-1',
+    });
+    const dados = await m.service.ler(m.tx, ESC, id);
+    expect(dados.telefone).toBeUndefined();
+    expect(dados.rg).toBe('98.765.432-1');
+  });
+});
+
+describe('PessoasService.dadosParaHolerite', () => {
+  const original = process.env.PRAXIS_RH_MASTER_KEY;
+  beforeAll(() => {
+    process.env.PRAXIS_RH_MASTER_KEY = CHAVE;
+  });
+  afterAll(() => {
+    if (original === undefined) delete process.env.PRAXIS_RH_MASTER_KEY;
+    else process.env.PRAXIS_RH_MASTER_KEY = original;
+  });
+
+  it('devolve so nome e cpf em claro, lendo so essas duas colunas', async () => {
+    const m = montar();
+    const { id } = await m.service.criar(
+      ESC,
+      randomUUID(),
+      'José da Conceição',
+    );
+    await m.service.salvarDados(m.tx, ESC, id, DADOS);
+    const dados = await m.service.dadosParaHolerite(m.tx, ESC, id);
+    expect(dados).toEqual({ nome: 'José da Conceição', cpf: '52998224725' });
+    const findFirst = (m.tx as unknown as { pessoa: { findFirst: jest.Mock } })
+      .pessoa.findFirst;
+    expect(findFirst).toHaveBeenLastCalledWith({
+      where: { id, escritorioId: ESC },
+      select: { id: true, nome: true, cpf: true },
+    });
+  });
+
+  it('pessoa sem CPF devolve cpf null', async () => {
+    const m = montar();
+    const { id } = await m.service.criar(ESC, randomUUID(), 'Sem Cpf');
+    await expect(m.service.dadosParaHolerite(m.tx, ESC, id)).resolves.toEqual({
+      nome: 'Sem Cpf',
+      cpf: null,
+    });
+  });
+
+  it('pessoa de outro escritorio: 404', async () => {
+    const m = montar();
+    const { id } = await m.service.criar(ESC, randomUUID(), 'Pessoa Teste');
+    await expect(
+      m.service.dadosParaHolerite(m.tx, OUTRO, id),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('CPF copiado para a coluna do nome nao decifra', async () => {
+    const m = montar();
+    const { id } = await m.service.criar(ESC, randomUUID(), 'Pessoa Teste');
+    await m.service.salvarDados(m.tx, ESC, id, DADOS);
+    const linha = m.linhas.find((l) => l.id === id)!;
+    linha.nome = linha.cpf!;
+    await expect(m.service.dadosParaHolerite(m.tx, ESC, id)).rejects.toThrow(
+      'falha ao decifrar',
+    );
+  });
+});

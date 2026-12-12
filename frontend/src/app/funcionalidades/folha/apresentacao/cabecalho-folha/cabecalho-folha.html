@@ -1,0 +1,28 @@
+<section class="hero" [attr.aria-label]="titulo()">
+  @if (voltarTexto(); as texto) {
+    <a class="voltar" [routerLink]="voltarLink()" [queryParams]="voltarQuery()">
+      <prax-icone nome="seta-esquerda" />{{ texto }}
+    </a>
+  }
+  <div class="linha">
+    <div class="titulos">
+      <h1>{{ titulo() }}<span class="ponto" aria-hidden="true">.</span></h1>
+      @if (subtitulo()) {
+        <span class="subtitulo">{{ subtitulo() }}</span>
+      }
+    </div>
+    <div class="acoes"><ng-content select="[acoes]" /></div>
+  </div>
+  <ng-content />
+  @if (estatisticas().length) {
+    <ul class="numeros" aria-label="Resumo">
+      @for (item of estatisticas(); track item.rotulo) {
+        <li>
+          <strong [class.destaque]="item.destaque">{{ item.valor }}</strong>
+          <span>{{ item.rotulo }}</span>
+        </li>
+      }
+    </ul>
+  }
+  <div class="rabo"></div>
+</section>

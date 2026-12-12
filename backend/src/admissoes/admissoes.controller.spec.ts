@@ -179,3 +179,12 @@ describe('AdmissoesController.indicadores', () => {
     expect(cabecalhosDe('indicadores')['Cache-Control']).toBe('no-store');
   });
 });
+
+describe('AdmissoesController.definirValidade', () => {
+  it('papeis ADMIN e ANALISTA (rota nao aberta a qualquer papel)', () => {
+    expect(Reflect.getMetadata('papeis', metodoDe('definirValidade'))).toEqual([
+      'ADMIN',
+      'ANALISTA',
+    ]);
+  });
+});

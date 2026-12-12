@@ -19,11 +19,11 @@ describe('SecaoDados', () => {
     return { servico, fixture, el: fixture.nativeElement as HTMLElement };
   }
 
-  it('mostra os dados com máscara e "Não informado" onde a API não tem', async () => {
+  it('mostra nome, CPF, telefone e e-mail do design; RG, nascimento e endereço só quando existem', async () => {
     const { el } = await montar();
     expect(el.textContent).toContain('Cadastro.');
     expect(el.textContent).toContain(
-      'Dado já salvo pode mudar, mas não pode ficar vazio.',
+      'Dado já salvo pode mudar. Esvaziar apaga o valor; só o nome é obrigatório.',
     );
     const itens = [...el.querySelectorAll('.item')].map((i) => [
       i.querySelector('dt')?.textContent,
@@ -33,11 +33,26 @@ describe('SecaoDados', () => {
       ['Nome', 'Ana Souza'],
       ['CPF', '123.456.789-09'],
       ['Telefone', '(11) 98412-3307'],
-      ['RG', 'Não informado'],
-      ['Nascimento', 'Não informado'],
-      ['Endereço', 'Não informado'],
+      ['E-mail', 'Não informado'],
     ]);
     expect(el.querySelector('.editar')?.textContent).toContain('Editar dados');
+  });
+
+  it('inclui RG, nascimento e endereço quando a API tem', async () => {
+    const { el } = await montar({
+      rg: '12.345.678-9',
+      nascimento: '1990-05-17',
+      endereco: 'Rua A, 10',
+    });
+    const itens = [...el.querySelectorAll('.item')].map((i) => [
+      i.querySelector('dt')?.textContent,
+      i.querySelector('dd')?.textContent,
+    ]);
+    expect(itens.slice(4)).toEqual([
+      ['RG', '12.345.678-9'],
+      ['Nascimento', '17/05/1990'],
+      ['Endereço', 'Rua A, 10'],
+    ]);
   });
 
   it('Editar dados abre o formulário com os valores mascarados', async () => {
@@ -71,15 +86,25 @@ describe('SecaoDados', () => {
     expect(servico.editandoDados()).toBe(false);
   });
 
-  it('dado já salvo apagado não vai à API e marca o campo', async () => {
-    const { servico, fixture, el } = await montar();
+  it('esvaziar um dado manda null para a API limpar o valor', async () => {
+    const { servico } = await montar();
+    casos.atualizarDados.mockResolvedValue(detalheExemplo({ cpf: null }));
     servico.iniciarEdicaoDados();
     servico.definirDado('cpf', '');
+    await servico.salvarDados();
+    expect(casos.atualizarDados).toHaveBeenCalledWith('p1', { cpf: null });
+    expect(servico.aviso()).toBe('Dados salvos.');
+  });
+
+  it('nome vazio não vai à API e marca o campo', async () => {
+    const { servico, fixture, el } = await montar();
+    servico.iniciarEdicaoDados();
+    servico.definirDado('nome', '');
     await servico.salvarDados();
     fixture.detectChanges();
     expect(casos.atualizarDados).not.toHaveBeenCalled();
     expect(el.querySelector('[role=alert]')?.textContent).toContain(
-      'Este dado já foi salvo e não pode ficar vazio.',
+      'O nome não pode ficar vazio.',
     );
   });
 

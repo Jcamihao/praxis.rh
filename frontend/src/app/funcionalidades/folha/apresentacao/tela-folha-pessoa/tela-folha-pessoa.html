@@ -1,0 +1,1031 @@
+@if (servico.erro(); as texto) {
+  <section
+    role="alert"
+    style="
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 18px;
+    "
+  >
+    <prax-aviso-erro [texto]="texto" />
+  </section>
+} @else if (servico.carregando()) {
+  <div aria-busy="true" style="padding: 20px 0; color: #55555a">
+    Carregando a folha da pessoa…
+  </div>
+} @else {
+  <section
+    style="
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 48px;
+      padding: 20px 0 32px;
+      border-top: 1px solid #dededa;
+    "
+  >
+    <div
+      style="flex: 0 0 220px; display: flex; flex-direction: column; gap: 6px"
+    >
+      <span style="font-size: 14px; font-weight: 500; color: #55555a">01</span>
+      <h2
+        style="
+          margin: 0;
+          font-family: 'Red Hat Display', sans-serif;
+          font-weight: 900;
+          font-size: 30px;
+          line-height: 1;
+          letter-spacing: -0.045em;
+        "
+      >
+        Cadastro de folha<span style="color: #38b6ff">.</span>
+      </h2>
+    </div>
+    <div
+      style="
+        flex: 1 1 480px;
+        min-width: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      "
+    >
+      @if (servico.semMestre()) {
+        <p style="margin: 0; font-size: 15px; color: #55555a; flex-basis: 100%">
+          Esta pessoa ainda não tem dados de folha. Comece pelo CBO e pelo
+          salário.
+        </p>
+      }
+      <label
+        style="
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          flex: 1 1 200px;
+          min-width: 0;
+        "
+        ><span style="font-size: 14px; font-weight: 700">CBO</span
+        ><input
+          [value]="servico.formulario().cbo"
+          (input)="lerCampo('cbo', $event)"
+          inputMode="numeric"
+          maxLength="6"
+          style="
+            height: 48px;
+            border-radius: 12px;
+            border: 1.5px solid #d6d6d2;
+            padding: 0 14px;
+            font-family: inherit;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+            font-variant-numeric: tabular-nums;
+          "
+        /><span style="font-size: 13px; color: #55555a">6 dígitos.</span></label
+      >
+      <label
+        style="
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          flex: 1 1 200px;
+          min-width: 0;
+        "
+        ><span style="font-size: 14px; font-weight: 700"
+          >Sindicato
+          <span style="font-weight: 500; color: #55555a">(opcional)</span></span
+        ><input
+          [value]="servico.formulario().sindicato"
+          (input)="lerCampo('sindicato', $event)"
+          style="
+            height: 48px;
+            border-radius: 12px;
+            border: 1.5px solid #d6d6d2;
+            padding: 0 14px;
+            font-family: inherit;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+          "
+      /></label>
+    </div>
+  </section>
+
+  <section
+    style="
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 48px;
+      padding: 20px 0 32px;
+      border-top: 1px solid #dededa;
+    "
+  >
+    <div
+      style="flex: 0 0 220px; display: flex; flex-direction: column; gap: 6px"
+    >
+      <span style="font-size: 14px; font-weight: 500; color: #55555a">02</span>
+      <h2
+        style="
+          margin: 0;
+          font-family: 'Red Hat Display', sans-serif;
+          font-weight: 900;
+          font-size: 30px;
+          line-height: 1;
+          letter-spacing: -0.045em;
+        "
+      >
+        Salário<span style="color: #38b6ff">.</span>
+      </h2>
+      <span style="font-size: 14px; line-height: 1.45; color: #55555a"
+        >Cada valor tem uma data de início. O anterior fica no histórico.</span
+      >
+    </div>
+    <div
+      style="
+        flex: 1 1 480px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      "
+    >
+      <span
+        style="
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 13px;
+          color: #55555a;
+        "
+        ><prax-icone nome="olho-fechado" />Dado sensível. Fica visível só para
+        quem cuida da folha.</span
+      >
+      <div style="background: #ffffff; border-radius: 20px; padding: 6px 20px">
+        @for (h of servico.historico(); track $index) {
+          <div
+            style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px;padding:14px 0;border-top:{{
+              $index ? '1px solid #EDEDEA' : '0'
+            }}"
+          >
+            <b
+              style="
+                font-family: 'Red Hat Display', sans-serif;
+                font-weight: 900;
+                font-size: 24px;
+                letter-spacing: -0.04em;
+                font-variant-numeric: tabular-nums;
+              "
+              >{{ h.valor }}</b
+            ><span
+              style="
+                font-size: 14px;
+                color: #55555a;
+                font-variant-numeric: tabular-nums;
+              "
+              >desde {{ h.desde }}</span
+            >
+            @if (h.atual) {
+              <span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 7px;
+                  padding: 4px 11px;
+                  border-radius: 999px;
+                  background: #aebb7f;
+                  font-size: 12px;
+                  font-weight: 700;
+                "
+                ><i
+                  style="
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 50%;
+                    background: #0b0b0c;
+                  "
+                ></i
+                >Atual</span
+              >
+            }
+          </div>
+        }
+      </div>
+      <div
+        style="
+          display: flex;
+          flex-wrap: wrap;
+          gap: 14px;
+          align-items: flex-start;
+        "
+      >
+        <label
+          style="
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1 1 180px;
+            min-width: 0;
+          "
+          ><span style="font-size: 14px; font-weight: 700">Novo valor</span
+          ><input
+            [value]="servico.formulario().salarioValor"
+            (input)="lerCampo('salarioValor', $event)"
+            inputMode="decimal"
+            style="
+              height: 48px;
+              border-radius: 12px;
+              border: 1.5px solid #d6d6d2;
+              padding: 0 14px;
+              font-family: inherit;
+              font-size: 16px;
+              width: 100%;
+              box-sizing: border-box;
+              font-variant-numeric: tabular-nums;
+            "
+        /></label>
+        <label
+          style="
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1 1 180px;
+            min-width: 0;
+          "
+          ><span style="font-size: 14px; font-weight: 700">Vale desde</span
+          ><input
+            [value]="servico.formulario().salarioData"
+            (input)="lerData('salarioData', $event)"
+            placeholder="dd/mm/aaaa"
+            inputMode="numeric"
+            style="
+              height: 48px;
+              border-radius: 12px;
+              border: 1.5px solid #d6d6d2;
+              padding: 0 14px;
+              font-family: inherit;
+              font-size: 16px;
+              width: 100%;
+              box-sizing: border-box;
+              font-variant-numeric: tabular-nums;
+            "
+        /></label>
+        <button
+          type="button"
+          (click)="gravar($event)"
+          [disabled]="servico.salvando()"
+          style="
+            margin-top: 30px;
+            height: 46px;
+            padding: 0 20px;
+            border-radius: 999px;
+            border: 0;
+            background: #38b6ff;
+            color: #0b0b0c;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+          "
+        >
+          Registrar salário
+        </button>
+      </div>
+      <span style="font-size: 13px; line-height: 1.45; color: #55555a"
+        >Para corrigir um valor, use a mesma data de início. A vigência é
+        reaberta com o valor certo.</span
+      >
+    </div>
+  </section>
+
+  <section
+    style="
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 48px;
+      padding: 20px 0 32px;
+      border-top: 1px solid #dededa;
+    "
+  >
+    <div
+      style="flex: 0 0 220px; display: flex; flex-direction: column; gap: 6px"
+    >
+      <span style="font-size: 14px; font-weight: 500; color: #55555a">03</span>
+      <h2
+        style="
+          margin: 0;
+          font-family: 'Red Hat Display', sans-serif;
+          font-weight: 900;
+          font-size: 30px;
+          line-height: 1;
+          letter-spacing: -0.045em;
+        "
+      >
+        Parâmetros de cálculo<span style="color: #38b6ff">.</span>
+      </h2>
+      <span style="font-size: 14px; line-height: 1.45; color: #55555a"
+        >Vêm com o padrão da CLT. Mude só se o contrato pedir.</span
+      >
+    </div>
+    <div
+      style="
+        flex: 1 1 480px;
+        min-width: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 16px;
+      "
+    >
+      <label
+        style="display: flex; flex-direction: column; gap: 8px; min-width: 0"
+        ><span style="font-size: 14px; font-weight: 700">Minutos mensais</span
+        ><input
+          [value]="servico.formulario().minutosMensais"
+          (input)="lerCampo('minutosMensais', $event)"
+          inputMode="numeric"
+          style="
+            height: 48px;
+            border-radius: 12px;
+            border: 1.5px solid #d6d6d2;
+            padding: 0 14px;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+          "
+        /><span style="font-size: 12px; color: #55555a"
+          >Padrão CLT: 220 h.</span
+        ></label
+      >
+      <label
+        style="display: flex; flex-direction: column; gap: 8px; min-width: 0"
+        ><span style="font-size: 14px; font-weight: 700">Hora extra 50%</span
+        ><input
+          [value]="servico.formulario().he50"
+          (input)="lerCampo('he50', $event)"
+          inputMode="decimal"
+          style="
+            height: 48px;
+            border-radius: 12px;
+            border: 1.5px solid #d6d6d2;
+            padding: 0 14px;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+          "
+        /><span style="font-size: 12px; color: #55555a"
+          >Padrão CLT.</span
+        ></label
+      >
+      <label
+        style="display: flex; flex-direction: column; gap: 8px; min-width: 0"
+        ><span style="font-size: 14px; font-weight: 700">Hora extra 100%</span
+        ><input
+          [value]="servico.formulario().he100"
+          (input)="lerCampo('he100', $event)"
+          inputMode="decimal"
+          style="
+            height: 48px;
+            border-radius: 12px;
+            border: 1.5px solid #d6d6d2;
+            padding: 0 14px;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+          "
+        /><span style="font-size: 12px; color: #55555a"
+          >Domingos e feriados.</span
+        ></label
+      >
+      <label
+        style="display: flex; flex-direction: column; gap: 8px; min-width: 0"
+        ><span style="font-size: 14px; font-weight: 700">Adicional noturno</span
+        ><input
+          [value]="servico.formulario().noturno"
+          (input)="lerCampo('noturno', $event)"
+          inputMode="decimal"
+          style="
+            height: 48px;
+            border-radius: 12px;
+            border: 1.5px solid #d6d6d2;
+            padding: 0 14px;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+          "
+        /><span style="font-size: 12px; color: #55555a"
+          >Padrão CLT.</span
+        ></label
+      >
+      <label
+        style="display: flex; flex-direction: column; gap: 8px; min-width: 0"
+        ><span style="font-size: 14px; font-weight: 700"
+          >Hora noturna (min)</span
+        ><input
+          [value]="servico.formulario().horaNoturna"
+          (input)="lerCampo('horaNoturna', $event)"
+          inputMode="numeric"
+          style="
+            height: 48px;
+            border-radius: 12px;
+            border: 1.5px solid #d6d6d2;
+            padding: 0 14px;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+          "
+        /><span style="font-size: 12px; color: #55555a"
+          >Padrão CLT: 52 min 30 s.</span
+        ></label
+      >
+      <label
+        style="display: flex; flex-direction: column; gap: 8px; min-width: 0"
+        ><span style="font-size: 14px; font-weight: 700">Janela noturna</span
+        ><span style="display: flex; gap: 8px"
+          ><input
+            [value]="servico.formulario().noturnoDas"
+            (input)="lerCampo('noturnoDas', $event)"
+            aria-label="Início da janela noturna"
+            style="
+              height: 48px;
+              border-radius: 12px;
+              border: 1.5px solid #d6d6d2;
+              padding: 0 14px;
+              font-size: 16px;
+              width: 100%;
+              box-sizing: border-box;
+            " /><input
+            [value]="servico.formulario().noturnoAte"
+            (input)="lerCampo('noturnoAte', $event)"
+            aria-label="Fim da janela noturna"
+            style="
+              height: 48px;
+              border-radius: 12px;
+              border: 1.5px solid #d6d6d2;
+              padding: 0 14px;
+              font-size: 16px;
+              width: 100%;
+              box-sizing: border-box;
+            " /></span
+        ><span style="font-size: 12px; color: #55555a">Padrão CLT.</span></label
+      >
+      <label
+        style="display: flex; flex-direction: column; gap: 8px; min-width: 0"
+        ><span style="font-size: 14px; font-weight: 700"
+          >Limite mensal de HE</span
+        ><input
+          [value]="servico.formulario().limiteHe"
+          (input)="lerCampo('limiteHe', $event)"
+          inputMode="numeric"
+          style="
+            height: 48px;
+            border-radius: 12px;
+            border: 1.5px solid #d6d6d2;
+            padding: 0 14px;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+          "
+        /><span style="font-size: 12px; color: #55555a"
+          >Em minutos. Vazio = sem limite.</span
+        ></label
+      >
+      <label
+        style="display: flex; flex-direction: column; gap: 8px; min-width: 0"
+        ><span style="font-size: 14px; font-weight: 700">Insalubridade</span
+        ><input
+          [value]="servico.formulario().insalubridade"
+          (input)="lerCampo('insalubridade', $event)"
+          inputMode="decimal"
+          style="
+            height: 48px;
+            border-radius: 12px;
+            border: 1.5px solid #d6d6d2;
+            padding: 0 14px;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+          "
+        /><span style="font-size: 12px; color: #55555a"
+          >10, 20 ou 40%. Vazio = não se aplica.</span
+        ></label
+      >
+      <label
+        style="display: flex; flex-direction: column; gap: 8px; min-width: 0"
+        ><span style="font-size: 14px; font-weight: 700">Periculosidade</span
+        ><input
+          [value]="servico.formulario().periculosidade"
+          (input)="lerCampo('periculosidade', $event)"
+          inputMode="decimal"
+          style="
+            height: 48px;
+            border-radius: 12px;
+            border: 1.5px solid #d6d6d2;
+            padding: 0 14px;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+          "
+        /><span style="font-size: 12px; color: #55555a"
+          >30%. Vazio = não se aplica.</span
+        ></label
+      >
+    </div>
+  </section>
+
+  <section
+    style="
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 48px;
+      padding: 20px 0 32px;
+      border-top: 1px solid #dededa;
+    "
+  >
+    <div
+      style="flex: 0 0 220px; display: flex; flex-direction: column; gap: 6px"
+    >
+      <span style="font-size: 14px; font-weight: 500; color: #55555a">04</span>
+      <h2
+        style="
+          margin: 0;
+          font-family: 'Red Hat Display', sans-serif;
+          font-weight: 900;
+          font-size: 30px;
+          line-height: 1;
+          letter-spacing: -0.045em;
+        "
+      >
+        Dependentes<span style="color: #38b6ff">.</span>
+      </h2>
+      <span style="font-size: 14px; line-height: 1.45; color: #55555a"
+        >Quem deixa de ser dependente ganha data fim. Ninguém é apagado.</span
+      >
+    </div>
+    <div
+      style="
+        flex: 1 1 480px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      "
+    >
+      <span
+        style="
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 13px;
+          color: #55555a;
+        "
+        ><prax-icone nome="olho-fechado" />Dado sensível. Fica visível só para
+        quem cuida da folha.</span
+      >
+      <div style="background: #ffffff; border-radius: 20px; padding: 6px 20px">
+        @for (d of servico.dependentes(); track $index) {
+          <div
+            style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:14px 0;border-top:{{
+              $index ? '1px solid #EDEDEA' : '0'
+            }}"
+          >
+            <span style="flex: 1 1 180px; display: flex; flex-direction: column"
+              ><b style="font-size: 16px">{{ d.nome }}</b
+              ><span
+                style="
+                  font-size: 13px;
+                  color: #55555a;
+                  font-variant-numeric: tabular-nums;
+                "
+                >{{ d.cpf }}</span
+              ></span
+            >
+            <span style="display: flex; gap: 6px; flex-wrap: wrap">
+              @for (t of d.tags; track $index) {
+                <span
+                  style="
+                    padding: 4px 10px;
+                    border-radius: 999px;
+                    background: #ededea;
+                    font-size: 12px;
+                    font-weight: 700;
+                  "
+                  >{{ t }}</span
+                >
+              }
+            </span>
+            <span
+              style="
+                flex: 0 0 190px;
+                font-size: 14px;
+                color: #55555a;
+                font-variant-numeric: tabular-nums;
+              "
+              >{{ d.vigencia }}</span
+            >
+          </div>
+        }
+      </div>
+      <button
+        type="button"
+        disabled
+        title="Cadastro de dependente ainda não tem formulário nesta tela"
+        style="
+          align-self: flex-start;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          height: 40px;
+          padding: 0 16px;
+          border-radius: 999px;
+          border: 1px solid #c9c9c5;
+          background: transparent;
+          font-family: inherit;
+          font-size: 14px;
+          font-weight: 500;
+          opacity: 0.45;
+        "
+      >
+        <prax-icone nome="mais" />Adicionar dependente
+      </button>
+    </div>
+  </section>
+
+  <section
+    style="
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 48px;
+      padding: 20px 0 32px;
+      border-top: 1px solid #dededa;
+    "
+  >
+    <div
+      style="flex: 0 0 220px; display: flex; flex-direction: column; gap: 6px"
+    >
+      <span style="font-size: 14px; font-weight: 500; color: #55555a">05</span>
+      <h2
+        style="
+          margin: 0;
+          font-family: 'Red Hat Display', sans-serif;
+          font-weight: 900;
+          font-size: 30px;
+          line-height: 1;
+          letter-spacing: -0.045em;
+        "
+      >
+        Pensão<span style="color: #38b6ff">.</span>
+      </h2>
+    </div>
+    <div
+      style="
+        flex: 1 1 480px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      "
+    >
+      <span
+        style="
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 13px;
+          color: #55555a;
+        "
+        ><prax-icone nome="olho-fechado" />Dado sensível. Fica visível só para
+        quem cuida da folha.</span
+      >
+      <div
+        role="radiogroup"
+        aria-label="Forma da pensão"
+        style="display: flex; gap: 8px; flex-wrap: wrap"
+      >
+        @for (o of opcoesPensao; track o.tipo) {
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="servico.formulario().pensao === o.tipo"
+            (click)="servico.definirPensao(o.tipo)"
+            [style.background]="
+              servico.formulario().pensao === o.tipo ? '#0B0B0C' : '#FFFFFF'
+            "
+            [style.color]="
+              servico.formulario().pensao === o.tipo ? '#FFFFFF' : '#0B0B0C'
+            "
+            style="
+              height: 44px;
+              padding: 0 16px;
+              border-radius: 999px;
+              border: 0;
+              cursor: pointer;
+              font-family: inherit;
+              font-size: 14px;
+              font-weight: 700;
+            "
+          >
+            {{ o.rotulo }}
+          </button>
+        }
+      </div>
+      @if (servico.formulario().pensao !== 'nao') {
+        <label
+          style="
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-width: 260px;
+          "
+          ><span style="font-size: 14px; font-weight: 700">{{
+            servico.formulario().pensao === 'PERCENTUAL'
+              ? 'Percentual sobre o INSS'
+              : 'Valor por mês'
+          }}</span
+          ><input
+            [value]="servico.formulario().pensaoValor"
+            (input)="lerCampo('pensaoValor', $event)"
+            style="
+              height: 48px;
+              border-radius: 12px;
+              border: 1.5px solid #d6d6d2;
+              padding: 0 14px;
+              font-size: 16px;
+              width: 100%;
+              box-sizing: border-box;
+            "
+        /></label>
+      }
+    </div>
+  </section>
+
+  <section
+    style="
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 48px;
+      padding: 20px 0 32px;
+      border-top: 1px solid #dededa;
+    "
+  >
+    <div
+      style="flex: 0 0 220px; display: flex; flex-direction: column; gap: 6px"
+    >
+      <span style="font-size: 14px; font-weight: 500; color: #55555a">06</span>
+      <h2
+        style="
+          margin: 0;
+          font-family: 'Red Hat Display', sans-serif;
+          font-weight: 900;
+          font-size: 30px;
+          line-height: 1;
+          letter-spacing: -0.045em;
+        "
+      >
+        Dados bancários<span style="color: #38b6ff">.</span>
+      </h2>
+      <span style="font-size: 14px; line-height: 1.45; color: #55555a"
+        >Só para consulta. A praxis.rh não faz pagamentos.</span
+      >
+    </div>
+    <div
+      style="
+        flex: 1 1 480px;
+        min-width: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      "
+    >
+      <label
+        style="
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          flex: 2 1 220px;
+          min-width: 0;
+        "
+        ><span style="font-size: 14px; font-weight: 700">Banco</span
+        ><input
+          [value]="servico.formulario().banco"
+          (input)="lerCampo('banco', $event)"
+          style="
+            height: 48px;
+            border-radius: 12px;
+            border: 1.5px solid #d6d6d2;
+            padding: 0 14px;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+          "
+      /></label>
+      <label
+        style="
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          flex: 1 1 110px;
+          min-width: 0;
+        "
+        ><span style="font-size: 14px; font-weight: 700">Agência</span
+        ><input
+          [value]="servico.formulario().agencia"
+          (input)="lerCampo('agencia', $event)"
+          style="
+            height: 48px;
+            border-radius: 12px;
+            border: 1.5px solid #d6d6d2;
+            padding: 0 14px;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+          "
+      /></label>
+      <label
+        style="
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          flex: 1 1 140px;
+          min-width: 0;
+        "
+        ><span style="font-size: 14px; font-weight: 700">Conta</span
+        ><input
+          [value]="servico.formulario().conta"
+          (input)="lerCampo('conta', $event)"
+          style="
+            height: 48px;
+            border-radius: 12px;
+            border: 1.5px solid #d6d6d2;
+            padding: 0 14px;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+          "
+      /></label>
+    </div>
+  </section>
+
+  <section
+    style="
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 48px;
+      padding: 20px 0 32px;
+      border-top: 1px solid #dededa;
+    "
+  >
+    <div
+      style="flex: 0 0 220px; display: flex; flex-direction: column; gap: 6px"
+    >
+      <span style="font-size: 14px; font-weight: 500; color: #55555a">07</span>
+      <h2
+        style="
+          margin: 0;
+          font-family: 'Red Hat Display', sans-serif;
+          font-weight: 900;
+          font-size: 30px;
+          line-height: 1;
+          letter-spacing: -0.045em;
+        "
+      >
+        Convenção e benefícios<span style="color: #38b6ff">.</span>
+      </h2>
+    </div>
+    <div
+      style="
+        flex: 1 1 480px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      "
+    >
+      <label
+        style="
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          max-width: 420px;
+        "
+        ><span style="font-size: 14px; font-weight: 700"
+          >Convenção coletiva</span
+        ><select
+          [value]="servico.formulario().convencaoFolhaId"
+          (change)="lerCampo('convencaoFolhaId', $event)"
+          style="
+            height: 48px;
+            border-radius: 12px;
+            border: 1.5px solid #d6d6d2;
+            padding: 0 12px;
+            font-family: inherit;
+            font-size: 16px;
+            background: #ffffff;
+          "
+        >
+          <option value="">Nenhuma</option>
+          @for (c of servico.convencoes(); track c.id) {
+            <option [value]="c.id">{{ c.nome }}</option>
+          }
+        </select></label
+      >
+      <div style="display: flex; flex-wrap: wrap; gap: 16px">
+        <label
+          style="
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1 1 200px;
+            min-width: 0;
+          "
+          ><span style="font-size: 14px; font-weight: 700"
+            >Vale-transporte por mês</span
+          ><input
+            [value]="servico.formulario().vt"
+            (input)="lerCampo('vt', $event)"
+            placeholder="0,00"
+            style="
+              height: 48px;
+              border-radius: 12px;
+              border: 1.5px solid #d6d6d2;
+              padding: 0 14px;
+              font-size: 16px;
+              width: 100%;
+              box-sizing: border-box;
+            "
+        /></label>
+        <label
+          style="
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1 1 200px;
+            min-width: 0;
+          "
+          ><span style="font-size: 14px; font-weight: 700"
+            >Benefício
+            <span style="font-weight: 500; color: #55555a"
+              >(opcional)</span
+            ></span
+          ><input
+            [value]="servico.formulario().beneficio"
+            (input)="lerCampo('beneficio', $event)"
+            placeholder="0,00"
+            style="
+              height: 48px;
+              border-radius: 12px;
+              border: 1.5px solid #d6d6d2;
+              padding: 0 14px;
+              font-size: 16px;
+              width: 100%;
+              box-sizing: border-box;
+            "
+        /></label>
+      </div>
+      @if (servico.erroGravacao(); as texto) {
+        <div
+          role="alert"
+          style="
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            background: #f7cdea;
+            box-shadow: inset 0 0 0 2px #0b0b0c;
+            border-radius: 16px;
+            padding: 14px 16px;
+            font-size: 15px;
+            font-weight: 700;
+          "
+        >
+          <prax-icone nome="alerta" /><span>{{ texto }}</span>
+        </div>
+      }
+      @if (servico.aviso(); as texto) {
+        <p role="status" style="margin: 0; font-size: 15px; font-weight: 700">
+          {{ texto }}
+        </p>
+      }
+      <button
+        type="button"
+        (click)="gravar($event)"
+        [disabled]="servico.salvando()"
+        style="
+          align-self: flex-start;
+          height: 46px;
+          padding: 0 20px;
+          border-radius: 999px;
+          border: 0;
+          background: #38b6ff;
+          color: #0b0b0c;
+          font-family: inherit;
+          font-size: 15px;
+          font-weight: 700;
+          cursor: pointer;
+        "
+      >
+        Salvar folha da pessoa
+      </button>
+    </div>
+  </section>
+}

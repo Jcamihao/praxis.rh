@@ -131,23 +131,52 @@
   letter-spacing: -0.02em;
 }
 
-.acao-arquivo {
-  position: relative;
+.documento.aberto {
+  box-shadow: inset 0 0 0 2px var(--prax-preto);
 }
 
-/* Campo real, fora da vista, mas focável: o foco aparece no rótulo que faz de botão. */
+.acao-arquivo {
+  display: grid;
+  gap: 8px;
+}
+
+.fontes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.fontes[hidden] {
+  display: none;
+}
+
+/* Fonte do envio: rótulo com ícone. O campo real fica dentro do rótulo, fora da vista; o foco aparece no rótulo. */
+.fonte {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 72px;
+  border-radius: 14px;
+  background: var(--prax-fundo);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-within {
+    outline: 2px solid var(--prax-preto);
+    outline-offset: 2px;
+  }
+}
+
 .arquivo {
   position: absolute;
   width: 1px;
   height: 1px;
   opacity: 0;
   pointer-events: none;
-
-  &:focus-visible + .acao {
-    outline: 2px solid var(--prax-preto);
-    outline-offset: 2px;
-    box-shadow: 0 0 0 4px var(--prax-branco);
-  }
 }
 
 /* Reenviar: contorno. Enviar (falta): azul, texto preto. */
@@ -172,7 +201,7 @@
   }
 }
 
-.arquivo:disabled + .acao {
+.acao:disabled {
   opacity: 0.5;
   cursor: default;
 }

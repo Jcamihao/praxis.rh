@@ -19,6 +19,7 @@
               >{{ pendencia.descricao }} em
               {{ formatarPeriodoIso(pendencia.dia, pendencia.dia) }}.</span
             >
+            <div class="acoes">
             <button
               type="button"
               class="lembrar"
@@ -34,6 +35,15 @@
             >
               {{ servico.lembrado(pendencia) ? 'Lembrado' : 'Lembrar' }}
             </button>
+            @if (viewport.celular()) {
+              <a
+                class="ajustar"
+                [routerLink]="['/ponto', pendencia.vinculoId]"
+                [attr.aria-label]="'Ajustar o ponto de ' + pendencia.nome"
+                >Ajustar</a
+              >
+            }
+            </div>
           </div>
         }
       </div>

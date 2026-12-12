@@ -14,6 +14,8 @@ import { ModelosService } from '../modelos/modelos.service';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { CriarEmpresaDto, ListarEmpresasDto, SubstituirModeloDto } from './dto';
 import { EmpresasService } from './empresas.service';
+import { PerfilContabilDto } from './perfil-contabil.dto';
+import { PerfilContabilService } from './perfil-contabil.service';
 
 @RequerModulo('ADMISSAO')
 @Controller('empresas')
@@ -21,6 +23,7 @@ export class EmpresasController {
   constructor(
     private readonly empresas: EmpresasService,
     private readonly modelos: ModelosService,
+    private readonly perfilContabil: PerfilContabilService,
   ) {}
 
   @Papeis('ADMIN')
@@ -54,6 +57,21 @@ export class EmpresasController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.modelos.obter(usuario.escritorioId, id);
+  }
+
+  @Papeis('ADMIN')
+  @Put(':id/perfil-contabil')
+  atualizarPerfilContabil(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: PerfilContabilDto,
+  ) {
+    return this.perfilContabil.atualizar(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      id,
+      dto,
+    );
   }
 
   @Papeis('ADMIN')

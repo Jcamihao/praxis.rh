@@ -1,0 +1,583 @@
+<prax-cabecalho-folha
+  titulo="Convenções"
+  [subtitulo]="servico.empresaNome()"
+  voltarTexto="Folha"
+  [voltarLink]="['/folha']"
+  [estatisticas]="servico.estatisticas()"
+/>
+
+<div
+  class="pagina"
+  style="
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 0 40px 60px;
+    box-sizing: border-box;
+  "
+>
+  @if (servico.erro(); as texto) {
+    <prax-aviso-erro [texto]="texto" />
+  } @else if (servico.carregando()) {
+    <div aria-busy="true" style="padding: 20px 0; color: #55555a">
+      Carregando as convenções…
+    </div>
+  } @else {
+    <section
+      style="
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px 48px;
+        padding: 20px 0 32px;
+        border-top: 1px solid #dededa;
+      "
+    >
+      <div
+        style="flex: 0 0 220px; display: flex; flex-direction: column; gap: 6px"
+      >
+        <span style="font-size: 14px; font-weight: 500; color: #55555a"
+          >01</span
+        >
+        <h2
+          style="
+            margin: 0;
+            font-family: 'Red Hat Display', sans-serif;
+            font-weight: 900;
+            font-size: 34px;
+            line-height: 1;
+            letter-spacing: -0.045em;
+          "
+        >
+          Vigentes<span style="color: #38b6ff">.</span>
+        </h2>
+        <span style="font-size: 14px; line-height: 1.45; color: #55555a"
+          >Convenção não se apaga. Para encerrar, informe a data fim.</span
+        >
+      </div>
+      <div
+        style="
+          flex: 1 1 480px;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+        "
+      >
+        @for (c of servico.convencoes(); track c.id) {
+          <div
+            style="
+              display: flex;
+              flex-wrap: wrap;
+              align-items: center;
+              gap: 8px 20px;
+              padding: 14px 0;
+              border-top: 1px solid #dededa;
+            "
+          >
+            <span style="flex: 1 1 220px; display: flex; flex-direction: column"
+              ><b
+                style="
+                  font-family: 'Red Hat Display', sans-serif;
+                  font-size: 20px;
+                  letter-spacing: -0.02em;
+                "
+                >{{ c.nome }}</b
+              ><span
+                style="
+                  font-size: 14px;
+                  color: #55555a;
+                  font-variant-numeric: tabular-nums;
+                "
+                >{{ periodo(c) }}</span
+              ></span
+            >
+            @if (aberta(c)) {
+              <span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 7px;
+                  padding: 5px 12px;
+                  border-radius: 999px;
+                  background: #c3d2f0;
+                  font-size: 13px;
+                  font-weight: 700;
+                "
+                ><i
+                  style="
+                    width: 9px;
+                    height: 9px;
+                    border-radius: 50%;
+                    background: #0b0b0c;
+                  "
+                ></i
+                >Aberta</span
+              >
+              @if (servico.encerrandoId() === c.id) {
+                <form
+                  (submit)="encerrar($event, c)"
+                  style="
+                    display: flex;
+                    gap: 8px;
+                    align-items: center;
+                    flex-wrap: wrap;
+                  "
+                >
+                  <label style="display: flex; flex-direction: column; gap: 4px"
+                    ><span style="font-size: 13px; font-weight: 700">Até</span
+                    ><input
+                      [value]="servico.ateEncerramento()"
+                      (input)="lerAteEncerramento($event)"
+                      placeholder="dd/mm/aaaa"
+                      inputMode="numeric"
+                      style="
+                        height: 44px;
+                        border-radius: 12px;
+                        border: 1.5px solid #d6d6d2;
+                        padding: 0 12px;
+                        font-size: 15px;
+                        box-sizing: border-box;
+                      "
+                  /></label>
+                  <button
+                    type="submit"
+                    style="
+                      height: 44px;
+                      padding: 0 16px;
+                      border-radius: 999px;
+                      border: 0;
+                      background: #38b6ff;
+                      color: #0b0b0c;
+                      font-family: inherit;
+                      font-size: 14px;
+                      font-weight: 700;
+                      cursor: pointer;
+                    "
+                  >
+                    Confirmar encerramento
+                  </button>
+                  <button
+                    type="button"
+                    (click)="servico.fecharEncerramento()"
+                    style="
+                      height: 44px;
+                      padding: 0 16px;
+                      border-radius: 999px;
+                      border: 1px solid #c9c9c5;
+                      background: transparent;
+                      font-family: inherit;
+                      font-size: 14px;
+                      font-weight: 500;
+                      cursor: pointer;
+                    "
+                  >
+                    Cancelar
+                  </button>
+                </form>
+                @if (servico.erroEncerramento(); as texto) {
+                  <span
+                    role="alert"
+                    style="font-size: 14px; font-weight: 700"
+                    >{{ texto }}</span
+                  >
+                }
+              } @else {
+                <button
+                  type="button"
+                  (click)="servico.abrirEncerramento(c)"
+                  style="
+                    height: 40px;
+                    padding: 0 16px;
+                    border-radius: 999px;
+                    border: 1px solid #c9c9c5;
+                    background: transparent;
+                    font-family: inherit;
+                    font-size: 14px;
+                    font-weight: 500;
+                    cursor: pointer;
+                  "
+                >
+                  Encerrar
+                </button>
+              }
+            } @else {
+              <span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 7px;
+                  padding: 5px 12px;
+                  border-radius: 999px;
+                  background: #ededea;
+                  font-size: 13px;
+                  font-weight: 700;
+                "
+                ><i
+                  style="
+                    width: 11px;
+                    height: 2px;
+                    border-radius: 2px;
+                    background: #55555a;
+                  "
+                ></i
+                >Encerrada</span
+              >
+            }
+          </div>
+        } @empty {
+          <p style="margin: 0; padding: 14px 0; color: #55555a">
+            Nenhuma convenção cadastrada. Sem convenção, valem os padrões da
+            CLT.
+          </p>
+        }
+      </div>
+    </section>
+
+    <section
+      style="
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px 48px;
+        padding: 20px 0 32px;
+        border-top: 1px solid #dededa;
+      "
+    >
+      <div
+        style="flex: 0 0 220px; display: flex; flex-direction: column; gap: 6px"
+      >
+        <span style="font-size: 14px; font-weight: 500; color: #55555a"
+          >02</span
+        >
+        <h2
+          style="
+            margin: 0;
+            font-family: 'Red Hat Display', sans-serif;
+            font-weight: 900;
+            font-size: 34px;
+            line-height: 1;
+            letter-spacing: -0.045em;
+          "
+        >
+          Nova convenção<span style="color: #38b6ff">.</span>
+        </h2>
+        <span style="font-size: 14px; line-height: 1.45; color: #55555a"
+          >Os valores da convenção valem no lugar dos padrões da CLT.</span
+        >
+      </div>
+      <form
+        (submit)="criar($event)"
+        style="
+          flex: 1 1 480px;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        "
+      >
+        <label style="display: flex; flex-direction: column; gap: 8px"
+          ><span style="font-size: 14px; font-weight: 700">Nome</span
+          ><input
+            [value]="servico.formulario().nome"
+            (input)="lerCampo('nome', $event)"
+            style="
+              height: 48px;
+              border-radius: 12px;
+              border: 1.5px solid #d6d6d2;
+              padding: 0 14px;
+              font-size: 16px;
+              width: 100%;
+              box-sizing: border-box;
+            "
+        /></label>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px">
+          <label
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 8px;
+              flex: 1 1 180px;
+              min-width: 0;
+            "
+            ><span style="font-size: 14px; font-weight: 700">De</span
+            ><input
+              [value]="servico.formulario().de"
+              (input)="lerData('de', $event)"
+              placeholder="dd/mm/aaaa"
+              inputMode="numeric"
+              style="
+                height: 48px;
+                border-radius: 12px;
+                border: 1.5px solid #d6d6d2;
+                padding: 0 14px;
+                font-size: 16px;
+                width: 100%;
+                box-sizing: border-box;
+              "
+          /></label>
+          <label
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 8px;
+              flex: 1 1 180px;
+              min-width: 0;
+            "
+            ><span style="font-size: 14px; font-weight: 700"
+              >Até
+              <span style="font-weight: 500; color: #55555a"
+                >(opcional)</span
+              ></span
+            ><input
+              [value]="servico.formulario().ate"
+              (input)="lerData('ate', $event)"
+              placeholder="dd/mm/aaaa"
+              inputMode="numeric"
+              style="
+                height: 48px;
+                border-radius: 12px;
+                border: 1.5px solid #d6d6d2;
+                padding: 0 14px;
+                font-size: 16px;
+                width: 100%;
+                box-sizing: border-box;
+              "
+            /><span style="font-size: 12px; color: #55555a"
+              >Sem data fim, a convenção fica aberta.</span
+            ></label
+          >
+        </div>
+        <div
+          style="
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+          "
+        >
+          <label
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 8px;
+              min-width: 0;
+            "
+            ><span style="font-size: 14px; font-weight: 700"
+              >Hora extra 50%</span
+            ><input
+              [value]="servico.formulario().he50"
+              (input)="lerCampo('he50', $event)"
+              inputMode="decimal"
+              style="
+                height: 48px;
+                border-radius: 12px;
+                border: 1.5px solid #d6d6d2;
+                padding: 0 14px;
+                font-size: 16px;
+                width: 100%;
+                box-sizing: border-box;
+              "
+            /><span style="font-size: 12px; color: #55555a"
+              >Em %, de 0 a 200.</span
+            ></label
+          >
+          <label
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 8px;
+              min-width: 0;
+            "
+            ><span style="font-size: 14px; font-weight: 700"
+              >Hora extra 100%</span
+            ><input
+              [value]="servico.formulario().he100"
+              (input)="lerCampo('he100', $event)"
+              inputMode="decimal"
+              style="
+                height: 48px;
+                border-radius: 12px;
+                border: 1.5px solid #d6d6d2;
+                padding: 0 14px;
+                font-size: 16px;
+                width: 100%;
+                box-sizing: border-box;
+              "
+            /><span style="font-size: 12px; color: #55555a"
+              >Em %, de 0 a 200.</span
+            ></label
+          >
+          <label
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 8px;
+              min-width: 0;
+            "
+            ><span style="font-size: 14px; font-weight: 700"
+              >Adicional noturno</span
+            ><input
+              [value]="servico.formulario().noturno"
+              (input)="lerCampo('noturno', $event)"
+              inputMode="decimal"
+              style="
+                height: 48px;
+                border-radius: 12px;
+                border: 1.5px solid #d6d6d2;
+                padding: 0 14px;
+                font-size: 16px;
+                width: 100%;
+                box-sizing: border-box;
+              "
+            /><span style="font-size: 12px; color: #55555a"
+              >Em %, de 0 a 200.</span
+            ></label
+          >
+          <label
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 8px;
+              min-width: 0;
+            "
+            ><span style="font-size: 14px; font-weight: 700">Piso salarial</span
+            ><input
+              [value]="servico.formulario().piso"
+              (input)="lerCampo('piso', $event)"
+              style="
+                height: 48px;
+                border-radius: 12px;
+                border: 1.5px solid #d6d6d2;
+                padding: 0 14px;
+                font-size: 16px;
+                width: 100%;
+                box-sizing: border-box;
+              "
+          /></label>
+          <label
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 8px;
+              min-width: 0;
+            "
+            ><span style="font-size: 14px; font-weight: 700"
+              >Limite mensal de HE</span
+            ><input
+              [value]="servico.formulario().limiteHe"
+              (input)="lerCampo('limiteHe', $event)"
+              inputMode="numeric"
+              style="
+                height: 48px;
+                border-radius: 12px;
+                border: 1.5px solid #d6d6d2;
+                padding: 0 14px;
+                font-size: 16px;
+                width: 100%;
+                box-sizing: border-box;
+              "
+            /><span style="font-size: 12px; color: #55555a"
+              >Em minutos.</span
+            ></label
+          >
+          <label
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 8px;
+              min-width: 0;
+            "
+            ><span style="font-size: 14px; font-weight: 700">Aviso prévio</span
+            ><input
+              [value]="servico.formulario().avisoPrevio"
+              (input)="lerCampo('avisoPrevio', $event)"
+              inputMode="numeric"
+              style="
+                height: 48px;
+                border-radius: 12px;
+                border: 1.5px solid #d6d6d2;
+                padding: 0 14px;
+                font-size: 16px;
+                width: 100%;
+                box-sizing: border-box;
+              "
+            /><span style="font-size: 12px; color: #55555a"
+              >Em dias, de 1 a 90.</span
+            ></label
+          >
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; font-weight: 700"
+            >Texto da convenção
+            <span style="font-weight: 500; color: #55555a"
+              >(opcional)</span
+            ></span
+          ><span
+            style="
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              flex-wrap: wrap;
+            "
+            ><button
+              type="button"
+              disabled
+              title="Upload do texto ainda não tem tela nesta rodada"
+              style="
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                height: 44px;
+                padding: 0 16px;
+                border-radius: 999px;
+                border: 1px solid #c9c9c5;
+                background: transparent;
+                font-family: inherit;
+                font-size: 14px;
+                font-weight: 500;
+                opacity: 0.45;
+              "
+            >
+              <prax-icone nome="clipe" />Escolher arquivo</button
+            ><span style="font-size: 13px; color: #55555a"
+              >Nenhum arquivo.</span
+            ></span
+          >
+        </div>
+        @if (servico.erroCriacao(); as texto) {
+          <div
+            role="alert"
+            style="
+              display: flex;
+              gap: 10px;
+              align-items: flex-start;
+              background: #f7cdea;
+              box-shadow: inset 0 0 0 2px #0b0b0c;
+              border-radius: 16px;
+              padding: 14px 16px;
+              font-size: 15px;
+              font-weight: 700;
+            "
+          >
+            <prax-icone nome="alerta" /><span>{{ texto }}</span>
+          </div>
+        }
+        <button
+          type="submit"
+          [disabled]="servico.salvando()"
+          style="
+            align-self: flex-start;
+            height: 46px;
+            padding: 0 20px;
+            border-radius: 999px;
+            border: 0;
+            background: #38b6ff;
+            color: #0b0b0c;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+          "
+        >
+          Salvar convenção
+        </button>
+      </form>
+    </section>
+  }
+</div>

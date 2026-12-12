@@ -219,6 +219,7 @@ describe('TelaPessoaNova', () => {
       'Nome',
       'CPF',
       'Telefone (opcional)',
+      'E-mail (opcional)',
       'Empresa-cliente',
       'Cargo',
       'Área 0/60',
@@ -230,6 +231,12 @@ describe('TelaPessoaNova', () => {
       'Salvar pessoa',
     );
     expect(el.textContent).not.toContain('Preencher com exemplo');
+  });
+
+  it('e-mail aparece como no design, desabilitado (o backend não guarda e-mail)', async () => {
+    const { el } = await abrir();
+    const caixa = el.querySelector<HTMLInputElement>('#pessoa-email');
+    expect(caixa?.disabled).toBe(true);
   });
 
   it('sem empresa cadastrada mostra o vazio do design com o botão para cadastrar', async () => {

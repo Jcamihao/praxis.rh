@@ -84,6 +84,8 @@ function montar(
     auditoria,
     cripto as never,
     () => AGORA,
+    // DP desligado no mock: o bloqueio da task 11 e inercia nesta suite.
+    { estaAtivo: () => Promise.resolve(false) } as never,
   );
   return { service, tx, estado, cripto };
 }
@@ -247,6 +249,7 @@ describe('PedidosAusenciaService: aprovar', () => {
       new AuditoriaService(),
       { cifrar: jest.fn(), decifrar: jest.fn() } as never,
       () => AGORA,
+      { estaAtivo: () => Promise.resolve(false) } as never,
     );
     await expect(service.aprovar(ESC, USU, randomUUID())).rejects.toThrow(
       NotFoundException,

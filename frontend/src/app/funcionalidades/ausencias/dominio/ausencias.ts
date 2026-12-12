@@ -116,8 +116,9 @@ export function inicioJanela(hoje: string): string {
 
 export type Marca = { esquerdaPct: number; rotulo: string };
 
-/** Rótulos do topo do gantt: dia 1 (com o mês) e cada domingo-referência (dias 7, 14, 21, 28). */
+/** Rótulos do gantt: início dos meses, semanas do primeiro e dia 11 do segundo. */
 export function marcasDoEixo(de: string): Marca[] {
+  const mesInicial = Number(de.slice(5, 7));
   const marcas: Marca[] = [];
   for (let indice = 0; indice < DIAS_JANELA; indice++) {
     const iso = somarDias(de, indice);
@@ -128,7 +129,7 @@ export function marcasDoEixo(de: string): Marca[] {
         esquerdaPct: (indice / DIAS_JANELA) * 100,
         rotulo: `1 ${MESES[mes - 1]}`,
       });
-    } else if (dia % 7 === 0) {
+    } else if (mes === mesInicial ? dia % 7 === 0 : dia === 11) {
       marcas.push({
         esquerdaPct: (indice / DIAS_JANELA) * 100,
         rotulo: String(dia),
@@ -254,6 +255,7 @@ export type PessoaDoPedido = {
   vinculoId: string;
   nome: string;
   cargo: string;
+  area?: string | null;
   dataAdmissao: string;
 };
 

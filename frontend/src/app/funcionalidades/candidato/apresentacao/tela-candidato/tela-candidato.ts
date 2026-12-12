@@ -15,9 +15,11 @@ import { textoDiasAteInicio } from '../../dominio/dias-ate-inicio';
 import { etapaDaAdmissao, type EtapaAdmissao } from '../../dominio/etapa';
 import { Icone } from '../../../../compartilhado/icone/icone';
 import { ListaDocumentos } from './lista-documentos/lista-documentos';
+import { PontosCarregando } from './pontos-carregando/pontos-carregando';
 import { TelaDadosPessoais } from './tela-dados-pessoais/tela-dados-pessoais';
 import { TelaEstado } from './tela-estado/tela-estado';
-import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
+import { rotuloTipo } from '../../../../compartilhado/rotulos-documento';
+import { rotuloSituacaoDocumento } from '../../dominio/documentos-publicos';
 
 type EstadoTela =
   | 'carregando'
@@ -52,11 +54,23 @@ const TEXTO_CONFIRMACAO = {
     'Se o RH pedir, você pode reenviar qualquer documento por este mesmo link.',
 };
 
+const ESTADOS_COM_TOPO: readonly EstadoTela[] = [
+  'dados',
+  'documentos',
+  'confirmacao',
+];
+
 /** Página do candidato: lê o token da rota, tira da barra e escolhe a tela. */
 @Component({
   selector: 'prax-candidato',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoErro, TelaDadosPessoais, ListaDocumentos, TelaEstado, Icone],
+  imports: [
+    TelaDadosPessoais,
+    ListaDocumentos,
+    TelaEstado,
+    Icone,
+    PontosCarregando,
+  ],
   templateUrl: './tela-candidato.html',
   styleUrl: './tela-candidato.scss',
 })
@@ -70,12 +84,25 @@ export class TelaCandidato implements OnInit {
   protected readonly admissao = signal<AdmissaoPublica | null>(null);
   protected readonly estado = signal<EstadoTela>('carregando');
   protected readonly mensagemAbertura = signal<string | null>(null);
-  /** Sem a faixa da admissão (carregando, erro, link inválido), o conteúdo fica no meio. */
+  /** Faixa preta só nas telas de passo e confirmação, como na referência. */
+  protected readonly mostraTopo = computed(() =>
+    ESTADOS_COM_TOPO.includes(this.estado()),
+  );
+  /** Sem a faixa (carregando, erro, link inválido, fechada), o conteúdo fica no meio. */
   protected readonly centrado = computed(
     () =>
       this.estado() === 'invalido' ||
       this.estado() === 'erro' ||
+      this.estado() === 'fechada' ||
       this.admissao() === null,
+  );
+  protected readonly rotuloTipo = rotuloTipo;
+  protected readonly rotuloSituacao = rotuloSituacaoDocumento;
+  protected readonly documentosObrigatorios = computed(
+    () =>
+      this.admissao()?.documentos.filter(
+        (documento) => documento.obrigatorio,
+      ) ?? [],
   );
   protected readonly prazo = computed(() => {
     const adm = this.admissao();

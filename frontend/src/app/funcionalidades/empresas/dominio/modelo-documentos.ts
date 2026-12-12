@@ -37,3 +37,26 @@ export function validarNovoItem(
   }
   return null;
 }
+
+/** Erro por item (linha do design), ou null para o item. Vazio e repetido, conferidos sem diferenciar maiúsculas. */
+export function validarItens(itens: ItemModelo[]): (string | null)[] {
+  const vistos = new Set<string>();
+  return itens.map(({ tipo }) => {
+    if (!tipo.trim()) return 'Informe o tipo do documento.';
+    const chave = tipo.trim().toLowerCase();
+    if (vistos.has(chave)) return 'Esse tipo já está na lista. Escolha outro.';
+    vistos.add(chave);
+    return null;
+  });
+}
+
+/** Texto livre da tela (rótulo) vira código do contrato: sem acento, maiúsculo, espaços viram _. */
+export function codificarTipo(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 40);
+}

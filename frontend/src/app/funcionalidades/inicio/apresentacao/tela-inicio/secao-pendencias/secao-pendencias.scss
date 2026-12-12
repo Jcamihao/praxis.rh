@@ -49,10 +49,12 @@
   align-self: start;
 }
 
-.lembrar {
+.acoes {
   grid-column: 1 / -1;
   justify-self: start;
-  min-height: var(--prax-alvo-toque);
+}
+
+.lembrar {
   padding: 9px 16px;
   border: 1px solid var(--prax-apoio-3);
   border-radius: var(--prax-raio-pill);
@@ -83,7 +85,7 @@
     grid-template-columns: 40px 1fr;
     grid-template-rows: auto auto auto;
     column-gap: 12px;
-    row-gap: 10px;
+    row-gap: 0;
     padding: 14px 0;
     border-top: 1px solid var(--prax-apoio-2);
     border-radius: 0;
@@ -111,9 +113,29 @@
     font-size: 13px;
   }
 
-  .lembrar {
+  .acoes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
     justify-self: stretch;
+  }
+
+  .lembrar,
+  .ajustar {
     height: 44px;
+    padding: 0;
     font-size: 15px;
+  }
+
+  .ajustar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--prax-raio-pill);
+    background: var(--prax-azul);
+    color: var(--prax-preto);
+    font-weight: 700;
+    text-decoration: none;
   }
 }
