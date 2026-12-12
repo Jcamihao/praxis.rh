@@ -1,11 +1,12 @@
 # praxis.rh
 
-RH digital para empresas, da Praxis. O escritório conduz admissões, pessoas, ponto e ausências das empresas-cliente, e o candidato envia dados e documentos por um link no celular. Cada módulo liga e desliga conforme o que o cliente contrata.
+RH digital para empresas, da Praxis. O escritório conduz admissões, pessoas, ponto, ausências, folha de pagamento e rotinas de DP (saúde ocupacional, afastamentos) das empresas-cliente, e o candidato envia dados e documentos por um link no celular. Cada módulo liga e desliga conforme o que o cliente contrata.
 
-O app tem três partes, todas ligadas a partir desta pasta:
+O projeto tem quatro partes, todas ligadas a partir desta pasta:
 
 - **backend/**: API em NestJS 11 com Prisma 6, em cima de Postgres 16.
-- **frontend/**: painel e portal do candidato em Angular 20.
+- **frontend/**: painel e portal do candidato em Angular 20 (app na raiz do domínio; a API fica em `/api` na mesma origem).
+- **landing/**: página pública do produto em Angular, servida em `/` pela mesma imagem do front. O build de produção exige os dois links do Google Forms em `landing/src/environments/environment.ts` (ver `landing/README.md`).
 - **docker/** e **docker-compose.yml**: o banco local e, se você quiser, o app inteiro em containers.
 
 ## O que você precisa
