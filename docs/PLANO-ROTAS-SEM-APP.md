@@ -33,3 +33,12 @@ Branch `feat/rotas-sem-app` a partir da `develop`. A etapa 5 da landing (SEO) te
 
 ## Não verificado
 Nada foi implementado. O nginx da VPS não foi lido (só o do repositório); a aplicação na VPS é do dono.
+
+## Estado da implementação (2026-12-11)
+Feito em `feat/rotas-sem-app`: backend (link `/admissao/<token>`), front (baseHref `/`, interceptor `/api` por último na cadeia, Início em `/inicio`), nginx (landing em `/` e `/contratar`, API em `/api/`, `/app/*` 301, CSP por rota, cookie de renovação em `/api/auth`), e2e/harness sem `/app`, landing com "Entrar" para `/login`, domínio `rh.praxishq.com.br` e botões do Google Forms.
+
+**Regras fixadas na revisão de segurança:** `location ^~ /api/` (regex de arquivo estático não rouba `/api/x.xml`); redirecionamento de `/app/*` nunca para `//` nem `\\`; HTML do app nunca recebe a CSP da landing; sem script de terceiros na landing (connect-src só `self`).
+
+**Verificado:** nginx real com backend falso (matriz de curl) e com backend real (`rotas.e2e.ts`: login, recarga, renovação via `/api/auth/renovar`, logout, CSP e hash do `onload`); specs do front e da landing; harness visual da landing sem desvio; build do front e `tsc` do backend após o merge da develop.
+**NÃO verificado:** `docker build` real da imagem; nginx do host da VPS e Cloudflare; fluxos e2e antigos (seletores de UI desatualizados, falham também por causa da UI, não das rotas); fixture da Folha f2/f3; clique real nos botões do Forms.
+**Para publicar:** os dois links do Google Forms em `landing/src/environments/environment.ts` (o build de produção da landing falha enquanto forem placeholders); workflow da infra com `context: .` e `file: frontend/Dockerfile`.
