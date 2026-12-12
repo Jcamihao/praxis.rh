@@ -2,8 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   ViewEncapsulation,
+  inject,
 } from '@angular/core';
-import { LINK_DEMONSTRACAO } from '../../dominio/contato';
+import { LINKS_FORMULARIOS } from '../../../../nucleo/formularios/token-links-formularios';
 
 @Component({
   selector: 'section[prax-chamada-final]',
@@ -14,5 +15,5 @@ import { LINK_DEMONSTRACAO } from '../../dominio/contato';
   host: { class: 'cta inverse', 'aria-labelledby': 't-cta' },
 })
 export class ChamadaFinal {
-  protected readonly linkDemonstracao = LINK_DEMONSTRACAO;
+  protected readonly linkDemonstracao = inject(LINKS_FORMULARIOS).demonstracao;
 }

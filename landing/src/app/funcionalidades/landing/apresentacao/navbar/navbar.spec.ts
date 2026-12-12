@@ -1,6 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { LINKS_FORMULARIOS } from '../../../../nucleo/formularios/token-links-formularios';
 import { Navbar } from './navbar';
+
+const LINKS = {
+  demonstracao: 'https://forms.gle/abc123',
+  aviso: 'https://forms.gle/def456',
+};
 
 describe('Navbar', () => {
   let raiz: HTMLElement;
@@ -8,6 +14,9 @@ describe('Navbar', () => {
   let menu: HTMLElement;
 
   beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: LINKS_FORMULARIOS, useValue: LINKS }],
+    });
     vi.stubGlobal('matchMedia', () => ({
       matches: false,
       addEventListener: () => undefined,
@@ -37,6 +46,15 @@ describe('Navbar', () => {
     );
     expect(raiz.querySelector('a[data-demo]')?.textContent).toBe(
       'Agendar demonstração',
+    );
+    expect(raiz.querySelector('a[data-demo]')?.getAttribute('href')).toBe(
+      LINKS.demonstracao,
+    );
+    expect(raiz.querySelector('a[data-demo]')?.getAttribute('target')).toBe(
+      '_blank',
+    );
+    expect(raiz.querySelector('a[data-demo]')?.getAttribute('rel')).toBe(
+      'noopener noreferrer',
     );
   });
 

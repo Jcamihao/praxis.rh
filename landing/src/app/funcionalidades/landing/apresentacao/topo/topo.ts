@@ -2,9 +2,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   ViewEncapsulation,
+  inject,
 } from '@angular/core';
 import { PalcoTela } from '../../../../compartilhado/apresentacao/palco-tela/palco-tela';
-import { LINK_DEMONSTRACAO } from '../../dominio/contato';
+import { LINKS_FORMULARIOS } from '../../../../nucleo/formularios/token-links-formularios';
 import type { TelaApp } from '../../dominio/tela-app';
 
 @Component({
@@ -17,7 +18,7 @@ import type { TelaApp } from '../../dominio/tela-app';
   host: { class: 'hero inverse', 'aria-labelledby': 'titulo' },
 })
 export class Topo {
-  protected readonly linkDemonstracao = LINK_DEMONSTRACAO;
+  protected readonly linkDemonstracao = inject(LINKS_FORMULARIOS).demonstracao;
   protected readonly tela: TelaApp = {
     slug: 'inicio',
     altDesktop:

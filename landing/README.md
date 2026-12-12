@@ -2,7 +2,7 @@
 
 ## Links dos formulários (Google Forms)
 
-A landing não coleta dados. Os botões "Abrir formulário" (`/contratar`) e "Quero ser avisado" (seção Em breve) abrem um Google Forms em nova aba.
+A landing não coleta dados. Os botões "Abrir formulário" (`/contratar`) e "Quero ser avisado" (seção Em breve) abrem um Google Forms em nova aba. Os CTAs "Agendar demonstração" (navbar, topo e chamada final) usam o link `demonstracao`.
 
 Preencha os 2 links em `src/environments/environment.ts` (produção), chave `linksFormularios`:
 

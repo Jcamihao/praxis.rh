@@ -11,7 +11,7 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { LINK_DEMONSTRACAO } from '../../dominio/contato';
+import { LINKS_FORMULARIOS } from '../../../../nucleo/formularios/token-links-formularios';
 import {
   observarLarguraDesktop,
   observarRolagem,
@@ -49,7 +49,7 @@ export class Navbar {
     { id: 'seguranca', rotulo: 'Segurança' },
     { id: 'perguntas', rotulo: 'Perguntas' },
   ];
-  protected readonly linkDemonstracao = LINK_DEMONSTRACAO;
+  protected readonly linkDemonstracao = inject(LINKS_FORMULARIOS).demonstracao;
 
   protected readonly menuAberto = signal(false);
   protected readonly rolou = signal(false);
