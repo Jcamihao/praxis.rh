@@ -451,12 +451,9 @@ describe('encerrar afastamento (PATCH fim)', () => {
 
   it('fecha com fim anterior ao inicio do seguinte; reencerrar 409; auditoria ALTEROU', async () => {
     const fechado = corpo<AfastamentoDto>(
-      await enviar(
-        'patch',
-        `/dp/afastamentos/${afastEnc}/fim`,
-        adminA,
-        { fim: '2026-08-31' },
-      ).expect(200),
+      await enviar('patch', `/dp/afastamentos/${afastEnc}/fim`, adminA, {
+        fim: '2026-08-31',
+      }).expect(200),
     );
     expect(fechado.fim).toBe('2026-08-31');
     expect(fechado.prazo).toMatchObject({
@@ -483,17 +480,11 @@ describe('encerrar afastamento (PATCH fim)', () => {
       { fim: '2026-08-31' },
     ).expect(404);
     expect(mensagem(sumido)).toBe('afastamento nao encontrado');
-    await enviar(
-      'patch',
-      '/dp/afastamentos/nao-eh-uuid/fim',
-      adminA,
-      { fim: '2026-08-31' },
-    ).expect(400);
-    await enviar(
-      'patch',
-      `/dp/afastamentos/${afastEnc}/fim`,
-      semDp,
-      { fim: '2026-08-31' },
-    ).expect(403);
+    await enviar('patch', '/dp/afastamentos/nao-eh-uuid/fim', adminA, {
+      fim: '2026-08-31',
+    }).expect(400);
+    await enviar('patch', `/dp/afastamentos/${afastEnc}/fim`, semDp, {
+      fim: '2026-08-31',
+    }).expect(403);
   });
 });

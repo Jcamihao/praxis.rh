@@ -24,7 +24,6 @@ import {
   cifrarEspecie,
   cifrarObservacao,
   exigirAusencia,
-  ausenciasQueOcupam,
   paraDtoAusencia,
   travarVinculo,
   Tx,
@@ -150,7 +149,7 @@ export class AusenciasService {
           'Ausencia',
           id,
         );
-        const resposta = await this.paraDto(escritorioId, criada);
+        const resposta = this.paraDto(escritorioId, criada);
         return alerta === null ? resposta : { ...resposta, alerta };
       },
       { usuarioId },
