@@ -1,67 +1,8 @@
 {
-  "/auth": {
+  "/api": {
     "target": "http://127.0.0.1:3000",
-    "changeOrigin": false,
-    "secure": false
-  },
-  "/configuracao-lembretes": {
-    "target": "http://127.0.0.1:3000",
-    "changeOrigin": false,
-    "secure": false
-  },
-  "/lembretes-enviados": {
-    "target": "http://127.0.0.1:3000",
-    "changeOrigin": false,
-    "secure": false
-  },
-  "/admissoes": {
-    "target": "http://127.0.0.1:3000",
-    "changeOrigin": false,
-    "secure": false
-  },
-  "/empresas": {
-    "target": "http://127.0.0.1:3000",
-    "changeOrigin": false,
-    "secure": false
-  },
-  "/pessoas": {
-    "target": "http://127.0.0.1:3000",
-    "changeOrigin": false,
-    "secure": false
-  },
-  "/saude": {
-    "target": "http://127.0.0.1:3000",
-    "changeOrigin": false,
-    "secure": false
-  },
-  "/vinculos": {
-    "target": "http://127.0.0.1:3000",
-    "changeOrigin": false,
-    "secure": false
-  },
-  "/inicio": {
-    "target": "http://127.0.0.1:3000",
-    "changeOrigin": false,
-    "secure": false
-  },
-  "/ponto": {
-    "target": "http://127.0.0.1:3000",
-    "changeOrigin": false,
-    "secure": false
-  },
-  "/ausencias": {
-    "target": "http://127.0.0.1:3000",
-    "changeOrigin": false,
-    "secure": false
-  },
-  "/lembretes": {
-    "target": "http://127.0.0.1:3000",
-    "changeOrigin": false,
-    "secure": false
-  },
-  "/folha": {
-    "target": "http://127.0.0.1:3000",
-    "changeOrigin": false,
-    "secure": false
+    "pathRewrite": { "^/api": "" },
+    "secure": false,
+    "changeOrigin": false
   }
 }

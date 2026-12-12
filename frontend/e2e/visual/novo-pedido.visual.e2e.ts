@@ -36,7 +36,7 @@ test('mede o conteúdo do diálogo Novo pedido no viewport da referência', asyn
 
   await page.clock.setFixedTime(DATA_FIXA);
   await mockarApi(page, referencia.url);
-  await page.route('**/vinculos/*/saldo-ferias', (rota) => rota.fulfill({ json: saldoDoPrototipo }));
+  await page.route('**/api/vinculos/*/saldo-ferias', (rota) => rota.fulfill({ json: saldoDoPrototipo }));
 
   if (info.project.name === 'celular') {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -52,7 +52,7 @@ test('mede o conteúdo do diálogo Novo pedido no viewport da referência', asyn
   const ref = await referenciaDialogo.screenshot();
 
   await page.setViewportSize(viewport);
-  await page.goto('/app/ausencias');
+  await page.goto('/ausencias');
   await expect(page.getByRole('heading', { name: 'Pedidos' })).toBeVisible();
   await page.getByRole('button', { name: nomeDoBotao, exact: true }).click();
   const appDialogo = page.getByRole('dialog', { name: /^Novo pedido/ });

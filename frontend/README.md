@@ -1,6 +1,6 @@
 # Front do analista (praxis.rh)
 
-SPA Angular 20 (standalone, signals) do painel do escritório. Serve em `/app/`;
+SPA Angular 20 (standalone, signals) do painel do escritório. Serve na raiz (`/`);
 a API fica na mesma origem, na raiz (`/auth`, `/admissoes`, `/empresas`, `/pessoas`, `/saude`).
 
 ## Como rodar em dev
@@ -9,7 +9,7 @@ a API fica na mesma origem, na raiz (`/auth`, `/admissoes`, `/empresas`, `/pesso
    `PRAXIS_RH_ORIGENS` incluindo `http://localhost:4200` (o proxy do dev mantém a
    `Origin` do navegador — `changeOrigin: false` de propósito, senão o CSRF reprova).
 2. `npm install`
-3. `npm start` → `http://localhost:4200/app/` (o proxy `proxy.conf.json` encaminha as rotas da API).
+3. `npm start` → `http://localhost:4200/` (o proxy `proxy.conf.json` encaminha `/api` para a API).
 
 Cookies `SameSite=Strict`: o front só funciona na mesma origem da API (dev via proxy;
 produção servindo `dist/frontend/browser` atrás do mesmo host).
@@ -48,21 +48,20 @@ Red Hat Display e Red Hat Text, TTF variável, licença SIL OFL 1.1 (cópias em
 
 ## Candidato (link público)
 
-Rota `/app/admissao/<token>`, fora da moldura e sem login. O token fica só em memória (`TokenDoLink`): a página o tira da barra com `Location.replaceState`, e recarregar leva à tela de link inválido. As chamadas `/publico/*` não levam cookie nem `x-csrf-token`. Os cabeçalhos `Referrer-Policy: no-referrer` e `X-Robots-Tag: noindex` ficam no `index.html` e no servidor do e2e.
+Rota `/admissao/<token>`, fora da moldura e sem login. O token fica só em memória (`TokenDoLink`): a página o tira da barra com `Location.replaceState`, e recarregar leva à tela de link inválido. As chamadas `/publico/*` não levam cookie nem `x-csrf-token`. Os cabeçalhos `Referrer-Policy: no-referrer` e `X-Robots-Tag: noindex` ficam no `index.html` e no servidor do e2e.
 
 ## Testes e2e (Playwright)
 
 - Executor: `@playwright/test` pinado em 1.65.2 (sem `^`), só Chromium, um worker, sem paralelismo.
 - Config: `playwright.config.ts`, dois projetos: `desktop` (1440x900) e `celular` (390x844, `isMobile`). Fluxo do analista: `e2e/fluxo-analista.e2e.ts` (só desktop: dados compartilhados). Fluxo do candidato: `e2e/fluxo-candidato.e2e.ts` (roda nos dois, cada um com empresa e admissão próprias). Helpers comuns: `e2e/comum.ts`.
-- Servidor do front: `e2e/servidor.mjs`. Serve o build de produção em `/app/` e faz proxy de
-  `/auth`, `/admissoes`, `/empresas`, `/pessoas`, `/publico` e `/saude` para o Nest, na mesma origem
-  (cookies SameSite=Strict). Sem dependências além do Node.
+- Servidor do front: `e2e/servidor.mjs`. Serve o build de produção na raiz (`/`) e repassa `/api/*` ao Nest sem o prefixo `/api`, na mesma
+  origem (cookies SameSite=Strict), reescrevendo o `Path` do cookie `/auth` para `/api/auth` como o nginx. Sem dependências além do Node.
 - Chromium: `npx playwright install chromium`. No Linux, se faltar `libasound.so.2` e não houver
   root, `apt-get download libasound2t64`, `dpkg -x` numa pasta própria e `LD_LIBRARY_PATH` só para o teste.
 
 Rodada (banco novo a cada uma; portas 5437, 3210 e 3200 precisam estar livres):
 
-1. Build: `npm run build` no `backend/` (gera `dist/main.js`) e `npx ng build` aqui (o `angular.json` já usa `baseHref` `/app/`).
+1. Build: `npm run build` no `backend/` (gera `dist/main.js`) e `npx ng build` aqui (o `angular.json` já usa `baseHref` `/`).
 2. Postgres descartável: `docker run -d --rm --name praxis-rh-e2e-pg --memory 384m --cpus 0.5 -e POSTGRES_PASSWORD=<gerada> -p 127.0.0.1:5437:5432 -v <raiz>/docker/initdb:/docker-entrypoint-initdb.d:ro postgres:16-alpine`.
 3. Migrations, no `backend/`: `DATABASE_URL=<papel app> DATABASE_URL_OWNER=<papel owner> npx prisma migrate deploy`.
 4. Escritório e ADMIN: `PRAXIS_RH_ADMIN_SENHA=<gerada> DATABASE_URL_OWNER=<owner> node dist/ferramentas/criar-escritorio.js --nome "..." --email "..." --nome-admin "..."`.

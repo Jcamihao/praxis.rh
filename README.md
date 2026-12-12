@@ -22,10 +22,10 @@ npm run escritorio:criar -- --nome "Meu escritório" --email "admin@exemplo.com"
 ```
 
 1. `npm run setup` cria o `.env` (com chave mestra e segredo de sessão gerados na hora), instala as dependências do backend e do front, sobe o Postgres e aplica as migrations.
-2. `npm run dev` sobe o banco, aplica migrations pendentes e liga backend e front lado a lado. O app abre em **http://localhost:4200/app/** (a API fica em http://localhost:3000). Ctrl+C derruba os dois.
+2. `npm run dev` sobe o banco, aplica migrations pendentes e liga backend e front lado a lado. O app abre em **http://localhost:4200/** (a API fica em http://localhost:3000). Ctrl+C derruba os dois.
 3. `npm run escritorio:criar` cria o escritório e o primeiro administrador. Não existe cadastro público de escritório. A senha é pedida no terminal (ou vem de `PRAXIS_RH_ADMIN_SENHA`) e nunca aparece na tela.
 
-Depois entre em http://localhost:4200/app/ com o e-mail e a senha do administrador.
+Depois entre em http://localhost:4200/ com o e-mail e a senha do administrador.
 
 ## Tudo em containers
 

@@ -27,11 +27,11 @@ test.afterAll(async () => {
 });
 
 async function abrirApp(pagina: Page): Promise<void> {
-  await pagina.route('**/auth/eu', (rota) => rota.fulfill({ json: PERFIL }));
-  await pagina.route(/\/(inicio|pessoas|admissoes|ponto|ausencias|lembretes|empresas|folha)(\/|$|\?)/, (rota) =>
-    rota.request().url().includes('/app/') ? rota.continue() : rota.fulfill({ status: 500, json: {} }),
+  await pagina.route('**/api/auth/eu', (rota) => rota.fulfill({ json: PERFIL }));
+  await pagina.route(/\/api\/(inicio|pessoas|admissoes|ponto|ausencias|lembretes|empresas|folha)(\/|$|\?)/, (rota) =>
+    rota.fulfill({ status: 500, json: {} }),
   );
-  await pagina.goto('/app/');
+  await pagina.goto('/inicio');
   await pagina.locator('header.topo').waitFor();
   await pagina.waitForTimeout(500);
 }

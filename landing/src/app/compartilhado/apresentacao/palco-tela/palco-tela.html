@@ -1,0 +1,28 @@
+<figure class="browser">
+  <div class="browser-bar" aria-hidden="true">
+    <i></i><i></i><i></i><span>rh.praxishq.com.br</span>
+  </div>
+  <img
+    [src]="srcDesktop()"
+    [attr.srcset]="srcsetDesktop()"
+    sizes="(min-width: 1000px) 640px, 90vw"
+    width="1600"
+    height="1000"
+    [attr.loading]="carregamento()"
+    [attr.decoding]="decodificacao()"
+    [alt]="tela().altDesktop"
+  />
+</figure>
+<figure class="phone">
+  <img
+    [src]="srcCelular()"
+    [attr.srcset]="srcsetCelular()"
+    sizes="(min-width: 760px) 200px, 280px"
+    width="390"
+    height="844"
+    [attr.fetchpriority]="prioridade()"
+    [attr.loading]="carregamento()"
+    [attr.decoding]="decodificacao()"
+    [alt]="tela().altCelular"
+  />
+</figure>

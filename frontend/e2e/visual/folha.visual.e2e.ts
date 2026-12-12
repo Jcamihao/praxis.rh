@@ -23,7 +23,7 @@ import { TELAS, type Tela } from './telas';
 // O protótipo da Folha traz o próprio kit mobile (chip "Celular"): a moldura de celular dele vira página inteira aqui.
 const TELA = (id: string): Tela => TELAS.find((t) => t.id === id) as Tela;
 const CONSULTA = `empresaClienteId=${EMPRESA.id}&ano=2026`;
-const BASE_COMPETENCIA = `/app/folha/competencias/${COMPETENCIA_ID}`;
+const BASE_COMPETENCIA = `/folha/competencias/${COMPETENCIA_ID}`;
 // Faixas medidas em separado quando o protótipo mostra dados que o backend não entrega (ver docs/RELATORIO-FRONT-REFERENCIA.md):
 // "antes" vai do fim da moldura até o título da seção-âncora; "depois" vai da seção-âncora até o fim.
 const ANCORAS: Record<string, { topo: string; baixo: string }> = {
@@ -44,7 +44,7 @@ const MEDIDAS = [
   {
     nome: 'folha-f1',
     tela: TELA('comp'),
-    rota: '/app/folha',
+    rota: '/folha',
     preparar: async () => undefined,
   },
   {

@@ -40,13 +40,13 @@ test('mede Configurações com os dados do protótipo', async ({ page }, info) =
   const celular = info.project.name === 'celular';
   await mockarApi(page, referencia.url);
   // O hero da referência diz "Contabil Base" (com espaço); o mock padrão escreve "Contabilbase".
-  await page.route('**/auth/eu', (rota) =>
+  await page.route('**/api/auth/eu', (rota) =>
     rota.fulfill({ json: PERFIL_CONTABIL_BASE }),
   );
-  await page.route('**/configuracao-lembretes', (rota) =>
+  await page.route('**/api/configuracao-lembretes', (rota) =>
     rota.fulfill({ json: CONFIGURACAO_LEMBRETES }),
   );
-  await page.route('**/lembretes-enviados*', (rota) =>
+  await page.route('**/api/lembretes-enviados*', (rota) =>
     rota.fulfill({ json: LEMBRETES_ENVIADOS }),
   );
 
@@ -95,7 +95,7 @@ test('mede Configurações com os dados do protótipo', async ({ page }, info) =
     : await page.screenshot({ fullPage: true });
 
   await page.setViewportSize(viewport);
-  await page.goto('/app/configuracoes');
+  await page.goto('/configuracoes');
   await page.addStyleTag({
     content: 'nav.barra { display: none !important; }',
   });

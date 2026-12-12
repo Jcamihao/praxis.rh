@@ -20,7 +20,7 @@ test('Início: frases, linha do tempo, pedidos e ponto pendente', async ({
   isMobile,
 }) => {
   await entrar(page, ADMIN);
-  await expect(page).toHaveURL(/\/app\/$/);
+  await expect(page).toHaveURL(/\/inicio$/);
 
   const primeiroNome = (await nomeDoUsuario(ADMIN)).split(' ')[0];
   await expect(page.locator('.saudacao')).toHaveText(
@@ -120,7 +120,7 @@ test('Pessoas: contadores, áreas numeradas, filtros, busca e linha aberta', asy
 }) => {
   await entrar(page, ADMIN);
   await page.getByRole('link', { name: 'Pessoas', exact: true }).click();
-  await expect(page).toHaveURL(/\/app\/pessoas$/);
+  await expect(page).toHaveURL(/\/pessoas$/);
   await expect(
     page.getByRole('heading', { level: 1, name: /^Pessoas/ }),
   ).toBeVisible();
@@ -219,7 +219,7 @@ test('Pessoas: contadores, áreas numeradas, filtros, busca e linha aberta', asy
 
 test('ANALISTA também entra no Início e vê Pessoas', async ({ page }) => {
   await entrar(page, ANALISTA);
-  await expect(page).toHaveURL(/\/app\/$/);
+  await expect(page).toHaveURL(/\/inicio$/);
   await expect(page.locator('.frases a').first()).toContainText('na empresa.');
   await expect(
     page.getByRole('link', { name: 'Pessoas', exact: true }),
@@ -314,7 +314,7 @@ test.describe('estados da tela', () => {
     page,
   }) => {
     await entrar(page, ADMIN);
-    await page.route('**/inicio', async (rota) => {
+    await page.route('**/api/inicio', async (rota) => {
       await new Promise((r) => setTimeout(r, 800));
       await rota.fulfill({
         status: 429,
@@ -328,8 +328,8 @@ test.describe('estados da tela', () => {
       'Muitas tentativas. Tente de novo em 30 segundos.',
     );
 
-    await page.unroute('**/inicio');
-    await page.route('**/inicio', (rota) =>
+    await page.unroute('**/api/inicio');
+    await page.route('**/api/inicio', (rota) =>
       rota.fulfill({ status: 403, json: { message: 'x' } }),
     );
     await page.getByRole('button', { name: 'Tentar de novo' }).click();
@@ -337,7 +337,7 @@ test.describe('estados da tela', () => {
       'Você não tem acesso a este módulo. Fale com o administrador.',
     );
 
-    await page.unroute('**/inicio');
+    await page.unroute('**/api/inicio');
     await page.getByRole('button', { name: 'Tentar de novo' }).click();
     await expect(page.locator('.frases a').first()).toContainText(
       'na empresa.',
@@ -348,18 +348,18 @@ test.describe('estados da tela', () => {
     page,
   }) => {
     await entrar(page, ADMIN);
-    await page.route('**/pessoas/painel*', (rota) =>
+    await page.route('**/api/pessoas/painel*', (rota) =>
       rota.fulfill({ status: 500, json: { message: 'x' } }),
     );
     await page.goto('pessoas');
     await expect(page.getByRole('alert')).toContainText(
       'Não deu para carregar as pessoas. Tente de novo.',
     );
-    await page.unroute('**/pessoas/painel*');
+    await page.unroute('**/api/pessoas/painel*');
     await page.getByRole('button', { name: 'Tentar de novo' }).click();
     await expect(linhas(page)).toHaveCount(PESSOAS.length);
 
-    await page.route('**/pessoas/painel*', (rota) =>
+    await page.route('**/api/pessoas/painel*', (rota) =>
       rota.fulfill({
         json: {
           data: '2026-12-05',
@@ -382,10 +382,10 @@ test.describe('estados da tela', () => {
     page,
   }) => {
     await entrar(page, ADMIN);
-    await page.route('**/inicio', (rota) =>
+    await page.route('**/api/inicio', (rota) =>
       rota.fulfill({ status: 401, json: { message: 'x' } }),
     );
-    await page.route('**/auth/renovar', (rota) =>
+    await page.route('**/api/auth/renovar', (rota) =>
       rota.fulfill({ status: 401, json: { message: 'x' } }),
     );
     await page.goto('./');

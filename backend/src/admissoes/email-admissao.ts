@@ -1,5 +1,5 @@
 // Corpo dos e-mails ao candidato (mensageria M2). Texto puro, pt-BR, sem HTML: o link do
-// candidato vive no front em /app/admissao/<token> (CONTRATO-R1, secao 6). A base vem de
+// candidato vive no front em /admissao/<token> (CONTRATO-R1, secao 6). A base vem de
 // PRAXIS_RH_URL_APP; lida em tempo de chamada para o e2e poder apontar outro valor.
 import { diaCivil } from '../comum/datas';
 
@@ -10,7 +10,7 @@ export function urlLinkCandidato(token: string): string {
   const base = (
     process.env.PRAXIS_RH_URL_APP ?? 'http://localhost:4200'
   ).replace(/\/+$/, '');
-  return `${base}/app/admissao/${token}`;
+  return `${base}/admissao/${token}`;
 }
 
 function dataBrasil(data: Date): string {

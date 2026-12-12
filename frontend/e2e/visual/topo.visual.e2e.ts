@@ -22,33 +22,33 @@ import { TELAS, type Tela } from './telas';
 // O celular tem teste próprio (celular.visual.e2e.ts), contra o kit "praxis.rh Mobile.dc.html".
 const TELA = (id: string): Tela => TELAS.find((t) => t.id === id) as Tela;
 const TELAS_MEDIDAS = [
-  { nome: 'inicio', tela: TELA('inicio'), rota: '/app/' },
-  { nome: 'pessoas', tela: TELA('pessoas'), rota: '/app/pessoas' },
-  { nome: 'nova', tela: TELA('novaPessoa'), rota: '/app/pessoas/nova' },
-  { nome: 'pessoa', tela: TELA('pessoa'), rota: '/app/pessoas/PES-LUCAS' },
+  { nome: 'inicio', tela: TELA('inicio'), rota: '/inicio' },
+  { nome: 'pessoas', tela: TELA('pessoas'), rota: '/pessoas' },
+  { nome: 'nova', tela: TELA('novaPessoa'), rota: '/pessoas/nova' },
+  { nome: 'pessoa', tela: TELA('pessoa'), rota: '/pessoas/PES-LUCAS' },
   {
     nome: 'pessoa-vinculos',
     tela: TELA('pessoa'),
-    rota: '/app/pessoas/PES-LUCAS',
+    rota: '/pessoas/PES-LUCAS',
     aba: /^Vínculos/,
   },
   {
     nome: 'ponto',
     tela: TELA('ponto'),
-    rota: '/app/ponto',
+    rota: '/ponto',
     agora: new Date('2026-12-03T15:20:00-03:00'),
   },
   {
     nome: 'mes',
     tela: TELA('mes'),
-    rota: '/app/ponto/VIN-0003',
+    rota: '/ponto/VIN-0003',
     agora: new Date('2026-11-25T10:00:00-03:00'),
   },
-  { nome: 'ausencias', tela: TELA('ausencias'), rota: '/app/ausencias' },
+  { nome: 'ausencias', tela: TELA('ausencias'), rota: '/ausencias' },
   {
     nome: 'pessoa-admissoes',
     tela: TELA('pessoa'),
-    rota: '/app/pessoas/PES-LUCAS',
+    rota: '/pessoas/PES-LUCAS',
     aba: /^Admissões ligadas/,
   },
 ] as readonly {

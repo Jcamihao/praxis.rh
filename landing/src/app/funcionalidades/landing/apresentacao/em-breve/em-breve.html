@@ -1,0 +1,29 @@
+<div class="wrap sec-grid">
+  <div class="sec-head">
+    <span class="num">04</span>
+    <h2 id="t-breve">Em breve<span class="dot">.</span></h2>
+  </div>
+  <div class="soon inverse">
+    <div>
+      <h3>Folha e DP<span class="dot">.</span></h3>
+      <p class="soon-text">
+        Folha de pagamento e DP (departamento pessoal): módulos adicionais ao
+        Essencial.
+      </p>
+      <ul class="chips" aria-label="Módulos em breve">
+        @for (modulo of modulosEmBreve; track modulo) {
+          <li>{{ modulo }}</li>
+        }
+      </ul>
+    </div>
+    <div class="notify">
+      <a
+        class="btn btn-sky btn-lg"
+        [href]="links.aviso"
+        target="_blank"
+        rel="noopener noreferrer"
+        >Quero ser avisado</a
+      >
+    </div>
+  </div>
+</div>

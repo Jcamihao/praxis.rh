@@ -1,0 +1,15 @@
+<div class="wrap footer-inner">
+  <a class="logo" [href]="inicio()" [attr.aria-label]="rotuloInicio()"
+    >praxis<i aria-hidden="true"></i>rh</a
+  >
+  <ul aria-label="Rodapé">
+    <li>
+      <a [href]="linkEmail">{{ emailContato }}</a>
+    </li>
+    <li><a [href]="prefixoSecoes() + '#seguranca'">Segurança</a></li>
+    <li><a [href]="prefixoSecoes() + '#perguntas'">Perguntas</a></li>
+  </ul>
+  <small
+    >© <span data-year>{{ ano }}</span> Praxis</small
+  >
+</div>

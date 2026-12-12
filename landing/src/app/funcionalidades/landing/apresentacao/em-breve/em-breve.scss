@@ -1,0 +1,61 @@
+/* 05 · Em breve */
+.soon {
+  background: var(--black);
+  color: var(--white);
+  border-radius: var(--r-card);
+  padding: 28px 22px;
+  display: grid;
+  gap: 24px;
+}
+.soon h3 {
+  font-size: clamp(26px, 5vw, 36px);
+}
+.soon .soon-text {
+  color: var(--ink-text-2);
+  margin-top: 10px;
+  font-size: 17px;
+  max-width: 30em;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+  list-style: none;
+  padding: 0;
+}
+.chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  background: var(--ink-900);
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 500;
+}
+.chips li::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--sky);
+}
+@media (min-width: 900px) {
+  .soon {
+    padding: 40px;
+    gap: 32px;
+  }
+  .notify {
+    max-width: 560px;
+  }
+}
+
+/* Em breve: botão do formulário de aviso */
+.notify {
+  display: grid;
+}
+.notify .btn {
+  justify-self: start;
+}

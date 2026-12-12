@@ -38,7 +38,7 @@ test('mede a lista de Empresas com os dados da referência Painel', async ({
   const celular = info.project.name === 'celular';
   await mockarApi(page, referencia.url);
   // A lista do app é paginada: a rota com query manda as seis empresas da referência.
-  await page.route('**/empresas?*', (rota) =>
+  await page.route('**/api/empresas?*', (rota) =>
     rota.fulfill({ json: EMPRESAS_PAINEL }),
   );
 
@@ -86,7 +86,7 @@ test('mede a lista de Empresas com os dados da referência Painel', async ({
     : await page.screenshot({ fullPage: true });
 
   await page.setViewportSize(viewport);
-  await page.goto('/app/empresas');
+  await page.goto('/empresas');
   await page.addStyleTag({
     content: 'nav.barra { display: none !important; }',
   });

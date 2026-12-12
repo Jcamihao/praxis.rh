@@ -1,0 +1,85 @@
+/* ---------- Telas do app ---------- */
+.stage {
+  position: relative;
+  margin-top: 44px;
+}
+.browser {
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--ink-900);
+  box-shadow:
+    0 0 0 1px var(--ink-800),
+    0 40px 80px -30px rgba(0, 0, 0, 0.45);
+}
+.browser-bar {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+}
+.browser-bar i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink-700);
+}
+.browser-bar span {
+  margin: 0 auto;
+  padding: 2px 14px;
+  border-radius: var(--r-pill);
+  background: var(--black);
+  color: var(--ink-text-3);
+  font-size: 11px;
+  transform: translateX(-20px);
+}
+.browser img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top;
+}
+.phone {
+  padding: 7px;
+  border-radius: 38px;
+  background: var(--ink-900);
+  box-shadow:
+    0 0 0 1px var(--ink-700),
+    0 30px 60px -24px rgba(0, 0, 0, 0.5);
+}
+.phone img {
+  width: 100%;
+  border-radius: 31px;
+  aspect-ratio: 390 / 700;
+  object-fit: cover;
+  object-position: top;
+}
+/* Celular: só a tela do celular, centralizada */
+.stage .browser {
+  display: none;
+}
+.stage .phone {
+  width: min(280px, 76%);
+  margin: 0 auto;
+}
+@media (min-width: 760px) {
+  .stage {
+    padding: 0 9% 5% 0;
+  }
+  .stage .browser {
+    display: block;
+  }
+  .stage .phone {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 21%;
+    margin: 0;
+    padding: 5px;
+    border-radius: 30px;
+  }
+  .stage .phone img {
+    border-radius: 25px;
+    aspect-ratio: 780 / 1688;
+  }
+}

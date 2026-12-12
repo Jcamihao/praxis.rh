@@ -23,7 +23,7 @@ describe('TelaSemAcesso', () => {
     );
     const voltar = tela.querySelector<HTMLAnchorElement>('a.inicio')!;
     expect(voltar.textContent?.trim()).toBe('Voltar ao Início');
-    expect(voltar.getAttribute('href')).toBe('/');
+    expect(voltar.getAttribute('href')).toBe('/inicio');
     expect(tela.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
   });
 });

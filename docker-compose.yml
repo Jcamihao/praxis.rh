@@ -64,10 +64,13 @@ services:
       retries: 20
       start_period: 5s
 
-  # Serve o Angular em /app/ e repassa a API para o backend na MESMA origem (cookies SameSite=Strict).
+  # Serve a landing (/ e /contratar) e o Angular na raiz; repassa /api/ para o backend na MESMA origem (cookies SameSite=Strict).
+    # Contexto na raiz do repositorio: a imagem constroi o front e a landing.
   frontend:
     profiles: ['app']
-    build: ./frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
     ports:
       - '127.0.0.1:${PRAXIS_RH_PORTA_APP:-8080}:80'
     depends_on:

@@ -72,7 +72,7 @@ describe('TelaLogin', () => {
     await submeter();
 
     expect(entrar).toHaveBeenCalledWith('ana@escritorio.com', 'senha-123');
-    expect(irPara).toHaveBeenCalledWith(['/']);
+    expect(irPara).toHaveBeenCalledWith(['/inicio']);
   });
 
   it('401 mostra a mesma mensagem para os dois campos', async () => {

@@ -128,7 +128,7 @@ test.describe('fluxo do candidato', () => {
     page,
   }) => {
     await abrirLink(page, estado.token);
-    await expect(page).toHaveURL(/\/app\/admissao\/?$/);
+    await expect(page).toHaveURL(/\/admissao\/?$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
       'Sua admissão',
     );
@@ -393,7 +393,7 @@ async function simularAbertura(
   admissao: ReturnType<typeof admissaoSimulada>,
 ): Promise<void> {
   let chamadas = 0;
-  await pagina.route(/\/publico\/admissao$/, (rota) => {
+  await pagina.route(/\/api\/publico\/admissao$/, (rota) => {
     const desfecho = sequencia[Math.min(chamadas, sequencia.length - 1)];
     chamadas += 1;
     const sucesso =
@@ -411,7 +411,7 @@ async function simularSalvarDados(
   pagina: Page,
   desfecho: Desfecho,
 ): Promise<void> {
-  await pagina.route(/\/publico\/admissao\/dados$/, (rota) =>
+  await pagina.route(/\/api\/publico\/admissao\/dados$/, (rota) =>
     responder(rota, desfecho),
   );
 }
@@ -420,7 +420,7 @@ async function simularEnvioDocumento(
   pagina: Page,
   desfecho: Desfecho,
 ): Promise<void> {
-  await pagina.route(/\/publico\/admissao\/documentos\//, (rota) =>
+  await pagina.route(/\/api\/publico\/admissao\/documentos\//, (rota) =>
     responder(rota, desfecho),
   );
 }

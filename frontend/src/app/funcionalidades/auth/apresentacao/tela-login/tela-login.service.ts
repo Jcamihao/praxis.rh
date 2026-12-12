@@ -21,7 +21,7 @@ export class TelaLoginService implements OnDestroy {
     this.erro.set(null);
     try {
       await this.entrar.executar(email, senha);
-      await this.router.navigate(['/']);
+      await this.router.navigate(['/inicio']);
     } catch (falha) {
       this.tratar(falha);
     } finally {

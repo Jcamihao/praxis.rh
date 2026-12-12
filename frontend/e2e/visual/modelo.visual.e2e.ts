@@ -39,10 +39,10 @@ test('mede o Modelo de documentos com os dados da referência Painel', async ({
   const celular = info.project.name === 'celular';
   await mockarApi(page, referencia.url);
   // A referência abre o modelo da primeira empresa (modEmp = 1): a mesma no app.
-  await page.route((url) => url.pathname === `/empresas/${EMPRESA_PAINEL.id}/modelo`, (rota) =>
+  await page.route((url) => url.pathname === `/api/empresas/${EMPRESA_PAINEL.id}/modelo`, (rota) =>
     rota.fulfill({ json: MODELO_PAINEL }),
   );
-  await page.route((url) => url.pathname === `/empresas/${EMPRESA_PAINEL.id}`, (rota) =>
+  await page.route((url) => url.pathname === `/api/empresas/${EMPRESA_PAINEL.id}`, (rota) =>
     rota.fulfill({ json: EMPRESA_PAINEL }),
   );
 
@@ -90,7 +90,7 @@ test('mede o Modelo de documentos com os dados da referência Painel', async ({
     : await page.screenshot({ fullPage: true });
 
   await page.setViewportSize(viewport);
-  await page.goto(`/app/empresas/${EMPRESA_PAINEL.id}/modelo`);
+  await page.goto(`/empresas/${EMPRESA_PAINEL.id}/modelo`);
   await page.addStyleTag({
     content: 'nav.barra { display: none !important; }',
   });

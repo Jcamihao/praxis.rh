@@ -10,7 +10,7 @@ export type Tela = {
 };
 
 export const TELAS: readonly Tela[] = [
-  { id: 'inicio', titulo: 'Início', arquivo: 'praxis.rh Dashboard.dc.html', tela: 'home', rotaApp: '/', perfil: 'admin' },
+  { id: 'inicio', titulo: 'Início', arquivo: 'praxis.rh Dashboard.dc.html', tela: 'home', rotaApp: '/inicio', perfil: 'admin' },
   { id: 'pessoas', titulo: 'Pessoas', arquivo: 'praxis.rh Dashboard.dc.html', tela: 'people', rotaApp: '/pessoas', perfil: 'admin' },
   { id: 'novaPessoa', titulo: 'Nova pessoa', arquivo: 'praxis.rh Rodada 3.dc.html', tela: 'nova', rotaApp: '/pessoas/nova', perfil: 'admin' },
   { id: 'pessoa', titulo: 'Detalhe da pessoa', arquivo: 'praxis.rh Rodada 3.dc.html', tela: 'pessoa', rotaApp: '/pessoas/:id', perfil: 'admin' },

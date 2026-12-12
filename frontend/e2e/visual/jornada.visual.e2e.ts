@@ -129,7 +129,7 @@ for (const projeto of ['desktop', 'celular'] as const) {
         ? { width: viewport.width, height: alturaDoPng(ref) + 200 }
         : viewport,
     );
-    await page.goto(`/app/ponto/${VINCULO_MES}/jornada`);
+    await page.goto(`/ponto/${VINCULO_MES}/jornada`);
     await page.addStyleTag({
       content: 'nav.barra { display: none !important; }',
     });
