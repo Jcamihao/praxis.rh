@@ -1,15 +1,12 @@
-import type { EnderecosFormularios } from '../app/nucleo/formularios/tipo-formulario';
-
-/* Build de produção (padrão do `ng build`). Troque os endereços pelos do serviço de formulários
-   (Formspree, Getform, Basin...). Os dados vão no corpo de um POST em JSON, nunca na URL.
-   Com "SEU_ID" ou vazio, o envio falha de forma visível: nada é simulado em produção. */
+/* Build de produção (padrão do `ng build`). Troque os dois links pelos dos Google Forms do dono.
+   O build FALHA enquanto algum link for placeholder ("SEU_ID") ou não for do Google Forms. */
 export const environment: {
   readonly producao: boolean;
-  readonly enderecosFormularios: EnderecosFormularios;
+  readonly linksFormularios: { demonstracao: string; aviso: string };
 } = {
   producao: true,
-  enderecosFormularios: {
-    aviso: 'https://formspree.io/f/SEU_ID_AVISO',
-    contratar: 'https://formspree.io/f/SEU_ID_CONTRATAR',
+  linksFormularios: {
+    demonstracao: 'https://forms.gle/SEU_ID_DEMONSTRACAO',
+    aviso: 'https://forms.gle/SEU_ID_AVISO',
   },
 };

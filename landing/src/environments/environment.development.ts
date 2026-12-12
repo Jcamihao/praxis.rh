@@ -1,14 +1,12 @@
-import type { EnderecosFormularios } from '../app/nucleo/formularios/tipo-formulario';
-
 /* Configuração de desenvolvimento (`ng serve`, `ng build --configuration development`, testes).
-   Com "SEU_ID" ou vazio, o envio é simulado e nada sai do navegador. */
+   Aceita placeholders: os botões abrem uma nova aba, nada é enviado. */
 export const environment: {
   readonly producao: boolean;
-  readonly enderecosFormularios: EnderecosFormularios;
+  readonly linksFormularios: { demonstracao: string; aviso: string };
 } = {
   producao: false,
-  enderecosFormularios: {
-    aviso: 'https://formspree.io/f/SEU_ID_AVISO',
-    contratar: 'https://formspree.io/f/SEU_ID_CONTRATAR',
+  linksFormularios: {
+    demonstracao: 'https://forms.gle/SEU_ID_DEMONSTRACAO',
+    aviso: 'https://forms.gle/SEU_ID_AVISO',
   },
 };

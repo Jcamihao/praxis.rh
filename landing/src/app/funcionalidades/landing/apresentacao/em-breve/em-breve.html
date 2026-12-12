@@ -16,99 +16,14 @@
         }
       </ul>
     </div>
-    <form
-      class="notify"
-      id="form-aviso"
-      novalidate
-      data-form="aviso"
-      method="post"
-      action="#"
-      (submit)="aoEnviar($event)"
-    >
-      <label for="aviso-email" class="field"
-        ><span class="label">Seu e-mail</span></label
+    <div class="notify">
+      <a
+        class="btn btn-sky btn-lg"
+        [href]="links.aviso"
+        target="_blank"
+        rel="noopener noreferrer"
+        >Quero ser avisado</a
       >
-      <div class="row">
-        <input
-          class="input"
-          id="aviso-email"
-          name="email"
-          type="email"
-          inputmode="email"
-          autocomplete="email"
-          placeholder="voce@empresa.com.br"
-          required
-          aria-describedby="aviso-email-erro"
-          [attr.aria-invalid]="sessao.invalido('email')"
-          (blur)="sessao.aoSair($event)"
-          (input)="sessao.aoAlterar($event)"
-        />
-        <button
-          class="btn btn-sky btn-lg"
-          type="submit"
-          [disabled]="sessao.enviando()"
-          [attr.aria-busy]="sessao.enviando() ? 'true' : null"
-        >
-          {{ sessao.enviando() ? 'Enviando…' : 'Quero ser avisado' }}
-        </button>
-      </div>
-      <p
-        class="error"
-        id="aviso-email-erro"
-        aria-live="polite"
-        [textContent]="sessao.erro('email')"
-      ></p>
-      <div class="hp" aria-hidden="true">
-        <label
-          >Não preencha<input
-            type="text"
-            name="_gotcha"
-            tabindex="-1"
-            autocomplete="off"
-        /></label>
-      </div>
-      <div
-        class="notice notice-ok"
-        role="status"
-        [attr.hidden]="avisado() ? null : ''"
-        data-ok
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M5 12.5l4.5 4.5L19 7.5" />
-        </svg>
-        <span
-          >Pronto. A gente avisa quando Folha e DP estiverem disponíveis.</span
-        >
-      </div>
-      <div
-        class="notice notice-err"
-        role="alert"
-        [attr.hidden]="sessao.falhou() ? null : ''"
-        data-err
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7.5v5.5M12 16.5v.01" />
-        </svg>
-        <span
-          >Não foi possível enviar agora. Tente de novo em alguns minutos.</span
-        >
-      </div>
-    </form>
+    </div>
   </div>
 </div>

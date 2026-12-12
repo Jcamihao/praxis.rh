@@ -1,4 +1,4 @@
-<a class="skip" href="#conteudo">Pular para o formulário</a>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
 
 <header prax-cabecalho-contratar></header>
 
@@ -7,15 +7,34 @@
     <div class="wrap">
       <h1>Contratar<span class="dot">.</span></h1>
       <p>
-        Preencha os dados da empresa. Com eles, a gente abre a sua conta no
-        Praxis RH.
+        Preencha o formulário. A gente agenda a demonstração e, depois, abre a
+        sua conta no Praxis RH.
       </p>
     </div>
   </section>
 
   <div class="form-wrap">
     <div class="wrap">
-      <div prax-formulario-contratar></div>
+      <div class="form-card">
+        <h2>Essencial</h2>
+        <p class="form-resumo">
+          Pessoas, Admissão, Férias e Ponto. Já incluído.
+        </p>
+        <ol class="passos">
+          <li>Preencha o formulário.</li>
+          <li>A Praxis agenda a demonstração.</li>
+          <li>Depois da demonstração, abrimos a sua conta.</li>
+        </ol>
+        <div class="form-actions">
+          <a
+            class="btn btn-dark btn-lg"
+            [href]="links.demonstracao"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Abrir formulário</a
+          >
+        </div>
+      </div>
     </div>
   </div>
 </main>

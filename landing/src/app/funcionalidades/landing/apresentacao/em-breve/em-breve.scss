@@ -52,44 +52,10 @@
   }
 }
 
-/* Em breve: formulário sobre fundo escuro */
+/* Em breve: botão do formulário de aviso */
 .notify {
   display: grid;
-  gap: 10px;
 }
-.notify .row {
-  display: grid;
-  gap: 10px;
-}
-.notify .input {
-  background: var(--ink-900);
-  border-color: var(--ink-700);
-  color: var(--white);
-}
-.notify .input::placeholder {
-  color: var(--ink-text-3);
-}
-.notify .input:hover {
-  border-color: var(--ink-text-3);
-}
-.notify .input:focus {
-  border-color: var(--white);
-  box-shadow:
-    0 0 0 1px var(--white),
-    0 0 0 4px rgba(56, 182, 255, 0.55);
-}
-.notify .input[aria-invalid='true'] {
-  border-color: var(--pastel-pink);
-  box-shadow: 0 0 0 1px var(--pastel-pink);
-}
-.notify .error {
-  color: var(--pastel-pink);
-}
-.notify label {
-  color: var(--ink-text-2);
-}
-@media (min-width: 520px) {
-  .notify .row {
-    grid-template-columns: 1fr auto;
-  }
+.notify .btn {
+  justify-self: start;
 }

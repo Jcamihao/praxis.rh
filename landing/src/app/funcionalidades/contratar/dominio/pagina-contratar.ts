@@ -8,8 +8,7 @@ import {
 
 export const PAGINA_CONTRATAR = {
   titulo: 'Contratar · Praxis RH',
-  descricao:
-    'Envie os dados da sua empresa para abrirmos a sua conta no Praxis RH.',
+  descricao: 'Preencha o formulário para pedir uma demonstração do Praxis RH.',
   robots: 'noindex, nofollow',
 } as const;
 
@@ -22,7 +21,7 @@ export const SEO_CONTRATAR: DadosSeo = {
     propriedade('og:title', 'Contratar o Praxis RH'),
     propriedade(
       'og:description',
-      'Envie os dados da sua empresa para abrirmos a sua conta.',
+      'Preencha o formulário para pedir uma demonstração.',
     ),
     propriedade('og:image', URL_IMAGEM_COMPARTILHAMENTO),
   ],
