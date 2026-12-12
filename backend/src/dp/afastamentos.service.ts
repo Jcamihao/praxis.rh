@@ -129,12 +129,10 @@ export class AfastamentosService {
     if (concomitante) {
       throw new ConflictException('afastamento em andamento');
     }
-    await this.exigirSemFerias(
-      tx,
-      escritorioId,
-      dto.vinculoId,
-      { inicio: dto.inicio, fim: dto.fim ?? null },
-    );
+    await this.exigirSemFerias(tx, escritorioId, dto.vinculoId, {
+      inicio: dto.inicio,
+      fim: dto.fim ?? null,
+    });
     const id = randomUUID();
     const criadoEm = new Date();
     await tx.afastamento.create({
@@ -300,12 +298,10 @@ export class AfastamentosService {
     if (dto.fim <= fimAtual) {
       throw new BadRequestException('prorrogacao nao avanca o fim');
     }
-    await this.exigirSemFerias(
-      tx,
-      escritorioId,
-      linha.vinculoId,
-      { inicio: diaCivil(atual.inicio), fim: dto.fim },
-    );
+    await this.exigirSemFerias(tx, escritorioId, linha.vinculoId, {
+      inicio: diaCivil(atual.inicio),
+      fim: dto.fim,
+    });
     await tx.afastamentoProrrogacao.create({
       data: {
         id: randomUUID(),
@@ -360,12 +356,10 @@ export class AfastamentosService {
       select: { id: true },
     });
     if (seguinte) throw new ConflictException('afastamento sobreposto');
-    await this.exigirSemFerias(
-      tx,
-      escritorioId,
-      linha.vinculoId,
-      { inicio, fim: dto.fim },
-    );
+    await this.exigirSemFerias(tx, escritorioId, linha.vinculoId, {
+      inicio,
+      fim: dto.fim,
+    });
     await tx.afastamento.update({
       where: { id },
       data: {

@@ -1,7 +1,4 @@
-import {
-  bloqueioParaAfastamento,
-  bloqueioParaAusencia,
-} from './bloqueios';
+import { bloqueioParaAfastamento, bloqueioParaAusencia } from './bloqueios';
 
 // O que o chamador filtra (afastamentos vivos, ferias que ocupam) entra nas listas; a regra
 // so decide sobreposicao e quem manda.
@@ -130,25 +127,22 @@ describe('bloqueioParaAusencia', () => {
 describe('bloqueioParaAfastamento', () => {
   it('overlap com ferias (qualquer ocupante) bloqueia', () => {
     expect(
-      bloqueioParaAfastamento(
-        { inicio: '2026-12-01', fim: null },
-        [FERIAS_GOZO],
-      ),
+      bloqueioParaAfastamento({ inicio: '2026-12-01', fim: null }, [
+        FERIAS_GOZO,
+      ]),
     ).toBe('vinculo tem ferias agendada ou em gozo');
     expect(
-      bloqueioParaAfastamento(
-        { inicio: '2026-12-01', fim: '2026-12-15' },
-        [FERIAS_GOZO],
-      ),
+      bloqueioParaAfastamento({ inicio: '2026-12-01', fim: '2026-12-15' }, [
+        FERIAS_GOZO,
+      ]),
     ).toBe('vinculo tem ferias agendada ou em gozo');
   });
 
   it('afastamento todo antes das ferias passa', () => {
     expect(
-      bloqueioParaAfastamento(
-        { inicio: '2026-11-01', fim: '2026-11-30' },
-        [FERIAS_GOZO],
-      ),
+      bloqueioParaAfastamento({ inicio: '2026-11-01', fim: '2026-11-30' }, [
+        FERIAS_GOZO,
+      ]),
     ).toBeNull();
   });
 });

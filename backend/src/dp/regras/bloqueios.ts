@@ -24,10 +24,7 @@ export function bloqueioParaAusencia(
       return { bloqueio: 'periodo ja coberto por afastamento', alerta: null };
     }
   }
-  if (
-    tipo !== 'FERIAS' &&
-    feriasEmGozo.some((f) => seSobpoem(periodo, f))
-  ) {
+  if (tipo !== 'FERIAS' && feriasEmGozo.some((f) => seSobpoem(periodo, f))) {
     return {
       bloqueio: null,
       alerta: 'atestado durante ferias: regra matizada, conferir com contador',
