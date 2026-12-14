@@ -55,6 +55,7 @@ export async function apagarEscritorios(ids: string[]): Promise<void> {
       await tx.ajusteBancoHoras.deleteMany({ where: { escritorioId: id } });
       await tx.marcacaoPonto.deleteMany({ where: { escritorioId: id } });
       await tx.jornadaVinculo.deleteMany({ where: { escritorioId: id } });
+      await tx.assinaturaDocumento.deleteMany({ where: { escritorioId: id } });
       await tx.diaNaoUtil.deleteMany({ where: { escritorioId: id } });
       await tx.ausencia.deleteMany({ where: { escritorioId: id } });
       // Folha: mestre referencia Vinculo e Usuario (FK RESTRICT); filhos do mestre antes dele.

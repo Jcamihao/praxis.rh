@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   Header,
+  NotFoundException,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -47,6 +48,32 @@ export class PgrController {
     return gravarFolha(this.tenant, ator, (tx) =>
       this.pgr.atualizar(tx, ator, id, dto),
     );
+  }
+
+  @Post(':id/assinar')
+  @Header('Cache-Control', 'no-store')
+  assinar(
+    @UsuarioAtual() ator: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return gravarFolha(this.tenant, ator, (tx) =>
+      this.pgr.assinar(tx, ator, id),
+    );
+  }
+
+  @Get(':id/assinatura')
+  @Header('Cache-Control', 'no-store')
+  async assinatura(
+    @UsuarioAtual() ator: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    const assinatura = await this.tenant.run(
+      ator.escritorioId,
+      (tx) => this.pgr.assinatura(tx, ator, id),
+      { usuarioId: ator.usuarioId },
+    );
+    if (!assinatura) throw new NotFoundException('pgr sem assinatura');
+    return assinatura;
   }
 
   @Get()

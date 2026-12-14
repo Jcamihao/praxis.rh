@@ -21,6 +21,7 @@ import {
   TAMANHO_MAXIMO_ARQUIVO,
 } from '../documentos/tipo-arquivo';
 import { CriptografiaService } from '../criptografia/criptografia.service';
+import { AssinaturaService, type AssinaturaDto } from './assinatura.service';
 import { decifrarEspecie } from './campos-afastamento';
 import { ESPECIES_AFASTAMENTO, type EspecieAfastamento } from './regras/prazos';
 import type { AnexarAsoDto, CriarAsoDto, ListarAsosDto } from './dto-aso';
@@ -105,6 +106,21 @@ export type PendenciaAsoRetorno = {
 
 const LIMITE_ASOS = 200;
 
+// O que a assinatura cobre: tudo que o ASO diz, menos o que muda sem alterar o documento
+// (a flag derivada `corrigida`).
+function camposAssinaveisDoAso(aso: AsoDto) {
+  return {
+    vinculoId: aso.vinculoId,
+    tipo: aso.tipo,
+    realizadaEm: aso.realizadaEm,
+    resultado: aso.resultado,
+    emissor: aso.emissor,
+    observacao: aso.observacao,
+    arquivoId: aso.arquivoId,
+    corrigindoId: aso.corrigindoId,
+  };
+}
+
 // Fallback teorico: o seed global garante as duas linhas; sem elas nada deriva e a regra
 // pisa no padrao NR-7 de 24 meses em vez de explodir a lista inteira.
 const PADRAO_NR7: LinhaPeriodicidade = {
@@ -125,7 +141,49 @@ export class AsoService {
     @Inject(RELOGIO) private readonly relogio: Relogio,
     @Inject(ARMAZENAMENTO_DOCUMENTO)
     private readonly armazenamento: ArmazenamentoDocumento,
+    private readonly assinaturas: AssinaturaService,
   ) {}
+
+  async assinar(tx: Tx, ator: Ator, id: string): Promise<AssinaturaDto> {
+    const aso = await this.obterParaAssinatura(tx, ator, id);
+    const assinatura = await this.assinaturas.assinar(
+      tx,
+      ator,
+      'ASO',
+      id,
+      camposAssinaveisDoAso(aso),
+    );
+    await this.auditoria.registrar(tx, ator, 'LEU', 'Aso');
+    return assinatura;
+  }
+
+  async assinatura(
+    tx: Tx,
+    ator: Ator,
+    id: string,
+  ): Promise<AssinaturaDto | null> {
+    const aso = await this.obterParaAssinatura(tx, ator, id);
+    await this.auditoria.registrar(tx, ator, 'LEU', 'Aso');
+    return this.assinaturas.situacao(
+      tx,
+      ator.escritorioId,
+      'ASO',
+      id,
+      camposAssinaveisDoAso(aso),
+    );
+  }
+
+  private async obterParaAssinatura(
+    tx: Tx,
+    ator: Ator,
+    id: string,
+  ): Promise<AsoDto> {
+    const linha = await tx.aso.findFirst({
+      where: { id, escritorioId: ator.escritorioId },
+    });
+    if (!linha) throw new NotFoundException('aso nao encontrado');
+    return this.paraResposta(tx, ator.escritorioId, linha);
+  }
 
   async criar(tx: Tx, ator: Ator, dto: CriarAsoDto): Promise<AsoDto> {
     const { escritorioId } = ator;

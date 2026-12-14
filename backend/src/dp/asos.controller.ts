@@ -4,6 +4,7 @@ import {
   Get,
   Header,
   HttpCode,
+  NotFoundException,
   Param,
   ParseUUIDPipe,
   Post,
@@ -49,6 +50,35 @@ export class AsosController {
       (tx) => this.asos.listar(tx, ator, dto),
       { usuarioId: ator.usuarioId },
     );
+  }
+
+  // Assinar e so do ADMIN (o metodo vence o @Papeis da classe). Medico/profissional de saude
+  // nao e um papel do sistema: a confirmacao e do ADMIN autenticado.
+  @Papeis('ADMIN')
+  @Post(':id/assinar')
+  @Header('Cache-Control', 'no-store')
+  assinar(
+    @UsuarioAtual() ator: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return gravarFolha(this.tenant, ator, (tx) =>
+      this.asos.assinar(tx, ator, id),
+    );
+  }
+
+  @Get(':id/assinatura')
+  @Header('Cache-Control', 'no-store')
+  async assinatura(
+    @UsuarioAtual() ator: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    const assinatura = await this.tenant.run(
+      ator.escritorioId,
+      (tx) => this.asos.assinatura(tx, ator, id),
+      { usuarioId: ator.usuarioId },
+    );
+    if (!assinatura) throw new NotFoundException('aso sem assinatura');
+    return assinatura;
   }
 
   @HttpCode(200)

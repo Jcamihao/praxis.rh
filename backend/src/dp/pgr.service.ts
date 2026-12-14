@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { type Ator } from '../comum/ator';
 import { CriptografiaService } from '../criptografia/criptografia.service';
+import { AssinaturaService, type AssinaturaDto } from './assinatura.service';
 import {
   GRAUS_RISCO,
   cifrarAgentes,
@@ -30,6 +31,17 @@ export type PgrDto = {
 
 type LinhaPgr = Prisma.PgrResumoGetPayload<object>;
 
+// O que a assinatura cobre. `atualizadoEm` fica de fora: muda a cada edicao, e o que vale e o
+// conteudo (editar e depois assinar de novo gera outra assinatura).
+function camposAssinaveisDoPgr(pgr: PgrDto) {
+  return {
+    empresaClienteId: pgr.empresaClienteId,
+    cargo: pgr.cargo,
+    risco: pgr.risco,
+    agentes: pgr.agentes,
+  };
+}
+
 // PGR resumido por empresa/funcao (design fase 2, task 9): agentes cifrados no banco, sem
 // DELETE — corrigir e UPDATE (o grant so deixa risco/agentes/quem/quando).
 @Injectable()
@@ -37,7 +49,49 @@ export class PgrService {
   constructor(
     private readonly auditoria: AuditoriaService,
     private readonly criptografia: CriptografiaService,
+    private readonly assinaturas: AssinaturaService,
   ) {}
+
+  async assinar(tx: Tx, ator: Ator, id: string): Promise<AssinaturaDto> {
+    const pgr = await this.obterParaAssinatura(tx, ator, id);
+    const assinatura = await this.assinaturas.assinar(
+      tx,
+      ator,
+      'PGR',
+      id,
+      camposAssinaveisDoPgr(pgr),
+    );
+    await this.auditoria.registrar(tx, ator, 'LEU', 'PgrResumo');
+    return assinatura;
+  }
+
+  async assinatura(
+    tx: Tx,
+    ator: Ator,
+    id: string,
+  ): Promise<AssinaturaDto | null> {
+    const pgr = await this.obterParaAssinatura(tx, ator, id);
+    await this.auditoria.registrar(tx, ator, 'LEU', 'PgrResumo');
+    return this.assinaturas.situacao(
+      tx,
+      ator.escritorioId,
+      'PGR',
+      id,
+      camposAssinaveisDoPgr(pgr),
+    );
+  }
+
+  private async obterParaAssinatura(
+    tx: Tx,
+    ator: Ator,
+    id: string,
+  ): Promise<PgrDto> {
+    const linha = await tx.pgrResumo.findFirst({
+      where: { id, escritorioId: ator.escritorioId },
+    });
+    if (!linha) throw new NotFoundException('pgr nao encontrado');
+    return this.paraResposta(ator.escritorioId, linha);
+  }
 
   async criar(tx: Tx, ator: Ator, dto: CriarPgrDto): Promise<PgrDto> {
     const { escritorioId } = ator;
