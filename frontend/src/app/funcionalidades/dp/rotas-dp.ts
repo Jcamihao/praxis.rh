@@ -14,9 +14,18 @@ const carregarTelaDpAfastamento = () =>
     (modulo) => modulo.TelaDpAfastamento,
   );
 
+const carregarTelaDpAsos = () =>
+  import('./apresentacao/tela-dp-asos/tela-dp-asos').then(
+    (modulo) => modulo.TelaDpAsos,
+  );
+const carregarTelaDpAso = () =>
+  import('./apresentacao/tela-dp-aso/tela-dp-aso').then(
+    (modulo) => modulo.TelaDpAso,
+  );
+
 /**
  * Rotas do DP (carregadas sob demanda junto com os repositórios, fora do bundle inicial).
- * Próximas telas: aso, aso/:id, cat, pgr, pgr/:id, checklists, periodicidade.
+ * Próximas telas: cat, pgr, pgr/:id, checklists, periodicidade.
  */
 export const ROTAS_DP: Routes = [
   {
@@ -26,6 +35,8 @@ export const ROTAS_DP: Routes = [
       { path: '', loadComponent: carregarTelaDpPainel },
       { path: 'afastamentos', loadComponent: carregarTelaDpAfastamentos },
       { path: 'afastamentos/:id', loadComponent: carregarTelaDpAfastamento },
+      { path: 'aso', loadComponent: carregarTelaDpAsos },
+      { path: 'aso/:id', loadComponent: carregarTelaDpAso },
     ],
   },
 ];

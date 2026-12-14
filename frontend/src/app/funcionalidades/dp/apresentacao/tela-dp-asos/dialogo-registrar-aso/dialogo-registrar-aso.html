@@ -1,0 +1,127 @@
+<prax-dialogo-modal [titulo]="titulo()" (fechar)="fechar.emit()">
+  <form
+    class="formulario"
+    novalidate
+    (submit)="$event.preventDefault(); confirmar()"
+  >
+    @if (correcao()) {
+      <p class="intro aviso-correcao">{{ avisoCorrecao }}</p>
+    }
+
+    <prax-campo-dp
+      idCampo="aso-vinculoId"
+      rotulo="Pessoa e vínculo"
+      [erro]="erros().vinculoId"
+    >
+      <select
+        id="aso-vinculoId"
+        [disabled]="correcao()"
+        [attr.aria-invalid]="erros().vinculoId ? 'true' : null"
+        [attr.aria-describedby]="descritoPor('vinculoId')"
+        (change)="escolherPessoa($event)"
+      >
+        <option value="" [selected]="formulario().vinculoId === ''">
+          Escolha a pessoa
+        </option>
+        @for (pessoa of pessoas(); track pessoa.vinculoId) {
+          <option
+            [value]="pessoa.vinculoId"
+            [selected]="pessoa.vinculoId === formulario().vinculoId"
+          >
+            {{ pessoa.rotulo }}
+          </option>
+        }
+      </select>
+    </prax-campo-dp>
+
+    <prax-campo-dp idCampo="aso-tipo" rotulo="Tipo" [erro]="erros().tipo">
+      <prax-chips-escolha
+        rotulo="Tipo"
+        [opcoes]="opcoesTipo"
+        [valor]="formulario().tipo || null"
+        (mudou)="atualizar('tipo', $event)"
+      />
+    </prax-campo-dp>
+
+    <prax-campo-data-dp
+      idCampo="aso-realizadaEm"
+      rotulo="Data de realização"
+      [valor]="formulario().realizadaEm"
+      [erro]="erros().realizadaEm"
+      (valorChange)="atualizar('realizadaEm', $event)"
+    />
+
+    <prax-campo-dp
+      idCampo="aso-resultado"
+      rotulo="Resultado"
+      [saude]="true"
+      [erro]="erros().resultado"
+    >
+      <prax-chips-escolha
+        rotulo="Resultado"
+        [opcoes]="opcoesResultado"
+        [valor]="formulario().resultado || null"
+        (mudou)="atualizar('resultado', $event)"
+      />
+    </prax-campo-dp>
+
+    <prax-campo-dp
+      idCampo="aso-emissor"
+      rotulo="Emissor"
+      [saude]="true"
+      [tamanho]="formulario().emissor.length"
+      [limite]="limiteEmissor"
+      [ajuda]="ajudaEmissor"
+      [erro]="erros().emissor"
+    >
+      <input
+        id="aso-emissor"
+        type="text"
+        autocomplete="off"
+        placeholder="Nome do médico e CRM"
+        [attr.maxlength]="limiteEmissor"
+        [value]="formulario().emissor"
+        [attr.aria-invalid]="erros().emissor ? 'true' : null"
+        [attr.aria-describedby]="descritoPor('emissor')"
+        (input)="digitar('emissor', $event)"
+      />
+    </prax-campo-dp>
+
+    <prax-campo-dp
+      idCampo="aso-observacao"
+      rotulo="Observação"
+      [opcional]="true"
+      [saude]="true"
+      [tamanho]="formulario().observacao.length"
+      [limite]="limiteObservacao"
+      [erro]="erros().observacao"
+    >
+      <textarea
+        id="aso-observacao"
+        rows="3"
+        [attr.maxlength]="limiteObservacao"
+        [value]="formulario().observacao"
+        [attr.aria-invalid]="erros().observacao ? 'true' : null"
+        [attr.aria-describedby]="descritoPor('observacao')"
+        (input)="digitar('observacao', $event)"
+      ></textarea>
+      <prax-dica-sensivel>{{ ajudaSaude }}</prax-dica-sensivel>
+    </prax-campo-dp>
+
+    @if (aviso(); as texto) {
+      <prax-aviso-erro [texto]="texto.titulo" />
+      @if (texto.detalhe) {
+        <p class="detalhe-erro">{{ texto.detalhe }}</p>
+      }
+    }
+
+    <div class="acoes">
+      <button type="button" class="contorno" (click)="fechar.emit()">
+        Cancelar
+      </button>
+      <button type="submit" class="azul" [disabled]="!podeSalvar()">
+        {{ rotuloSalvar() }}
+      </button>
+    </div>
+  </form>
+</prax-dialogo-modal>

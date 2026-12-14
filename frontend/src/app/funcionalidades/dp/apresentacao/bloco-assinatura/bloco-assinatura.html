@@ -1,0 +1,18 @@
+@let e = estado();
+<div class="cartao">
+  <prax-selo-assinatura [situacao]="e.selo" [rotulo]="e.rotuloSelo" />
+  <p class="linha">{{ e.linha }}</p>
+  @if (e.aviso; as aviso) {
+    <prax-aviso-erro [texto]="aviso" />
+    @if (e.detalheAviso) {
+      <p class="detalhe">{{ e.detalheAviso }}</p>
+    }
+  }
+  @if (e.rotuloAcao; as rotulo) {
+    <button type="button" class="azul" (click)="assinar.emit()">
+      <prax-icone nome="lapis" />{{ rotulo }}
+    </button>
+  } @else if (e.motivo; as motivo) {
+    <p class="motivo">{{ motivo }}</p>
+  }
+</div>

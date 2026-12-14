@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { urgenciaDoPrazo } from './urgencia-prazo';
+import { urgenciaDoPrazo, urgenciaDoVencimento } from './urgencia-prazo';
 
 const HOJE = '2026-12-14';
 
@@ -32,6 +32,26 @@ describe('urgenciaDoPrazo', () => {
       nivel: 'ok',
       dias: 8,
       texto: 'Faltam 8 dias',
+    });
+  });
+});
+
+describe('urgenciaDoVencimento', () => {
+  it('usa o texto de vencimento com o mesmo nível do prazo', () => {
+    expect(urgenciaDoVencimento('2026-12-13', HOJE)).toMatchObject({
+      nivel: 'vencido',
+      texto: 'Vencido',
+    });
+    expect(urgenciaDoVencimento(HOJE, HOJE)).toMatchObject({
+      nivel: 'perto',
+      texto: 'Vence hoje',
+    });
+    expect(urgenciaDoVencimento('2026-12-15', HOJE).texto).toBe(
+      'Vence em 1 dia',
+    );
+    expect(urgenciaDoVencimento('2026-12-30', HOJE)).toMatchObject({
+      nivel: 'ok',
+      texto: 'Vence em 16 dias',
     });
   });
 });

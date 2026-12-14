@@ -2,6 +2,11 @@
 export const MENSAGEM_SERVIDOR_FERIAS =
   'vinculo tem ferias agendada ou em gozo';
 export const MENSAGEM_SERVIDOR_SOBREPOSTO = 'afastamento sobreposto';
+export const MENSAGEM_SERVIDOR_CONTEUDO_MUDOU =
+  'conteudo mudou desde a leitura';
+export const MENSAGEM_SERVIDOR_JA_ASSINADO = 'conteudo ja assinado';
+export const MENSAGEM_SERVIDOR_ASO_CORRIGIDO =
+  'aso corrigido nao pode ser assinado';
 
 /**
  * Mensagem técnica do backend DP (minúscula, sem acento) para o texto do design.
@@ -30,16 +35,13 @@ const TEXTOS_DO_SERVIDOR: ReadonlyMap<string, string> = new Map([
   ],
   ['periodo ja coberto por afastamento', 'Período já coberto por afastamento.'],
   ['aso nao encontrado', 'ASO não encontrado.'],
-  [
-    'aso corrigido nao pode ser assinado',
-    'ASO corrigido não pode ser assinado.',
-  ],
+  [MENSAGEM_SERVIDOR_ASO_CORRIGIDO, 'ASO corrigido não pode ser assinado.'],
   ['arquivo acima de 5 MB', 'Arquivo acima de 5 MB.'],
   ['arquivo vazio', 'Arquivo vazio.'],
   ['tipo de arquivo nao aceito', 'Tipo de arquivo não aceito.'],
   ['anexo nao encontrado', 'Anexo não encontrado.'],
-  ['conteudo mudou desde a leitura', 'Conteúdo mudou desde a leitura.'],
-  ['conteudo ja assinado', 'Conteúdo já assinado.'],
+  [MENSAGEM_SERVIDOR_CONTEUDO_MUDOU, 'Conteúdo mudou desde a leitura.'],
+  [MENSAGEM_SERVIDOR_JA_ASSINADO, 'Conteúdo já assinado.'],
   ['cat ja enviada', 'CAT já enviada.'],
   ['cat nao encontrada', 'CAT não encontrada.'],
   ['natureza com conteudo clinico', 'Natureza com conteúdo clínico.'],

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   avisoDeFalhaAfastamento,
+  avisoDeFalhaGravacao,
   DETALHE_CONFLITO_FERIAS,
   TITULO_RESULTADO_DESCONHECIDO,
 } from './aviso-modal-dp';
@@ -49,6 +50,32 @@ describe('avisoDeFalhaAfastamento', () => {
         PADRAO,
         'Ana',
       );
+      expect(aviso.desconhecido).toBe(true);
+      expect(aviso.titulo).toBe(TITULO_RESULTADO_DESCONHECIDO);
+    }
+  });
+});
+
+describe('avisoDeFalhaGravacao', () => {
+  it('erro de regra conhecido vira o texto do design', () => {
+    expect(
+      avisoDeFalhaGravacao(
+        { status: 400, mensagem: 'observacao com conteudo clinico' },
+        PADRAO,
+      ),
+    ).toEqual({
+      titulo: 'Observação com conteúdo clínico.',
+      detalhe: '',
+      desconhecido: false,
+    });
+  });
+
+  it('desconhecido cai no padrão; rede e 5xx são resultado desconhecido', () => {
+    expect(
+      avisoDeFalhaGravacao({ status: 409, mensagem: 'novo' }, PADRAO).titulo,
+    ).toBe(PADRAO);
+    for (const status of [0, 500]) {
+      const aviso = avisoDeFalhaGravacao({ status, mensagem: 'x' }, PADRAO);
       expect(aviso.desconhecido).toBe(true);
       expect(aviso.titulo).toBe(TITULO_RESULTADO_DESCONHECIDO);
     }

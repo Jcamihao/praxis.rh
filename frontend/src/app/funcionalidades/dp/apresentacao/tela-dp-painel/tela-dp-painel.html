@@ -91,6 +91,12 @@
                     @if (linha.urgencia; as urgencia) {
                       <prax-pilula-prazo pilulas [urgencia]="urgencia" />
                     }
+                    <a
+                      acoes
+                      class="acao-linha"
+                      [routerLink]="['/dp/aso', linha.id]"
+                      >Ver</a
+                    >
                   </prax-linha-pessoa-dp>
                 </li>
               }

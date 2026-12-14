@@ -15,6 +15,13 @@ function contarDias(quantidade: number): string {
   return `${quantidade} ${quantidade === 1 ? 'dia' : 'dias'}`;
 }
 
+/** Texto do vencimento de documento (ASO): "Vencido", "Vence hoje" ou "Vence em N dias". */
+function textoDoVencimento(dias: number): string {
+  if (dias < 0) return 'Vencido';
+  if (dias === 0) return 'Vence hoje';
+  return `Vence em ${contarDias(dias)}`;
+}
+
 /** Vencido, perto ou ok, com o texto dos dias. `hoje` entra por parâmetro. */
 export function urgenciaDoPrazo(venceEm: string, hoje: string): UrgenciaPrazo {
   const dias = diasEntre(hoje, venceEm);
@@ -25,4 +32,13 @@ export function urgenciaDoPrazo(venceEm: string, hoje: string): UrgenciaPrazo {
     return { nivel: 'perto', dias, texto: `Faltam ${contarDias(dias)}` };
   }
   return { nivel: 'ok', dias, texto: `Faltam ${dias} dias` };
+}
+
+/** Mesma urgência do prazo, com o texto de vencimento de documento. */
+export function urgenciaDoVencimento(
+  venceEm: string,
+  hoje: string,
+): UrgenciaPrazo {
+  const urgencia = urgenciaDoPrazo(venceEm, hoje);
+  return { ...urgencia, texto: textoDoVencimento(urgencia.dias) };
 }

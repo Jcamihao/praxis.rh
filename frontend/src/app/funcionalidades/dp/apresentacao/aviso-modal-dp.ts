@@ -24,6 +24,25 @@ function resultadoDesconhecido(erro: Partial<ErroApi> | null): boolean {
   return status === 0 || status >= 500;
 }
 
+/** Falha de gravação simples para o modal: não gravou (texto do design ou o padrão da ação) ou resultado desconhecido. */
+export function avisoDeFalhaGravacao(
+  falha: unknown,
+  padrao: string,
+): AvisoModalDp {
+  if (resultadoDesconhecido(falha as Partial<ErroApi> | null)) {
+    return {
+      titulo: TITULO_RESULTADO_DESCONHECIDO,
+      detalhe: '',
+      desconhecido: true,
+    };
+  }
+  return {
+    titulo: mensagemDeFalhaDp(falha, padrao),
+    detalhe: '',
+    desconhecido: false,
+  };
+}
+
 /** Falha de gravação de afastamento para o modal: três resultados (não gravou, conflito explicado, desconhecido). */
 export function avisoDeFalhaAfastamento(
   falha: unknown,
