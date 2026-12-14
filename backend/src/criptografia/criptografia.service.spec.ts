@@ -603,3 +603,85 @@ describe('chaveiro com varias chaves', () => {
     );
   });
 });
+
+describe('selo HMAC (assinatura eletronica)', () => {
+  function multi(
+    lista: string | undefined,
+    atual: string | undefined,
+    unica?: string,
+  ) {
+    if (unica === undefined) delete process.env.PRAXIS_RH_MASTER_KEY;
+    else process.env.PRAXIS_RH_MASTER_KEY = unica;
+    if (lista === undefined) delete process.env.PRAXIS_RH_MASTER_KEYS;
+    else process.env.PRAXIS_RH_MASTER_KEYS = lista;
+    if (atual === undefined) delete process.env.PRAXIS_RH_MASTER_KEY_ATUAL;
+    else process.env.PRAXIS_RH_MASTER_KEY_ATUAL = atual;
+    return new CriptografiaService();
+  }
+
+  const MSG = 'mensagem canonica de teste';
+
+  it('sela e verifica; formato v1.<kid>.<64 hex>', () => {
+    const s = servico();
+    const selo = s.selar(ESC, MSG);
+    expect(selo).toMatch(/^v1\.k1\.[0-9a-f]{64}$/);
+    expect(s.verificarSelo(ESC, MSG, selo)).toBe(true);
+  });
+
+  it('e deterministico para a mesma entrada', () => {
+    const s = servico();
+    expect(s.selar(ESC, MSG)).toBe(s.selar(ESC, MSG));
+  });
+
+  it('nao confere com outra mensagem, outro escritorio ou selo adulterado', () => {
+    const s = servico();
+    const selo = s.selar(ESC, MSG);
+    expect(s.verificarSelo(ESC, MSG + 'x', selo)).toBe(false);
+    expect(s.verificarSelo('esc-b', MSG, selo)).toBe(false);
+    const hex = selo.split('.')[2];
+    const adulterado = selo.replace(
+      hex,
+      (hex[0] === 'a' ? 'b' : 'a') + hex.slice(1),
+    );
+    expect(s.verificarSelo(ESC, MSG, adulterado)).toBe(false);
+  });
+
+  it.each([
+    '',
+    'lixo',
+    'v1.k1',
+    'v2.k1.' + 'a'.repeat(64),
+    'v1.k9.' + 'a'.repeat(64),
+    'v1.k1.zz',
+    'v1.k1.' + 'a'.repeat(62),
+  ])('selo malformado %p nao confere (sem lancar)', (selo) => {
+    expect(servico().verificarSelo(ESC, MSG, selo)).toBe(false);
+  });
+
+  it('o selo nao e a chave de cifragem: subchave propria (selo muda se o rotulo mudar)', () => {
+    const s = servico();
+    const chave = derivarChaveEscritorio(Buffer.from(MASTER, 'hex'), ESC);
+    const { createHmac } =
+      jest.requireActual<typeof import('node:crypto')>('node:crypto');
+    const ingenuo = createHmac('sha256', chave).update(MSG).digest('hex');
+    expect(s.selar(ESC, MSG).split('.')[2]).not.toBe(ingenuo);
+  });
+
+  it('depois da rotacao o selo antigo (k1) ainda confere e o novo usa k2', () => {
+    const antigo = multi(undefined, undefined, CHAVE_A).selar(ESC, MSG);
+    expect(antigo.startsWith('v1.k1.')).toBe(true);
+    const c = multi(`k1:${CHAVE_A},k2:${CHAVE_B}`, 'k2');
+    expect(c.verificarSelo(ESC, MSG, antigo)).toBe(true);
+    const novo = c.selar(ESC, MSG);
+    expect(novo.startsWith('v1.k2.')).toBe(true);
+    expect(c.verificarSelo(ESC, MSG, novo)).toBe(true);
+  });
+
+  it('kid ausente do ambiente nao confere', () => {
+    const c = multi(`k1:${CHAVE_A},k2:${CHAVE_B}`, 'k2');
+    const selo = c.selar(ESC, MSG);
+    expect(
+      multi(undefined, undefined, CHAVE_A).verificarSelo(ESC, MSG, selo),
+    ).toBe(false);
+  });
+});

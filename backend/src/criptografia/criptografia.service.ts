@@ -2,8 +2,10 @@ import { Injectable } from '@nestjs/common';
 import {
   createCipheriv,
   createDecipheriv,
+  createHmac,
   hkdfSync,
   randomBytes,
+  timingSafeEqual,
 } from 'node:crypto';
 import {
   normalizarSegredo,
@@ -19,6 +21,8 @@ const KID_RE = /^k[0-9]+$/;
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
 const HEX_RE = /^[0-9a-fA-F]{64}$/;
+// Rotulo do selo: congelado como o da chave (mudar invalida todas as assinaturas gravadas).
+const ROTULO_SELO = 'praxis-rh|selo-assinatura|v1';
 
 // HKDF-SHA256: IKM = a chave mestra do kid, salt vazio (RFC 5869: vira 32 bytes zero),
 // info = praxis-rh|escritorio|<escritorioId>, 32 bytes de saida.
@@ -192,6 +196,50 @@ export class CriptografiaService {
       this.derivadas.set(id, k);
     }
     return k;
+  }
+
+  // Selo HMAC-SHA256 de uma mensagem canonica (assinatura eletronica simples). Formato
+  // v1.<kid>.<hex>; a subchave e derivada da chave do escritorio com rotulo proprio, separada da
+  // chave de cifragem. O kid vai no selo: depois de rotacao o selo antigo ainda confere.
+  selar(escritorioId: string, mensagem: string): string {
+    exigirEscritorioId(escritorioId);
+    return `${VERSAO}.${this.atual}.${this.hmacDoSelo(this.atual, escritorioId, mensagem)}`;
+  }
+
+  verificarSelo(escritorioId: string, mensagem: string, selo: string): boolean {
+    exigirEscritorioId(escritorioId);
+    const partes = selo.split('.');
+    if (partes.length !== 3 || partes[0] !== VERSAO) return false;
+    const kid = partes[1];
+    if (!KID_RE.test(kid) || !this.mestras.has(kid)) return false;
+    const esperado = Buffer.from(
+      this.hmacDoSelo(kid, escritorioId, mensagem),
+      'hex',
+    );
+    const recebido = Buffer.from(partes[2], 'hex');
+    return (
+      recebido.length === esperado.length && timingSafeEqual(recebido, esperado)
+    );
+  }
+
+  private hmacDoSelo(
+    kid: string,
+    escritorioId: string,
+    mensagem: string,
+  ): string {
+    const mestra = this.mestras.get(kid) as Buffer;
+    const subchave = Buffer.from(
+      hkdfSync(
+        'sha256',
+        this.chave(kid, mestra, escritorioId),
+        Buffer.alloc(0),
+        ROTULO_SELO,
+        32,
+      ),
+    );
+    return createHmac('sha256', subchave)
+      .update(mensagem, 'utf8')
+      .digest('hex');
   }
 
   // aad: use aadDe(tabela, coluna, id, escritorioId). O mesmo valor no decifrar.
