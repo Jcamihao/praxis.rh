@@ -21,7 +21,8 @@ import {
 import type { CriarCatDto, ListarCatsDto } from './dto-cat';
 import { RELOGIO, type Relogio } from './relogio';
 import { contemConteudoClinico } from './regras/conteudo-clinico';
-import { proximoDiaUtil } from './regras/dia-util';
+import { diasNaoUteisDoEscritorio } from './dias-nao-uteis';
+import { prazoEnvioCat } from './regras/prazo-cat';
 
 type Tx = Prisma.TransactionClient;
 
@@ -93,7 +94,11 @@ export class CatService {
     });
     await this.auditoria.registrar(tx, ator, 'CRIOU', 'Cat', id);
     await this.auditoria.registrar(tx, ator, 'LEU', 'Cat');
-    return this.paraResposta(escritorioId, criado);
+    return this.paraResposta(
+      escritorioId,
+      criado,
+      await this.diasNaoUteis(tx, escritorioId, [criado]),
+    );
   }
 
   async enviar(tx: Tx, ator: Ator, id: string): Promise<CatDto> {
@@ -113,7 +118,11 @@ export class CatService {
     });
     await this.auditoria.registrar(tx, ator, 'ALTEROU', 'Cat', id);
     await this.auditoria.registrar(tx, ator, 'LEU', 'Cat');
-    return this.paraResposta(escritorioId, gravado);
+    return this.paraResposta(
+      escritorioId,
+      gravado,
+      await this.diasNaoUteis(tx, escritorioId, [gravado]),
+    );
   }
 
   async listar(
@@ -134,11 +143,12 @@ export class CatService {
       orderBy: { criadoEm: 'asc' },
       take: LIMITE_CATS,
     });
+    const diasNaoUteis = await this.diasNaoUteis(tx, escritorioId, linhas);
     const itens: CatDto[] = [];
     let ilegiveis = 0;
     for (const linha of linhas) {
       try {
-        itens.push(this.paraResposta(escritorioId, linha));
+        itens.push(this.paraResposta(escritorioId, linha, diasNaoUteis));
       } catch {
         ilegiveis += 1;
         this.logger.warn(
@@ -152,7 +162,23 @@ export class CatService {
     return { itens, ilegiveis };
   }
 
-  private paraResposta(escritorioId: string, linha: LinhaCat): CatDto {
+  private diasNaoUteis(
+    tx: Tx,
+    escritorioId: string,
+    linhas: readonly LinhaCat[],
+  ): Promise<string[]> {
+    return diasNaoUteisDoEscritorio(
+      tx,
+      escritorioId,
+      linhas.map((l) => l.ocorridoEm.toISOString().slice(0, 10)),
+    );
+  }
+
+  private paraResposta(
+    escritorioId: string,
+    linha: LinhaCat,
+    diasNaoUteis: readonly string[],
+  ): CatDto {
     const tipo = linha.tipo as TipoCat;
     if (!TIPOS_CAT.includes(tipo)) {
       throw new Error('tipo fora da lista');
@@ -171,7 +197,7 @@ export class CatService {
         linha.id,
         linha.naturezaCifrada,
       ),
-      prazoEnvio: proximoDiaUtil(ocorridoEm.slice(0, 10), []),
+      prazoEnvio: prazoEnvioCat(ocorridoEm.slice(0, 10), diasNaoUteis),
       enviadoEm: linha.enviadoEm
         ? linha.enviadoEm.toISOString().slice(0, 10)
         : null,
