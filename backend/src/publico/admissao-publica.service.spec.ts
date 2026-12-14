@@ -28,6 +28,7 @@ describe('AdmissaoPublicaService: token recusado antes do banco', () => {
         exigirIpLiberado: jest.fn(),
         registrarFalhaDeToken: jest.fn(),
       } as never,
+      {} as never,
     );
     return { service, runLink };
   }

@@ -1,0 +1,8 @@
+@use '../../dp' as dp;
+
+@include dp.dialogo-dp;
+
+input[type='file'] {
+  height: auto;
+  padding: 10px 12px;
+}

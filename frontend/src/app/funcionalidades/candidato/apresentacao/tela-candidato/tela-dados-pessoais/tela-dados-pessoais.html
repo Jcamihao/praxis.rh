@@ -1,6 +1,6 @@
 <form class="dados" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
   <p class="etapa">
-    <span class="numero">1 de 2</span>
+    <span class="numero">1 de {{ totalEtapas() }}</span>
     <strong id="titulo-dados" class="titulo" #titulo tabindex="-1"
       >Dados pessoais</strong
     >

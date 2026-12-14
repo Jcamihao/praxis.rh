@@ -1,0 +1,6 @@
+@use '../dp' as dp;
+
+@include dp.pagina-dp;
+@include dp.botao-linha-dp;
+@include dp.aviso-acao-dp;
+@include dp.botao-novo-dp;

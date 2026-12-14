@@ -1,0 +1,46 @@
+<prax-dialogo-modal
+  [titulo]="titulo()"
+  [bloqueado]="assinando()"
+  (fechar)="fechar.emit()"
+>
+  <div class="formulario">
+    <p class="intro">{{ conferencia }}</p>
+    @if (tipo() === 'ASO') {
+      <prax-rotulo-saude />
+    }
+    <dl class="resumo" aria-label="O que será assinado">
+      @for (item of resumo(); track item.rotulo) {
+        <div>
+          <dt>{{ item.rotulo }}</dt>
+          <dd>{{ item.valor }}</dd>
+        </div>
+      }
+    </dl>
+
+    @if (aviso(); as texto) {
+      <prax-aviso-erro [texto]="texto.titulo" />
+      @if (texto.detalhe) {
+        <p class="detalhe-erro">{{ texto.detalhe }}</p>
+      }
+    }
+
+    <div class="acoes">
+      <button
+        type="button"
+        class="contorno"
+        [disabled]="assinando()"
+        (click)="fechar.emit()"
+      >
+        Cancelar
+      </button>
+      <button
+        type="button"
+        class="azul"
+        [disabled]="!podeConfirmar()"
+        (click)="confirmar.emit()"
+      >
+        {{ rotuloConfirmar() }}
+      </button>
+    </div>
+  </div>
+</prax-dialogo-modal>

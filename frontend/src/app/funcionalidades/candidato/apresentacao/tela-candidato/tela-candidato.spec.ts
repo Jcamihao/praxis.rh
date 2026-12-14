@@ -5,6 +5,7 @@ import type { Type } from '@angular/core';
 import { AbrirAdmissaoUseCase } from '../../aplicacao/abrir-admissao.use-case';
 import { EnviarDocumentoUseCase } from '../../aplicacao/enviar-documento.use-case';
 import { SalvarDadosUseCase } from '../../aplicacao/salvar-dados.use-case';
+import { SalvarDadosFolhaUseCase } from '../../aplicacao/salvar-dados-folha.use-case';
 import { TokenDoLink } from '../../aplicacao/token-do-link';
 import type {
   AdmissaoPublica,
@@ -13,6 +14,7 @@ import type {
 } from '../../dominio/admissao-publica';
 import { TelaCandidato } from './tela-candidato';
 import { ListaDocumentos } from './lista-documentos/lista-documentos';
+import { TelaDadosFolha } from './tela-dados-folha/tela-dados-folha';
 import { TelaDadosPessoais } from './tela-dados-pessoais/tela-dados-pessoais';
 
 const TOKEN = 'TOKEN-SECRETO-DE-TESTE-0123456789';
@@ -31,6 +33,7 @@ const admissao = (extra: Partial<AdmissaoPublica> = {}): AdmissaoPublica => ({
   cargo: 'Auxiliar de padeiro',
   diasAteInicio: 7,
   aberta: true,
+  perfil: 'PESSOA',
   dados: { ...dadosCompletos, cpf: '', rg: '' },
   documentos: [],
   ...extra,
@@ -43,6 +46,7 @@ const enviado: DocumentoPublico[] = [
 describe('TelaCandidato', () => {
   const abrir = vi.fn<() => Promise<AdmissaoPublica>>();
   const salvar = vi.fn();
+  const salvarFolha = vi.fn();
   const enviar = vi.fn();
   let fixture: ComponentFixture<TelaCandidato>;
   let elemento: HTMLElement;
@@ -60,6 +64,10 @@ describe('TelaCandidato', () => {
       providers: [
         { provide: AbrirAdmissaoUseCase, useValue: { executar: abrir } },
         { provide: SalvarDadosUseCase, useValue: { executar: salvar } },
+        {
+          provide: SalvarDadosFolhaUseCase,
+          useValue: { executar: salvarFolha },
+        },
         { provide: EnviarDocumentoUseCase, useValue: { executar: enviar } },
       ],
     });
@@ -295,5 +303,96 @@ describe('TelaCandidato', () => {
     expect(elemento.textContent).toContain(
       'Tudo certo. Seu RH vai conferir os documentos.',
     );
+  });
+
+  describe('perfil PESSOA_FOLHA', () => {
+    const comFolha = (extra: Partial<AdmissaoPublica> = {}) =>
+      admissao({
+        perfil: 'PESSOA_FOLHA',
+        dados: dadosCompletos,
+        documentos: [{ tipo: 'CPF', obrigatorio: true, situacao: 'FALTA' }],
+        ...extra,
+      });
+    const semCpf = () => comFolha({ dados: { ...dadosCompletos, cpf: '' } });
+
+    it('depois dos dados vai para a folha, com 2 de 3', async () => {
+      abrir.mockResolvedValue(semCpf());
+      await montar();
+      instanciaDo(TelaDadosPessoais).atualizada.emit(comFolha());
+      await estabilizar();
+
+      expect(elemento.querySelector('prax-dados-folha')).toBeTruthy();
+      expect(elemento.querySelector('.numero')?.textContent).toContain(
+        '2 de 3',
+      );
+    });
+
+    it('os dados pessoais dizem 1 de 3', async () => {
+      abrir.mockResolvedValue(semCpf());
+      await montar();
+
+      expect(elemento.querySelector('.numero')?.textContent).toContain(
+        '1 de 3',
+      );
+    });
+
+    it('PESSOA vai direto para documentos, sem folha nem link', async () => {
+      abrir.mockResolvedValue(
+        admissao({
+          dados: dadosCompletos,
+          documentos: [{ tipo: 'CPF', obrigatorio: true, situacao: 'FALTA' }],
+        }),
+      );
+      await montar();
+
+      expect(elemento.querySelector('prax-dados-folha')).toBeNull();
+      expect(elemento.querySelector('prax-lista-documentos')).toBeTruthy();
+      expect(elemento.querySelector('.link-folha')).toBeNull();
+      expect(elemento.querySelector('.numero')?.textContent).toContain(
+        '2 de 2',
+      );
+    });
+
+    it('pular leva a documentos, com 3 de 3', async () => {
+      abrir.mockResolvedValue(comFolha());
+      await montar();
+      await clicarBotao('Pular por agora');
+
+      expect(elemento.querySelector('prax-lista-documentos')).toBeTruthy();
+      expect(elemento.querySelector('.numero')?.textContent).toContain(
+        '3 de 3',
+      );
+      expect(salvarFolha).not.toHaveBeenCalled();
+    });
+
+    it('o link Dados para folha reabre a etapa depois de pular', async () => {
+      abrir.mockResolvedValue(comFolha());
+      await montar();
+      await clicarBotao('Pular por agora');
+      await clicarBotao('Dados para folha');
+
+      expect(elemento.querySelector('prax-dados-folha')).toBeTruthy();
+    });
+
+    it('salvar a folha não volta a ela e mostra o link na confirmação', async () => {
+      abrir.mockResolvedValue(comFolha());
+      await montar();
+      instanciaDo(TelaDadosFolha).atualizada.emit(
+        comFolha({
+          folha: {
+            pis: '12345678919',
+            banco: null,
+            dependentes: null,
+            escolaridade: null,
+          },
+          documentos: enviado,
+        }),
+      );
+      await estabilizar();
+
+      expect(elemento.querySelector('prax-dados-folha')).toBeNull();
+      expect(elemento.textContent).toContain('Tudo certo.');
+      expect(elemento.querySelector('.link-folha')).toBeTruthy();
+    });
   });
 });

@@ -1,0 +1,263 @@
+<form class="dados" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+  <p class="etapa">
+    <span class="numero">2 de {{ totalEtapas() }}</span>
+    <strong id="titulo-folha" class="titulo" #titulo tabindex="-1"
+      >Dados para folha</strong
+    >
+  </p>
+  <p class="ajuda">
+    Tudo aqui é opcional. Você pode preencher agora ou depois por este mesmo
+    link.
+  </p>
+
+  <fieldset class="bloco" [disabled]="enviando()">
+    <legend>PIS/NIT</legend>
+    <div class="campo">
+      <label for="pis">Número do PIS/NIT</label>
+      <input
+        id="pis"
+        type="text"
+        formControlName="pis"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="000.00000.00-0"
+        [attr.aria-invalid]="erros().pis ? 'true' : null"
+        [attr.aria-describedby]="descricao('pis', erros().pis)"
+        (input)="aoDigitarPis($event)"
+      />
+      @if (erros().pis; as texto) {
+        <prax-aviso-erro id="erro-pis" [texto]="texto" />
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="bloco" [disabled]="enviando()">
+    <legend>Escolaridade</legend>
+    <div class="campo">
+      <label for="escolaridade">Grau de escolaridade</label>
+      <select
+        id="escolaridade"
+        formControlName="escolaridade"
+        [attr.aria-invalid]="erros().escolaridade ? 'true' : null"
+        [attr.aria-describedby]="
+          descricao('escolaridade', erros().escolaridade)
+        "
+      >
+        <option value="">Selecione</option>
+        @for (item of opcoesEscolaridade(); track item.valor) {
+          <option [value]="item.valor">{{ item.rotulo }}</option>
+        }
+      </select>
+      @if (erros().escolaridade; as texto) {
+        <prax-aviso-erro id="erro-escolaridade" [texto]="texto" />
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="bloco" formGroupName="banco" [disabled]="enviando()">
+    <legend>Conta bancária para pagamento</legend>
+    <prax-dica-sensivel>Dado sensível</prax-dica-sensivel>
+    <div class="campo">
+      <label for="banco-banco">Banco (3 dígitos)</label>
+      <input
+        id="banco-banco"
+        type="text"
+        formControlName="banco"
+        [readonly]="enviando()"
+        autocomplete="off"
+        inputmode="numeric"
+        maxlength="3"
+        [attr.aria-invalid]="erros().banco?.banco ? 'true' : null"
+        [attr.aria-describedby]="descricao('banco-banco', erros().banco?.banco)"
+      />
+      @if (erros().banco?.banco; as texto) {
+        <prax-aviso-erro id="erro-banco-banco" [texto]="texto" />
+      }
+    </div>
+    <div class="campo">
+      <label for="banco-agencia">Agência</label>
+      <input
+        id="banco-agencia"
+        type="text"
+        formControlName="agencia"
+        [readonly]="enviando()"
+        autocomplete="off"
+        [attr.aria-invalid]="erros().banco?.agencia ? 'true' : null"
+        [attr.aria-describedby]="
+          descricao('banco-agencia', erros().banco?.agencia)
+        "
+      />
+      @if (erros().banco?.agencia; as texto) {
+        <prax-aviso-erro id="erro-banco-agencia" [texto]="texto" />
+      }
+    </div>
+    <div class="campo">
+      <label for="banco-conta">Conta (com dígito)</label>
+      <input
+        id="banco-conta"
+        type="text"
+        formControlName="conta"
+        [readonly]="enviando()"
+        autocomplete="off"
+        [attr.aria-invalid]="erros().banco?.conta ? 'true' : null"
+        [attr.aria-describedby]="descricao('banco-conta', erros().banco?.conta)"
+      />
+      @if (erros().banco?.conta; as texto) {
+        <prax-aviso-erro id="erro-banco-conta" [texto]="texto" />
+      }
+    </div>
+    <div class="campo">
+      <label for="banco-tipo">Tipo de conta</label>
+      <select
+        id="banco-tipo"
+        formControlName="tipo"
+        [attr.aria-invalid]="erros().banco?.tipo ? 'true' : null"
+        [attr.aria-describedby]="descricao('banco-tipo', erros().banco?.tipo)"
+      >
+        <option value="">Selecione</option>
+        @for (item of opcoesTipoConta(); track item.valor) {
+          <option [value]="item.valor">{{ item.rotulo }}</option>
+        }
+      </select>
+      @if (erros().banco?.tipo; as texto) {
+        <prax-aviso-erro id="erro-banco-tipo" [texto]="texto" />
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="bloco" formArrayName="dependentes" [disabled]="enviando()">
+    <legend>Dependentes</legend>
+    <prax-dica-sensivel>Dado sensível</prax-dica-sensivel>
+    @for (
+      linha of form.controls.dependentes.controls;
+      track linha;
+      let i = $index
+    ) {
+      <fieldset class="dependente" [formGroupName]="i">
+        <legend>Dependente {{ i + 1 }}</legend>
+        <div class="campo">
+          <label [for]="'dep-' + i + '-nome'">Nome</label>
+          <input
+            [id]="'dep-' + i + '-nome'"
+            type="text"
+            formControlName="nome"
+            autocomplete="off"
+            [attr.aria-invalid]="erros().dependentes?.[i]?.nome ? 'true' : null"
+            [attr.aria-describedby]="
+              descricao('dep-' + i + '-nome', erros().dependentes?.[i]?.nome)
+            "
+          />
+          @if (erros().dependentes?.[i]?.nome; as texto) {
+            <prax-aviso-erro [id]="'erro-dep-' + i + '-nome'" [texto]="texto" />
+          }
+        </div>
+        <div class="campo">
+          <label [for]="'dep-' + i + '-cpf'">CPF</label>
+          <input
+            [id]="'dep-' + i + '-cpf'"
+            type="text"
+            formControlName="cpf"
+            inputmode="numeric"
+            autocomplete="off"
+            [attr.aria-invalid]="erros().dependentes?.[i]?.cpf ? 'true' : null"
+            [attr.aria-describedby]="
+              descricao('dep-' + i + '-cpf', erros().dependentes?.[i]?.cpf)
+            "
+            (input)="aoDigitarCpf(i, $event)"
+          />
+          @if (erros().dependentes?.[i]?.cpf; as texto) {
+            <prax-aviso-erro [id]="'erro-dep-' + i + '-cpf'" [texto]="texto" />
+          }
+        </div>
+        <div class="campo">
+          <label [for]="'dep-' + i + '-nascimento'">Data de nascimento</label>
+          <input
+            [id]="'dep-' + i + '-nascimento'"
+            type="date"
+            formControlName="nascimento"
+            [attr.aria-invalid]="
+              erros().dependentes?.[i]?.nascimento ? 'true' : null
+            "
+            [attr.aria-describedby]="
+              descricao(
+                'dep-' + i + '-nascimento',
+                erros().dependentes?.[i]?.nascimento
+              )
+            "
+          />
+          @if (erros().dependentes?.[i]?.nascimento; as texto) {
+            <prax-aviso-erro
+              [id]="'erro-dep-' + i + '-nascimento'"
+              [texto]="texto"
+            />
+          }
+        </div>
+        <div class="campo">
+          <label [for]="'dep-' + i + '-parentesco'">Parentesco</label>
+          <select
+            [id]="'dep-' + i + '-parentesco'"
+            formControlName="parentesco"
+            [attr.aria-invalid]="
+              erros().dependentes?.[i]?.parentesco ? 'true' : null
+            "
+            [attr.aria-describedby]="
+              descricao(
+                'dep-' + i + '-parentesco',
+                erros().dependentes?.[i]?.parentesco
+              )
+            "
+          >
+            <option value="">Selecione</option>
+            @for (item of opcoesParentesco(); track item.valor) {
+              <option [value]="item.valor">{{ item.rotulo }}</option>
+            }
+          </select>
+          @if (erros().dependentes?.[i]?.parentesco; as texto) {
+            <prax-aviso-erro
+              [id]="'erro-dep-' + i + '-parentesco'"
+              [texto]="texto"
+            />
+          }
+        </div>
+        <button
+          type="button"
+          class="remover"
+          [attr.aria-label]="'Remover dependente ' + (i + 1)"
+          (click)="removerDependente(i)"
+        >
+          Remover
+        </button>
+      </fieldset>
+    }
+    <button
+      id="adicionar-dependente"
+      type="button"
+      class="secundario"
+      [disabled]="noLimiteDeDependentes()"
+      (click)="adicionarDependente()"
+    >
+      + Adicionar dependente
+    </button>
+    @if (noLimiteDeDependentes()) {
+      <p class="limite">Máximo de {{ limiteDeDependentes() }} dependentes.</p>
+    }
+  </fieldset>
+
+  @if (mensagem(); as texto) {
+    <prax-aviso-erro [texto]="texto" />
+  }
+
+  <div class="acoes">
+    <button type="submit" class="acao" [disabled]="enviando()">
+      {{ enviando() ? 'Salvando…' : 'Salvar e continuar' }}
+    </button>
+    <button
+      type="button"
+      class="secundario"
+      [disabled]="enviando()"
+      (click)="pulou.emit()"
+    >
+      Pular por agora
+    </button>
+  </div>
+</form>

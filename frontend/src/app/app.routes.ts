@@ -191,6 +191,14 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'dp',
+        canActivate: [exigeModulo('DP')],
+        loadChildren: () =>
+          import('./funcionalidades/dp/rotas-dp').then(
+            (modulo) => modulo.ROTAS_DP,
+          ),
+      },
+      {
         path: 'ausencias',
         canActivate: [exigeModulo('FERIAS')],
         loadComponent: carregarTelaAusencias,

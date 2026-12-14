@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
@@ -120,6 +121,83 @@ describe('Moldura', () => {
       'Folha',
       'Lembretes',
     ]);
+  });
+
+  it('com o módulo DP, o grupo DP entra entre Folha e Lembretes com os itens do design', () => {
+    const painel = montar({
+      ...base,
+      papel: 'ADMIN',
+      modulos: ['PESSOAS', 'FOLHA', 'DP'],
+    }).nativeElement as HTMLElement;
+    const itens = [
+      ...painel.querySelectorAll('.pill > a, .pill .grupo > button'),
+    ].map((el) => el.textContent?.trim());
+
+    expect(itens).toEqual(['Início', 'Cadastros', 'Folha', 'DP', 'Lembretes']);
+    expect(linksDoGrupo(painel, 'grupo-dp')).toEqual([
+      ['Painel de saúde', '/dp'],
+      ['Afastamentos', '/dp/afastamentos'],
+      ['ASO', '/dp/aso'],
+      ['CAT', '/dp/cat'],
+      ['PGR', '/dp/pgr'],
+      ['Checklists', '/dp/checklists'],
+      ['Periodicidade', '/dp/periodicidade'],
+    ]);
+  });
+
+  it('PGR só aparece para o administrador', () => {
+    const painel = montar({ ...base, modulos: ['PESSOAS', 'DP'] })
+      .nativeElement as HTMLElement;
+
+    expect(
+      linksDoGrupo(painel, 'grupo-dp').map(([rotulo]) => rotulo),
+    ).not.toContain('PGR');
+  });
+
+  it('sem o módulo DP, não há grupo DP nem item no menu do celular', () => {
+    const fixture = montar({ ...base, modulos: ['PESSOAS'] });
+    const painel = fixture.nativeElement as HTMLElement;
+    (painel.querySelector('button.perfil') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(painel.querySelector('#grupo-dp')).toBeNull();
+    expect(painel.querySelector('#menu-conta a[href="/dp"]')).toBeNull();
+  });
+
+  it('no celular, o DP aparece no menu da conta, ao lado de Lembretes', () => {
+    const fixture = montar({ ...base, modulos: ['PESSOAS', 'DP'] });
+    const painel = fixture.nativeElement as HTMLElement;
+    (painel.querySelector('button.perfil') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const link = painel.querySelector('#menu-conta a[href="/dp"]');
+    expect(link?.textContent?.trim()).toBe('DP');
+    expect(link?.classList.contains('so-celular')).toBe(true);
+  });
+
+  it('o item da página aberta fica ativo e com aria-current', async () => {
+    @Component({ template: '' })
+    class Vazia {}
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: '**', component: Vazia }]);
+    const fixture = montar({ ...base, modulos: ['PESSOAS', 'DP'] });
+    await router.navigateByUrl('/dp/aso');
+    fixture.detectChanges();
+    const painel = fixture.nativeElement as HTMLElement;
+
+    const atual = [...painel.querySelectorAll('#grupo-dp a')]
+      .filter((a) => a.getAttribute('aria-current') === 'page')
+      .map((a) => a.getAttribute('href'));
+    expect(atual).toEqual(['/dp/aso']);
+    expect(
+      painel.querySelector('#grupo-dp a[href="/dp/aso"]')?.classList,
+    ).toContain('ativa');
+    expect(
+      painel.querySelector('#grupo-dp a[href="/dp"]')?.classList,
+    ).not.toContain('ativa');
+    expect(
+      painel.querySelector('.pill .grupo:has(#grupo-dp)')?.classList,
+    ).toContain('ativa');
   });
 
   it('agrupa a navegação do desktop em menus e abre/fecha o grupo', () => {

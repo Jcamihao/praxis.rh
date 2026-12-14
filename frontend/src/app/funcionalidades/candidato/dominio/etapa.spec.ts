@@ -24,6 +24,7 @@ const admissao = (
   cargo: 'Auxiliar de padeiro',
   diasAteInicio: 7,
   aberta: true,
+  perfil: 'PESSOA',
   dados: dadosCompletos,
   documentos,
   ...extra,
@@ -58,6 +59,37 @@ describe('etapaDaAdmissao', () => {
 
   it('sem nenhum documento na lista não vai para confirmação', () => {
     expect(etapaDaAdmissao(admissao([]))).toBe('DOCUMENTOS');
+  });
+
+  it('perfil com folha e folha vazia vai para FOLHA antes dos documentos', () => {
+    const semFolha = admissao([], { perfil: 'PESSOA_FOLHA' });
+    expect(etapaDaAdmissao(semFolha)).toBe('FOLHA');
+  });
+
+  it('folha preenchida segue para documentos', () => {
+    const comFolha = admissao([], {
+      perfil: 'PESSOA_FOLHA',
+      folha: {
+        pis: '12345678919',
+        banco: null,
+        dependentes: null,
+        escolaridade: 'MEDIO_COMPLETO',
+      },
+    });
+    expect(etapaDaAdmissao(comFolha)).toBe('DOCUMENTOS');
+  });
+
+  it('folha pulada segue para documentos mesmo vazia', () => {
+    const semFolha = admissao([], { perfil: 'PESSOA_FOLHA' });
+    expect(etapaDaAdmissao(semFolha, true)).toBe('DOCUMENTOS');
+  });
+
+  it('dados em branco vêm antes da folha', () => {
+    const semDados = admissao([], {
+      perfil: 'PESSOA_FOLHA',
+      dados: dadosVazios,
+    });
+    expect(etapaDaAdmissao(semDados)).toBe('DADOS');
   });
 
   it('tudo certo vai para confirmação', () => {

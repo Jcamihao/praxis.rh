@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>praxis.rh · DP</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;900&amp;family=Red+Hat+Text:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Red Hat Text',sans-serif;color:#0B0B0C;-webkit-font-smoothing:antialiased}
+a{color:#0B0B0C;text-underline-offset:3px}
+a:hover{color:#55555A}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #0B0B0C;outline-offset:2px}
+input::placeholder,textarea::placeholder{color:#8A8A8F}
+</style>
+<script>
+customElements.get('px-i')||customElements.define('px-i',class extends HTMLElement{static get observedAttributes(){return['n','s']}connectedCallback(){this.r()}attributeChangedCallback(){this.r()}r(){if(!this.shadowRoot){this.attachShadow({mode:'open'}).innerHTML='<style></style><span></span>';this.setAttribute('aria-hidden','true')}var n=this.getAttribute('n')||'circle',s=(this.getAttribute('s')||18)+'px',u='url(https://unpkg.com/lucide-static@0.460.0/icons/'+n+'.svg) center/contain no-repeat';this.shadowRoot.querySelector('style').textContent=':host{display:inline-block;flex:none;width:'+s+';height:'+s+';vertical-align:middle}span{display:block;width:100%;height:100%;background:currentColor;-webkit-mask:'+u+';mask:'+u+'}'}});
+</script>
+</helmet>
+
+<div style="min-height:100vh;background:{{ pageBg }};padding:{{ outerPad }};box-sizing:border-box">
+<div data-screen-label="DP" style="position:relative;margin:0 auto;width:{{ fw }};max-width:100%;height:{{ fh }};border-radius:{{ fr }};overflow:{{ fo }};background:#F4F4F2;box-shadow:{{ fsh }};display:flex;flex-direction:column">
+<div style="flex:1;min-height:0;overflow-y:{{ scrollY }};scrollbar-width:none">
+
+<div style="background:#0B0B0C;color:#FFFFFF">
+  <sc-if value="{{ desk }}" hint-placeholder-val="{{ true }}">
+  <header style="max-width:1360px;margin:0 auto;padding:18px 40px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;position:relative">
+    <span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:32px;letter-spacing:-0.045em;line-height:1">praxis<i style="display:inline-block;width:.2em;height:.2em;border-radius:50%;background:#38B6FF;margin:0 .04em"></i>rh</span>
+    <nav aria-label="Principal" style="display:flex;gap:4px;padding:4px;border-radius:999px;background:#1A1A1C;position:relative;flex-wrap:wrap">
+      <sc-for list="{{ nav }}" as="it" hint-placeholder-count="6">
+        <div style="position:relative">
+          <button onClick="{{ it.go }}" aria-current="{{ it.cur }}" aria-expanded="{{ it.exp }}" style="display:flex;align-items:center;gap:7px;border:0;cursor:pointer;padding:10px 16px;border-radius:999px;font-family:inherit;font-size:14px;font-weight:500;white-space:nowrap;background:{{ it.bg }};color:{{ it.fg }}"><px-i n="{{ it.icon }}" s="16"></px-i>{{ it.l }}<sc-if value="{{ it.menu }}"><px-i n="chevron-down" s="14"></px-i></sc-if></button>
+          <sc-if value="{{ it.open }}">
+            <div role="menu" style="position:absolute;top:calc(100% + 10px);left:0;z-index:20;background:#FFFFFF;color:#0B0B0C;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.22);padding:8px;min-width:250px;display:flex;flex-direction:column">
+              <span style="padding:8px 12px 6px;font-size:12px;font-weight:700;color:#55555A">{{ it.l }}</span>
+              <sc-for list="{{ it.items }}" as="m" hint-placeholder-count="6">
+                <button role="menuitem" onClick="{{ m.go }}" style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:{{ m.bg }};cursor:pointer;font-family:inherit;font-size:15px;font-weight:500;color:#0B0B0C;text-align:left"><px-i n="{{ m.icon }}" s="18"></px-i><span style="flex:1">{{ m.l }}</span><sc-if value="{{ m.admin }}"><span style="font-size:12px;font-weight:700;color:#55555A">Admin</span></sc-if></button>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </nav>
+    <div style="display:flex;align-items:center;gap:14px">
+      <span style="position:relative;width:48px;height:48px;border-radius:50%;background:#1A1A1C;display:grid;place-items:center"><px-i n="bell" s="20"></px-i><i style="position:absolute;top:11px;right:12px;width:9px;height:9px;border-radius:50%;background:#38B6FF"></i></span>
+      <span style="display:flex;align-items:center;gap:10px"><span style="width:48px;height:48px;border-radius:50%;background:#C3D2F0;color:#0B0B0C;display:grid;place-items:center;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:17px">MA</span><span style="display:flex;flex-direction:column;line-height:1.25"><b style="font-size:16px">Marina Alves</b><span style="font-size:14px;color:#A0A0A5">{{ perfilNome }}</span></span></span>
+    </div>
+  </header>
+  </sc-if>
+  <sc-if value="{{ mob }}" hint-placeholder-val="{{ false }}">
+  <header style="padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:26px;letter-spacing:-0.045em;line-height:1">praxis<i style="display:inline-block;width:.2em;height:.2em;border-radius:50%;background:#38B6FF;margin:0 .04em"></i>rh</span>
+    <span style="display:flex;align-items:center;gap:10px"><span style="position:relative;width:44px;height:44px;border-radius:50%;background:#1A1A1C;display:grid;place-items:center"><px-i n="bell" s="19"></px-i><i style="position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:50%;background:#38B6FF"></i></span><span style="width:40px;height:40px;border-radius:50%;background:#C3D2F0;color:#0B0B0C;display:grid;place-items:center;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:15px">MA</span></span>
+  </header>
+  </sc-if>
+
+  <div style="max-width:1360px;margin:0 auto;padding:{{ heroPad }};box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+    <sc-if value="{{ hero.back }}"><button onClick="{{ hero.backGo }}" style="align-self:flex-start;display:flex;align-items:center;gap:6px;border:0;background:transparent;padding:0;min-height:44px;cursor:pointer;color:#A0A0A5;font-family:inherit;font-size:14px;font-weight:500"><px-i n="arrow-left" s="16"></px-i>{{ hero.back }}</button></sc-if>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
+      <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+        <h1 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:{{ heroFs }};line-height:.92;letter-spacing:-0.05em;text-wrap:pretty">{{ hero.title }}<span style="color:#38B6FF">.</span></h1>
+        <span style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:16px;line-height:1.45;color:#C9C9CC">{{ hero.sub }}<sc-if value="{{ hero.health }}"><span style="display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:#2A2A2D;color:#FFFFFF;font-size:12px;font-weight:700"><px-i n="lock" s="12"></px-i>Dado de saúde</span></sc-if></span>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <sc-for list="{{ hero.acts }}" as="b" hint-placeholder-count="1">
+          <sc-if value="{{ b.btn }}"><button onClick="{{ b.go }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:{{ b.bg }};color:{{ b.fg }};box-shadow:{{ b.bd }};font-family:inherit;font-size:15px;font-weight:{{ b.fw }};cursor:pointer;white-space:nowrap"><sc-if value="{{ b.icon }}"><px-i n="{{ b.icon }}" s="17"></px-i></sc-if>{{ b.l }}</button></sc-if>
+          <sc-if value="{{ b.reason }}"><span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:#C9C9CC"><px-i n="lock" s="14"></px-i>{{ b.reason }}</span></sc-if>
+        </sc-for>
+      </div>
+    </div>
+    <sc-if value="{{ hasStats }}">
+      <div style="display:flex;gap:16px 40px;flex-wrap:wrap;border-top:1px solid #2A2A2D;padding:18px 0 4px">
+        <sc-for list="{{ hero.stats }}" as="s" hint-placeholder-count="5"><div style="display:flex;align-items:baseline;gap:10px"><span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:{{ statFs }};line-height:1;letter-spacing:-0.045em;font-variant-numeric:tabular-nums;color:{{ s.c }}">{{ s.v }}</span><span style="font-size:15px;font-weight:500;color:#C9C9CC">{{ s.l }}</span></div></sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ hasTabs }}">
+      <div role="tablist" aria-label="Filtro" style="display:flex;gap:28px;overflow-x:auto;scrollbar-width:none;border-top:1px solid #2A2A2D">
+        <sc-for list="{{ hero.tabs }}" as="t" hint-placeholder-count="3"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.go }}" style="flex:none;border:0;background:transparent;cursor:pointer;padding:16px 0 4px;min-height:44px;font-family:'Red Hat Display',sans-serif;font-weight:700;font-size:19px;white-space:nowrap;color:{{ t.fg }};box-shadow:inset 0 3px 0 {{ t.bar }}">{{ t.l }}<sc-if value="{{ t.n }}"><span style="font-family:'Red Hat Text',sans-serif;font-size:13px;font-weight:500;margin-left:6px">{{ t.n }}</span></sc-if></button></sc-for>
+      </div>
+    </sc-if>
+    <div style="height:{{ heroTail }}"></div>
+  </div>
+</div>
+
+<main style="max-width:1360px;margin:0 auto;padding:{{ bodyPad }};box-sizing:border-box;display:flex;flex-direction:column;gap:0">
+
+<sc-if value="{{ isLoading }}">
+  <div aria-busy="true" aria-label="Carregando" style="display:flex;flex-direction:column;gap:0">
+    <sc-for list="{{ skel }}" as="k" hint-placeholder-count="3">
+      <div style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+        <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:10px"><i style="display:block;width:28px;height:12px;border-radius:6px;background:#E6E6E2"></i><i style="display:block;width:150px;height:30px;border-radius:6px;background:#E6E6E2"></i></div>
+        <div style="flex:1 1 480px;display:flex;flex-direction:column;gap:12px"><i style="display:block;height:56px;border-radius:20px;background:#FFFFFF"></i><i style="display:block;height:56px;border-radius:20px;background:#FFFFFF"></i><i style="display:block;width:60%;height:14px;border-radius:6px;background:#E6E6E2"></i></div>
+      </div>
+    </sc-for>
+  </div>
+</sc-if>
+
+<sc-if value="{{ isError }}">
+  <section role="alert" style="background:#FFFFFF;border-radius:20px;padding:{{ cardPad }};display:flex;flex-direction:column;align-items:flex-start;gap:18px;margin-top:8px">
+    <div style="display:flex;gap:12px;align-items:center;background:#F7CDEA;box-shadow:inset 0 0 0 2px #0B0B0C;border-radius:16px;padding:12px 16px;font-size:15px;font-weight:700"><px-i n="circle-alert" s="18"></px-i>{{ errT.d }}</div>
+    <span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:{{ bigFs }};line-height:1.05;letter-spacing:-0.045em;max-width:640px">{{ errT.t }}</span>
+    <button onClick="{{ retry }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer"><px-i n="rotate-ccw" s="17"></px-i>Tentar de novo</button>
+  </section>
+</sc-if>
+
+<sc-if value="{{ isDenied }}">
+  <section style="background:#FFFFFF;border-radius:20px;padding:{{ cardPad }};display:flex;flex-direction:column;align-items:flex-start;gap:16px;margin-top:8px">
+    <span style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:#0B0B0C;color:#FFFFFF;font-size:13px;font-weight:700"><px-i n="lock" s="14"></px-i>Só administradores</span>
+    <span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:{{ bigFs }};line-height:1.05;letter-spacing:-0.045em;max-width:640px">{{ deniedT }}</span>
+    <span style="font-size:16px;line-height:1.5;color:#55555A;max-width:560px">Peça a um administrador da conta se precisar consultar.</span>
+  </section>
+</sc-if>
+
+<sc-if value="{{ showBody }}">
+<sc-for list="{{ sections }}" as="sec" hint-placeholder-count="3">
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 36px;border-top:{{ sec.bt }}">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:8px">
+      <span style="font-size:14px;font-weight:500;color:#55555A;font-variant-numeric:tabular-nums">{{ sec.n }}</span>
+      <h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:{{ secFs }};line-height:1;letter-spacing:-0.045em">{{ sec.t }}<span style="color:#38B6FF">.</span></h2>
+      <sc-if value="{{ sec.d }}"><span style="font-size:14px;line-height:1.45;color:#55555A">{{ sec.d }}</span></sc-if>
+      <sc-if value="{{ sec.health }}"><span style="align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:#EDEDEA;font-size:12px;font-weight:700"><px-i n="lock" s="12"></px-i>Dado de saúde</span></sc-if>
+    </div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:14px">
+      <sc-for list="{{ sec.blocks }}" as="bk" hint-placeholder-count="2">
+
+        <sc-if value="{{ bk.isChips }}">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px">
+            <sc-if value="{{ bk.label }}"><span style="font-size:14px;font-weight:700">{{ bk.label }}</span></sc-if>
+            <div role="group" aria-label="{{ bk.label }}" style="display:flex;flex-wrap:wrap;gap:6px">
+              <sc-for list="{{ bk.chips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.go }}" aria-pressed="{{ c.on }}" style="min-height:40px;padding:0 16px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;background:{{ c.bg }};color:{{ c.fg }};box-shadow:{{ c.bd }}">{{ c.l }}</button></sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isSwitch }}">
+          <button role="switch" aria-checked="{{ bk.on }}" onClick="{{ bk.go }}" style="align-self:flex-start;display:flex;align-items:center;gap:12px;min-height:44px;border:0;background:transparent;cursor:pointer;font-family:inherit;font-size:15px;font-weight:700;padding:0"><span style="position:relative;width:44px;height:26px;border-radius:999px;background:{{ bk.track }};flex:none"><i style="position:absolute;top:3px;left:{{ bk.knob }};width:20px;height:20px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.25)"></i></span>{{ bk.l }}<span style="font-weight:500;color:#55555A">{{ bk.st }}</span></button>
+        </sc-if>
+
+        <sc-if value="{{ bk.isNote }}">
+          <span style="display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.45;color:#55555A"><px-i n="info" s="14"></px-i>{{ bk.t }}</span>
+        </sc-if>
+
+        <sc-if value="{{ bk.isNotice }}">
+          <div role="{{ bk.role }}" style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:{{ bk.bg }};color:{{ bk.fg }};box-shadow:{{ bk.bd }};font-size:15px;font-weight:{{ bk.fw }};line-height:1.45"><px-i n="{{ bk.icon }}" s="18"></px-i><span style="display:flex;flex-direction:column;gap:4px">{{ bk.t }}<sc-if value="{{ bk.d }}"><span style="font-weight:500">{{ bk.d }}</span></sc-if></span></div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isEmpty }}">
+          <div style="background:#FFFFFF;border-radius:20px;padding:22px 24px;display:flex;flex-direction:column;align-items:flex-start;gap:12px"><span style="font-family:'Red Hat Display',sans-serif;font-weight:700;font-size:20px;line-height:1.25">{{ bk.t }}</span><sc-if value="{{ bk.a }}"><button onClick="{{ bk.go }}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer"><px-i n="plus" s="16"></px-i>{{ bk.a }}</button></sc-if></div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isRows }}">
+          <div style="display:flex;flex-direction:column">
+            <sc-for list="{{ bk.rows }}" as="r" hint-placeholder-count="3">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:16px 0;border-top:1px solid #DEDEDA">
+                <sc-if value="{{ r.ini }}"><span style="flex:none;width:44px;height:44px;border-radius:50%;background:{{ r.av }};display:grid;place-items:center;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:15px">{{ r.ini }}</span></sc-if>
+                <div style="flex:1 1 170px;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-family:'Red Hat Display',sans-serif;font-weight:700;font-size:20px;line-height:1.2;letter-spacing:-0.02em">{{ r.t }}</span><span style="font-size:14px;color:#55555A">{{ r.s }}</span></div>
+                <sc-for list="{{ r.cols }}" as="c" hint-placeholder-count="2"><div style="flex:0 0 {{ bk.cw }};min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:500;color:#55555A">{{ c.l }}</span><span style="font-size:15px;font-weight:500;font-variant-numeric:tabular-nums">{{ c.v }}</span><sc-if value="{{ c.sub }}"><span style="font-size:13px;color:#55555A;font-variant-numeric:tabular-nums">{{ c.sub }}</span></sc-if></div></sc-for>
+                <div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;flex:0 0 {{ bk.pw }};max-width:100%">
+                  <sc-for list="{{ r.pills }}" as="p" hint-placeholder-count="1"><span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:6px;background:{{ p.bg }};box-shadow:{{ p.bd }};font-size:13px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums"><sc-if value="{{ p.icon }}"><px-i n="{{ p.icon }}" s="14"></px-i></sc-if><sc-if value="{{ p.dot }}"><i style="width:9px;height:9px;box-sizing:border-box;border-radius:{{ p.dr }};background:{{ p.dbg }};border:{{ p.dbd }}"></i></sc-if>{{ p.l }}</span></sc-for>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;flex:0 0 {{ bk.aw }};max-width:100%">
+                  <sc-for list="{{ r.acts }}" as="b" hint-placeholder-count="1">
+                    <sc-if value="{{ b.btn }}"><button onClick="{{ b.go }}" style="display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 16px;border-radius:999px;border:0;background:{{ b.bg }};color:{{ b.fg }};box-shadow:{{ b.bd }};font-family:inherit;font-size:14px;font-weight:{{ b.fw }};cursor:pointer;white-space:nowrap"><sc-if value="{{ b.icon }}"><px-i n="{{ b.icon }}" s="16"></px-i></sc-if>{{ b.l }}</button></sc-if>
+                    <sc-if value="{{ b.reason }}"><span style="display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:13px;font-weight:500;color:#55555A"><px-i n="lock" s="14"></px-i>{{ b.reason }}</span></sc-if>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isKv }}">
+          <div style="background:#FFFFFF;border-radius:20px;padding:8px 22px">
+            <sc-for list="{{ bk.items }}" as="it" hint-placeholder-count="4"><div style="display:flex;flex-wrap:wrap;gap:4px 20px;padding:14px 0;border-top:{{ it.bt }};font-size:15px;line-height:1.45"><span style="flex:0 0 200px;font-weight:700">{{ it.k }}</span><span style="flex:1 1 220px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-variant-numeric:tabular-nums">{{ it.v }}<sc-if value="{{ it.p }}"><span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:6px;background:{{ it.p.bg }};box-shadow:{{ it.p.bd }};font-size:13px;font-weight:700"><sc-if value="{{ it.p.dot }}"><i style="width:9px;height:9px;box-sizing:border-box;border-radius:{{ it.p.dr }};background:{{ it.p.dbg }};border:{{ it.p.dbd }}"></i></sc-if>{{ it.p.l }}</span></sc-if></span></div></sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isBtns }}">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+            <sc-for list="{{ bk.btns }}" as="b" hint-placeholder-count="2">
+              <sc-if value="{{ b.btn }}"><button onClick="{{ b.go }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:{{ b.bg }};color:{{ b.fg }};box-shadow:{{ b.bd }};font-family:inherit;font-size:15px;font-weight:{{ b.fw }};cursor:pointer;white-space:nowrap"><sc-if value="{{ b.icon }}"><px-i n="{{ b.icon }}" s="17"></px-i></sc-if>{{ b.l }}</button></sc-if>
+              <sc-if value="{{ b.reason }}"><span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:#55555A"><px-i n="lock" s="14"></px-i>{{ b.reason }}</span></sc-if>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isTimeline }}">
+          <ol style="list-style:none;margin:0;padding:6px 0 0;display:flex;flex-direction:column">
+            <sc-for list="{{ bk.items }}" as="it" hint-placeholder-count="2"><li style="display:grid;grid-template-columns:22px minmax(0,1fr);gap:14px"><span style="display:flex;flex-direction:column;align-items:center"><i style="width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:{{ it.dbg }};border:2px solid #0B0B0C;margin-top:4px"></i><i style="flex:1;width:2px;background:{{ it.line }};min-height:28px"></i></span><span style="display:flex;flex-direction:column;gap:2px;padding-bottom:20px"><b style="font-family:'Red Hat Display',sans-serif;font-size:19px;font-variant-numeric:tabular-nums">{{ it.t }}</b><span style="font-size:14px;color:#55555A">{{ it.s }}</span></span></li></sc-for>
+          </ol>
+        </sc-if>
+
+        <sc-if value="{{ bk.isSig }}">
+          <div style="background:#FFFFFF;border-radius:20px;padding:22px 24px;display:flex;flex-direction:column;align-items:flex-start;gap:14px">
+            <span style="display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:{{ bk.seal.bg }};box-shadow:{{ bk.seal.bd }};font-size:14px;font-weight:700"><px-i n="{{ bk.seal.icon }}" s="16"></px-i>{{ bk.seal.l }}</span>
+            <sc-if value="{{ bk.line }}"><span style="font-family:'Red Hat Display',sans-serif;font-weight:700;font-size:20px;line-height:1.3;font-variant-numeric:tabular-nums">{{ bk.line }}</span></sc-if>
+            <sc-if value="{{ bk.warn }}"><div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#F7CDEA;box-shadow:inset 0 0 0 2px #0B0B0C;font-size:15px;font-weight:700;line-height:1.45;align-self:stretch"><px-i n="circle-alert" s="18"></px-i><span style="display:flex;flex-direction:column;gap:4px">{{ bk.warn }}<sc-if value="{{ bk.warnD }}"><span style="font-weight:500">{{ bk.warnD }}</span></sc-if></span></div></sc-if>
+            <sc-if value="{{ bk.canSign }}"><button onClick="{{ bk.sign }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer"><px-i n="pen-line" s="17"></px-i>{{ bk.signL }}</button></sc-if>
+            <sc-if value="{{ bk.reason }}"><span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:#55555A"><px-i n="lock" s="14"></px-i>{{ bk.reason }}</span></sc-if>
+            <span style="font-size:13px;line-height:1.45;color:#55555A">Assinatura eletrônica simples, feita pelo próprio usuário (Lei 14.063/2020).</span>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isProgress }}">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:28px;letter-spacing:-0.04em;font-variant-numeric:tabular-nums">{{ bk.n }} de {{ bk.total }}</span><span style="font-size:14px;color:#55555A">{{ bk.cap }}</span></div>
+            <div role="progressbar" aria-valuemin="0" aria-valuemax="{{ bk.total }}" aria-valuenow="{{ bk.n }}" aria-label="Passos concluídos" style="height:10px;border-radius:999px;background:#DEDEDA;overflow:hidden"><i style="display:block;height:100%;width:{{ bk.pct }};background:#0B0B0C;border-radius:999px"></i></div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isSteps }}">
+          <div style="background:#FFFFFF;border-radius:20px;padding:6px 22px">
+            <sc-for list="{{ bk.items }}" as="st" hint-placeholder-count="5">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:16px 0;border-top:{{ st.bt }}">
+                <span style="flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:{{ st.cbg }};color:{{ st.cfg }};box-shadow:{{ st.cbd }}"><sc-if value="{{ st.done }}"><px-i n="check" s="16"></px-i></sc-if></span>
+                <div style="flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:700">{{ st.t }}</span><span style="font-size:14px;color:#55555A;font-variant-numeric:tabular-nums">{{ st.prazo }} · {{ st.resp }}</span></div>
+                <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:6px;background:{{ st.p.bg }};box-shadow:{{ st.p.bd }};font-size:13px;font-weight:700"><i style="width:9px;height:9px;box-sizing:border-box;border-radius:{{ st.p.dr }};background:{{ st.p.dbg }};border:{{ st.p.dbd }}"></i>{{ st.p.l }}</span>
+                <sc-if value="{{ st.canAct }}"><button onClick="{{ st.go }}" style="height:44px;padding:0 16px;border-radius:999px;border:0;background:{{ st.abg }};color:{{ st.afg }};box-shadow:{{ st.abd }};font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap">{{ st.al }}</button></sc-if>
+                <sc-if value="{{ st.reason }}"><span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:#55555A"><px-i n="lock" s="14"></px-i>{{ st.reason }}</span></sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isCards }}">
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">
+            <sc-for list="{{ bk.cards }}" as="cd" hint-placeholder-count="3">
+              <div style="background:#FFFFFF;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:14px">
+                <div style="display:flex;gap:12px;align-items:center"><span style="flex:none;width:44px;height:44px;border-radius:50%;background:{{ cd.av }};display:grid;place-items:center;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:15px">{{ cd.ini }}</span><span style="display:flex;flex-direction:column;min-width:0"><b style="font-family:'Red Hat Display',sans-serif;font-size:20px;letter-spacing:-0.02em">{{ cd.t }}</b><span style="font-size:13px;color:#55555A">{{ cd.s }}</span></span></div>
+                <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:700;font-variant-numeric:tabular-nums">{{ cd.n }} de 5 passos</span><div role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="{{ cd.n }}" aria-label="Passos concluídos" style="height:8px;border-radius:999px;background:#DEDEDA;overflow:hidden"><i style="display:block;height:100%;width:{{ cd.pct }};background:#0B0B0C"></i></div></div>
+                <div style="display:flex;flex-direction:column">
+                  <sc-for list="{{ cd.next }}" as="x" hint-placeholder-count="2"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:10px 0;border-top:1px solid #EDEDEA;font-size:14px"><span style="display:flex;flex-direction:column"><b>{{ x.t }}</b><span style="color:#55555A;font-variant-numeric:tabular-nums">{{ x.prazo }}</span></span><span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:6px;background:{{ x.p.bg }};box-shadow:{{ x.p.bd }};font-size:13px;font-weight:700"><i style="width:9px;height:9px;box-sizing:border-box;border-radius:{{ x.p.dr }};background:{{ x.p.dbg }};border:{{ x.p.dbd }}"></i>{{ x.p.l }}</span></div></sc-for>
+                  <sc-if value="{{ cd.allDone }}"><span style="padding:10px 0;border-top:1px solid #EDEDEA;font-size:14px;color:#55555A">Todos os passos feitos.</span></sc-if>
+                </div>
+                <button onClick="{{ cd.go }}" style="align-self:flex-start;height:44px;padding:0 16px;border-radius:999px;border:0;background:transparent;box-shadow:inset 0 0 0 1px #C9C9C5;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Ver checklist</button>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isReminders }}">
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px">
+            <sc-for list="{{ bk.cards }}" as="rm" hint-placeholder-count="4">
+              <article style="background:#FFFFFF;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px;opacity:{{ rm.op }}">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><span style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#55555A"><px-i n="{{ rm.icon }}" s="16"></px-i>{{ rm.kind }}</span><span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:6px;background:{{ rm.p.bg }};box-shadow:{{ rm.p.bd }};font-size:13px;font-weight:700"><i style="width:9px;height:9px;box-sizing:border-box;border-radius:{{ rm.p.dr }};background:{{ rm.p.dbg }};border:{{ rm.p.dbd }}"></i>{{ rm.p.l }}</span></div>
+                <span style="font-family:'Red Hat Display',sans-serif;font-weight:700;font-size:20px;line-height:1.25;letter-spacing:-0.02em">{{ rm.who }}</span>
+                <span style="font-size:15px;line-height:1.45">{{ rm.what }}</span>
+                <span style="display:flex;align-items:center;gap:6px;font-size:14px;color:#55555A;font-variant-numeric:tabular-nums"><px-i n="calendar" s="14"></px-i>{{ rm.when }}</span>
+                <sc-if value="{{ rm.hasActs }}">
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:4px">
+                    <button onClick="{{ rm.open }}" style="height:44px;padding:0 16px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer">{{ rm.openL }}</button>
+                    <sc-if value="{{ rm.canAccept }}"><button onClick="{{ rm.accept }}" style="height:44px;padding:0 16px;border-radius:999px;border:0;background:transparent;box-shadow:inset 0 0 0 1px #C9C9C5;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Aceitar</button></sc-if>
+                    <sc-if value="{{ rm.canDismiss }}"><button onClick="{{ rm.dismiss }}" style="height:44px;padding:0 16px;border-radius:999px;border:0;background:transparent;box-shadow:inset 0 0 0 1px #C9C9C5;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Dispensar</button></sc-if>
+                  </div>
+                </sc-if>
+              </article>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isTable }}">
+          <div role="table" aria-label="{{ bk.label }}" style="background:#FFFFFF;border-radius:20px;overflow:hidden">
+            <div role="row" style="display:grid;grid-template-columns:{{ bk.cols }};gap:12px;padding:12px 20px;background:#EDEDEA"><sc-for list="{{ bk.head }}" as="h" hint-placeholder-count="2"><span role="columnheader" style="font-size:13px;font-weight:700;color:#55555A">{{ h.l }}</span></sc-for></div>
+            <sc-for list="{{ bk.rows }}" as="tr" hint-placeholder-count="2"><div role="row" style="display:grid;grid-template-columns:{{ bk.cols }};gap:12px;padding:16px 20px;border-top:1px solid #DEDEDA;font-size:15px"><sc-for list="{{ tr.cells }}" as="td" hint-placeholder-count="2"><span role="cell" style="font-weight:{{ td.fw }};font-variant-numeric:tabular-nums;min-width:0">{{ td.v }}</span></sc-for></div></sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isFile }}">
+          <div style="background:#FFFFFF;border-radius:20px;padding:18px 22px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px">
+            <span style="flex:none;width:44px;height:44px;border-radius:12px;background:#EDEDEA;display:grid;place-items:center"><px-i n="file-text" s="20"></px-i></span>
+            <span style="flex:1 1 200px;display:flex;flex-direction:column"><b style="font-size:15px">{{ bk.name }}</b><span style="font-size:13px;color:#55555A">{{ bk.meta }}</span></span>
+            <button onClick="{{ bk.dl }}" style="display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 16px;border-radius:999px;border:0;background:transparent;box-shadow:inset 0 0 0 1px #C9C9C5;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer"><px-i n="download" s="16"></px-i>Baixar anexo</button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isGhost }}">
+          <div style="border:1.5px dashed #C9C9C5;border-radius:20px;padding:22px 24px;display:flex;flex-direction:column;gap:6px;color:#55555A"><b style="color:#0B0B0C;font-size:15px">{{ bk.t }}</b><span style="font-size:14px;line-height:1.45">{{ bk.d }}</span></div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isList }}">
+          <div style="display:flex;flex-direction:column">
+            <sc-for list="{{ bk.items }}" as="it" hint-placeholder-count="4"><div style="display:flex;flex-wrap:wrap;gap:4px 20px;padding:12px 0;border-top:1px solid #DEDEDA;font-size:15px;line-height:1.45"><b style="flex:0 0 220px">{{ it.k }}</b><span style="flex:1 1 280px;color:#55555A">{{ it.v }}</span></div></sc-for>
+          </div>
+        </sc-if>
+
+      </sc-for>
+    </div>
+  </section>
+</sc-for>
+</sc-if>
+
+</main>
+</div>
+
+<sc-if value="{{ mob }}" hint-placeholder-val="{{ false }}">
+  <nav aria-label="Principal" style="position:absolute;left:0;right:0;bottom:0;z-index:30;background:#FFFFFF;border-top:1px solid #E2E2DE;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px 22px">
+    <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5"><button onClick="{{ t.go }}" aria-current="{{ t.cur }}" style="border:0;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;padding-top:4px;font-family:inherit;font-size:11px;font-weight:700;color:{{ t.fg }}"><px-i n="{{ t.icon }}" s="22"></px-i>{{ t.l }}<i style="width:5px;height:5px;border-radius:50%;background:{{ t.dot }}"></i></button></sc-for>
+  </nav>
+  <sc-if value="{{ sheet }}">
+    <div style="position:absolute;inset:0;z-index:40;background:rgba(11,11,12,.5);display:flex;align-items:flex-end" onClick="{{ closeSheet }}">
+      <div role="dialog" aria-label="Mais" onClick="{{ stop }}" style="width:100%;max-height:82%;overflow-y:auto;background:#FFFFFF;border-radius:24px 24px 0 0;padding:12px 20px 28px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+        <i style="align-self:center;width:40px;height:4px;border-radius:2px;background:#C9C9C5;margin-bottom:8px"></i>
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:28px;letter-spacing:-0.045em">Mais<span style="color:#38B6FF">.</span></span><button onClick="{{ closeSheet }}" aria-label="Fechar" style="width:44px;height:44px;border-radius:50%;border:0;background:#F4F4F2;display:grid;place-items:center;cursor:pointer"><px-i n="x" s="18"></px-i></button></div>
+        <sc-for list="{{ sheetGroups }}" as="g" hint-placeholder-count="4">
+          <span style="font-size:12px;font-weight:700;color:#55555A;padding:14px 0 4px">{{ g.t }}</span>
+          <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="3"><button onClick="{{ it.go }}" style="display:flex;align-items:center;gap:12px;min-height:48px;border:0;border-top:1px solid #EDEDEA;background:{{ it.bg }};cursor:pointer;font-family:inherit;font-size:16px;font-weight:500;color:#0B0B0C;text-align:left;padding:0 4px"><px-i n="{{ it.icon }}" s="20"></px-i><span style="flex:1">{{ it.l }}</span><sc-if value="{{ it.admin }}"><span style="font-size:12px;font-weight:700;color:#55555A">Admin</span></sc-if></button></sc-for>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+</sc-if>
+
+<sc-if value="{{ hasModal }}">
+  <div style="position:{{ mPos }};inset:0;z-index:50;background:rgba(11,11,12,.5);display:flex;align-items:{{ mAlign }};justify-content:center" onClick="{{ closeModal }}">
+    <div role="dialog" aria-modal="true" aria-label="{{ md.title }}" onClick="{{ stop }}" style="width:{{ mW }};max-height:88%;overflow-y:auto;background:#FFFFFF;border-radius:{{ mR }};padding:26px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px"><span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:32px;line-height:1;letter-spacing:-0.045em">{{ md.title }}<span style="color:#38B6FF">.</span></span><button onClick="{{ closeModal }}" aria-label="Fechar" style="flex:none;width:44px;height:44px;border-radius:50%;border:0;background:#F4F4F2;display:grid;place-items:center;cursor:pointer"><px-i n="x" s="18"></px-i></button></div>
+      <sc-if value="{{ md.intro }}"><span style="font-size:15px;line-height:1.5">{{ md.intro }}</span></sc-if>
+      <sc-for list="{{ md.notices }}" as="nt" hint-placeholder-count="1"><div role="{{ nt.role }}" style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:{{ nt.bg }};color:{{ nt.fg }};box-shadow:{{ nt.bd }};font-size:15px;font-weight:{{ nt.fw }};line-height:1.45"><px-i n="{{ nt.icon }}" s="18"></px-i><span style="display:flex;flex-direction:column;gap:4px">{{ nt.t }}<sc-if value="{{ nt.d }}"><span style="font-weight:500">{{ nt.d }}</span></sc-if></span></div></sc-for>
+      <sc-if value="{{ md.summary }}"><div style="background:#F4F4F2;border-radius:16px;padding:6px 18px"><sc-for list="{{ md.summary }}" as="r" hint-placeholder-count="4"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;padding:12px 0;border-top:{{ r.bt }};font-size:15px;font-variant-numeric:tabular-nums"><span style="font-weight:500;color:#55555A">{{ r.k }}</span><b>{{ r.v }}</b></div></sc-for></div></sc-if>
+      <sc-for list="{{ md.fields }}" as="f" hint-placeholder-count="3">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <label for="{{ f.id }}" style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;font-weight:700"><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">{{ f.l }}<sc-if value="{{ f.opt }}"><span style="font-weight:500;color:#55555A">(opcional)</span></sc-if><sc-if value="{{ f.health }}"><span style="display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:#EDEDEA;font-size:12px;font-weight:700"><px-i n="lock" s="12"></px-i>Dado de saúde</span></sc-if></span><sc-if value="{{ f.max }}"><span style="font-weight:500;color:#55555A;font-variant-numeric:tabular-nums">{{ f.len }}/{{ f.max }}</span></sc-if></label>
+          <sc-if value="{{ f.isText }}"><input id="{{ f.id }}" value="{{ f.val }}" onChange="{{ f.set }}" placeholder="{{ f.ph }}" inputMode="{{ f.im }}" maxLength="{{ f.maxLen }}" aria-invalid="{{ f.bad }}" style="height:52px;border-radius:12px;border:{{ f.bd }};padding:0 16px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums;background:#FFFFFF"></sc-if>
+          <sc-if value="{{ f.isArea }}"><textarea id="{{ f.id }}" value="{{ f.val }}" onChange="{{ f.set }}" maxLength="{{ f.maxLen }}" rows="3" aria-invalid="{{ f.bad }}" style="padding:14px 16px;border-radius:12px;border:{{ f.bd }};background:#FFFFFF;font-family:inherit;font-size:16px;line-height:1.5;box-sizing:border-box;width:100%;resize:vertical"></textarea></sc-if>
+          <sc-if value="{{ f.isSelect }}"><select id="{{ f.id }}" value="{{ f.val }}" onChange="{{ f.set }}" aria-invalid="{{ f.bad }}" style="height:52px;border-radius:12px;border:{{ f.bd }};padding:0 12px;font-family:inherit;font-size:16px;background:#FFFFFF"><sc-for list="{{ f.opts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select></sc-if>
+          <sc-if value="{{ f.isRadio }}"><div role="radiogroup" aria-label="{{ f.l }}" style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{ f.opts }}" as="o" hint-placeholder-count="3"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.go }}" style="min-height:44px;padding:0 16px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:15px;font-weight:700;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.bd }}">{{ o.l }}</button></sc-for></div></sc-if>
+          <sc-if value="{{ f.isFiles }}"><div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;color:#55555A">Simulação: escolha um arquivo de exemplo.</span><sc-for list="{{ f.opts }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.go }}" style="display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;border-radius:12px;border:0;cursor:pointer;font-family:inherit;font-size:15px;text-align:left;background:{{ o.bg }};box-shadow:{{ o.bd }}"><px-i n="file" s="18"></px-i><span style="flex:1;font-weight:700">{{ o.l }}</span><span style="color:#55555A;font-variant-numeric:tabular-nums">{{ o.size }}</span></button></sc-for></div></sc-if>
+          <sc-if value="{{ f.hint }}"><span style="display:flex;align-items:flex-start;gap:6px;font-size:13px;color:#55555A;line-height:1.45"><px-i n="{{ f.hintIcon }}" s="14"></px-i>{{ f.hint }}</span></sc-if>
+          <sc-if value="{{ f.err }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><px-i n="circle-alert" s="15"></px-i>{{ f.err }}</span></sc-if>
+        </div>
+      </sc-for>
+      <sc-if value="{{ md.err }}"><div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#F7CDEA;box-shadow:inset 0 0 0 2px #0B0B0C;font-size:15px;font-weight:700;line-height:1.45"><px-i n="circle-alert" s="18"></px-i><span style="display:flex;flex-direction:column;gap:4px">{{ md.err }}<sc-if value="{{ md.errD }}"><span style="font-weight:500">{{ md.errD }}</span></sc-if></span></div></sc-if>
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+        <sc-for list="{{ md.btns }}" as="b" hint-placeholder-count="2"><button onClick="{{ b.go }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:{{ b.bg }};color:{{ b.fg }};box-shadow:{{ b.bd }};font-family:inherit;font-size:15px;font-weight:{{ b.fw }};cursor:pointer;white-space:nowrap">{{ b.l }}</button></sc-for>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{ hasToast }}"><div role="status" style="position:{{ mPos }};left:50%;bottom:{{ toastB }};transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:999px;background:#0B0B0C;color:#FFFFFF;font-size:14px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.18)"><i style="width:8px;height:8px;border-radius:50%;background:#38B6FF"></i>{{ toast }}</div></sc-if>
+</div>
+</div>
+
+<div aria-label="Controles de revisão" style="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:100;width:max-content;max-width:calc(100% - 24px);background:#0B0B0C;color:#FFFFFF;border-radius:20px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 12px 32px rgba(0,0,0,.3);font-family:'Red Hat Text',sans-serif">
+  <div style="display:flex;gap:4px;overflow-x:auto;scrollbar-width:none"><sc-for list="{{ scrChips }}" as="c" hint-placeholder-count="12"><button onClick="{{ c.go }}" style="flex:none;border:0;cursor:pointer;padding:7px 11px;border-radius:999px;font-family:inherit;font-size:12px;font-weight:700;background:{{ c.bg }};color:{{ c.fg }}">{{ c.l }}</button></sc-for></div>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12px;color:#A0A0A5">
+    <sc-for list="{{ ctl }}" as="g" hint-placeholder-count="4"><span style="display:flex;gap:4px;align-items:center">{{ g.l }}<sc-for list="{{ g.chips }}" as="c" hint-placeholder-count="2"><button onClick="{{ c.go }}" style="border:0;cursor:pointer;padding:6px 10px;border-radius:999px;font-family:inherit;font-size:12px;font-weight:700;background:{{ c.bg }};color:{{ c.fg }}">{{ c.l }}</button></sc-for></span></sc-for>
+  </div>
+</div>
+
+</x-dc>

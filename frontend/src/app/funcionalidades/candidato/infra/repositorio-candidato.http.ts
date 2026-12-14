@@ -4,8 +4,10 @@ import { firstValueFrom, throwError, type Observable } from 'rxjs';
 import type { ErroApi } from '../../../nucleo/http/erro-api';
 import type {
   AdmissaoPublica,
+  CorpoDadosFolha,
   DadosPessoais,
   DadosPublicos,
+  PerfilCandidato,
 } from '../dominio/admissao-publica';
 import { RepositorioCandidato } from '../aplicacao/repositorio-candidato';
 import {
@@ -20,7 +22,11 @@ type DadosBrutos = { nome: string } & {
   [campo in keyof DadosPessoais]: string | null;
 };
 
-type AdmissaoBruta = Omit<AdmissaoPublica, 'documentos' | 'dados'> & {
+type AdmissaoBruta = Omit<
+  AdmissaoPublica,
+  'documentos' | 'dados' | 'perfil'
+> & {
+  perfil?: PerfilCandidato;
   dados: DadosBrutos;
   documentos: DocumentoBruto[];
 };
@@ -37,9 +43,11 @@ function normalizarDados(dados: DadosBrutos): DadosPublicos {
   };
 }
 
+/** Resposta sem perfil vem do candidato de antes da folha: vale PESSOA. */
 function normalizarAdmissao(admissao: AdmissaoBruta): AdmissaoPublica {
   return {
     ...admissao,
+    perfil: admissao.perfil ?? 'PESSOA',
     dados: normalizarDados(admissao.dados),
     documentos: normalizarDocumentos(admissao.documentos),
   };
@@ -65,6 +73,14 @@ export class RepositorioCandidatoHttp extends RepositorioCandidato {
   salvarDados(dados: DadosPessoais): Promise<AdmissaoPublica> {
     return this.comCabecalho((headers) =>
       this.http.put<AdmissaoBruta>(`${CAMINHO}/dados`, dados, { headers }),
+    ).then(normalizarAdmissao);
+  }
+
+  salvarDadosFolha(corpo: CorpoDadosFolha): Promise<AdmissaoPublica> {
+    return this.comCabecalho((headers) =>
+      this.http.put<AdmissaoBruta>(`${CAMINHO}/dados-folha`, corpo, {
+        headers,
+      }),
     ).then(normalizarAdmissao);
   }
 

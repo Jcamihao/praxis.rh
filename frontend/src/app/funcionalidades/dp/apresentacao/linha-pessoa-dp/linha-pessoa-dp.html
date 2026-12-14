@@ -1,0 +1,22 @@
+<div class="linha">
+  @if (comAvatar()) {
+    <prax-avatar [nome]="nome()" />
+  }
+  <div class="quem">
+    <span class="nome">{{ nome() }}</span>
+    @if (subtitulo()) {
+      <span class="subtitulo">{{ subtitulo() }}</span>
+    }
+  </div>
+  @for (coluna of colunas(); track coluna.rotulo) {
+    <div class="coluna">
+      <span class="rotulo">{{ coluna.rotulo }}</span>
+      <span class="valor">{{ coluna.valor }}</span>
+      @if (coluna.detalhe) {
+        <span class="detalhe">{{ coluna.detalhe }}</span>
+      }
+    </div>
+  }
+  <div class="pilulas"><ng-content select="[pilulas]" /></div>
+  <div class="acoes"><ng-content select="[acoes]" /></div>
+</div>

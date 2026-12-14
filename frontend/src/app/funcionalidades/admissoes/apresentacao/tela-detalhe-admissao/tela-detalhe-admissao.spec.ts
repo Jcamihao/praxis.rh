@@ -1,3 +1,8 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import {
   ActivatedRoute,
@@ -14,6 +19,7 @@ import { GerarNovoLinkUseCase } from '../../aplicacao/gerar-novo-link.use-case';
 import { MarcarIlegivelUseCase } from '../../aplicacao/marcar-ilegivel.use-case';
 import { ObterAdmissaoUseCase } from '../../aplicacao/obter-admissao.use-case';
 import type { AdmissaoDetalhe } from '../../dominio/admissao-detalhe';
+import { SessaoStore } from '../../../auth/aplicacao/sessao.store';
 import { TelaDetalheAdmissao } from './tela-detalhe-admissao';
 
 const admissao = (extra: Partial<AdmissaoDetalhe> = {}): AdmissaoDetalhe => ({
@@ -91,7 +97,7 @@ describe('TelaDetalheAdmissao', () => {
     };
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.useFakeTimers();
     for (const mock of [
       obter,
@@ -107,6 +113,7 @@ describe('TelaDetalheAdmissao', () => {
     }
     obter.mockResolvedValue(admissao());
     TestBed.configureTestingModule({
+      imports: [TelaDetalheAdmissao],
       providers: [
         provideRouter([]),
         {
@@ -121,8 +128,11 @@ describe('TelaDetalheAdmissao', () => {
         { provide: CancelarAdmissaoUseCase, useValue: { executar: cancelar } },
         { provide: ExportarAdmissaoUseCase, useValue: { executar: exportar } },
         { provide: ServicoDownload, useValue: { salvar } },
+        provideHttpClient(),
+        provideHttpClientTesting(),
       ],
     });
+    await TestBed.compileComponents();
   });
 
   afterEach(() => vi.useRealTimers());
@@ -323,5 +333,73 @@ describe('TelaDetalheAdmissao', () => {
     expect(t.texto()).not.toContain('exportou muitas vezes');
     expect(t.texto()).toContain('Tente de novo em 30 s.');
     expect(t.botao('Aprovar')!.disabled).toBe(true);
+  });
+
+  describe('cartão de checklist (módulo DP)', () => {
+    const ligarDp = (modulos: string[]) => {
+      TestBed.inject(SessaoStore).definir({
+        id: 'u1',
+        nome: 'Ana',
+        email: 'ana@exemplo.com.br',
+        papel: 'ADMIN',
+        escritorio: { id: 'es1', nome: 'Escritório' },
+        modulos,
+      });
+    };
+
+    it('sem o módulo DP a admissão não muda: nada de checklist', async () => {
+      ligarDp(['ADMISSAO']);
+      const t = await montar();
+      await vi.advanceTimersByTimeAsync(500);
+      await t.estabilizar();
+
+      expect(t.texto()).not.toContain('Checklist de admissão');
+      expect(
+        t.elemento.querySelector('prax-cartao-checklist-admissao'),
+      ).toBeNull();
+    });
+
+    it('com o módulo DP e admissão completa mostra o cartão', async () => {
+      ligarDp(['ADMISSAO', 'DP']);
+      const t = await montar();
+      await vi.waitFor(async () => {
+        await t.estabilizar();
+        expect(
+          t.elemento.querySelector('prax-cartao-checklist-admissao'),
+        ).not.toBeNull();
+      });
+
+      expect(t.texto()).toContain('Checklist de admissão');
+      expect(
+        t.elemento.querySelector('prax-cartao-checklist-admissao'),
+      ).not.toBeNull();
+      TestBed.inject(HttpTestingController).expectOne(
+        (req) => req.url === '/dp/checklists',
+      );
+    });
+
+    it('admissão ainda não concluída mostra o texto de espera, sem o cartão', async () => {
+      ligarDp(['ADMISSAO', 'DP']);
+      obter.mockResolvedValue(admissao({ status: 'EM_CONFERENCIA' }));
+      const t = await montar();
+      await vi.advanceTimersByTimeAsync(500);
+      await t.estabilizar();
+
+      expect(t.texto()).toContain(
+        'O checklist aparece quando a admissão é concluída.',
+      );
+      expect(
+        t.elemento.querySelector('prax-cartao-checklist-admissao'),
+      ).toBeNull();
+    });
+
+    it('admissão cancelada não mostra a seção', async () => {
+      ligarDp(['ADMISSAO', 'DP']);
+      obter.mockResolvedValue(admissao({ status: 'CANCELADA' }));
+      const t = await montar();
+      await t.estabilizar();
+
+      expect(t.texto()).not.toContain('Checklist de admissão');
+    });
   });
 });

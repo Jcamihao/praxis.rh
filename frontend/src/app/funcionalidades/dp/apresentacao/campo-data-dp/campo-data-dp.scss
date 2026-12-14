@@ -1,0 +1,5 @@
+@use '../dp' as dp;
+
+input {
+  @include dp.controle-dp;
+}

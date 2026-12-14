@@ -1,0 +1,109 @@
+<prax-dialogo-modal [titulo]="titulo()" (fechar)="fechar.emit()">
+  <form
+    class="formulario"
+    novalidate
+    (submit)="$event.preventDefault(); confirmar()"
+  >
+    @if (edicao()) {
+      <p class="intro aviso-edicao">{{ avisoEdicao }}</p>
+    }
+
+    <prax-campo-dp
+      idCampo="pgr-empresaClienteId"
+      rotulo="Empresa-cliente"
+      [erro]="erros().empresaClienteId"
+    >
+      <select
+        id="pgr-empresaClienteId"
+        [disabled]="edicao()"
+        [attr.aria-invalid]="erros().empresaClienteId ? 'true' : null"
+        [attr.aria-describedby]="descritoPor('empresaClienteId')"
+        (change)="escolherEmpresa($event)"
+      >
+        <option value="" [selected]="formulario().empresaClienteId === ''">
+          Escolha a empresa
+        </option>
+        @for (empresa of empresas(); track empresa.id) {
+          <option
+            [value]="empresa.id"
+            [selected]="empresa.id === formulario().empresaClienteId"
+          >
+            {{ empresa.nome }}
+          </option>
+        }
+      </select>
+    </prax-campo-dp>
+
+    <prax-campo-dp
+      idCampo="pgr-cargo"
+      rotulo="Cargo"
+      [opcional]="true"
+      [tamanho]="formulario().cargo.length"
+      [limite]="limiteCargo"
+      [ajuda]="ajudaCargo"
+      [erro]="erros().cargo"
+    >
+      <input
+        id="pgr-cargo"
+        type="text"
+        autocomplete="off"
+        [disabled]="edicao()"
+        [attr.maxlength]="limiteCargo"
+        [value]="formulario().cargo"
+        [attr.aria-invalid]="erros().cargo ? 'true' : null"
+        [attr.aria-describedby]="descritoPor('cargo')"
+        (input)="digitar('cargo', $event)"
+      />
+    </prax-campo-dp>
+
+    <prax-campo-dp
+      idCampo="pgr-risco"
+      rotulo="Grau de risco"
+      [saude]="true"
+      [erro]="erros().risco"
+    >
+      <prax-chips-escolha
+        rotulo="Grau de risco"
+        [opcoes]="opcoesGrau"
+        [valor]="formulario().risco || null"
+        (mudou)="atualizar('risco', $event)"
+      />
+    </prax-campo-dp>
+
+    <prax-campo-dp
+      idCampo="pgr-agentes"
+      rotulo="Agentes"
+      [saude]="true"
+      [tamanho]="formulario().agentes.length"
+      [limite]="limiteAgentes"
+      [erro]="erros().agentes"
+    >
+      <textarea
+        id="pgr-agentes"
+        rows="3"
+        [attr.maxlength]="limiteAgentes"
+        [value]="formulario().agentes"
+        [attr.aria-invalid]="erros().agentes ? 'true' : null"
+        [attr.aria-describedby]="descritoPor('agentes')"
+        (input)="digitar('agentes', $event)"
+      ></textarea>
+      <prax-dica-sensivel>{{ ajudaSaude }}</prax-dica-sensivel>
+    </prax-campo-dp>
+
+    @if (aviso(); as texto) {
+      <prax-aviso-erro [texto]="texto.titulo" />
+      @if (texto.detalhe) {
+        <p class="detalhe-erro">{{ texto.detalhe }}</p>
+      }
+    }
+
+    <div class="acoes">
+      <button type="button" class="contorno" (click)="fechar.emit()">
+        Cancelar
+      </button>
+      <button type="submit" class="azul" [disabled]="!podeSalvar()">
+        Salvar PGR
+      </button>
+    </div>
+  </form>
+</prax-dialogo-modal>

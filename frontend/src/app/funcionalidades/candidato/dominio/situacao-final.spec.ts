@@ -20,6 +20,7 @@ const admissao = (
   cargo: 'Auxiliar',
   diasAteInicio: 7,
   aberta: true,
+  perfil: 'PESSOA',
   dados,
   documentos,
 });

@@ -1,0 +1,145 @@
+<prax-cabecalho-folha
+  titulo="CAT"
+  subtitulo="Comunicações de acidente de trabalho e prazo de envio."
+>
+  <button
+    acoes
+    type="button"
+    class="novo"
+    [disabled]="servico.carregando() || !!servico.erro() || servico.semNomes()"
+    (click)="servico.abrirModal()"
+  >
+    <prax-icone nome="mais" />Registrar CAT
+  </button>
+</prax-cabecalho-folha>
+
+<div class="pagina">
+  <prax-estado-tela-dp
+    [carregando]="servico.carregando()"
+    [erro]="servico.erro()"
+    rotulo="Carregando as CAT"
+    (tentar)="servico.iniciar()"
+  >
+    @if (servico.aviso(); as texto) {
+      <p class="aviso-acao" role="status">{{ texto }}</p>
+    }
+    @if (servico.semNomes()) {
+      <p class="aviso-parcial" role="status">
+        <prax-icone nome="info" />Não foi possível carregar os nomes das
+        pessoas.
+      </p>
+    }
+    @if (servico.ilegiveis() > 0) {
+      <p class="aviso-parcial" role="status">
+        <prax-icone nome="info" />{{ servico.ilegiveis() }} registro(s) não
+        puderam ser lidos.
+      </p>
+    }
+
+    <prax-secao-editorial
+      idTitulo="dp-cat"
+      numero="01"
+      titulo="Comunicações"
+      resumo="O praxis.rh registra a CAT. O envio ao governo é feito por você, fora do sistema."
+    >
+      @if (servico.total() === 0) {
+        <prax-vazio-dp texto="Nenhuma CAT registrada.">
+          <button
+            type="button"
+            class="acao-linha primaria"
+            [disabled]="servico.semNomes()"
+            (click)="servico.abrirModal()"
+          >
+            <prax-icone nome="mais" />Registrar CAT
+          </button>
+        </prax-vazio-dp>
+      } @else {
+        <div class="conteudo-secao">
+          <prax-chips-escolha
+            rotulo="Situação"
+            [opcoes]="servico.opcoesAba()"
+            [valor]="servico.aba()"
+            (mudou)="servico.escolherAba($event)"
+          />
+          @if (servico.linhas().length) {
+            <ul class="lista">
+              @for (linha of servico.linhas(); track linha.id) {
+                <li>
+                  <prax-linha-pessoa-dp
+                    [nome]="linha.nome"
+                    [subtitulo]="linha.cargo"
+                    [colunas]="[
+                      { rotulo: 'Tipo', valor: linha.tipo },
+                      { rotulo: 'Ocorrência', valor: linha.ocorrencia },
+                      { rotulo: linha.rotuloPrazo, valor: linha.prazo },
+                    ]"
+                  >
+                    <ng-container pilulas>
+                      @if (linha.urgencia; as urgencia) {
+                        <prax-pilula-prazo [urgencia]="urgencia" />
+                      }
+                      @if (linha.enviada) {
+                        <prax-pilula-dp
+                          [rotulo]="linha.rotuloEstado"
+                          tom="azul"
+                          forma="cheio"
+                        />
+                      } @else {
+                        <prax-pilula-dp
+                          [rotulo]="linha.rotuloEstado"
+                          tom="amarelo"
+                          forma="anel"
+                        />
+                      }
+                    </ng-container>
+                    @if (!linha.enviada) {
+                      <button
+                        acoes
+                        type="button"
+                        class="acao-linha"
+                        (click)="servico.abrirEnvio(linha.id)"
+                      >
+                        Marcar como enviada
+                      </button>
+                    }
+                  </prax-linha-pessoa-dp>
+                </li>
+              }
+            </ul>
+          } @else {
+            <prax-vazio-dp
+              [texto]="
+                servico.aba() === 'enviadas'
+                  ? 'Nenhuma CAT enviada.'
+                  : 'Nenhuma CAT em aberto.'
+              "
+            />
+          }
+          <prax-aviso-prazos />
+        </div>
+      }
+    </prax-secao-editorial>
+  </prax-estado-tela-dp>
+</div>
+
+@if (servico.modalAberto()) {
+  <prax-dialogo-registrar-cat
+    [pessoas]="servico.opcoesPessoa()"
+    [afastamentos]="servico.opcoesAfastamento()"
+    [aviso]="servico.avisoModal()"
+    [salvando]="servico.salvando()"
+    (registrar)="servico.registrarCat($event)"
+    (fechar)="servico.fecharModal()"
+  />
+}
+
+@if (servico.paraEnviar(); as cat) {
+  <prax-dialogo-enviar-cat
+    [nome]="cat.nome"
+    [dataDoRegistro]="servico.dataDoRegistro"
+    [aviso]="servico.avisoModal()"
+    [salvando]="servico.salvando()"
+    (confirmar)="servico.confirmarEnvio()"
+    (fechar)="servico.fecharModal()"
+  />
+}

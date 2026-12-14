@@ -16,6 +16,7 @@ import { etapaDaAdmissao, type EtapaAdmissao } from '../../dominio/etapa';
 import { Icone } from '../../../../compartilhado/icone/icone';
 import { ListaDocumentos } from './lista-documentos/lista-documentos';
 import { PontosCarregando } from './pontos-carregando/pontos-carregando';
+import { TelaDadosFolha } from './tela-dados-folha/tela-dados-folha';
 import { TelaDadosPessoais } from './tela-dados-pessoais/tela-dados-pessoais';
 import { TelaEstado } from './tela-estado/tela-estado';
 import { rotuloTipo } from '../../../../compartilhado/rotulos-documento';
@@ -28,6 +29,7 @@ type EstadoTela =
   | 'fechada'
   | 'confirmacao'
   | 'dados'
+  | 'folha'
   | 'documentos';
 
 const ESTADO_POR_ETAPA: Record<EtapaAdmissao, EstadoTela> = {
@@ -35,6 +37,7 @@ const ESTADO_POR_ETAPA: Record<EtapaAdmissao, EstadoTela> = {
   CONFIRMACAO: 'confirmacao',
   DOCUMENTOS: 'documentos',
   DADOS: 'dados',
+  FOLHA: 'folha',
 };
 
 const TEXTO_LINK_INVALIDO = {
@@ -56,6 +59,7 @@ const TEXTO_CONFIRMACAO = {
 
 const ESTADOS_COM_TOPO: readonly EstadoTela[] = [
   'dados',
+  'folha',
   'documentos',
   'confirmacao',
 ];
@@ -66,6 +70,7 @@ const ESTADOS_COM_TOPO: readonly EstadoTela[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TelaDadosPessoais,
+    TelaDadosFolha,
     ListaDocumentos,
     TelaEstado,
     Icone,
@@ -84,6 +89,12 @@ export class TelaCandidato implements OnInit {
   protected readonly admissao = signal<AdmissaoPublica | null>(null);
   protected readonly estado = signal<EstadoTela>('carregando');
   protected readonly mensagemAbertura = signal<string | null>(null);
+  /** Já passou pela etapa de folha (pulou ou salvou): não volta sozinha a ela. */
+  private readonly folhaPulada = signal(false);
+  protected readonly comFolha = computed(
+    () => this.admissao()?.perfil === 'PESSOA_FOLHA',
+  );
+  protected readonly totalEtapas = computed(() => (this.comFolha() ? 3 : 2));
   /** Faixa preta só nas telas de passo e confirmação, como na referência. */
   protected readonly mostraTopo = computed(() =>
     ESTADOS_COM_TOPO.includes(this.estado()),
@@ -129,7 +140,24 @@ export class TelaCandidato implements OnInit {
 
   protected aplicarAdmissao(admissao: AdmissaoPublica): void {
     this.admissao.set(admissao);
-    this.estado.set(ESTADO_POR_ETAPA[etapaDaAdmissao(admissao)]);
+    this.estado.set(
+      ESTADO_POR_ETAPA[etapaDaAdmissao(admissao, this.folhaPulada())],
+    );
+  }
+
+  protected aoSalvarFolha(admissao: AdmissaoPublica): void {
+    this.folhaPulada.set(true);
+    this.aplicarAdmissao(admissao);
+  }
+
+  protected aoPularFolha(): void {
+    const atual = this.admissao();
+    if (!atual) return;
+    this.aoSalvarFolha(atual);
+  }
+
+  protected reabrirFolha(): void {
+    this.estado.set('folha');
   }
 
   protected aoFalhar(desfecho: Desfecho): void {

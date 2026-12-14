@@ -62,6 +62,18 @@
       >
         Folha<span class="contagem" aria-hidden="true"></span>
       </button>
+      @if (comDp) {
+        <button
+          type="button"
+          role="tab"
+          class="aba"
+          [class.ativa]="servico.aba() === 'saude'"
+          [attr.aria-selected]="servico.aba() === 'saude'"
+          (click)="abrir('saude')"
+        >
+          Saúde e afastamentos<span class="contagem" aria-hidden="true"></span>
+        </button>
+      }
     </div>
   }
 </section>
@@ -96,6 +108,16 @@
         } @else {
           <p class="frase">
             Sem vínculo ainda. A folha aparece depois do primeiro vínculo.
+          </p>
+        }
+      }
+      @case ('saude') {
+        @if (servico.vinculoDoHero(); as v) {
+          <prax-secao-saude [vinculoId]="v.id" />
+        } @else {
+          <p class="frase">
+            Sem vínculo ainda. Saúde e afastamentos aparecem depois do primeiro
+            vínculo.
           </p>
         }
       }

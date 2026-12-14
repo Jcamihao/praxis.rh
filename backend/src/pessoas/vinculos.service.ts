@@ -20,6 +20,11 @@ import {
   type ExcecaoGravada,
   type PedidoExcecao,
 } from './estabilidade.repositorio';
+import {
+  AvisoPrevioRepositorio,
+  type AvisoPrevioDto,
+} from './aviso-previo.repositorio';
+import { exigirAvisoCoerente } from './aviso-previo-regras';
 import { exigirGestorValido } from './gestor-regras';
 import {
   alteracoesPrevistas,
@@ -83,6 +88,7 @@ export class VinculosService {
     private readonly tenant: TenantPrismaService,
     private readonly auditoria: AuditoriaService,
     private readonly estabilidade: EstabilidadeRepositorio,
+    private readonly avisos: AvisoPrevioRepositorio,
   ) {}
 
   async criar(
@@ -180,6 +186,12 @@ export class VinculosService {
     if (dto.motivoJustaCausa !== undefined && dto.justaCausa !== true) {
       throw new BadRequestException('motivo sem justa causa');
     }
+    if (
+      dto.avisoPrevio !== undefined &&
+      (dto.dataDesligamento === undefined || dto.dataDesligamento === null)
+    ) {
+      throw new BadRequestException('aviso previo exige desligamento');
+    }
     const cargo = dto.cargo === undefined ? undefined : cargoValido(dto.cargo);
     const area = dto.area === undefined ? undefined : areaValida(dto.area);
     const desligamento =
@@ -206,6 +218,26 @@ export class VinculosService {
             desligamentoAposAdmissao(
               diaCivil(atual.dataAdmissao),
               desligamento,
+            );
+          }
+          if (
+            dto.avisoPrevio !== undefined &&
+            typeof desligamento === 'string'
+          ) {
+            exigirAvisoCoerente(
+              {
+                tipo: dto.avisoPrevio.tipo,
+                inicio: diaCivilValido(
+                  dto.avisoPrevio.inicio,
+                  'inicio do aviso',
+                ),
+                fim: diaCivilValido(dto.avisoPrevio.fim, 'fim do aviso'),
+                reducao: dto.avisoPrevio.reducao ?? 'NENHUMA',
+              },
+              {
+                dataAdmissao: diaCivil(atual.dataAdmissao),
+                dataDesligamento: desligamento,
+              },
             );
           }
           const excecaoPedida = await this.exigirEstabilidade(
@@ -280,6 +312,12 @@ export class VinculosService {
             'Vinculo',
             vinculoId,
           );
+          const aviso = await this.tratarAvisoPrevio(
+            tx,
+            { escritorioId, usuarioId, vinculoId },
+            dto,
+            { desligamento, desligadoAntes: atual.dataDesligamento !== null },
+          );
           const excecao =
             excecaoPedida === null
               ? null
@@ -296,6 +334,7 @@ export class VinculosService {
             ...vinculoParaDto(depois, agora),
             alteracoes: gravadas.map(alteracaoParaDto),
             ...(excecao === null ? {} : { excecao }),
+            ...(aviso === null ? {} : { avisoPrevio: aviso }),
           };
         },
         { usuarioId },
@@ -304,6 +343,53 @@ export class VinculosService {
       if (codigoUnico(erro)) throw new ConflictException(MSG_ATIVO_REPETIDO);
       throw erro;
     }
+  }
+
+  // Aviso previo na mesma transacao do desligamento: o do corpo substitui o que havia; reabrir
+  // o vinculo (dataDesligamento null) remove o aviso. Sem aviso no corpo, o gravado fica como esta.
+  private async tratarAvisoPrevio(
+    tx: Tx,
+    ator: { escritorioId: string; usuarioId: string; vinculoId: string },
+    dto: AtualizarVinculoDto,
+    situacao: {
+      desligamento: string | null | undefined;
+      desligadoAntes: boolean;
+    },
+  ): Promise<AvisoPrevioDto | null> {
+    const { escritorioId, usuarioId, vinculoId } = ator;
+    const alvo = { escritorioId, usuarioId };
+    if (situacao.desligamento === null && situacao.desligadoAntes) {
+      if (await this.avisos.remover(tx, escritorioId, vinculoId)) {
+        await this.auditoria.registrar(
+          tx,
+          alvo,
+          'EXCLUIU',
+          'AvisoPrevio',
+          vinculoId,
+        );
+      }
+      return null;
+    }
+    if (dto.avisoPrevio === undefined) return null;
+    const { aviso, substituiu } = await this.avisos.substituir(tx, {
+      escritorioId,
+      vinculoId,
+      criadoPorId: usuarioId,
+      aviso: {
+        tipo: dto.avisoPrevio.tipo,
+        inicio: dto.avisoPrevio.inicio,
+        fim: dto.avisoPrevio.fim,
+        reducao: dto.avisoPrevio.reducao ?? 'NENHUMA',
+      },
+    });
+    await this.auditoria.registrar(
+      tx,
+      alvo,
+      substituiu ? 'ALTEROU' : 'CRIOU',
+      'AvisoPrevio',
+      aviso.id,
+    );
+    return aviso;
   }
 
   // Desligar (ou mudar a data ja gravada) dentro da janela de estabilidade = 422. Bypass so com justa causa e motivo valido.

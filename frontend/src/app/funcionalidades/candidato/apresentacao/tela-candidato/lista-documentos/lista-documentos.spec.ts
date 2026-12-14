@@ -19,6 +19,7 @@ const admissao: AdmissaoPublica = {
   cargo: 'Auxiliar de padeiro',
   diasAteInicio: 7,
   aberta: true,
+  perfil: 'PESSOA',
   dados: {
     nome: 'Lucas Ferreira',
     cpf: '52998224725',

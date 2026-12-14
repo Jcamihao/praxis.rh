@@ -101,6 +101,7 @@ export async function apagarEscritorios(ids: string[]): Promise<void> {
       // DesligamentoExcecao (item 9): referencia Vinculo e Usuario (FK RESTRICT): apaga antes deles.
       await tx.desligamentoExcecao.deleteMany({ where: { escritorioId: id } });
       // VinculoAlteracao (item 14): historico do vinculo, apagado antes dele (FK RESTRICT).
+      await tx.avisoPrevio.deleteMany({ where: { escritorioId: id } });
       await tx.vinculoAlteracao.deleteMany({ where: { escritorioId: id } });
       await tx.vinculo.deleteMany({ where: { escritorioId: id } });
       await tx.lembrete.deleteMany({ where: { escritorioId: id } });
@@ -119,6 +120,8 @@ export async function apagarEscritorios(ids: string[]): Promise<void> {
       await tx.modeloDocumentos.deleteMany({ where: { escritorioId: id } });
       await tx.empresaCliente.deleteMany({ where: { escritorioId: id } });
       // Pessoa: sem trigger; so o dono apaga (limpeza de teste), antes do escritorio (FK RESTRICT).
+      // FolhaCandidato referencia Pessoa (FK RESTRICT): apaga antes dela.
+      await tx.folhaCandidato.deleteMany({ where: { escritorioId: id } });
       await tx.pessoa.deleteMany({ where: { escritorioId: id } });
       await tx.escritorio.deleteMany({ where: { id } });
     }, id);

@@ -1,6 +1,11 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PessoasDoDp } from '../../../dp/aplicacao/pessoas-do-dp';
+import { SessaoStore } from '../../../auth/aplicacao/sessao.store';
+import type { Perfil } from '../../../auth/dominio/perfil';
 import {
   ApagarLembreteUseCase,
   CarregarLembretesUseCase,
@@ -73,6 +78,12 @@ describe('TelaLembretes', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: PessoasDoDp,
+          useValue: { carregar: () => Promise.reject(new Error('sem nomes')) },
+        },
         { provide: CarregarLembretesUseCase, useValue: { executar: carregar } },
         { provide: CriarLembreteUseCase, useValue: { executar: criar } },
         { provide: EditarLembreteUseCase, useValue: { executar: editar } },
@@ -84,6 +95,27 @@ describe('TelaLembretes', () => {
   });
 
   afterEach(() => vi.restoreAllMocks());
+
+  it('o bloco de sugeridos do DP só aparece com o módulo DP ligado', async () => {
+    carregar.mockResolvedValue({ abertos: [], concluidos: [] });
+    const sessao = TestBed.inject(SessaoStore);
+    const perfil: Perfil = {
+      id: 'u1',
+      nome: 'Ana',
+      email: 'ana@escritorio.com',
+      papel: 'ANALISTA',
+      escritorio: { id: 'e1', nome: 'Escritório' },
+      modulos: ['PESSOAS'],
+    };
+    sessao.definir(perfil);
+    expect(
+      (await montar()).elemento.querySelector('prax-secao-sugeridos-dp'),
+    ).toBeNull();
+    sessao.definir({ ...perfil, modulos: ['PESSOAS', 'DP'] });
+    expect(
+      (await montar()).elemento.querySelector('prax-secao-sugeridos-dp'),
+    ).not.toBeNull();
+  });
 
   it('mostra o esqueleto enquanto carrega', async () => {
     carregar.mockReturnValue(new Promise(() => {}));

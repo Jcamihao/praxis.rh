@@ -1,0 +1,213 @@
+<prax-cabecalho-folha
+  [titulo]="servico.aso() ? servico.nome() : 'ASO'"
+  [subtitulo]="
+    servico.aso()
+      ? 'ASO ' +
+        servico.tipo().toLowerCase() +
+        ' · realizado em ' +
+        servico.realizadaEm()
+      : ''
+  "
+  voltarTexto="ASO"
+  [voltarLink]="['/dp/aso']"
+>
+  <div acoes class="hero-acoes">
+    @if (servico.aso()) {
+      @if (servico.corrigido()) {
+        <span class="motivo-escuro">Este registro já foi corrigido.</span>
+      } @else {
+        <button
+          type="button"
+          class="hero-botao"
+          (click)="servico.abrirModal('corrigir')"
+        >
+          <prax-icone nome="lapis" />Corrigir ASO
+        </button>
+        <button
+          type="button"
+          class="hero-botao"
+          (click)="servico.abrirModal('anexar')"
+        >
+          <prax-icone nome="clipe" />{{
+            servico.temAnexo() ? 'Trocar anexo' : 'Anexar arquivo'
+          }}
+        </button>
+      }
+    }
+  </div>
+</prax-cabecalho-folha>
+
+<div class="pagina">
+  <prax-estado-tela-dp
+    [carregando]="servico.carregando()"
+    [erro]="servico.erro()"
+    rotulo="Carregando o ASO"
+    (tentar)="servico.iniciar()"
+  >
+    @if (servico.aviso(); as texto) {
+      <p class="aviso-acao" role="status">{{ texto }}</p>
+    }
+    @if (servico.corrigido()) {
+      <p class="aviso-parcial" role="status">
+        <prax-icone nome="info" />Este ASO foi corrigido por outro registro.
+        @if (servico.corrigidoPorId(); as novo) {
+          <a class="ver-novo" [routerLink]="['/dp/aso', novo]"
+            >Ver o ASO novo</a
+          >
+        }
+      </p>
+    }
+
+    <prax-secao-editorial
+      idTitulo="dp-aso-resultado"
+      numero="01"
+      titulo="Resultado"
+      [comLinha]="true"
+    >
+      <prax-rotulo-saude lateral />
+      <div class="conteudo-secao">
+        <dl class="dados">
+          <div>
+            <dt>Tipo</dt>
+            <dd>{{ servico.tipo() }}</dd>
+          </div>
+          <div>
+            <dt>Realizado em</dt>
+            <dd>{{ servico.realizadaEm() }}</dd>
+          </div>
+          @if (servico.validade(); as validade) {
+            <div>
+              <dt>Validade</dt>
+              <dd>
+                {{ validade.data }}
+                <prax-pilula-prazo [urgencia]="validade.urgencia" />
+              </dd>
+            </div>
+          }
+          <div>
+            <dt>Resultado</dt>
+            <dd>
+              @if (servico.aso()?.resultado === 'APTO') {
+                <prax-pilula-dp
+                  [rotulo]="servico.resultado()"
+                  tom="azul"
+                  forma="cheio"
+                />
+              } @else {
+                <prax-pilula-dp
+                  [rotulo]="servico.resultado()"
+                  tom="rosa"
+                  forma="vazado"
+                />
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Emissor</dt>
+            <dd>{{ servico.aso()?.emissor }}</dd>
+          </div>
+          <div>
+            <dt>Observação</dt>
+            <dd>{{ servico.aso()?.observacao || '—' }}</dd>
+          </div>
+        </dl>
+        @if (servico.validade()) {
+          <prax-aviso-prazos />
+        }
+      </div>
+    </prax-secao-editorial>
+
+    <prax-secao-editorial
+      idTitulo="dp-aso-anexo"
+      numero="02"
+      titulo="Anexo"
+      resumo="PDF ou imagem, até 5 MB."
+      [comLinha]="true"
+    >
+      <div class="conteudo-secao">
+        @if (servico.avisoAnexo(); as texto) {
+          <p class="aviso-anexo" role="alert">
+            <prax-icone nome="alerta" />{{ texto }}
+          </p>
+        }
+        @if (servico.temAnexo()) {
+          <div class="arquivo">
+            <prax-icone nome="arquivo" />
+            <span class="arquivo-nome">Anexo guardado.</span>
+            <button type="button" class="contorno" (click)="servico.baixar()">
+              <prax-icone nome="download" />Baixar anexo
+            </button>
+          </div>
+        } @else {
+          <prax-vazio-dp texto="Nenhum anexo." />
+        }
+      </div>
+    </prax-secao-editorial>
+
+    <prax-secao-editorial
+      idTitulo="dp-aso-assinatura"
+      numero="03"
+      titulo="Assinatura"
+      resumo="Estado conferido pelo servidor."
+    >
+      @if (servico.situacao(); as situacao) {
+        @if (fluxo.mensagem(); as texto) {
+          <p class="aviso-acao" role="status">{{ texto }}</p>
+        }
+        <prax-bloco-assinatura
+          tipo="ASO"
+          [situacao]="situacao"
+          [ehAdmin]="servico.ehAdmin()"
+          [corrigido]="servico.corrigido()"
+          (assinar)="fluxo.abrir()"
+        />
+      } @else if (servico.erroAssinatura()) {
+        <div class="conteudo-secao">
+          <p class="falha">Não foi possível carregar a assinatura.</p>
+          <button
+            type="button"
+            class="contorno"
+            (click)="servico.recarregarAssinatura()"
+          >
+            <prax-icone nome="recarregar" />Tentar de novo
+          </button>
+        </div>
+      }
+    </prax-secao-editorial>
+  </prax-estado-tela-dp>
+</div>
+
+@switch (servico.modal()) {
+  @case ('corrigir') {
+    <prax-dialogo-registrar-aso
+      [pessoas]="servico.opcaoPessoa()"
+      [inicial]="servico.formularioParaCorrigir()"
+      [correcao]="true"
+      [aviso]="servico.avisoModal()"
+      [salvando]="servico.salvando()"
+      (registrar)="servico.corrigirAso($event)"
+      (fechar)="servico.fecharModal()"
+    />
+  }
+  @case ('anexar') {
+    <prax-dialogo-anexar-aso
+      [trocando]="servico.temAnexo()"
+      [aviso]="servico.avisoModal()"
+      [salvando]="servico.salvando()"
+      (anexar)="servico.anexarArquivo($event)"
+      (fechar)="servico.fecharModal()"
+    />
+  }
+}
+
+@if (fluxo.modalAberto()) {
+  <prax-dialogo-assinar
+    tipo="ASO"
+    [resumo]="servico.resumoParaAssinar()"
+    [aviso]="fluxo.aviso()"
+    [assinando]="fluxo.assinando()"
+    [versaoAtualizada]="fluxo.versaoAtualizada()"
+    (confirmar)="fluxo.confirmar()"
+    (fechar)="fluxo.fechar()"
+  />
+}

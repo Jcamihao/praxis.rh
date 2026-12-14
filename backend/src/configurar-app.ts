@@ -1,7 +1,9 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
+import { json } from 'express';
 import helmet from 'helmet';
+import { TAMANHO_MAXIMO_ARQUIVO } from './documentos/tipo-arquivo';
 import { cabecalhosPublicos } from './publico/cabecalhos';
 
 // A API e so JSON: sem os parsers padrao do Nest (json + urlencoded). main.ts e TODO teste que
@@ -27,6 +29,17 @@ export function profundidadeExcede(buf: Buffer, max = PROFUNDIDADE_MAXIMA) {
   }
   return false;
 }
+
+// Anexo do ASO vai em JSON com o arquivo em base64: 4 caracteres para cada 3 bytes (com
+// preenchimento). A folga cobre o envelope JSON (chaves, nome do campo, aspas).
+const BYTES_BASE64_POR_TRIO = 4;
+const BYTES_POR_TRIO = 3;
+const FOLGA_ENVELOPE_JSON = 4 * 1024;
+const LIMITE_JSON_ANEXO_ASO =
+  Math.ceil(TAMANHO_MAXIMO_ARQUIVO / BYTES_POR_TRIO) * BYTES_BASE64_POR_TRIO +
+  FOLGA_ENVELOPE_JSON;
+const ROTA_ANEXO_ASO =
+  /^\/dp\/asos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/anexo$/i;
 
 const CORPO_400 = {
   statusCode: 400,
@@ -61,6 +74,11 @@ const ROTA_UPLOAD_PUBLICO = /^\/publico\/admissao\/documentos\/[^/]+$/;
 const ehUploadPublico = (req: Request) =>
   ROTA_UPLOAD_PUBLICO.test(req.path) && Boolean(req.is('multipart/form-data'));
 
+// Conta a profundidade do JSON ja lido; acima do teto vira erro (400 pelo tratador abaixo).
+const verificarProfundidade = (_req: unknown, _res: unknown, buf: Buffer) => {
+  if (profundidadeExcede(buf)) throw new Error('JSON profundo demais');
+};
+
 export function configurarApp(app: NestExpressApplication): void {
   app.use('/publico', cabecalhosPublicos);
   app.useGlobalPipes(
@@ -77,12 +95,21 @@ export function configurarApp(app: NestExpressApplication): void {
       ? res.status(415).json(CORPO_415_CHARSET)
       : next(),
   );
+  // Registrado ANTES do parser global: so o anexo do ASO le ate o limite maior; o global,
+  // ao ver o corpo ja lido, nao relê.
+  const parserAnexoAso = json({
+    limit: LIMITE_JSON_ANEXO_ASO,
+    verify: verificarProfundidade,
+  });
+  app.use((req: Request, res: Response, next: NextFunction) =>
+    req.method === 'POST' && ROTA_ANEXO_ASO.test(req.path)
+      ? parserAnexoAso(req, res, next)
+      : next(),
+  );
   // JSON ate 1 MB (acima = 413), profundidade ate 32 (acima = 400).
   app.useBodyParser('json', {
     limit: '1mb',
-    verify: (_req: unknown, _res: unknown, buf: Buffer) => {
-      if (profundidadeExcede(buf)) throw new Error('JSON profundo demais');
-    },
+    verify: verificarProfundidade,
   });
   // Corpo que nao e JSON nao foi lido por parser nenhum: 415, nunca processado.
   app.use((req: Request, res: Response, next: NextFunction) =>

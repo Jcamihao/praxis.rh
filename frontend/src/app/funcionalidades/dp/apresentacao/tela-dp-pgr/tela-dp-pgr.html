@@ -1,0 +1,104 @@
+<prax-cabecalho-folha
+  titulo="PGR"
+  subtitulo="Programa de Gerenciamento de Riscos, por empresa e cargo."
+>
+  @if (!servico.negado()) {
+    <button
+      acoes
+      type="button"
+      class="novo"
+      [disabled]="
+        servico.carregando() ||
+        !!servico.erro() ||
+        servico.opcoesEmpresa().length === 0
+      "
+      (click)="servico.abrirModal()"
+    >
+      <prax-icone nome="mais" />Novo PGR
+    </button>
+  }
+</prax-cabecalho-folha>
+
+<div class="pagina">
+  @if (servico.negado()) {
+    <prax-vazio-dp [texto]="textoNegado" />
+  } @else {
+    <prax-estado-tela-dp
+      [carregando]="servico.carregando()"
+      [erro]="servico.erro()"
+      rotulo="Carregando o PGR"
+      (tentar)="servico.iniciar()"
+    >
+      @if (servico.aviso(); as texto) {
+        <p class="aviso-acao" role="status">{{ texto }}</p>
+      }
+      @if (servico.empresasComFalha() > 0) {
+        <p class="aviso-parcial" role="status">
+          <prax-icone nome="info" />Não foi possível carregar o PGR de
+          {{ servico.empresasComFalha() }} empresa(s).
+        </p>
+      }
+      @if (servico.ilegiveis() > 0) {
+        <p class="aviso-parcial" role="status">
+          <prax-icone nome="info" />{{ servico.ilegiveis() }} registro(s) não
+          puderam ser lidos.
+        </p>
+      }
+
+      <prax-secao-editorial
+        idTitulo="dp-pgr"
+        numero="01"
+        titulo="Programas"
+        resumo="Cargo em branco vale para todos os cargos da empresa."
+      >
+        <prax-rotulo-saude lateral />
+        @if (servico.total() === 0) {
+          <prax-vazio-dp texto="Nenhum PGR cadastrado.">
+            <button
+              type="button"
+              class="acao-linha primaria"
+              [disabled]="servico.opcoesEmpresa().length === 0"
+              (click)="servico.abrirModal()"
+            >
+              <prax-icone nome="mais" />Novo PGR
+            </button>
+          </prax-vazio-dp>
+        } @else {
+          <ul class="lista">
+            @for (linha of servico.linhas(); track linha.id) {
+              <li>
+                <prax-linha-pessoa-dp
+                  [nome]="linha.empresa"
+                  [subtitulo]="linha.cargo"
+                  [comAvatar]="false"
+                  [colunas]="[
+                    { rotulo: 'Atualizado em', valor: linha.atualizadoEm },
+                  ]"
+                >
+                  <prax-pilula-grau pilulas [grau]="linha.risco" />
+                  <a
+                    acoes
+                    class="acao-linha"
+                    [routerLink]="['/dp/pgr', linha.id]"
+                    [queryParams]="{ empresa: linha.empresaClienteId }"
+                    >Ver</a
+                  >
+                </prax-linha-pessoa-dp>
+              </li>
+            }
+          </ul>
+        }
+      </prax-secao-editorial>
+    </prax-estado-tela-dp>
+  }
+</div>
+
+@if (servico.modalAberto()) {
+  <prax-dialogo-pgr
+    [empresas]="servico.opcoesEmpresa()"
+    [aviso]="servico.avisoModal()"
+    [salvando]="servico.salvando()"
+    (salvar)="servico.registrarPgr($event)"
+    (fechar)="servico.fecharModal()"
+  />
+}

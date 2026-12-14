@@ -1,0 +1,156 @@
+<prax-cabecalho-folha
+  titulo="Saúde ocupacional"
+  subtitulo="ASO, afastamentos e CAT de todas as empresas."
+  [estatisticas]="servico.estatisticas()"
+/>
+
+<div class="pagina">
+  <prax-estado-tela-dp
+    [carregando]="servico.carregando()"
+    [erro]="servico.erro()"
+    rotulo="Carregando o painel de saúde"
+    (tentar)="servico.iniciar()"
+  >
+    @if (servico.fontesComFalha().length) {
+      <p class="aviso-parcial" role="status">
+        <prax-icone nome="info" />Não foi possível carregar:
+        {{ servico.fontesComFalha().join(', ') }}. O resto continua valendo.
+      </p>
+    }
+
+    <prax-secao-editorial
+      idTitulo="dp-sem-aso"
+      numero="01"
+      titulo="Ativos sem ASO"
+      resumo="Pessoas ativas que nunca tiveram ASO."
+      [comLinha]="true"
+    >
+      @if (servico.linhasSemAso(); as linhas) {
+        @if (linhas.length) {
+          <ul class="lista">
+            @for (linha of linhas; track linha.vinculoId) {
+              <li>
+                <prax-linha-pessoa-dp
+                  [nome]="linha.nome"
+                  [subtitulo]="linha.cargo"
+                  [colunas]="[{ rotulo: 'Situação', valor: linha.motivo }]"
+                >
+                  <a
+                    acoes
+                    class="acao-linha primaria"
+                    routerLink="/dp/aso"
+                    [queryParams]="{ novo: linha.vinculoId }"
+                  >
+                    <prax-icone nome="mais" />Registrar ASO
+                  </a>
+                </prax-linha-pessoa-dp>
+              </li>
+            }
+          </ul>
+        } @else {
+          <prax-vazio-dp texto="Todos os ativos têm ASO." />
+        }
+      } @else {
+        <p class="falha">Não foi possível carregar esta lista.</p>
+      }
+    </prax-secao-editorial>
+
+    <prax-secao-editorial
+      idTitulo="dp-vencendo"
+      numero="02"
+      titulo="ASO vencendo"
+      resumo="Validade dentro da janela escolhida."
+      [comLinha]="true"
+    >
+      <div class="conteudo-secao">
+        <prax-chips-escolha
+          rotulo="Janela"
+          [opcoes]="janelas"
+          [valor]="servico.janela()"
+          (mudou)="servico.escolherJanela($event)"
+        />
+        @if (servico.carregandoJanela()) {
+          <p class="falha" role="status">Carregando.</p>
+        } @else if (servico.linhasVencendo(); as linhas) {
+          @if (linhas.length) {
+            <ul class="lista">
+              @for (linha of linhas; track linha.id) {
+                <li>
+                  <prax-linha-pessoa-dp
+                    [nome]="linha.nome"
+                    [subtitulo]="linha.cargo"
+                    [colunas]="[
+                      { rotulo: 'Tipo', valor: linha.tipo },
+                      {
+                        rotulo: 'Vencimento',
+                        valor: linha.vencimento,
+                        detalhe: linha.adiamento,
+                      },
+                    ]"
+                  >
+                    @if (linha.urgencia; as urgencia) {
+                      <prax-pilula-prazo pilulas [urgencia]="urgencia" />
+                    }
+                    <a
+                      acoes
+                      class="acao-linha"
+                      [routerLink]="['/dp/aso', linha.id]"
+                      >Ver</a
+                    >
+                  </prax-linha-pessoa-dp>
+                </li>
+              }
+            </ul>
+            <prax-aviso-prazos />
+          } @else {
+            <prax-vazio-dp texto="Nenhum ASO vencendo nesta janela." />
+          }
+        } @else {
+          <p class="falha">Não foi possível carregar esta lista.</p>
+        }
+      </div>
+    </prax-secao-editorial>
+
+    <prax-secao-editorial
+      idTitulo="dp-prazos"
+      numero="03"
+      titulo="Prazos"
+      resumo="Afastamentos e CAT, do mais próximo ao mais distante."
+    >
+      <div class="conteudo-secao">
+        @if (servico.linhasPrazos(); as linhas) {
+          @if (linhas.length) {
+            <ul class="lista">
+              @for (linha of linhas; track linha.chave) {
+                <li>
+                  <prax-linha-pessoa-dp
+                    [nome]="linha.nome"
+                    [subtitulo]="linha.prazo"
+                    [colunas]="[{ rotulo: 'Data', valor: linha.data }]"
+                  >
+                    <prax-pilula-prazo pilulas [urgencia]="linha.urgencia" />
+                    @if (linha.afastamentoId; as id) {
+                      <a
+                        acoes
+                        class="acao-linha"
+                        [routerLink]="['/dp/afastamentos', id]"
+                        >Ver</a
+                      >
+                    } @else {
+                      <a acoes class="acao-linha" routerLink="/dp/cat">Ver</a>
+                    }
+                  </prax-linha-pessoa-dp>
+                </li>
+              }
+            </ul>
+            <prax-aviso-prazos />
+          } @else {
+            <prax-vazio-dp texto="Nenhum prazo nos próximos dias." />
+          }
+        } @else {
+          <p class="falha">Não foi possível carregar esta lista.</p>
+        }
+      </div>
+    </prax-secao-editorial>
+  </prax-estado-tela-dp>
+</div>

@@ -72,6 +72,8 @@ describe('listas de auditoria', () => {
       'Cat',
       'PgrResumo',
       'PeriodicidadeOverride',
+      'AvisoPrevio',
+      'FolhaCandidato',
     ]);
   });
 });

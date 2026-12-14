@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   Logger,
@@ -10,6 +11,7 @@ import { Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { type Ator } from '../comum/ator';
 import { diaCivil, hojeEmSaoPaulo } from '../comum/datas';
+import { podeMarcarPasso } from './regras/pode-marcar-passo';
 import {
   PARAMETRO_NEUTRO,
   TEMPLATE_ADMISSAO,
@@ -112,7 +114,7 @@ export class ChecklistsService {
 
   async marcarPasso(
     tx: Tx,
-    ator: Ator,
+    ator: Ator & { papel: 'ADMIN' | 'ANALISTA' },
     checklistId: string,
     codigo: string,
     feito: boolean,
@@ -126,6 +128,9 @@ export class ChecklistsService {
       },
     });
     if (!passo) throw new NotFoundException('passo nao encontrado');
+    if (!podeMarcarPasso(ator.papel, passo.papel as 'ADMIN' | 'ANALISTA')) {
+      throw new ForbiddenException('papel sem permissao para este passo');
+    }
     if (feito) {
       if (passo.feitoEm !== null)
         throw new ConflictException('passo ja concluido');

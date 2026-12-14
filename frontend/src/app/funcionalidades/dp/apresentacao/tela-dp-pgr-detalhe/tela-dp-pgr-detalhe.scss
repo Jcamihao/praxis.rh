@@ -1,0 +1,8 @@
+@use '../dp' as dp;
+
+@include dp.pagina-dp;
+@include dp.aviso-acao-dp;
+@include dp.dados-dp;
+@include dp.acoes-hero-dp;
+@include dp.contorno-dp;
+@include dp.falha-dp;

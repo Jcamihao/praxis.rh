@@ -1,0 +1,39 @@
+<prax-dialogo-modal titulo="Marcar como enviada" (fechar)="fechar.emit()">
+  <div class="formulario">
+    <p class="intro">
+      Isto só registra que você já enviou a CAT. O praxis.rh não envia a CAT ao
+      governo.
+    </p>
+    <dl class="resumo" aria-label="O que será registrado">
+      <div>
+        <dt>Pessoa</dt>
+        <dd>{{ nome() }}</dd>
+      </div>
+      <div>
+        <dt>Data do registro</dt>
+        <dd>{{ dataDoRegistro() }}</dd>
+      </div>
+    </dl>
+
+    @if (aviso(); as texto) {
+      <prax-aviso-erro [texto]="texto.titulo" />
+      @if (texto.detalhe) {
+        <p class="detalhe-erro">{{ texto.detalhe }}</p>
+      }
+    }
+
+    <div class="acoes">
+      <button type="button" class="contorno" (click)="fechar.emit()">
+        Cancelar
+      </button>
+      <button
+        type="button"
+        class="preto"
+        [disabled]="!podeConfirmar()"
+        (click)="confirmar.emit()"
+      >
+        Marcar como enviada
+      </button>
+    </div>
+  </div>
+</prax-dialogo-modal>
