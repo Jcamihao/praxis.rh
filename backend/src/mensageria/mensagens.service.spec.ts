@@ -64,7 +64,12 @@ function txFalso() {
 function transporteFalso(
   comportamento: 'ok' | 'transiente' | 'fatal' | 'desligado',
 ) {
-  const chamadas: { para: string; assunto: string; texto: string }[] = [];
+  const chamadas: {
+    para: string;
+    assunto: string;
+    texto: string;
+    html?: string;
+  }[] = [];
   const transporte: TransporteEmail = {
     enviar: (p) => {
       chamadas.push(p);
@@ -143,13 +148,15 @@ describe('MensagensService.encaminhar', () => {
       idCriado,
     );
     // envio saiu com o conteudo decifrado:
-    expect(chamadas).toEqual([
-      {
-        para: 'joao.marcos@gmail.com',
-        assunto: 'Teste Praxis.rh',
-        texto: 'Se você leu isto, o Resend está plugado.',
-      },
-    ]);
+    expect(chamadas).toHaveLength(1);
+    expect(chamadas[0].para).toBe('joao.marcos@gmail.com');
+    expect(chamadas[0].assunto).toBe('Teste Praxis.rh');
+    expect(chamadas[0].texto).toContain(
+      'Se você leu isto, o Resend está plugado.',
+    );
+    expect(chamadas[0].html).toContain(
+      'Se você leu isto, o Resend está plugado.',
+    );
     expect(saida.estado).toBe('ENVIADA');
     const atualizada = arg0(tx.mensagemEmail.update).data;
     expect(atualizada.estado).toBe('ENVIADA');
@@ -201,13 +208,27 @@ describe('MensagensService.encaminhar', () => {
     expect(dados.tentativas).toBeUndefined();
   });
 
+  it('falha ao renderizar (url de botao invalida): envia texto puro sem html e nao derruba', async () => {
+    const tx = txFalso();
+    const { service, chamadas } = criarServico(tx, 'ok');
+    const saida = await service.encaminhar('esc-1', 'usr-1', {
+      ...MSG,
+      corpo: 'Oi\n\n[botao:Abrir] javascript:alert(1)',
+      aguardar: true,
+    });
+    expect(saida.estado).toBe('ENVIADA');
+    expect(chamadas[0].html).toBeUndefined();
+    expect(chamadas[0].texto).toBe('Oi\n\n[botao:Abrir] javascript:alert(1)');
+  });
+
   it('testarEnvio manda para o e-mail do proprio usuario, a espera do resultado', async () => {
     const tx = txFalso();
     const { service, chamadas } = criarServico(tx, 'ok');
     const saida = await service.testarEnvio('esc-1', 'usr-1');
     expect(chamadas).toHaveLength(1);
     expect(chamadas[0].para).toBe('admin@escritorio.com');
-    expect(chamadas[0].assunto).toBe('Teste Praxis.rh');
+    expect(chamadas[0].assunto).toBe('Teste de envio: Praxis RH');
+    expect(chamadas[0].html).toContain('Equipe Praxis');
     expect(saida).toEqual({
       id: expect.any(String) as unknown,
       estado: 'ENVIADA',
@@ -409,6 +430,21 @@ describe('transporte Resend (unit)', () => {
         to: ['a@b.com'],
         subject: 's',
         text: 't',
+      });
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+      await transporte.enviar({
+        para: 'a@b.com',
+        assunto: 's',
+        texto: 't',
+        html: '<p>t</p>',
+      });
+      const [, initHtml] = (fetchMock.mock.calls[1] ?? []) as [
+        string,
+        RequestInit,
+      ];
+      expect(JSON.parse(initHtml.body as string)).toMatchObject({
+        text: 't',
+        html: '<p>t</p>',
       });
     } finally {
       globalThis.fetch = original;
