@@ -1,4 +1,4 @@
-<div class="fundo" aria-hidden="true" (click)="fechar.emit()"></div>
+<div class="fundo" aria-hidden="true" (click)="pedirFechar()"></div>
 <section
   class="janela"
   role="dialog"
@@ -13,7 +13,8 @@
       type="button"
       class="fechar"
       aria-label="Fechar"
-      (click)="fechar.emit()"
+      [disabled]="bloqueado()"
+      (click)="pedirFechar()"
     >
       <prax-icone nome="fechar" />
     </button>

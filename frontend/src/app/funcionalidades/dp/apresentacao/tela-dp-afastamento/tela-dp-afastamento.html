@@ -1,0 +1,203 @@
+<prax-cabecalho-folha
+  [titulo]="servico.afastamento() ? servico.nome() : 'Afastamento'"
+  [subtitulo]="
+    servico.afastamento() ? servico.especie() + ' · ' + servico.periodo() : ''
+  "
+  voltarTexto="Afastamentos"
+  [voltarLink]="['/dp/afastamentos']"
+>
+  @if (servico.afastamento()) {
+    <prax-rotulo-saude tom="escuro" />
+  }
+</prax-cabecalho-folha>
+
+<div class="pagina">
+  <prax-estado-tela-dp
+    [carregando]="servico.carregando()"
+    [erro]="servico.erro()"
+    rotulo="Carregando o afastamento"
+    (tentar)="servico.iniciar()"
+  >
+    @if (servico.aviso(); as texto) {
+      <p class="aviso-acao" role="status">{{ texto }}</p>
+    }
+
+    <prax-secao-editorial
+      idTitulo="dp-afastamento-periodo"
+      numero="01"
+      titulo="Período"
+      [resumo]="
+        servico.aberto()
+          ? 'Encerre quando a pessoa voltar, ou registre a prorrogação.'
+          : 'Afastamento encerrado.'
+      "
+      [comLinha]="true"
+    >
+      <prax-rotulo-saude lateral />
+      <div class="conteudo-secao">
+        <dl class="dados">
+          <div>
+            <dt>Pessoa e vínculo</dt>
+            <dd>{{ servico.pessoaEVinculo() }}</dd>
+          </div>
+          <div>
+            <dt>Espécie</dt>
+            <dd>{{ servico.especie() }}</dd>
+          </div>
+          <div>
+            <dt>Início</dt>
+            <dd>{{ servico.inicio() }}</dd>
+          </div>
+          <div>
+            <dt>Fim</dt>
+            <dd>{{ servico.fim() }}</dd>
+          </div>
+          <div>
+            <dt>Situação</dt>
+            <dd>
+              @if (servico.aberto()) {
+                <prax-pilula-dp rotulo="Aberto" tom="amarelo" forma="anel" />
+              } @else {
+                <prax-pilula-dp
+                  rotulo="Fechado"
+                  tom="periwinkle"
+                  forma="quadrado"
+                />
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Observação</dt>
+            <dd>{{ servico.afastamento()?.observacao || '—' }}</dd>
+          </div>
+        </dl>
+        <div class="botoes">
+          @if (servico.aberto()) {
+            <button
+              type="button"
+              class="azul"
+              (click)="servico.abrirModal('encerrar')"
+            >
+              Encerrar afastamento
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="azul"
+              (click)="servico.abrirModal('prorrogar')"
+            >
+              <prax-icone nome="mais" />Registrar prorrogação
+            </button>
+          }
+        </div>
+      </div>
+    </prax-secao-editorial>
+
+    <prax-secao-editorial
+      idTitulo="dp-afastamento-prorrogacoes"
+      numero="02"
+      titulo="Prorrogações"
+      resumo="O período vigente, já com as prorrogações."
+      [comLinha]="true"
+    >
+      <ol class="linha-do-tempo">
+        <li>
+          <i class="marca" aria-hidden="true"></i>
+          <span class="periodo">{{ servico.periodo() }}</span>
+          <span class="detalhe">Período vigente</span>
+        </li>
+      </ol>
+    </prax-secao-editorial>
+
+    <prax-secao-editorial
+      idTitulo="dp-afastamento-prazos"
+      numero="03"
+      titulo="Prazos"
+      resumo="O próximo prazo deste afastamento."
+      [comLinha]="true"
+    >
+      <div class="conteudo-secao">
+        @if (servico.prazo(); as prazo) {
+          <ul class="lista">
+            <li>
+              <prax-linha-pessoa-dp
+                [comAvatar]="false"
+                [nome]="prazo.nome"
+                [subtitulo]="prazo.calculo"
+                [colunas]="[{ rotulo: 'Data', valor: prazo.data }]"
+              >
+                <prax-pilula-prazo pilulas [urgencia]="prazo.urgencia" />
+              </prax-linha-pessoa-dp>
+            </li>
+          </ul>
+        } @else {
+          <prax-vazio-dp texto="Nenhum prazo para este afastamento." />
+        }
+        <prax-aviso-prazos />
+      </div>
+    </prax-secao-editorial>
+
+    <prax-secao-editorial
+      idTitulo="dp-afastamento-cats"
+      numero="04"
+      titulo="CAT ligadas"
+    >
+      @if (servico.catsLigadas(); as cats) {
+        @if (cats.length) {
+          <ul class="lista">
+            @for (cat of cats; track cat.id) {
+              <li>
+                <prax-linha-pessoa-dp
+                  [comAvatar]="false"
+                  [nome]="cat.titulo"
+                  [subtitulo]="cat.ocorrencia"
+                >
+                  @if (cat.aberta) {
+                    <prax-pilula-dp
+                      pilulas
+                      [rotulo]="cat.rotulo"
+                      tom="amarelo"
+                      forma="anel"
+                    />
+                  } @else {
+                    <prax-pilula-dp
+                      pilulas
+                      [rotulo]="cat.rotulo"
+                      tom="azul"
+                      forma="cheio"
+                    />
+                  }
+                </prax-linha-pessoa-dp>
+              </li>
+            }
+          </ul>
+        } @else {
+          <prax-vazio-dp texto="Nenhuma CAT ligada a este afastamento." />
+        }
+      } @else {
+        <p class="falha">Não foi possível carregar as CAT.</p>
+      }
+    </prax-secao-editorial>
+  </prax-estado-tela-dp>
+</div>
+
+@switch (servico.modal()) {
+  @case ('encerrar') {
+    <prax-dialogo-encerrar-afastamento
+      [inicioIso]="servico.afastamento()?.inicio ?? ''"
+      [aviso]="servico.avisoModal()"
+      [salvando]="servico.salvando()"
+      (encerrar)="servico.encerrarAfastamento($event)"
+      (fechar)="servico.fecharModal()"
+    />
+  }
+  @case ('prorrogar') {
+    <prax-dialogo-prorrogar-afastamento
+      [fimAtual]="servico.fim()"
+      [aviso]="servico.avisoModal()"
+      [salvando]="servico.salvando()"
+      (prorrogar)="servico.prorrogarAfastamento($event)"
+      (fechar)="servico.fecharModal()"
+    />
+  }
+}

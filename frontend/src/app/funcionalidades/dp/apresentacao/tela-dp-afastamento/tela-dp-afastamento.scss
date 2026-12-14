@@ -1,0 +1,91 @@
+@use '../dp' as dp;
+
+@include dp.pagina-dp;
+@include dp.aviso-acao-dp;
+
+.dados {
+  margin: 0;
+  padding: 8px 22px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    padding: 14px 0;
+    border-top: 1px solid var(--prax-apoio-1);
+    font-size: 15px;
+    line-height: 1.45;
+
+    &:first-child {
+      border-top: 0;
+    }
+  }
+
+  dt {
+    flex: 0 0 200px;
+    font-weight: 700;
+  }
+
+  dd {
+    flex: 1 1 220px;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.azul {
+  @include dp.botao-azul;
+
+  prax-icone {
+    font-size: 13.6px;
+  }
+}
+
+.linha-do-tempo {
+  margin: 0;
+  padding: 6px 0 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 2px 14px;
+  }
+
+  .marca {
+    grid-row: span 2;
+    width: 14px;
+    height: 14px;
+    box-sizing: border-box;
+    margin-top: 4px;
+    border: 2px solid var(--prax-preto);
+    border-radius: 50%;
+    background: var(--prax-azul);
+  }
+
+  .periodo {
+    font-family: var(--prax-fonte-titulo);
+    font-size: 19px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .detalhe {
+    font-size: 14px;
+    color: var(--prax-cinza);
+  }
+}
+
+.falha {
+  margin: 0;
+  font-size: 15px;
+  color: var(--prax-cinza);
+}

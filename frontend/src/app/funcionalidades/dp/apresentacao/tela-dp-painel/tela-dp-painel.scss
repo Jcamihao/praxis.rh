@@ -1,0 +1,14 @@
+@use '../dp' as dp;
+
+@include dp.pagina-dp;
+@include dp.botao-linha-dp;
+
+.acao-linha prax-icone {
+  font-size: 13.6px;
+}
+
+.falha {
+  margin: 0;
+  font-size: 15px;
+  color: var(--prax-cinza);
+}

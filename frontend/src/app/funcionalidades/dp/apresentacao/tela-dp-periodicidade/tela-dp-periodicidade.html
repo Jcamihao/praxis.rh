@@ -1,0 +1,111 @@
+<prax-cabecalho-folha
+  titulo="Periodicidade"
+  subtitulo="Validade do ASO periódico, por regra e por empresa."
+/>
+
+<div class="pagina">
+  <prax-estado-tela-dp
+    [carregando]="servico.carregando()"
+    [erro]="servico.erro()"
+    rotulo="Carregando a periodicidade"
+    (tentar)="servico.iniciar()"
+  >
+    @if (servico.aviso(); as texto) {
+      <p class="aviso-acao" role="status">{{ texto }}</p>
+    }
+    @if (servico.falhas() > 0) {
+      <p class="aviso-parcial" role="status">
+        <prax-icone nome="info" />Não foi possível ler a regra de
+        {{ servico.falhas() }} empresa(s).
+      </p>
+    }
+
+    <prax-secao-editorial
+      idTitulo="dp-per-regras"
+      numero="01"
+      titulo="Regras da conta"
+      resumo="A regra que vale hoje para cada empresa."
+      [comLinha]="true"
+    >
+      @if (servico.semEmpresas()) {
+        <prax-vazio-dp texto="Nenhuma empresa cadastrada." />
+      } @else {
+        <div class="conteudo-secao">
+          <ul class="lista">
+            @for (linha of servico.regras(); track linha.id) {
+              <li>
+                <prax-linha-pessoa-dp
+                  [nome]="linha.empresa"
+                  [comAvatar]="false"
+                  [colunas]="[
+                    { rotulo: 'Regra', valor: linha.regra },
+                    { rotulo: 'Validade', valor: linha.validade || '—' },
+                  ]"
+                />
+              </li>
+            }
+          </ul>
+          <prax-aviso-prazos />
+        </div>
+      }
+    </prax-secao-editorial>
+
+    <prax-secao-editorial
+      idTitulo="dp-per-alteracoes"
+      numero="02"
+      titulo="Alterações por empresa"
+      resumo="Qual regra vale para cada empresa."
+    >
+      <div class="conteudo-secao">
+        <p class="nota-info" role="note">
+          <prax-icone nome="info" />
+          <span
+            ><strong>{{ naoSeApaga }}</strong> {{ valeAPartirDaData }}</span
+          >
+        </p>
+        @if (servico.alteracoes().length) {
+          <ul class="lista">
+            @for (linha of servico.alteracoes(); track linha.id) {
+              <li>
+                <prax-linha-pessoa-dp
+                  [nome]="linha.empresa"
+                  [subtitulo]="linha.regra"
+                  [comAvatar]="false"
+                  [colunas]="[
+                    { rotulo: 'Vigente desde', valor: linha.vigenteDesde },
+                  ]"
+                />
+              </li>
+            }
+          </ul>
+        } @else {
+          <prax-vazio-dp texto="Nenhuma alteração por empresa." />
+        }
+        @if (servico.ehAdmin()) {
+          <div>
+            <button
+              type="button"
+              class="novo"
+              [disabled]="servico.semEmpresas()"
+              (click)="servico.abrirModal()"
+            >
+              <prax-icone nome="mais" />Nova alteração
+            </button>
+          </div>
+        } @else {
+          <p class="motivo">{{ motivoSoAdmin }}</p>
+        }
+      </div>
+    </prax-secao-editorial>
+  </prax-estado-tela-dp>
+</div>
+
+@if (servico.modalAberto()) {
+  <prax-dialogo-nova-alteracao
+    [empresas]="servico.opcoesEmpresa()"
+    [aviso]="servico.avisoModal()"
+    [salvando]="servico.salvando()"
+    (registrar)="servico.registrar($event)"
+    (fechar)="servico.fecharModal()"
+  />
+}

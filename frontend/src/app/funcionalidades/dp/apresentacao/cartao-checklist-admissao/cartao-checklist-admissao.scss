@@ -1,0 +1,32 @@
+@use '../dp' as dp;
+
+@include dp.botao-linha-dp;
+@include dp.aviso-acao-dp;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+prax-bloco-checklist {
+  width: 100%;
+}
+
+.nota {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--prax-cinza);
+}
+
+.vazio {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}

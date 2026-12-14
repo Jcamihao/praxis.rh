@@ -1,0 +1,253 @@
+// Base das telas do DP: reaproveita botões, faixa e medidas da Folha (mesmo visual) e junta o que os modais do DP repetem.
+@forward '../../folha/apresentacao/botoes-folha';
+@forward '../../folha/apresentacao/faixa-folha';
+@use '../../folha/apresentacao/botoes-folha' as botoes;
+@use '../../folha/apresentacao/faixa-folha' as faixa;
+
+@mixin controle-dp {
+  @include botoes.campo-folha;
+  width: 100%;
+}
+
+@mixin area-dp {
+  @include controle-dp;
+  height: auto;
+  padding: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+@mixin dialogo-dp {
+  .formulario {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .intro {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .detalhe-erro {
+    margin: -10px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  select,
+  input {
+    @include controle-dp;
+  }
+
+  textarea {
+    @include area-dp;
+  }
+
+  .acoes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .contorno {
+    @include botoes.botao-contorno;
+  }
+
+  .azul {
+    @include botoes.botao-azul;
+
+    &:disabled {
+      opacity: 0.4;
+    }
+  }
+
+  .preto {
+    @include botoes.botao-preto;
+
+    &:disabled {
+      opacity: 0.4;
+    }
+  }
+}
+
+/** Botão de ação dentro de uma linha de lista (44 px de alto): primário azul ou contorno. */
+@mixin botao-linha-dp {
+  .acao-linha {
+    @include botoes.botao-contorno(44px, 16px, 14px);
+    text-decoration: none;
+
+    &.primaria {
+      @include botoes.botao-azul(44px, 16px, 14px);
+    }
+  }
+}
+
+@mixin pagina-dp {
+  .pagina {
+    @include faixa.corpo-folha;
+  }
+
+  .aviso-parcial {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--prax-cinza);
+  }
+
+  .lista {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .conteudo-secao {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+}
+
+@mixin aviso-acao-dp {
+  .aviso-acao {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+
+@mixin dados-dp {
+  .dados {
+    margin: 0;
+    padding: 8px 22px;
+    border-radius: var(--prax-raio-cartao);
+    background: var(--prax-branco);
+
+    > div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 20px;
+      padding: 14px 0;
+      border-top: 1px solid var(--prax-apoio-1);
+      font-size: 15px;
+      line-height: 1.45;
+
+      &:first-child {
+        border-top: 0;
+      }
+    }
+
+    dt {
+      flex: 0 0 200px;
+      font-weight: 700;
+    }
+
+    dd {
+      display: flex;
+      flex: 1 1 220px;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+@mixin acoes-hero-dp {
+  .hero-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .hero-botao {
+    @include botoes.botao-contorno-escuro(44px, 16px, 14px);
+
+    prax-icone {
+      font-size: 13.6px;
+    }
+  }
+
+  .motivo-escuro {
+    font-size: 14px;
+    color: var(--prax-branco);
+  }
+}
+
+@mixin contorno-dp {
+  .contorno {
+    @include botoes.botao-contorno(44px, 16px, 14px);
+
+    prax-icone {
+      font-size: 13.6px;
+    }
+  }
+}
+
+@mixin falha-dp {
+  .falha {
+    margin: 0;
+    font-size: 15px;
+    color: var(--prax-cinza);
+  }
+}
+
+@mixin botao-novo-dp {
+  .novo {
+    @include botoes.botao-azul;
+
+    prax-icone {
+      font-size: 13.6px;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+
+  .acao-linha prax-icone {
+    font-size: 13.6px;
+  }
+}
+
+@mixin resumo-dp {
+  .resumo {
+    margin: 0;
+    padding: 0 16px;
+    border-radius: var(--prax-raio-campo);
+    background: var(--prax-apoio-1);
+
+    > div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 16px;
+      padding: 12px 0;
+      border-top: 1px solid var(--prax-apoio-2);
+      font-size: 15px;
+      line-height: 1.45;
+
+      &:first-child {
+        border-top: 0;
+      }
+    }
+
+    dt {
+      flex: 0 0 120px;
+      font-weight: 700;
+    }
+
+    dd {
+      flex: 1 1 160px;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+}

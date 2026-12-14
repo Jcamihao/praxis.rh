@@ -56,6 +56,10 @@
     />
   }
 
+  @if (comDp) {
+    <prax-secao-sugeridos-dp (aceitou)="servico.atualizar()" />
+  }
+
   @if (servico.erro(); as texto) {
     <section class="estado erro" role="alert">
       <p class="frase"><prax-icone nome="alerta" />{{ texto }}</p>

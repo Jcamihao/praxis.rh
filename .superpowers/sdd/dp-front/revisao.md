@@ -1,0 +1,13 @@
+# Revisão do front do DP (branch feat/dp-front contra develop) — sonnet, medium
+
+Somente LEITURA e relatório. NÃO edite código, NÃO commite. Seu único arquivo de saída é /home/caminhao/coding/praxis-wt-develop/.superpowers/sdd/dp-front/revisao.md.out.md (e a resposta curta final).
+
+Escopo: git diff develop...feat/dp-front em /home/caminhao/coding/praxis-wt-develop/frontend/src/app (funcionalidades/dp, lembretes, pessoas, admissoes/tela-detalhe-admissao, compartilhado/moldura, compartilhado/dialogo-modal). Contratos: .superpowers/sdd/dp-front/{contrato,fatia-2,fatia-3,fatia-4,fatia-5,fatia-6}.md. Backend (verdade): backend/src/dp e backend/src/lembretes/pendencias.
+
+Regras do dono a verificar (reprove o que violar): Clean Architecture/Clean Code/SOLID (regra no domínio, tela burra, dependências para dentro); gravação com 3 resultados (persistiu / não persistiu comprovadamente / desconhecido = NUNCA repete, pede conferir a tela); falha em etapa auxiliar depois do commit não desfaz sucesso nem repete; identidade vem do token, nunca do cliente; dado de saúde sem diagnóstico, com rótulo; só uma camada fala com cada serviço externo.
+
+Foco prioritário (segurança): (1) ASSINATURA de ASO e PGR: envia exatamente o hashAtual que o usuário viu; 409 recarrega e não assina sozinho; nunca reenvia após 5xx/rede/timeout; botão não permite duplo clique; "Assinar de novo" só ADMIN. (2) PGR só ADMIN: ANALISTA não chama a API de PGR (rota, serviço e menu). (3) Dado de saúde: nada de log/console/URL/query string com observação, emissor ou conteúdo clínico; anexo do ASO (base64, 5 MB, tipo) validado antes de enviar e sem vazar nome/conteúdo em erro; download sem expor URL permanente. (4) Papéis por checklist: bloqueio só no cliente é aceitável? diga se o backend cobre. (5) Providers do DP fora do grupo /dp não puxam o grupo lazy; módulo DP desligado = nada aparece e nada é chamado. (6) XSS/HTML injetado (innerHTML, bypassSecurity), datas/fuso (máscara dd/mm/aaaa, instante UTC), acessibilidade (foco preso, aria-current, estado não só por cor).
+
+Também: bugs de lógica, testes que não provam o que dizem (ex.: asserções fracas), duplicação relevante, e o teste instável onde um const importado vira undefined com vários specs juntos (dialogo-assinar e fatia 5): diga a causa provável se achar. NÃO rode ng build nem a suíte inteira; se precisar rodar teste, só 1 arquivo por vez, com nice -n 19 ionice -c3 taskset -c 0,1 e NODE_OPTIONS=--max-old-space-size=1024.
+
+Formato: lista numerada, cada item: severidade (ALTA/MÉDIA/BAIXA), arquivo:linha, o que está errado, como corrigir (1 linha). Termine com "Sem problemas em:" e "NÃO verificado:". Caveman, português, curto.

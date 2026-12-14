@@ -4,7 +4,12 @@ import {
   computed,
   DestroyRef,
   inject,
+  effect,
   signal,
+  untracked,
+  viewChild,
+  ViewContainerRef,
+  type Type,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import type { ErroApi } from '../../../../nucleo/http/erro-api';
@@ -38,6 +43,7 @@ import { DialogoCancelamento } from './dialogo-cancelamento/dialogo-cancelamento
 import { DialogoExportacao } from './dialogo-exportacao/dialogo-exportacao';
 import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 import { Icone } from '../../../../compartilhado/icone/icone';
+import { SessaoStore } from '../../../auth/aplicacao/sessao.store';
 
 const CHAVE_EXPORTAR = 'exportar';
 
@@ -95,6 +101,14 @@ export class TelaDetalheAdmissao {
   protected readonly mensagemNovoLink = signal<string | null>(null);
   protected readonly linkCopiado = signal(false);
 
+  /** O cartão de checklist só existe com o módulo DP ligado; sem ele a admissão não muda. */
+  protected readonly comDp = inject(SessaoStore).temModulo('DP');
+  /** Carregado sob demanda: o grupo DP não entra no bundle inicial. */
+  protected readonly cartaoChecklist = signal<Type<unknown> | null>(null);
+  private readonly ancoraChecklist = viewChild('ancoraChecklist', {
+    read: ViewContainerRef,
+  });
+
   protected readonly rotuloStatus = rotuloStatus;
   protected readonly rotuloStatusDocumento = rotuloStatusDocumento;
   protected readonly rotuloTipo = rotuloTipo;
@@ -110,6 +124,29 @@ export class TelaDetalheAdmissao {
   constructor() {
     this.destruir.onDestroy(() => this.pararEspera());
     void this.carregar();
+    if (this.comDp) void this.carregarCartaoChecklist();
+    effect(() => this.montarCartaoChecklist());
+  }
+
+  /** Cria o cartão uma vez, quando o ponto de ancoragem e o componente existem. */
+  private montarCartaoChecklist(): void {
+    const ancora = this.ancoraChecklist();
+    const cartao = this.cartaoChecklist();
+    if (!ancora || !cartao) return;
+    untracked(() => {
+      ancora.clear();
+      ancora.createComponent(cartao).setInput('admissaoId', this.admissaoId);
+    });
+  }
+
+  private async carregarCartaoChecklist(): Promise<void> {
+    try {
+      const modulo =
+        await import('../../../dp/apresentacao/cartao-checklist-admissao/cartao-checklist-admissao');
+      this.cartaoChecklist.set(modulo.CartaoChecklistAdmissao);
+    } catch {
+      // sem o cartão a admissão continua inteira; o texto de espera segue na tela
+    }
   }
 
   protected async carregar(): Promise<void> {

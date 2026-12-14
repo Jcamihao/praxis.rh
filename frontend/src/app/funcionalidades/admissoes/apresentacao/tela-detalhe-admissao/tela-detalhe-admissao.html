@@ -241,6 +241,28 @@
     </dl>
   </section>
 
+  @if (comDp && a.status !== 'CANCELADA') {
+    <section class="bloco" aria-labelledby="titulo-checklist">
+      <div class="rotulo-bloco">
+        <span class="numero">03</span>
+        <h2 id="titulo-checklist">
+          Checklist de admissão<span class="ponto" aria-hidden="true">.</span>
+        </h2>
+        <p class="resumo-bloco">Criado quando a admissão foi concluída.</p>
+      </div>
+      @if (a.status === 'COMPLETA' || a.status === 'EXPORTADA') {
+        <ng-container #ancoraChecklist />
+        @if (!cartaoChecklist()) {
+          <p class="resumo-bloco">Carregando o checklist.</p>
+        }
+      } @else {
+        <p class="resumo-bloco">
+          O checklist aparece quando a admissão é concluída.
+        </p>
+      }
+    </section>
+  }
+
   @if (mensagemNovoLink(); as mensagem) {
     <section class="link" role="status">
       <p>Este link aparece só agora. O link anterior deixou de valer.</p>

@@ -1,0 +1,41 @@
+@use '../dp' as dp;
+
+@include dp.pagina-dp;
+@include dp.aviso-acao-dp;
+@include dp.dados-dp;
+@include dp.acoes-hero-dp;
+@include dp.contorno-dp;
+@include dp.falha-dp;
+
+.arquivo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 22px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+.arquivo-nome {
+  flex: 1 1 160px;
+  font-weight: 700;
+}
+
+.aviso-anexo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--prax-raio-campo);
+  background: var(--pastel-pink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ver-novo {
+  margin-left: 8px;
+  font-weight: 700;
+  color: var(--prax-preto);
+}

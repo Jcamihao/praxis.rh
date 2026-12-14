@@ -1,0 +1,122 @@
+<prax-cabecalho-folha
+  titulo="PGR"
+  [subtitulo]="servico.subtitulo()"
+  voltarTexto="PGR"
+  [voltarLink]="['/dp/pgr']"
+>
+  <div acoes class="hero-acoes">
+    @if (servico.pgr()) {
+      <button type="button" class="hero-botao" (click)="servico.abrirEdicao()">
+        <prax-icone nome="lapis" />Editar PGR
+      </button>
+    }
+  </div>
+</prax-cabecalho-folha>
+
+<div class="pagina">
+  @if (servico.negado()) {
+    <prax-vazio-dp [texto]="textoNegado" />
+  } @else {
+    <prax-estado-tela-dp
+      [carregando]="servico.carregando()"
+      [erro]="servico.erro()"
+      rotulo="Carregando o PGR"
+      (tentar)="servico.iniciar()"
+    >
+      @if (servico.aviso(); as texto) {
+        <p class="aviso-acao" role="status">{{ texto }}</p>
+      }
+
+      <prax-secao-editorial
+        idTitulo="dp-pgr-riscos"
+        numero="01"
+        titulo="Riscos"
+        [comLinha]="true"
+      >
+        <prax-rotulo-saude lateral />
+        <div class="conteudo-secao">
+          <dl class="dados">
+            <div>
+              <dt>Empresa</dt>
+              <dd>{{ servico.empresa() }}</dd>
+            </div>
+            <div>
+              <dt>Cargo</dt>
+              <dd>{{ servico.cargo() }}</dd>
+            </div>
+            <div>
+              <dt>Grau de risco</dt>
+              <dd>
+                @if (servico.grau(); as grau) {
+                  <prax-pilula-grau [grau]="grau" />
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Agentes</dt>
+              <dd>{{ servico.pgr()?.agentes }}</dd>
+            </div>
+            <div>
+              <dt>Atualizado em</dt>
+              <dd>{{ servico.atualizadoEm() }}</dd>
+            </div>
+          </dl>
+        </div>
+      </prax-secao-editorial>
+
+      <prax-secao-editorial
+        idTitulo="dp-pgr-assinatura"
+        numero="02"
+        titulo="Assinatura"
+        resumo="Estado conferido pelo servidor."
+      >
+        @if (servico.situacao(); as situacao) {
+          @if (fluxo.mensagem(); as texto) {
+            <p class="aviso-acao" role="status">{{ texto }}</p>
+          }
+          <prax-bloco-assinatura
+            tipo="PGR"
+            [situacao]="situacao"
+            [ehAdmin]="servico.ehAdmin()"
+            (assinar)="fluxo.abrir()"
+          />
+        } @else if (servico.erroAssinatura()) {
+          <div class="conteudo-secao">
+            <p class="falha">Não foi possível carregar a assinatura.</p>
+            <button
+              type="button"
+              class="contorno"
+              (click)="servico.recarregarAssinatura()"
+            >
+              <prax-icone nome="recarregar" />Tentar de novo
+            </button>
+          </div>
+        }
+      </prax-secao-editorial>
+    </prax-estado-tela-dp>
+  }
+</div>
+
+@if (servico.modalEdicao()) {
+  <prax-dialogo-pgr
+    [empresas]="servico.opcoesEmpresa()"
+    [inicial]="servico.formularioParaEditar()"
+    [edicao]="true"
+    [aviso]="servico.avisoModal()"
+    [salvando]="servico.salvando()"
+    (salvar)="servico.salvarEdicao($event)"
+    (fechar)="servico.fecharEdicao()"
+  />
+}
+
+@if (fluxo.modalAberto()) {
+  <prax-dialogo-assinar
+    tipo="PGR"
+    [resumo]="servico.resumoParaAssinar()"
+    [aviso]="fluxo.aviso()"
+    [assinando]="fluxo.assinando()"
+    [versaoAtualizada]="fluxo.versaoAtualizada()"
+    (confirmar)="fluxo.confirmar()"
+    (fechar)="fluxo.fechar()"
+  />
+}

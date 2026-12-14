@@ -1,0 +1,120 @@
+@use '../dp' as dp;
+
+@include dp.pagina-dp;
+@include dp.botao-linha-dp;
+@include dp.aviso-acao-dp;
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+.quem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+
+  prax-avatar {
+    width: 44px;
+    height: 44px;
+    font-size: 15px;
+  }
+
+  .acao-linha {
+    margin-left: auto;
+  }
+}
+
+.nomes {
+  flex: 1 1 170px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  h2 {
+    margin: 0;
+    font-family: var(--prax-fonte-titulo);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+}
+
+.subtitulo {
+  font-size: 14px;
+  color: var(--prax-cinza);
+}
+
+.chave {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    opacity: 0;
+    z-index: 1;
+    cursor: pointer;
+  }
+
+  .trilho {
+    position: relative;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 24px;
+    border-radius: 12px;
+    background: var(--prax-apoio-2);
+    transition: background 0.15s;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--prax-branco);
+      transition: left 0.15s;
+    }
+  }
+
+  input:checked ~ .trilho {
+    background: var(--prax-preto);
+
+    &::after {
+      left: 19px;
+    }
+  }
+
+  input:focus-visible ~ .trilho {
+    outline: 3px solid var(--prax-azul);
+    outline-offset: 2px;
+  }
+
+  .estado-chave {
+    font-weight: 500;
+    color: var(--prax-cinza);
+  }
+}

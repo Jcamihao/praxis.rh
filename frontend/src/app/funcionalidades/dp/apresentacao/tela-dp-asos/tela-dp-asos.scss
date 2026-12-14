@@ -1,0 +1,21 @@
+@use '../dp' as dp;
+
+@include dp.pagina-dp;
+@include dp.botao-linha-dp;
+@include dp.aviso-acao-dp;
+
+.novo {
+  @include dp.botao-azul;
+
+  prax-icone {
+    font-size: 13.6px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.acao-linha prax-icone {
+  font-size: 13.6px;
+}

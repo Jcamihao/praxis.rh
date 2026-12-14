@@ -1,0 +1,20 @@
+@use '../dp' as dp;
+
+@include dp.pagina-dp;
+@include dp.aviso-acao-dp;
+@include dp.botao-novo-dp;
+
+.nota-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.motivo {
+  margin: 0;
+  font-size: 15px;
+  color: var(--prax-cinza);
+}

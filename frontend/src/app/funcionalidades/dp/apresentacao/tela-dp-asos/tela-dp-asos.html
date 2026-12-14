@@ -1,0 +1,135 @@
+<prax-cabecalho-folha
+  titulo="ASO"
+  subtitulo="Atestados de saúde ocupacional, validade e assinatura."
+>
+  <button
+    acoes
+    type="button"
+    class="novo"
+    [disabled]="servico.carregando() || !!servico.erro() || servico.semNomes()"
+    (click)="servico.abrirModal()"
+  >
+    <prax-icone nome="mais" />Registrar ASO
+  </button>
+</prax-cabecalho-folha>
+
+<div class="pagina">
+  <prax-estado-tela-dp
+    [carregando]="servico.carregando()"
+    [erro]="servico.erro()"
+    rotulo="Carregando os ASO"
+    (tentar)="servico.iniciar()"
+  >
+    @if (servico.aviso(); as texto) {
+      <p class="aviso-acao" role="status">{{ texto }}</p>
+    }
+    @if (servico.semNomes()) {
+      <p class="aviso-parcial" role="status">
+        <prax-icone nome="info" />Não foi possível carregar os nomes das
+        pessoas.
+      </p>
+    }
+    @if (servico.ilegiveis() > 0) {
+      <p class="aviso-parcial" role="status">
+        <prax-icone nome="info" />{{ servico.ilegiveis() }} registro(s) não
+        puderam ser lidos.
+      </p>
+    }
+
+    <prax-secao-editorial
+      idTitulo="dp-asos"
+      numero="01"
+      titulo="Atestados"
+      resumo="Corrigir um ASO cria um registro novo. O anterior fica guardado."
+    >
+      <prax-rotulo-saude lateral />
+      @if (servico.total() === 0) {
+        <prax-vazio-dp texto="Nenhum ASO registrado.">
+          <button
+            type="button"
+            class="acao-linha primaria"
+            [disabled]="servico.semNomes()"
+            (click)="servico.abrirModal()"
+          >
+            <prax-icone nome="mais" />Registrar ASO
+          </button>
+        </prax-vazio-dp>
+      } @else {
+        <div class="conteudo-secao">
+          <prax-chips-escolha
+            rotulo="Tipo"
+            [opcoes]="servico.opcoesTipo"
+            [valor]="servico.tipo()"
+            (mudou)="servico.escolherTipo($event)"
+          />
+          <prax-chips-escolha
+            rotulo="Vence em"
+            [opcoes]="servico.opcoesJanela"
+            [valor]="servico.janela()"
+            (mudou)="servico.escolherJanela($event)"
+          />
+          @if (servico.linhas().length) {
+            <ul class="lista">
+              @for (linha of servico.linhas(); track linha.id) {
+                <li>
+                  <prax-linha-pessoa-dp
+                    [nome]="linha.nome"
+                    [subtitulo]="linha.cargo"
+                    [colunas]="[
+                      { rotulo: 'Tipo', valor: linha.tipo },
+                      { rotulo: 'Realizado', valor: linha.realizadaEm },
+                      {
+                        rotulo: 'Validade',
+                        valor: linha.validade,
+                        detalhe: linha.adiamento,
+                      },
+                    ]"
+                  >
+                    <ng-container pilulas>
+                      @if (linha.urgencia; as urgencia) {
+                        <prax-pilula-prazo [urgencia]="urgencia" />
+                      }
+                      @if (linha.resultado === 'APTO') {
+                        <prax-pilula-dp
+                          [rotulo]="linha.rotuloResultado"
+                          tom="azul"
+                          forma="cheio"
+                        />
+                      } @else {
+                        <prax-pilula-dp
+                          [rotulo]="linha.rotuloResultado"
+                          tom="rosa"
+                          forma="vazado"
+                        />
+                      }
+                    </ng-container>
+                    <a
+                      acoes
+                      class="acao-linha"
+                      [routerLink]="['/dp/aso', linha.id]"
+                      >Ver</a
+                    >
+                  </prax-linha-pessoa-dp>
+                </li>
+              }
+            </ul>
+          } @else {
+            <prax-vazio-dp texto="Nenhum ASO neste filtro." />
+          }
+          <prax-aviso-prazos />
+        </div>
+      }
+    </prax-secao-editorial>
+  </prax-estado-tela-dp>
+</div>
+
+@if (servico.modalAberto()) {
+  <prax-dialogo-registrar-aso
+    [pessoas]="servico.opcoesPessoa()"
+    [inicial]="servico.formularioInicial()"
+    [aviso]="servico.avisoModal()"
+    [salvando]="servico.salvando()"
+    (registrar)="servico.registrarAso($event)"
+    (fechar)="servico.fecharModal()"
+  />
+}

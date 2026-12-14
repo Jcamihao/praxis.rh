@@ -1,0 +1,172 @@
+<prax-estado-tela-dp
+  [carregando]="servico.carregando()"
+  [erro]="servico.erro()"
+  rotulo="Carregando saúde e afastamentos"
+  (tentar)="recarregar()"
+>
+  @if (servico.ilegiveis() > 0) {
+    <p class="aviso-parcial" role="status">
+      <prax-icone nome="info" />{{ servico.ilegiveis() }} registro(s) não
+      puderam ser lidos.
+    </p>
+  }
+
+  <prax-secao-editorial
+    idTitulo="titulo-saude-afastamentos"
+    numero="01"
+    titulo="Afastamentos"
+    resumo="Do vínculo atual."
+    [comLinha]="true"
+  >
+    <prax-rotulo-saude lateral />
+    @if (servico.linhasAfastamento().length) {
+      <ul class="lista">
+        @for (linha of servico.linhasAfastamento(); track linha.id) {
+          <li>
+            <prax-linha-pessoa-dp
+              [nome]="linha.especie"
+              [comAvatar]="false"
+              [colunas]="[{ rotulo: 'Período', valor: linha.periodo }]"
+            >
+              <ng-container pilulas>
+                @if (linha.aberto) {
+                  <prax-pilula-dp
+                    [rotulo]="linha.rotuloEstado"
+                    tom="amarelo"
+                    forma="anel"
+                  />
+                } @else {
+                  <prax-pilula-dp
+                    [rotulo]="linha.rotuloEstado"
+                    tom="periwinkle"
+                    forma="quadrado"
+                  />
+                }
+              </ng-container>
+              <a
+                acoes
+                class="acao-linha"
+                [routerLink]="['/dp/afastamentos', linha.id]"
+                [attr.aria-label]="'Ver afastamento: ' + linha.especie"
+                >Ver</a
+              >
+            </prax-linha-pessoa-dp>
+          </li>
+        }
+      </ul>
+    } @else {
+      <prax-vazio-dp texto="Nenhum afastamento." />
+    }
+  </prax-secao-editorial>
+
+  <prax-secao-editorial
+    idTitulo="titulo-saude-aso"
+    numero="02"
+    titulo="ASO"
+    resumo="Do vínculo atual."
+    [comLinha]="true"
+  >
+    <prax-rotulo-saude lateral />
+    @if (servico.linhasAso().length) {
+      <div class="conteudo-secao">
+        <ul class="lista">
+          @for (linha of servico.linhasAso(); track linha.id) {
+            <li>
+              <prax-linha-pessoa-dp
+                [nome]="linha.tipo"
+                [comAvatar]="false"
+                [colunas]="[
+                  { rotulo: 'Realizado', valor: linha.realizadaEm },
+                  { rotulo: 'Validade', valor: linha.validade },
+                ]"
+              >
+                <ng-container pilulas>
+                  @if (linha.resultado === 'APTO') {
+                    <prax-pilula-dp
+                      [rotulo]="linha.rotuloResultado"
+                      tom="azul"
+                      forma="cheio"
+                    />
+                  } @else {
+                    <prax-pilula-dp
+                      [rotulo]="linha.rotuloResultado"
+                      tom="rosa"
+                      forma="vazado"
+                    />
+                  }
+                </ng-container>
+                <a
+                  acoes
+                  class="acao-linha"
+                  [routerLink]="['/dp/aso', linha.id]"
+                  [attr.aria-label]="'Ver ASO: ' + linha.tipo"
+                  >Ver</a
+                >
+              </prax-linha-pessoa-dp>
+            </li>
+          }
+        </ul>
+        <a
+          class="acao-linha"
+          routerLink="/dp/aso"
+          [queryParams]="{ novo: vinculoId() }"
+          ><prax-icone nome="mais" />Registrar ASO</a
+        >
+      </div>
+    } @else {
+      <prax-vazio-dp texto="Nenhum ASO.">
+        <a
+          class="acao-linha primaria"
+          routerLink="/dp/aso"
+          [queryParams]="{ novo: vinculoId() }"
+          ><prax-icone nome="mais" />Registrar ASO</a
+        >
+      </prax-vazio-dp>
+    }
+  </prax-secao-editorial>
+
+  <prax-secao-editorial
+    idTitulo="titulo-saude-cat"
+    numero="03"
+    titulo="CAT ligadas"
+  >
+    @if (servico.linhasCat().length) {
+      <ul class="lista">
+        @for (linha of servico.linhasCat(); track linha.id) {
+          <li>
+            <prax-linha-pessoa-dp
+              [nome]="linha.tipo"
+              [comAvatar]="false"
+              [colunas]="[{ rotulo: 'Ocorrência', valor: linha.ocorrencia }]"
+            >
+              <ng-container pilulas>
+                @if (linha.enviada) {
+                  <prax-pilula-dp
+                    [rotulo]="linha.rotuloEstado"
+                    tom="azul"
+                    forma="cheio"
+                  />
+                } @else {
+                  <prax-pilula-dp
+                    [rotulo]="linha.rotuloEstado"
+                    tom="amarelo"
+                    forma="anel"
+                  />
+                }
+              </ng-container>
+              <a
+                acoes
+                class="acao-linha"
+                routerLink="/dp/cat"
+                [attr.aria-label]="'Ver CAT: ' + linha.tipo"
+                >Ver</a
+              >
+            </prax-linha-pessoa-dp>
+          </li>
+        }
+      </ul>
+    } @else {
+      <prax-vazio-dp texto="Nenhuma CAT." />
+    }
+  </prax-secao-editorial>
+</prax-estado-tela-dp>

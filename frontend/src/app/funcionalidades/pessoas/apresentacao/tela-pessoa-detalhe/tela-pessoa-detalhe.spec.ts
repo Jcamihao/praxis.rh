@@ -1,7 +1,10 @@
 import { Location } from '@angular/common';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SessaoStore } from '../../../auth/aplicacao/sessao.store';
 import {
   carregarServico,
   casos,
@@ -118,6 +121,31 @@ describe('TelaPessoaDetalhe', () => {
     expect(
       el.querySelector('[role=tab][aria-selected=true]')?.textContent,
     ).toContain('Dados');
+  });
+
+  it('com o módulo DP, a aba Saúde e afastamentos aparece e abre a seção; sem o DP, não', async () => {
+    casos.obter.mockResolvedValue(detalheExemplo());
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: SessaoStore, useValue: { temModulo: () => true } },
+      ],
+    });
+    const { fixture, el } = await abrir();
+    const abas = [...el.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+    expect(abas.map((a) => a.textContent?.replace(/\s+/g, ' ').trim())).toEqual(
+      [
+        'Dados',
+        'Vínculos1',
+        'Admissões ligadas0',
+        'Folha',
+        'Saúde e afastamentos',
+      ],
+    );
+    abas[4].click();
+    fixture.detectChanges();
+    expect(el.querySelector('prax-secao-saude')).not.toBeNull();
   });
 
   it('clicar numa aba troca o conteúdo', async () => {

@@ -178,6 +178,35 @@
         </div>
       </div>
     }
+    @if (sessao.temModulo('DP')) {
+      <div class="grupo" routerLinkActive="ativa">
+        <button
+          type="button"
+          aria-controls="grupo-dp"
+          [attr.aria-expanded]="grupoAberto() === 'dp'"
+          (click)="alternarGrupo('dp')"
+        >
+          <prax-icone nome="clipboard-check" /><span>DP</span
+          ><prax-icone class="seta" nome="seta-baixo" />
+        </button>
+        <div
+          id="grupo-dp"
+          class="painel"
+          [class.aberto]="grupoAberto() === 'dp'"
+        >
+          @for (item of itensDp(); track item.rota) {
+            <a
+              [routerLink]="item.rota"
+              [routerLinkActiveOptions]="{ exact: item.exato }"
+              routerLinkActive="ativa"
+              ariaCurrentWhenActive="page"
+              (click)="fecharGrupo()"
+              ><prax-icone [nome]="item.icone" />{{ item.rotulo }}</a
+            >
+          }
+        </div>
+      </div>
+    }
     <a routerLink="/lembretes" routerLinkActive="ativa">
       <prax-icone nome="bell-ring" /><span>Lembretes</span>
     </a>
@@ -243,6 +272,15 @@
             role="menuitem"
             (click)="fecharMenu()"
             ><prax-icone nome="clipboard-list" />Admissões</a
+          >
+        }
+        @if (sessao.temModulo('DP')) {
+          <a
+            class="so-celular"
+            routerLink="/dp"
+            role="menuitem"
+            (click)="fecharMenu()"
+            ><prax-icone nome="clipboard-check" />DP</a
           >
         }
         <a

@@ -1,0 +1,30 @@
+<prax-dialogo-modal titulo="Encerrar afastamento" (fechar)="fechar.emit()">
+  <form
+    class="formulario"
+    novalidate
+    (submit)="$event.preventDefault(); confirmar()"
+  >
+    <p class="intro">Informe o último dia do afastamento.</p>
+    <prax-campo-data-dp
+      idCampo="encerrar-fim"
+      rotulo="Data de fim"
+      [valor]="fim()"
+      [erro]="erro()"
+      (valorChange)="fim.set($event)"
+    />
+    @if (aviso(); as texto) {
+      <prax-aviso-erro [texto]="texto.titulo" />
+      @if (texto.detalhe) {
+        <p class="detalhe-erro">{{ texto.detalhe }}</p>
+      }
+    }
+    <div class="acoes">
+      <button type="button" class="contorno" (click)="fechar.emit()">
+        Cancelar
+      </button>
+      <button type="submit" class="preto" [disabled]="!podeSalvar()">
+        Encerrar afastamento
+      </button>
+    </div>
+  </form>
+</prax-dialogo-modal>

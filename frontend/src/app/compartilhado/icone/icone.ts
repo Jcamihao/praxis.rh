@@ -33,6 +33,7 @@ export type NomeIcone =
   | 'seta-direita'
   | 'chevron-direita'
   | 'clipboard-list'
+  | 'clipboard-check'
   | 'layout-dashboard'
   | 'file-plus'
   | 'user-plus'

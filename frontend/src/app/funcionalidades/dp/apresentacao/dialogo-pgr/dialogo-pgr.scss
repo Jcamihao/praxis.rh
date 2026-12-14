@@ -1,0 +1,10 @@
+@use '../dp' as dp;
+
+@include dp.dialogo-dp;
+
+.aviso-edicao {
+  padding: 12px 14px;
+  border-radius: var(--prax-raio-campo);
+  background: var(--prax-apoio-1);
+  font-weight: 500;
+}
