@@ -1,0 +1,39 @@
+<prax-dialogo-modal titulo="Registrar prorrogação" (fechar)="fechar.emit()">
+  <form
+    class="formulario"
+    novalidate
+    (submit)="$event.preventDefault(); confirmar()"
+  >
+    <p class="intro">
+      O fim atual é {{ fimAtual() }}. A prorrogação começa depois dele.
+    </p>
+    <prax-campo-data-dp
+      idCampo="prorrogacao-inicio"
+      rotulo="Novo início"
+      [valor]="formulario().inicio"
+      [erro]="erros().inicio"
+      (valorChange)="atualizar('inicio', $event)"
+    />
+    <prax-campo-data-dp
+      idCampo="prorrogacao-fim"
+      rotulo="Novo fim"
+      [valor]="formulario().fim"
+      [erro]="erros().fim"
+      (valorChange)="atualizar('fim', $event)"
+    />
+    @if (aviso(); as texto) {
+      <prax-aviso-erro [texto]="texto.titulo" />
+      @if (texto.detalhe) {
+        <p class="detalhe-erro">{{ texto.detalhe }}</p>
+      }
+    }
+    <div class="acoes">
+      <button type="button" class="contorno" (click)="fechar.emit()">
+        Cancelar
+      </button>
+      <button type="submit" class="azul" [disabled]="!podeSalvar()">
+        Registrar prorrogação
+      </button>
+    </div>
+  </form>
+</prax-dialogo-modal>

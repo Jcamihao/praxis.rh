@@ -46,22 +46,6 @@ import { RepositorioExportacaoFolha } from './funcionalidades/folha/aplicacao/re
 import { RepositorioExportacaoFolhaHttp } from './funcionalidades/folha/infra/repositorio-exportacao-folha.http';
 import { RepositorioLembretes } from './funcionalidades/lembretes/aplicacao/repositorio-lembretes';
 import { RepositorioLembretesHttp } from './funcionalidades/lembretes/infra/repositorio-lembretes.http';
-import { RepositorioAfastamentos } from './funcionalidades/dp/aplicacao/repositorio-afastamentos';
-import { RepositorioAfastamentosHttp } from './funcionalidades/dp/infra/repositorio-afastamentos.http';
-import { RepositorioAsos } from './funcionalidades/dp/aplicacao/repositorio-asos';
-import { RepositorioAsosHttp } from './funcionalidades/dp/infra/repositorio-asos.http';
-import { RepositorioCats } from './funcionalidades/dp/aplicacao/repositorio-cats';
-import { RepositorioCatsHttp } from './funcionalidades/dp/infra/repositorio-cats.http';
-import { RepositorioPgr } from './funcionalidades/dp/aplicacao/repositorio-pgr';
-import { RepositorioPgrHttp } from './funcionalidades/dp/infra/repositorio-pgr.http';
-import { RepositorioChecklists } from './funcionalidades/dp/aplicacao/repositorio-checklists';
-import { RepositorioChecklistsHttp } from './funcionalidades/dp/infra/repositorio-checklists.http';
-import { RepositorioPeriodicidade } from './funcionalidades/dp/aplicacao/repositorio-periodicidade';
-import { RepositorioPeriodicidadeHttp } from './funcionalidades/dp/infra/repositorio-periodicidade.http';
-import { RepositorioSaudeDp } from './funcionalidades/dp/aplicacao/repositorio-saude-dp';
-import { RepositorioSaudeDpHttp } from './funcionalidades/dp/infra/repositorio-saude-dp.http';
-import { RepositorioPendenciasDp } from './funcionalidades/dp/aplicacao/repositorio-pendencias-dp';
-import { RepositorioPendenciasDpHttp } from './funcionalidades/dp/infra/repositorio-pendencias-dp.http';
 
 // A ordem importa: erro é o mais externo (normaliza por último), sessão vê o
 // 401 cru antes da normalização e o CSRF roda em cada tentativa (inclusive a
@@ -113,16 +97,5 @@ export const appConfig: ApplicationConfig = {
       provide: RepositorioCadastroPessoas,
       useClass: RepositorioCadastroPessoasHttp,
     },
-    { provide: RepositorioAfastamentos, useClass: RepositorioAfastamentosHttp },
-    { provide: RepositorioAsos, useClass: RepositorioAsosHttp },
-    { provide: RepositorioCats, useClass: RepositorioCatsHttp },
-    { provide: RepositorioPgr, useClass: RepositorioPgrHttp },
-    { provide: RepositorioChecklists, useClass: RepositorioChecklistsHttp },
-    {
-      provide: RepositorioPeriodicidade,
-      useClass: RepositorioPeriodicidadeHttp,
-    },
-    { provide: RepositorioSaudeDp, useClass: RepositorioSaudeDpHttp },
-    { provide: RepositorioPendenciasDp, useClass: RepositorioPendenciasDpHttp },
   ],
 };

@@ -1,0 +1,55 @@
+@use '../dp' as dp;
+
+@include dp.pagina-dp;
+@include dp.botao-linha-dp;
+@include dp.aviso-acao-dp;
+
+.novo {
+  @include dp.botao-azul;
+
+  prax-icone {
+    font-size: 13.6px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.acao-linha prax-icone {
+  font-size: 13.6px;
+}
+
+.abas {
+  display: flex;
+  gap: 28px;
+  overflow-x: auto;
+  border-top: 1px solid #2a2a2d;
+
+  button {
+    flex: none;
+    min-height: 44px;
+    padding: 16px 0 4px;
+    border: 0;
+    background: transparent;
+    color: #8a8a8f;
+    font-family: var(--prax-fonte-titulo);
+    font-size: 19px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: inset 0 3px 0 transparent;
+  }
+
+  .ativa {
+    color: var(--prax-branco);
+    box-shadow: inset 0 3px 0 var(--prax-azul);
+  }
+
+  .numero {
+    margin-left: 6px;
+    font-family: var(--prax-fonte-texto);
+    font-size: 13px;
+    font-weight: 500;
+  }
+}

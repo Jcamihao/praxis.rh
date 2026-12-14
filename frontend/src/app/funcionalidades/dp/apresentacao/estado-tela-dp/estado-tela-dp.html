@@ -1,0 +1,12 @@
+@if (erro(); as texto) {
+  <section class="estado">
+    <prax-aviso-erro [texto]="texto" />
+    <button type="button" (click)="tentar.emit()">
+      <prax-icone nome="recarregar" />Tentar de novo
+    </button>
+  </section>
+} @else if (carregando()) {
+  <prax-esqueleto-lista [rotulo]="rotulo()" />
+} @else {
+  <ng-content />
+}

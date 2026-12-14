@@ -1,9 +1,14 @@
+/** O servidor barra afastamento que alcança férias agendada ou em gozo do vínculo. */
+export const MENSAGEM_SERVIDOR_FERIAS =
+  'vinculo tem ferias agendada ou em gozo';
+export const MENSAGEM_SERVIDOR_SOBREPOSTO = 'afastamento sobreposto';
+
 /**
  * Mensagem técnica do backend DP (minúscula, sem acento) para o texto do design.
  * Mapa único: só o que o design lista em "Erros reais". O resto cai no padrão da ação.
  */
 const TEXTOS_DO_SERVIDOR: ReadonlyMap<string, string> = new Map([
-  ['afastamento sobreposto', 'Afastamento sobreposto.'],
+  [MENSAGEM_SERVIDOR_SOBREPOSTO, 'Afastamento sobreposto.'],
   ['fim anterior ao inicio', 'Fim anterior ao início.'],
   [
     'afastamento aberto: feche para prorrogar',
@@ -17,6 +22,7 @@ const TEXTOS_DO_SERVIDOR: ReadonlyMap<string, string> = new Map([
   ['afastamento ja encerrado', 'Afastamento já encerrado.'],
   ['afastamento em andamento', 'Afastamento em andamento.'],
   ['vinculo nao encontrado', 'Vínculo não encontrado.'],
+  [MENSAGEM_SERVIDOR_FERIAS, 'Este período cruza as férias da pessoa.'],
   ['observacao com conteudo clinico', 'Observação com conteúdo clínico.'],
   [
     'vinculo tem afastamento em andamento',

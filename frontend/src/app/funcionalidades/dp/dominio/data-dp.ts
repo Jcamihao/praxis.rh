@@ -37,6 +37,12 @@ export function isoParaBrDataHora(iso: string): string {
   return `${isoParaBr(data)} ${hora}:${minuto}`;
 }
 
+/** Hoje em AAAA-MM-DD, pelo relógio local. */
+export function hojeIso(agora: Date = new Date()): string {
+  const dois = (n: number): string => String(n).padStart(2, '0');
+  return `${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}`;
+}
+
 /** Dias corridos de `de` até `ate` (ambos AAAA-MM-DD), sem fuso. Negativo se `ate` é antes. */
 export function diasEntre(de: string, ate: string): number {
   return Math.round(

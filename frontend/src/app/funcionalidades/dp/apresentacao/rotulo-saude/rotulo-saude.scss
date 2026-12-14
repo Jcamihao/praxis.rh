@@ -1,0 +1,22 @@
+:host {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: var(--prax-raio-xs);
+  background: var(--prax-apoio-1);
+  color: var(--prax-preto);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: normal;
+}
+
+:host(.escuro) {
+  background: #2a2a2d;
+  color: var(--prax-branco);
+}
+
+prax-icone {
+  font-size: 10.4px;
+}

@@ -1,0 +1,20 @@
+<prax-campo-dp
+  [idCampo]="idCampo()"
+  [rotulo]="rotulo()"
+  [opcional]="opcional()"
+  [ajuda]="ajuda()"
+  [erro]="erro()"
+>
+  <input
+    type="text"
+    inputmode="numeric"
+    autocomplete="off"
+    placeholder="dd/mm/aaaa"
+    maxlength="10"
+    [id]="idCampo()"
+    [value]="valor()"
+    [attr.aria-invalid]="erro() ? 'true' : null"
+    [attr.aria-describedby]="descritoPor()"
+    (input)="digitar($event)"
+  />
+</prax-campo-dp>

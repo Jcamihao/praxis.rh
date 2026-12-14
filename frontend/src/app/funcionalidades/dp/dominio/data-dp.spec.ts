@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   brParaIsoDataHora,
   diasEntre,
+  hojeIso,
   isoParaBrDataHora,
   mascararDataHora,
 } from './data-dp';
@@ -65,5 +66,12 @@ describe('diasEntre', () => {
 
   it('é zero no mesmo dia', () => {
     expect(diasEntre('2026-12-14', '2026-12-14')).toBe(0);
+  });
+});
+
+describe('hojeIso', () => {
+  it('usa o dia local em AAAA-MM-DD, com zero à esquerda', () => {
+    expect(hojeIso(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+    expect(hojeIso(new Date(2026, 11, 14, 0, 1))).toBe('2026-12-14');
   });
 });

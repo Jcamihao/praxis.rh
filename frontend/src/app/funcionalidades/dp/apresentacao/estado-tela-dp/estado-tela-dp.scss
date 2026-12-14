@@ -1,0 +1,19 @@
+@use '../dp' as dp;
+
+:host {
+  display: block;
+}
+
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 20px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+button {
+  @include dp.botao-tentar-novamente;
+}

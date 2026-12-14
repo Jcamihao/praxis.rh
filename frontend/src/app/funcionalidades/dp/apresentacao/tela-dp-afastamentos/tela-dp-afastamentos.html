@@ -1,0 +1,147 @@
+<prax-cabecalho-folha
+  titulo="Afastamentos"
+  subtitulo="Períodos fora do trabalho, prorrogações e prazos."
+>
+  <button
+    acoes
+    type="button"
+    class="novo"
+    [disabled]="servico.carregando() || !!servico.erro()"
+    (click)="servico.abrirModal()"
+  >
+    <prax-icone nome="mais" />Novo afastamento
+  </button>
+  <div class="abas" role="tablist" aria-label="Filtro">
+    @for (aba of abas; track aba.chave) {
+      <button
+        type="button"
+        role="tab"
+        [class.ativa]="servico.aba() === aba.chave"
+        [attr.aria-selected]="servico.aba() === aba.chave"
+        (click)="servico.escolherAba(aba.chave)"
+      >
+        {{ aba.rotulo
+        }}<span class="numero">{{ servico.contagens()[aba.chave] }}</span>
+      </button>
+    }
+  </div>
+</prax-cabecalho-folha>
+
+<div class="pagina">
+  <prax-estado-tela-dp
+    [carregando]="servico.carregando()"
+    [erro]="servico.erro()"
+    rotulo="Carregando os afastamentos"
+    (tentar)="servico.iniciar()"
+  >
+    @if (servico.aviso(); as texto) {
+      <p class="aviso-acao" role="status">{{ texto }}</p>
+    }
+    @if (servico.semNomes()) {
+      <p class="aviso-parcial" role="status">
+        <prax-icone nome="info" />Não foi possível carregar os nomes das
+        pessoas.
+      </p>
+    }
+    @if (servico.ilegiveis() > 0) {
+      <p class="aviso-parcial" role="status">
+        <prax-icone nome="info" />{{ servico.ilegiveis() }} registro(s) não
+        puderam ser lidos.
+      </p>
+    }
+
+    <prax-secao-editorial
+      idTitulo="dp-afastamentos"
+      numero="01"
+      titulo="Afastamentos"
+      resumo="Filtre por pessoa. Um afastamento sem fim fica em aberto."
+    >
+      <prax-rotulo-saude lateral />
+      @if (servico.contagens().todos === 0) {
+        <prax-vazio-dp texto="Nenhum afastamento registrado.">
+          <button
+            type="button"
+            class="acao-linha primaria"
+            (click)="servico.abrirModal()"
+          >
+            <prax-icone nome="mais" />Novo afastamento
+          </button>
+        </prax-vazio-dp>
+      } @else {
+        <div class="conteudo-secao">
+          <prax-chips-escolha
+            rotulo="Pessoa"
+            [opcoes]="servico.opcoesPessoa()"
+            [valor]="servico.pessoaFiltro()"
+            (mudou)="servico.escolherPessoa($event)"
+          />
+          @if (servico.linhas().length) {
+            <ul class="lista">
+              @for (linha of servico.linhas(); track linha.id) {
+                <li>
+                  <prax-linha-pessoa-dp
+                    [nome]="linha.nome"
+                    [subtitulo]="linha.cargo"
+                    [colunas]="[
+                      { rotulo: 'Espécie', valor: linha.especie },
+                      { rotulo: 'Início', valor: linha.inicio },
+                      { rotulo: 'Fim', valor: linha.fim },
+                    ]"
+                  >
+                    <ng-container pilulas>
+                      @if (linha.aberto) {
+                        <prax-pilula-dp
+                          rotulo="Aberto"
+                          tom="amarelo"
+                          forma="anel"
+                        />
+                      } @else {
+                        <prax-pilula-dp
+                          rotulo="Fechado"
+                          tom="periwinkle"
+                          forma="quadrado"
+                        />
+                      }
+                      @if (linha.prazo; as prazo) {
+                        <prax-pilula-prazo
+                          [urgencia]="prazo"
+                          prefixo="Prazo: "
+                        />
+                      }
+                      @if (linha.alertaCat) {
+                        <prax-pilula-dp
+                          rotulo="Sem CAT registrada"
+                          tom="rosa"
+                          forma="vazado"
+                        />
+                      }
+                    </ng-container>
+                    <a
+                      acoes
+                      class="acao-linha"
+                      [routerLink]="['/dp/afastamentos', linha.id]"
+                      >Ver</a
+                    >
+                  </prax-linha-pessoa-dp>
+                </li>
+              }
+            </ul>
+          } @else {
+            <prax-vazio-dp texto="Nenhum afastamento neste filtro." />
+          }
+          <prax-aviso-prazos />
+        </div>
+      }
+    </prax-secao-editorial>
+  </prax-estado-tela-dp>
+</div>
+
+@if (servico.modalAberto()) {
+  <prax-dialogo-novo-afastamento
+    [pessoas]="servico.opcoesNovoAfastamento()"
+    [aviso]="servico.avisoModal()"
+    [salvando]="servico.salvando()"
+    (registrar)="servico.registrarAfastamento($event)"
+    (fechar)="servico.fecharModal()"
+  />
+}

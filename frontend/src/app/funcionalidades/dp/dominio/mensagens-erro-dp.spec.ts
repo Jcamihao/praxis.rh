@@ -6,6 +6,10 @@ describe('traduzirMensagemDp', () => {
     ['afastamento sobreposto', 'Afastamento sobreposto.'],
     ['fim anterior ao inicio', 'Fim anterior ao início.'],
     [
+      'vinculo tem ferias agendada ou em gozo',
+      'Este período cruza as férias da pessoa.',
+    ],
+    [
       'afastamento aberto: feche para prorrogar',
       'Afastamento aberto: feche para prorrogar.',
     ],

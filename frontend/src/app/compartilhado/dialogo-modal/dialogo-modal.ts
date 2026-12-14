@@ -2,6 +2,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   inject,
   input,
@@ -9,9 +10,13 @@ import {
 } from '@angular/core';
 import { Icone } from '../icone/icone';
 
+const ALVOS_DE_FOCO =
+  'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 /**
  * Casca de diálogo modal (TELAS-R1 e design Painel): fundo escuro, foco vai
- * para o primeiro botão ao abrir, Esc e o botão Fechar avisam quem usa.
+ * para o primeiro botão ao abrir e fica preso no diálogo (Tab e Shift+Tab dão a volta),
+ * Esc e o botão Fechar avisam quem usa. Ao sair, o foco volta a quem abriu.
  */
 @Component({
   selector: 'prax-dialogo-modal',
@@ -19,6 +24,8 @@ import { Icone } from '../icone/icone';
   imports: [Icone],
   host: {
     '(document:keydown.escape)': 'fechar.emit()',
+    '(keydown.tab)': 'prenderFoco($event)',
+    '(keydown.shift.tab)': 'prenderFoco($event)',
     '[style.--largura-janela]': 'largura()',
   },
   templateUrl: './dialogo-modal.html',
@@ -34,8 +41,31 @@ export class DialogoModal {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
+    const quemAbriu = document.activeElement as HTMLElement | null;
     afterNextRender(() =>
       this.host.nativeElement.querySelector<HTMLElement>('button')?.focus(),
     );
+    inject(DestroyRef).onDestroy(() => quemAbriu?.focus?.());
+  }
+
+  protected prenderFoco(evento: Event): void {
+    const alvos = Array.from(
+      this.host.nativeElement.querySelectorAll<HTMLElement>(ALVOS_DE_FOCO),
+    );
+    const primeiro = alvos[0];
+    const ultimo = alvos[alvos.length - 1];
+    if (!primeiro || !ultimo) return;
+    const ativo = document.activeElement;
+    const voltando = (evento as KeyboardEvent).shiftKey;
+    if (!this.host.nativeElement.contains(ativo)) {
+      evento.preventDefault();
+      primeiro.focus();
+    } else if (voltando && ativo === primeiro) {
+      evento.preventDefault();
+      ultimo.focus();
+    } else if (!voltando && ativo === ultimo) {
+      evento.preventDefault();
+      primeiro.focus();
+    }
   }
 }

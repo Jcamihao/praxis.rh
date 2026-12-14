@@ -1,0 +1,100 @@
+<prax-dialogo-modal titulo="Novo afastamento" (fechar)="fechar.emit()">
+  <form
+    class="formulario"
+    novalidate
+    (submit)="$event.preventDefault(); confirmar()"
+  >
+    <prax-campo-dp
+      idCampo="afastamento-vinculoId"
+      rotulo="Pessoa e vínculo"
+      [erro]="erros().vinculoId"
+    >
+      <select
+        id="afastamento-vinculoId"
+        [attr.aria-invalid]="erros().vinculoId ? 'true' : null"
+        [attr.aria-describedby]="descritoPor('vinculoId')"
+        (change)="escolherPessoa($event)"
+      >
+        <option value="" [selected]="formulario().vinculoId === ''">
+          Escolha a pessoa
+        </option>
+        @for (pessoa of pessoas(); track pessoa.vinculoId) {
+          <option
+            [value]="pessoa.vinculoId"
+            [selected]="pessoa.vinculoId === formulario().vinculoId"
+          >
+            {{ pessoa.rotulo }}
+          </option>
+        }
+      </select>
+    </prax-campo-dp>
+
+    <prax-campo-dp
+      idCampo="afastamento-especie"
+      rotulo="Espécie"
+      [saude]="true"
+      [erro]="erros().especie"
+    >
+      <prax-chips-escolha
+        rotulo="Espécie"
+        [opcoes]="opcoesEspecie"
+        [valor]="formulario().especie || null"
+        (mudou)="atualizar('especie', $event)"
+      />
+    </prax-campo-dp>
+
+    <prax-campo-data-dp
+      idCampo="afastamento-inicio"
+      rotulo="Início"
+      [valor]="formulario().inicio"
+      [erro]="erros().inicio"
+      (valorChange)="atualizar('inicio', $event)"
+    />
+    <prax-campo-data-dp
+      idCampo="afastamento-fim"
+      rotulo="Fim"
+      [opcional]="true"
+      ajuda="Sem fim, o afastamento fica em aberto."
+      [valor]="formulario().fim"
+      [erro]="erros().fim"
+      (valorChange)="atualizar('fim', $event)"
+    />
+
+    <prax-campo-dp
+      idCampo="afastamento-observacao"
+      rotulo="Observação"
+      [opcional]="true"
+      [saude]="true"
+      [tamanho]="formulario().observacao.length"
+      [limite]="limite"
+      [erro]="erros().observacao"
+    >
+      <textarea
+        id="afastamento-observacao"
+        rows="3"
+        [attr.maxlength]="limite"
+        [value]="formulario().observacao"
+        [attr.aria-invalid]="erros().observacao ? 'true' : null"
+        [attr.aria-describedby]="descritoPor('observacao')"
+        (input)="digitarObservacao($event)"
+      ></textarea>
+      <prax-dica-sensivel>{{ ajudaSaude }}</prax-dica-sensivel>
+    </prax-campo-dp>
+
+    @if (aviso(); as texto) {
+      <prax-aviso-erro [texto]="texto.titulo" />
+      @if (texto.detalhe) {
+        <p class="detalhe-erro">{{ texto.detalhe }}</p>
+      }
+    }
+
+    <div class="acoes">
+      <button type="button" class="contorno" (click)="fechar.emit()">
+        Cancelar
+      </button>
+      <button type="submit" class="azul" [disabled]="!podeSalvar()">
+        Registrar afastamento
+      </button>
+    </div>
+  </form>
+</prax-dialogo-modal>
