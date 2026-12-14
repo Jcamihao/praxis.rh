@@ -172,3 +172,18 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Volta à etapa de folha depois de salva ou pulada: link discreto, alvo de 44 px. */
+.link-folha {
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
