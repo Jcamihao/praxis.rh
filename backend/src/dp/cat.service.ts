@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { type Ator } from '../comum/ator';
-import { hojeEmSaoPaulo } from '../comum/datas';
+import { diaCivil, hojeEmSaoPaulo } from '../comum/datas';
 import { CriptografiaService } from '../criptografia/criptografia.service';
 import {
   TIPOS_CAT,
@@ -170,7 +170,7 @@ export class CatService {
     return diasNaoUteisDoEscritorio(
       tx,
       escritorioId,
-      linhas.map((l) => l.ocorridoEm.toISOString().slice(0, 10)),
+      linhas.map((l) => diaCivil(l.ocorridoEm)),
     );
   }
 
