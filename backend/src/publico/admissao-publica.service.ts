@@ -18,13 +18,18 @@ import { DocumentosService } from '../documentos/documentos.service';
 import { hashDoToken } from '../links/link-candidato.service';
 import { ModulosService } from '../modulos/modulos.service';
 import { CAMPOS_CANDIDATO } from '../pessoas/campos';
+import { FolhaCandidatoRepositorio } from '../pessoas/folha-candidato.repositorio';
 import {
   type DadosCandidato,
   type DadosPessoa,
   PessoasService,
 } from '../pessoas/pessoas.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
-import { type AdmissaoPublicaDto, type SituacaoDocumentoPublica } from './dto';
+import {
+  type AdmissaoPublicaDto,
+  type DadosFolhaCandidatoDto,
+  type SituacaoDocumentoPublica,
+} from './dto';
 import { LinkInvalidoException } from './link-invalido.exception';
 import { LimiteCandidato } from './limite-candidato';
 
@@ -87,6 +92,7 @@ export class AdmissaoPublicaService {
     private readonly pessoas: PessoasService,
     private readonly documentos: DocumentosService,
     private readonly limite: LimiteCandidato,
+    private readonly folha: FolhaCandidatoRepositorio,
   ) {}
 
   ler(token: unknown, ip: string): Promise<AdmissaoPublicaDto> {
@@ -127,6 +133,33 @@ export class AdmissaoPublicaService {
         );
         const status = await this.recalcularStatus(tx, ctx);
         return this.montarDto(tx, { ...ctx, status });
+      },
+      { escrita: true },
+    );
+  }
+
+  // Campos de folha: so com o modulo FOLHA ligado. Nao recalcula o status da admissao.
+  salvarDadosFolha(
+    token: unknown,
+    ip: string,
+    dados: DadosFolhaCandidatoDto,
+  ): Promise<AdmissaoPublicaDto> {
+    return this.executar(
+      token,
+      ip,
+      async (tx, ctx) => {
+        if (!(await this.modulos.estaAtivo(tx, ctx.escritorioId, 'FOLHA'))) {
+          throw new BadRequestException('folha indisponivel');
+        }
+        await this.folha.salvar(tx, ctx.escritorioId, ctx.pessoaId, dados);
+        await this.auditoria.registrar(
+          tx,
+          this.atorDoCandidato(ctx),
+          'SALVOU_DADOS',
+          'Admissao',
+          ctx.admissaoId,
+        );
+        return this.montarDto(tx, ctx);
       },
       { escrita: true },
     );
@@ -275,7 +308,7 @@ export class AdmissaoPublicaService {
       orderBy: { tipo: 'asc' },
       select: { tipo: true, obrigatorio: true, status: true },
     });
-    return {
+    const base = {
       empresaNome: ctx.empresaNome,
       cargo: ctx.cargo,
       diasAteInicio: diasAteInicio(diaCivil(ctx.dataInicio), new Date()),
@@ -286,6 +319,14 @@ export class AdmissaoPublicaService {
         obrigatorio: d.obrigatorio,
         situacao: situacaoPublica(d.status as StatusDocumento),
       })),
+    };
+    if (!(await this.modulos.estaAtivo(tx, ctx.escritorioId, 'FOLHA'))) {
+      return { ...base, perfil: 'PESSOA' };
+    }
+    return {
+      ...base,
+      perfil: 'PESSOA_FOLHA',
+      folha: await this.folha.ler(tx, ctx.escritorioId, ctx.pessoaId),
     };
   }
 
