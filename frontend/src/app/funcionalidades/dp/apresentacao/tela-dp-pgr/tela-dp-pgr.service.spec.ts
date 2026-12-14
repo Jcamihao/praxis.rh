@@ -141,4 +141,16 @@ describe('TelaDpPgrService', () => {
     expect(s.modalAberto()).toBe(true);
     expect(registrar).toHaveBeenCalledTimes(1);
   });
+
+  it('fechar depois de resultado desconhecido relê a lista, sem repetir o registro', async () => {
+    registrar.mockRejectedValue({ status: 0, mensagem: 'rede' });
+    const s = servico();
+    await s.iniciar();
+    s.abrirModal();
+    await s.registrarPgr(formulario);
+    const leiturasAntes = carregar.mock.calls.length;
+    s.fecharModal();
+    expect(carregar).toHaveBeenCalledTimes(leiturasAntes + 1);
+    expect(registrar).toHaveBeenCalledTimes(1);
+  });
 });

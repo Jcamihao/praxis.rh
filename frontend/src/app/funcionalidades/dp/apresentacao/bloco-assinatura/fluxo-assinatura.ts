@@ -60,6 +60,7 @@ export class FluxoAssinatura {
 
   /** Fechar depois de resultado desconhecido relê o estado: a assinatura pode ter sido gravada. */
   async fechar(): Promise<void> {
+    if (this.assinando()) return;
     const desconhecido = this.aviso()?.desconhecido === true;
     this.modalAberto.set(false);
     if (desconhecido) await this.acoes.recarregar();

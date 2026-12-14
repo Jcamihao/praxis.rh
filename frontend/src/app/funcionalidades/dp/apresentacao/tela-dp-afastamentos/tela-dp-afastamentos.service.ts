@@ -142,8 +142,11 @@ export class TelaDpAfastamentosService {
     this.modalAberto.set(true);
   }
 
+  /** Fechar depois de resultado desconhecido relê a lista: a gravação pode ter acontecido. */
   fecharModal(): void {
+    const desconhecido = this.avisoModal()?.desconhecido === true;
     this.modalAberto.set(false);
+    if (desconhecido) void this.atualizarLista();
   }
 
   /** O recibo do servidor entra na lista; a confirmação não depende de recarregar. */
@@ -177,6 +180,17 @@ export class TelaDpAfastamentosService {
       );
     } finally {
       this.salvando.set(false);
+    }
+  }
+
+  /** Releitura silenciosa: falha aqui não vira erro de tela. */
+  private async atualizarLista(): Promise<void> {
+    try {
+      const lista = await this.listar.executar({});
+      this.itens.set(lista.itens);
+      this.ilegiveis.set(lista.ilegiveis);
+    } catch {
+      // a lista que a tela já mostra continua valendo
     }
   }
 

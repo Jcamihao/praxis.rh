@@ -53,7 +53,7 @@ const cat = (
   empresaClienteId: 'e1',
   vinculoId: 'v1',
   afastamentoId,
-  ocorridoEm: '2026-12-01T09:15',
+  ocorridoEm: '2026-12-01T09:15:00.000Z',
   tipo: 'TRABALHO',
   natureza: 'x',
   prazoEnvio: '2026-12-02',
@@ -214,6 +214,17 @@ describe('TelaDpAfastamentoService', () => {
     await servico.iniciar();
     await servico.encerrarAfastamento('2026-12-08');
     expect(servico.avisoModal()?.desconhecido).toBe(true);
+    expect(encerrar).toHaveBeenCalledTimes(1);
+  });
+
+  it('fechar depois de resultado desconhecido relê o afastamento, sem repetir o encerramento', async () => {
+    encerrar.mockRejectedValue({ status: 502, mensagem: 'x' });
+    const servico = TestBed.inject(TelaDpAfastamentoService);
+    await servico.iniciar();
+    await servico.encerrarAfastamento('2026-12-08');
+    const leiturasAntes = obter.mock.calls.length;
+    servico.fecharModal();
+    expect(obter).toHaveBeenCalledTimes(leiturasAntes + 1);
     expect(encerrar).toHaveBeenCalledTimes(1);
   });
 });

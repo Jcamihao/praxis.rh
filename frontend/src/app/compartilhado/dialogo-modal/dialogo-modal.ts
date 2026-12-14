@@ -23,7 +23,7 @@ const ALVOS_DE_FOCO =
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icone],
   host: {
-    '(document:keydown.escape)': 'fechar.emit()',
+    '(document:keydown.escape)': 'pedirFechar()',
     '(keydown.tab)': 'prenderFoco($event)',
     '(keydown.shift.tab)': 'prenderFoco($event)',
     '[style.--largura-janela]': 'largura()',
@@ -36,6 +36,8 @@ export class DialogoModal {
   readonly fechar = output<void>();
   /** Largura da janela no desktop (o Dialog do kit usa 540 px; Novo pedido usa 620 px). */
   readonly largura = input('min(600px, calc(100% - 32px))');
+  /** Enquanto true, Esc, o X e o fundo não fecham (ex.: assinatura em andamento). */
+  readonly bloqueado = input(false);
   protected readonly idTitulo = 'titulo-dialogo';
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -46,6 +48,10 @@ export class DialogoModal {
       this.host.nativeElement.querySelector<HTMLElement>('button')?.focus(),
     );
     inject(DestroyRef).onDestroy(() => quemAbriu?.focus?.());
+  }
+
+  protected pedirFechar(): void {
+    if (!this.bloqueado()) this.fechar.emit();
   }
 
   protected prenderFoco(evento: Event): void {

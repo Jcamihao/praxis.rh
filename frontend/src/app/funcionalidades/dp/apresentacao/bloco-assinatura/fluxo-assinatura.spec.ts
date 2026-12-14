@@ -34,6 +34,22 @@ describe('FluxoAssinatura', () => {
     expect(recarregar).not.toHaveBeenCalled();
   });
 
+  it('fechar durante a assinatura não fecha o modal', async () => {
+    let liberar: () => void = () => undefined;
+    assinar.mockImplementation(
+      () =>
+        new Promise<AssinaturaDto>((resolver) => {
+          liberar = () => resolver(recibo);
+        }),
+    );
+    const envio = fluxo.confirmar();
+    await fluxo.fechar();
+    expect(fluxo.modalAberto()).toBe(true);
+    expect(recarregar).not.toHaveBeenCalled();
+    liberar();
+    await envio;
+  });
+
   it('sem hash lido não assina', async () => {
     hash = null;
     await fluxo.confirmar();

@@ -227,4 +227,18 @@ describe('TelaDpPgrDetalheService', () => {
     expect(s.fluxoAssinatura.aviso()?.desconhecido).toBe(true);
     expect(assinar).toHaveBeenCalledTimes(1);
   });
+
+  it('fechar a edição depois de resultado desconhecido relê o PGR e a assinatura, sem repetir o salvamento', async () => {
+    atualizar.mockRejectedValue({ status: 0, mensagem: 'rede' });
+    const s = servico();
+    await s.iniciar();
+    s.abrirEdicao();
+    await s.salvarEdicao(formulario);
+    const leiturasAntes = obter.mock.calls.length;
+    const situacoesAntes = situacao.mock.calls.length;
+    s.fecharEdicao();
+    expect(obter).toHaveBeenCalledTimes(leiturasAntes + 1);
+    expect(situacao).toHaveBeenCalledTimes(situacoesAntes + 1);
+    expect(atualizar).toHaveBeenCalledTimes(1);
+  });
 });

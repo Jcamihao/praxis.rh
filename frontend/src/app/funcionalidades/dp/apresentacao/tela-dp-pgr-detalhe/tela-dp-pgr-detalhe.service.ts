@@ -141,8 +141,11 @@ export class TelaDpPgrDetalheService {
     this.modalEdicao.set(true);
   }
 
+  /** Fechar depois de resultado desconhecido relê o PGR e a assinatura: a gravação pode ter acontecido. */
   fecharEdicao(): void {
+    const desconhecido = this.avisoModal()?.desconhecido === true;
     this.modalEdicao.set(false);
+    if (desconhecido) void this.recarregarEstado();
   }
 
   /**

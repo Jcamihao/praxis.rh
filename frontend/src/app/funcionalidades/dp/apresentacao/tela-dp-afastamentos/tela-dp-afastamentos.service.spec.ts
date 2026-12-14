@@ -245,4 +245,16 @@ describe('TelaDpAfastamentosService', () => {
     await servico.registrarAfastamento({ ...formulario, inicio: '31/02/2026' });
     expect(registrar).not.toHaveBeenCalled();
   });
+
+  it('fechar depois de resultado desconhecido relê a lista, sem repetir o registro', async () => {
+    registrar.mockRejectedValue({ status: 0, mensagem: 'rede' });
+    const servico = TestBed.inject(TelaDpAfastamentosService);
+    await servico.iniciar();
+    servico.abrirModal();
+    await servico.registrarAfastamento(formulario);
+    const leiturasAntes = listar.mock.calls.length;
+    servico.fecharModal();
+    expect(listar).toHaveBeenCalledTimes(leiturasAntes + 1);
+    expect(registrar).toHaveBeenCalledTimes(1);
+  });
 });

@@ -15,11 +15,12 @@ import {
   type Prorrogacao,
 } from '../../dominio/afastamento';
 import {
+  ocorrenciaDaCat,
   ROTULOS_TIPO_CAT,
   rotuloEstadoCat,
   type CatDto,
 } from '../../dominio/cat';
-import { hojeIso, isoParaBrDataHora } from '../../dominio/data-dp';
+import { hojeIso } from '../../dominio/data-dp';
 import { urgenciaDoPrazo } from '../../dominio/urgencia-prazo';
 import { mensagemDeFalhaDp } from '../mensagem-dp';
 import { avisoDeFalhaAfastamento, type AvisoModalDp } from '../aviso-modal-dp';
@@ -106,7 +107,7 @@ export class TelaDpAfastamentoService {
       .map((cat) => ({
         id: cat.id,
         titulo: `CAT de ${ROTULOS_TIPO_CAT[cat.tipo].toLowerCase()}`,
-        ocorrencia: `Ocorrência em ${isoParaBrDataHora(cat.ocorridoEm)}`,
+        ocorrencia: `Ocorrência em ${ocorrenciaDaCat(cat.ocorridoEm)}`,
         aberta: cat.enviadoEm === null,
         rotulo: rotuloEstadoCat(cat),
       }));
@@ -146,8 +147,11 @@ export class TelaDpAfastamentoService {
     this.modal.set(modal);
   }
 
+  /** Fechar depois de resultado desconhecido relê o afastamento: a gravação pode ter acontecido. */
   fecharModal(): void {
+    const desconhecido = this.avisoModal()?.desconhecido === true;
     this.modal.set(null);
+    if (desconhecido) void this.atualizarAfastamento();
   }
 
   async encerrarAfastamento(fim: string): Promise<void> {
@@ -164,6 +168,17 @@ export class TelaDpAfastamentoService {
       'Prorrogação registrada.',
       FALHA_PRORROGAR,
     );
+  }
+
+  /** Releitura silenciosa: falha aqui não vira erro de tela. */
+  private async atualizarAfastamento(): Promise<void> {
+    try {
+      this.afastamento.set(
+        await this.obter.executar(this.rota.snapshot.paramMap.get('id') ?? ''),
+      );
+    } catch {
+      // o afastamento que a tela já mostra continua valendo
+    }
   }
 
   /** O recibo do servidor substitui o afastamento na tela (com o prazo recalculado). */

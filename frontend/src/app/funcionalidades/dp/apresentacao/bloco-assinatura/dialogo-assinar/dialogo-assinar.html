@@ -1,4 +1,8 @@
-<prax-dialogo-modal [titulo]="titulo()" (fechar)="fechar.emit()">
+<prax-dialogo-modal
+  [titulo]="titulo()"
+  [bloqueado]="assinando()"
+  (fechar)="fechar.emit()"
+>
   <div class="formulario">
     <p class="intro">{{ conferencia }}</p>
     @if (tipo() === 'ASO') {
@@ -21,7 +25,12 @@
     }
 
     <div class="acoes">
-      <button type="button" class="contorno" (click)="fechar.emit()">
+      <button
+        type="button"
+        class="contorno"
+        [disabled]="assinando()"
+        (click)="fechar.emit()"
+      >
         Cancelar
       </button>
       <button

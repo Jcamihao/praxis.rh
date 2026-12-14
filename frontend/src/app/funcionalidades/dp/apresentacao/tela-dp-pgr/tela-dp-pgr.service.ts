@@ -89,8 +89,11 @@ export class TelaDpPgrService {
     this.modalAberto.set(true);
   }
 
+  /** Fechar depois de resultado desconhecido relê a lista: a gravação pode ter acontecido. */
   fecharModal(): void {
+    const desconhecido = this.avisoModal()?.desconhecido === true;
     this.modalAberto.set(false);
+    if (desconhecido) void this.atualizarLista();
   }
 
   /** O recibo do servidor entra na lista; a confirmação não depende de recarregar. */
@@ -112,6 +115,19 @@ export class TelaDpPgrService {
       this.avisoModal.set(avisoDeFalhaGravacao(falha, FALHA_SALVAR));
     } finally {
       this.salvando.set(false);
+    }
+  }
+
+  /** Releitura silenciosa: falha aqui não vira erro de tela. */
+  private async atualizarLista(): Promise<void> {
+    try {
+      const dados = await this.carregar.executar();
+      this.nomeDaEmpresa.set(dados.nomeDaEmpresa);
+      this.itens.set(dados.itens);
+      this.ilegiveis.set(dados.ilegiveis);
+      this.empresasComFalha.set(dados.empresasComFalha);
+    } catch {
+      // a lista que a tela já mostra continua valendo
     }
   }
 

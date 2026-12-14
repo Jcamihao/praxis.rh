@@ -330,4 +330,18 @@ describe('TelaDpAsoService', () => {
   it('expõe o papel da sessão', async () => {
     expect(servico(false).ehAdmin()).toBe(false);
   });
+
+  it('fechar depois de correção desconhecida relê o ASO e a assinatura, sem repetir a correção', async () => {
+    registrar.mockRejectedValue({ status: 502, mensagem: 'x' });
+    const s = servico();
+    await s.iniciar();
+    s.abrirModal('corrigir');
+    await s.corrigirAso(formulario);
+    const leiturasAntes = obter.mock.calls.length;
+    const situacoesAntes = situacao.mock.calls.length;
+    s.fecharModal();
+    expect(obter).toHaveBeenCalledTimes(leiturasAntes + 1);
+    expect(situacao).toHaveBeenCalledTimes(situacoesAntes + 1);
+    expect(registrar).toHaveBeenCalledTimes(1);
+  });
 });

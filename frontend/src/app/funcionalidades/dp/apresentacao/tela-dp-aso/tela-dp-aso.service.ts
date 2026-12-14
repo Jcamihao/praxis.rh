@@ -214,8 +214,11 @@ export class TelaDpAsoService {
     this.modal.set(modal);
   }
 
+  /** Fechar depois de resultado desconhecido relê o ASO e a assinatura: a gravação pode ter acontecido. */
   fecharModal(): void {
+    const desconhecido = this.avisoModal()?.desconhecido === true;
     this.modal.set(null);
+    if (desconhecido) void this.recarregarEstado();
   }
 
   /** A correção vira um ASO novo; o recibo diz qual, e o atual passa a corrigido. */

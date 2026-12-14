@@ -22,7 +22,9 @@ function montar(
   fixture.detectChanges();
   const confirmados: number[] = [];
   fixture.componentInstance.confirmar.subscribe(() => confirmados.push(1));
-  return { el: fixture.nativeElement as HTMLElement, confirmados };
+  const fechamentos: number[] = [];
+  fixture.componentInstance.fechar.subscribe(() => fechamentos.push(1));
+  return { el: fixture.nativeElement as HTMLElement, confirmados, fechamentos };
 }
 
 const botaoAssinar = (el: HTMLElement) =>
@@ -64,5 +66,15 @@ describe('DialogoAssinar', () => {
   it('enquanto assina o botão fica desabilitado', () => {
     const { el } = montar({ assinando: true });
     expect(botaoAssinar(el).disabled).toBe(true);
+  });
+
+  it('enquanto assina, Cancelar, o X e Esc não fecham o modal', () => {
+    const { el, fechamentos } = montar({ assinando: true });
+    const cancelar = el.querySelector('button.contorno') as HTMLButtonElement;
+    expect(cancelar.disabled).toBe(true);
+    cancelar.click();
+    el.querySelector<HTMLButtonElement>('button.fechar')?.click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(fechamentos).toHaveLength(0);
   });
 });
