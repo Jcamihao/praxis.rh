@@ -4,7 +4,6 @@ import {
   Controller,
   Get,
   Header,
-  NotFoundException,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -14,6 +13,7 @@ import {
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { Papeis } from '../auth/papeis';
 import { gravarFolha } from '../folha/gravacao-folha';
+import { AssinarDto } from './dto-assinatura';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { AtualizarPgrDto, CriarPgrDto, ListarPgrDto } from './dto-pgr';
@@ -55,25 +55,24 @@ export class PgrController {
   assinar(
     @UsuarioAtual() ator: UsuarioAutenticado,
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AssinarDto,
   ) {
     return gravarFolha(this.tenant, ator, (tx) =>
-      this.pgr.assinar(tx, ator, id),
+      this.pgr.assinar(tx, ator, id, dto.hashConteudo),
     );
   }
 
   @Get(':id/assinatura')
   @Header('Cache-Control', 'no-store')
-  async assinatura(
+  assinatura(
     @UsuarioAtual() ator: UsuarioAutenticado,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    const assinatura = await this.tenant.run(
+    return this.tenant.run(
       ator.escritorioId,
       (tx) => this.pgr.assinatura(tx, ator, id),
       { usuarioId: ator.usuarioId },
     );
-    if (!assinatura) throw new NotFoundException('pgr sem assinatura');
-    return assinatura;
   }
 
   @Get()

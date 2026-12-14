@@ -29,6 +29,11 @@ export type AssinaturaDto = {
   motivo: MotivoInvalida | null;
 };
 
+export type SituacaoAssinatura = {
+  hashAtual: string;
+  assinatura: AssinaturaDto | null;
+};
+
 function motivoInvalida(
   seloConfere: boolean,
   conteudoIgual: boolean,
@@ -56,9 +61,13 @@ export class AssinaturaService {
     tipo: TipoAssinavel,
     alvoId: string,
     campos: CamposAssinaveis,
+    hashEsperado: string,
   ): Promise<AssinaturaDto> {
     const { escritorioId, usuarioId } = ator;
     const hashConteudo = hashDoConteudo(conteudoCanonico(tipo, alvoId, campos));
+    if (hashConteudo !== hashEsperado) {
+      throw new ConflictException('conteudo mudou desde a leitura');
+    }
     const assinadoEm = this.relogio();
     const selo = this.criptografia.selar(
       escritorioId,
@@ -101,14 +110,15 @@ export class AssinaturaService {
     return this.paraDto(tx, escritorioId, linha, hashConteudo);
   }
 
-  // Ultima assinatura do alvo, conferida contra o conteudo de agora. null = nunca assinado.
+  // Hash do conteudo de agora (o que o usuario confirma ao assinar) e a assinatura que vale
+  // para ele, se houver. assinatura null = nunca assinado.
   async situacao(
     tx: Tx,
     escritorioId: string,
     tipo: TipoAssinavel,
     alvoId: string,
     campos: CamposAssinaveis,
-  ): Promise<AssinaturaDto | null> {
+  ): Promise<SituacaoAssinatura> {
     const hashAtual = hashDoConteudo(conteudoCanonico(tipo, alvoId, campos));
     // Primeiro a assinatura do conteudo de agora (A, editado para B e de volta para A, volta a
     // valer); sem ela, a mais recente, que aparece como invalida.
@@ -120,8 +130,11 @@ export class AssinaturaService {
         where: { escritorioId, tipo, alvoId },
         orderBy: [{ assinadoEm: 'desc' }, { id: 'desc' }],
       }));
-    if (!linha) return null;
-    return this.paraDto(tx, escritorioId, linha, hashAtual);
+    if (!linha) return { hashAtual, assinatura: null };
+    return {
+      hashAtual,
+      assinatura: await this.paraDto(tx, escritorioId, linha, hashAtual),
+    };
   }
 
   private async paraDto(

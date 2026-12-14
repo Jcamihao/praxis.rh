@@ -8,7 +8,11 @@ import { Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { type Ator } from '../comum/ator';
 import { CriptografiaService } from '../criptografia/criptografia.service';
-import { AssinaturaService, type AssinaturaDto } from './assinatura.service';
+import {
+  AssinaturaService,
+  type AssinaturaDto,
+  type SituacaoAssinatura,
+} from './assinatura.service';
 import {
   GRAUS_RISCO,
   cifrarAgentes,
@@ -52,7 +56,12 @@ export class PgrService {
     private readonly assinaturas: AssinaturaService,
   ) {}
 
-  async assinar(tx: Tx, ator: Ator, id: string): Promise<AssinaturaDto> {
+  async assinar(
+    tx: Tx,
+    ator: Ator,
+    id: string,
+    hashEsperado: string,
+  ): Promise<AssinaturaDto> {
     const pgr = await this.obterParaAssinatura(tx, ator, id);
     const assinatura = await this.assinaturas.assinar(
       tx,
@@ -60,6 +69,7 @@ export class PgrService {
       'PGR',
       id,
       camposAssinaveisDoPgr(pgr),
+      hashEsperado,
     );
     return assinatura;
   }
@@ -68,7 +78,7 @@ export class PgrService {
     tx: Tx,
     ator: Ator,
     id: string,
-  ): Promise<AssinaturaDto | null> {
+  ): Promise<SituacaoAssinatura> {
     const pgr = await this.obterParaAssinatura(tx, ator, id);
     await this.auditoria.registrar(tx, ator, 'LEU', 'PgrResumo');
     return this.assinaturas.situacao(

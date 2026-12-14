@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   Logger,
@@ -21,7 +22,11 @@ import {
   TAMANHO_MAXIMO_ARQUIVO,
 } from '../documentos/tipo-arquivo';
 import { CriptografiaService } from '../criptografia/criptografia.service';
-import { AssinaturaService, type AssinaturaDto } from './assinatura.service';
+import {
+  AssinaturaService,
+  type AssinaturaDto,
+  type SituacaoAssinatura,
+} from './assinatura.service';
 import { decifrarEspecie } from './campos-afastamento';
 import { ESPECIES_AFASTAMENTO, type EspecieAfastamento } from './regras/prazos';
 import type { AnexarAsoDto, CriarAsoDto, ListarAsosDto } from './dto-aso';
@@ -144,14 +149,23 @@ export class AsoService {
     private readonly assinaturas: AssinaturaService,
   ) {}
 
-  async assinar(tx: Tx, ator: Ator, id: string): Promise<AssinaturaDto> {
+  async assinar(
+    tx: Tx,
+    ator: Ator,
+    id: string,
+    hashEsperado: string,
+  ): Promise<AssinaturaDto> {
     const aso = await this.obterParaAssinatura(tx, ator, id);
+    if (aso.corrigida) {
+      throw new ConflictException('aso corrigido nao pode ser assinado');
+    }
     const assinatura = await this.assinaturas.assinar(
       tx,
       ator,
       'ASO',
       id,
       camposAssinaveisDoAso(aso),
+      hashEsperado,
     );
     return assinatura;
   }
@@ -160,7 +174,7 @@ export class AsoService {
     tx: Tx,
     ator: Ator,
     id: string,
-  ): Promise<AssinaturaDto | null> {
+  ): Promise<SituacaoAssinatura> {
     const aso = await this.obterParaAssinatura(tx, ator, id);
     await this.auditoria.registrar(tx, ator, 'LEU', 'Aso');
     return this.assinaturas.situacao(

@@ -4,7 +4,6 @@ import {
   Get,
   Header,
   HttpCode,
-  NotFoundException,
   Param,
   ParseUUIDPipe,
   Post,
@@ -15,6 +14,7 @@ import type { Response } from 'express';
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { Papeis } from '../auth/papeis';
 import { gravarFolha } from '../folha/gravacao-folha';
+import { AssinarDto } from './dto-assinatura';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { AsoService } from './aso.service';
@@ -60,25 +60,24 @@ export class AsosController {
   assinar(
     @UsuarioAtual() ator: UsuarioAutenticado,
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AssinarDto,
   ) {
     return gravarFolha(this.tenant, ator, (tx) =>
-      this.asos.assinar(tx, ator, id),
+      this.asos.assinar(tx, ator, id, dto.hashConteudo),
     );
   }
 
   @Get(':id/assinatura')
   @Header('Cache-Control', 'no-store')
-  async assinatura(
+  assinatura(
     @UsuarioAtual() ator: UsuarioAutenticado,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    const assinatura = await this.tenant.run(
+    return this.tenant.run(
       ator.escritorioId,
       (tx) => this.asos.assinatura(tx, ator, id),
       { usuarioId: ator.usuarioId },
     );
-    if (!assinatura) throw new NotFoundException('aso sem assinatura');
-    return assinatura;
   }
 
   @HttpCode(200)

@@ -942,6 +942,46 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
       valida: boolean;
       motivo: string | null;
     };
+    type SituacaoResp = {
+      hashAtual: string;
+      assinatura: AssinaturaResp | null;
+    };
+    type Recurso = 'asos' | 'pgr';
+
+    const HASH_QUALQUER = 'a'.repeat(64);
+
+    async function situacao(
+      recurso: Recurso,
+      id: string,
+      sessao: Sessao = adminA,
+    ): Promise<SituacaoResp> {
+      return corpo<SituacaoResp>(
+        await enviar('get', `/dp/${recurso}/${id}/assinatura`, sessao).expect(
+          200,
+        ),
+      );
+    }
+
+    // Faz o que a tela faz: le o hash de agora e assina com ele. Sempre le como adminA; quem
+    // assina e a sessao dada. Alvo que nao existe: manda um hash qualquer (o 404 vem antes).
+    async function assinar(
+      recurso: Recurso,
+      id: string,
+      sessao: Sessao,
+      status: number,
+      hash?: string,
+    ): Promise<request.Response> {
+      const lida = await enviar(
+        'get',
+        `/dp/${recurso}/${id}/assinatura`,
+        adminA,
+      );
+      const hashConteudo =
+        hash ?? corpo<Partial<SituacaoResp>>(lida).hashAtual ?? HASH_QUALQUER;
+      return enviar('post', `/dp/${recurso}/${id}/assinar`, sessao, {
+        hashConteudo,
+      }).expect(status);
+    }
 
     async function criarAso(resultado: string): Promise<string> {
       return corpo<{ id: string }>(
@@ -953,6 +993,17 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
           emissor: 'Dra. Assinatura Teste',
         }).expect(201),
       ).id;
+    }
+
+    async function criarPgr(cargo: string, agentes: string): Promise<PgrDto> {
+      return corpo<PgrDto>(
+        await enviar('post', '/dp/pgr', adminA, {
+          empresaClienteId: await empresaDeA(),
+          cargo,
+          risco: 'GRAU_2',
+          agentes,
+        }).expect(201),
+      );
     }
 
     async function sessaoAnalista(): Promise<Sessao> {
@@ -968,30 +1019,27 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
 
     it('ADMIN assina o ASO: recibo com hash, quem e valida; segunda vez 409; GET confere', async () => {
       const id = await criarAso('APTO');
-      await enviar('get', `/dp/asos/${id}/assinatura`, adminA).expect(404);
-      const res = await enviar('post', `/dp/asos/${id}/assinar`, adminA).expect(
-        201,
+      const antes = await situacao('asos', id);
+      expect(antes.assinatura).toBeNull();
+      expect(antes.hashAtual).toMatch(/^[0-9a-f]{64}$/);
+      const recibo = corpo<AssinaturaResp>(
+        await assinar('asos', id, adminA, 201),
       );
-      const recibo = corpo<AssinaturaResp>(res);
       expect(recibo).toMatchObject({
         tipo: 'ASO',
         alvoId: id,
         assinadoPorNome: 'Adm A',
         valida: true,
         motivo: null,
+        hashConteudo: antes.hashAtual,
       });
-      expect(recibo.hashConteudo).toMatch(/^[0-9a-f]{64}$/);
       expect(JSON.stringify(recibo)).not.toMatch(/selo|APTO|Assinatura Teste/);
-      const dois = await enviar(
-        'post',
-        `/dp/asos/${id}/assinar`,
-        adminA,
-      ).expect(409);
+      const dois = await assinar('asos', id, adminA, 409);
       expect(mensagem(dois)).toBe('conteudo ja assinado');
-      const lida = corpo<AssinaturaResp>(
-        await enviar('get', `/dp/asos/${id}/assinatura`, adminA).expect(200),
-      );
-      expect(lida).toMatchObject({ id: recibo.id, valida: true });
+      expect((await situacao('asos', id)).assinatura).toMatchObject({
+        id: recibo.id,
+        valida: true,
+      });
       const acoes = await tenant.run(escritorioIdA, (tx) =>
         tx.auditoria.count({
           where: { acao: 'ASSINOU', alvo: { contains: id } },
@@ -1000,9 +1048,35 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
       expect(acoes).toBe(1);
     });
 
+    it('hash que o usuario viu e diferente do de agora: 409 e nada gravado; hash malformado 400', async () => {
+      const id = await criarAso('APTO');
+      const res = await assinar('asos', id, adminA, 409, HASH_QUALQUER);
+      expect(mensagem(res)).toBe('conteudo mudou desde a leitura');
+      expect((await situacao('asos', id)).assinatura).toBeNull();
+      await assinar('asos', id, adminA, 400, 'nao-e-hash');
+      await enviar('post', `/dp/asos/${id}/assinar`, adminA, {}).expect(400);
+    });
+
+    it('ASO ja corrigido nao pode ser assinado (409); a correcao pode', async () => {
+      const original = await criarAso('APTO');
+      const correcao = corpo<{ id: string }>(
+        await enviar('post', '/dp/asos', adminA, {
+          vinculoId: vinculoA1,
+          tipo: 'PERIODICO',
+          realizadaEm: '2026-05-04',
+          resultado: 'INAPTO',
+          emissor: 'Dra. Assinatura Teste',
+          corrigindoId: original,
+        }).expect(201),
+      );
+      const res = await assinar('asos', original, adminA, 409);
+      expect(mensagem(res)).toBe('aso corrigido nao pode ser assinado');
+      await assinar('asos', correcao.id, adminA, 201);
+    });
+
     it('so grava hash e selo: nada clinico no banco; selo adulterado vira SELO_INVALIDO', async () => {
       const id = await criarAso('INAPTO');
-      await enviar('post', `/dp/asos/${id}/assinar`, adminA).expect(201);
+      await assinar('asos', id, adminA, 201);
       const bruto = await tenant.run(escritorioIdA, (tx) =>
         tx.$queryRawUnsafe<Record<string, unknown>[]>(
           `SELECT * FROM "AssinaturaDocumento" WHERE "alvoId" = $1`,
@@ -1021,15 +1095,15 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
           ),
         escritorioIdA,
       );
-      const lida = corpo<AssinaturaResp>(
-        await enviar('get', `/dp/asos/${id}/assinatura`, adminA).expect(200),
-      );
-      expect(lida).toMatchObject({ valida: false, motivo: 'SELO_INVALIDO' });
+      expect((await situacao('asos', id)).assinatura).toMatchObject({
+        valida: false,
+        motivo: 'SELO_INVALIDO',
+      });
     });
 
     it('papel app nao altera nem apaga assinatura (imutavel)', async () => {
       const id = await criarAso('APTO');
-      await enviar('post', `/dp/asos/${id}/assinar`, adminA).expect(201);
+      await assinar('asos', id, adminA, 201);
       await expect(
         tenant.run(escritorioIdA, (tx) =>
           tx.$executeRawUnsafe(
@@ -1048,15 +1122,13 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
       ).rejects.toThrow();
     });
 
-    it('ANALISTA nao assina (403); ASO inexistente 404; ASO de outro escritorio 404; B nao ve a assinatura de A', async () => {
+    it('ANALISTA nao assina (403); alvo inexistente 404; ASO de outro escritorio 404; B nao ve a assinatura de A', async () => {
       const id = await criarAso('APTO');
       const analista = await sessaoAnalista();
-      await enviar('post', `/dp/asos/${id}/assinar`, analista).expect(403);
-      await enviar('post', `/dp/asos/${randomUUID()}/assinar`, adminA).expect(
-        404,
-      );
-      await enviar('post', `/dp/asos/${id}/assinar`, adminB).expect(404);
-      await enviar('post', `/dp/asos/${id}/assinar`, adminA).expect(201);
+      await assinar('asos', id, analista, 403);
+      await assinar('asos', randomUUID(), adminA, 404);
+      await assinar('asos', id, adminB, 404);
+      await assinar('asos', id, adminA, 201);
       await enviar('get', `/dp/asos/${id}/assinatura`, adminB).expect(404);
       const deB = await tenant.run(escritorios[1], (tx) =>
         tx.assinaturaDocumento.count(),
@@ -1065,83 +1137,61 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
     });
 
     it('PGR: editar depois de assinar invalida (CONTEUDO_ALTERADO); assinar de novo valida a nova versao', async () => {
-      const empresaId = await empresaDeA();
-      const pgr = corpo<PgrDto>(
-        await enviar('post', '/dp/pgr', adminA, {
-          empresaClienteId: empresaId,
-          cargo: 'Soldador',
-          risco: 'GRAU_3',
-          agentes: 'Fumos metalicos',
-        }).expect(201),
-      );
-      await enviar('post', `/dp/pgr/${pgr.id}/assinar`, adminA).expect(201);
-      expect(
-        corpo<AssinaturaResp>(
-          await enviar('get', `/dp/pgr/${pgr.id}/assinatura`, adminA).expect(
-            200,
-          ),
-        ),
-      ).toMatchObject({ valida: true });
+      const pgr = await criarPgr('Soldador', 'Fumos metalicos');
+      await assinar('pgr', pgr.id, adminA, 201);
+      expect((await situacao('pgr', pgr.id)).assinatura).toMatchObject({
+        valida: true,
+      });
       await enviar('patch', `/dp/pgr/${pgr.id}`, adminA, {
         risco: 'GRAU_4',
       }).expect(200);
-      expect(
-        corpo<AssinaturaResp>(
-          await enviar('get', `/dp/pgr/${pgr.id}/assinatura`, adminA).expect(
-            200,
-          ),
-        ),
-      ).toMatchObject({ valida: false, motivo: 'CONTEUDO_ALTERADO' });
-      await enviar('post', `/dp/pgr/${pgr.id}/assinar`, adminA).expect(201);
-      expect(
-        corpo<AssinaturaResp>(
-          await enviar('get', `/dp/pgr/${pgr.id}/assinatura`, adminA).expect(
-            200,
-          ),
-        ),
-      ).toMatchObject({ valida: true, motivo: null });
-      await enviar('post', `/dp/pgr/${pgr.id}/assinar`, adminA).expect(409);
+      expect((await situacao('pgr', pgr.id)).assinatura).toMatchObject({
+        valida: false,
+        motivo: 'CONTEUDO_ALTERADO',
+      });
+      await assinar('pgr', pgr.id, adminA, 201);
+      expect((await situacao('pgr', pgr.id)).assinatura).toMatchObject({
+        valida: true,
+        motivo: null,
+      });
+      await assinar('pgr', pgr.id, adminA, 409);
+    });
+
+    it('PGR: edicao entre a leitura e o clique (hash velho) da 409', async () => {
+      const pgr = await criarPgr('Mecanico', 'Graxa');
+      const visto = (await situacao('pgr', pgr.id)).hashAtual;
+      await enviar('patch', `/dp/pgr/${pgr.id}`, adminA, {
+        agentes: 'Graxa e solvente',
+      }).expect(200);
+      await assinar('pgr', pgr.id, adminA, 409, visto);
+      expect((await situacao('pgr', pgr.id)).assinatura).toBeNull();
     });
 
     it('PGR: A -> B -> A volta a valer (assinatura de A reaparece, assinar A de novo da 409)', async () => {
-      const empresaId = await empresaDeA();
-      const pgr = corpo<PgrDto>(
-        await enviar('post', '/dp/pgr', adminA, {
-          empresaClienteId: empresaId,
-          cargo: 'Torneiro',
-          risco: 'GRAU_2',
-          agentes: 'Ruido',
-        }).expect(201),
-      );
-      const lerAssinatura = async () =>
-        corpo<AssinaturaResp>(
-          await enviar('get', `/dp/pgr/${pgr.id}/assinatura`, adminA).expect(
-            200,
-          ),
-        );
+      const pgr = await criarPgr('Torneiro', 'Ruido');
       const a = corpo<AssinaturaResp>(
-        await enviar('post', `/dp/pgr/${pgr.id}/assinar`, adminA).expect(201),
+        await assinar('pgr', pgr.id, adminA, 201),
       );
       await enviar('patch', `/dp/pgr/${pgr.id}`, adminA, {
         agentes: 'Ruido e poeira',
       }).expect(200);
-      expect(await lerAssinatura()).toMatchObject({
+      expect((await situacao('pgr', pgr.id)).assinatura).toMatchObject({
         valida: false,
         motivo: 'CONTEUDO_ALTERADO',
       });
       const b = corpo<AssinaturaResp>(
-        await enviar('post', `/dp/pgr/${pgr.id}/assinar`, adminA).expect(201),
+        await assinar('pgr', pgr.id, adminA, 201),
       );
       expect(b.hashConteudo).not.toBe(a.hashConteudo);
       await enviar('patch', `/dp/pgr/${pgr.id}`, adminA, {
         agentes: 'Ruido',
       }).expect(200);
-      expect(await lerAssinatura()).toMatchObject({
+      expect((await situacao('pgr', pgr.id)).assinatura).toMatchObject({
         id: a.id,
         valida: true,
         motivo: null,
       });
-      await enviar('post', `/dp/pgr/${pgr.id}/assinar`, adminA).expect(409);
+      await assinar('pgr', pgr.id, adminA, 409);
     });
 
     it('CHECK do banco recusa selo e hash malformados', async () => {
@@ -1168,20 +1218,8 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
     });
 
     it('PGR: ANALISTA nao assina (403)', async () => {
-      const empresaId = await empresaDeA();
-      const pgr = corpo<PgrDto>(
-        await enviar('post', '/dp/pgr', adminA, {
-          empresaClienteId: empresaId,
-          cargo: 'Pintor',
-          risco: 'GRAU_2',
-          agentes: 'Solventes',
-        }).expect(201),
-      );
-      await enviar(
-        'post',
-        `/dp/pgr/${pgr.id}/assinar`,
-        await sessaoAnalista(),
-      ).expect(403);
+      const pgr = await criarPgr('Pintor', 'Solventes');
+      await assinar('pgr', pgr.id, await sessaoAnalista(), 403);
     });
   });
 });
