@@ -19,10 +19,10 @@ describe('renderizarEmail', () => {
     expect(html).toContain('name="viewport"');
     expect(html).toContain('role="presentation"');
     expect(html).toContain(
-      `src="${BASE}/assets/img/email/logo-praxis-negativo.png"`,
+      `src="${BASE}/assets/img/email/cabecalho-praxis.png"`,
     );
     expect(html).toContain('alt="praxis.rh"');
-    expect(html).toContain('width="160" height="58"');
+    expect(html).toContain('width="600" height="106"');
     expect(html).toContain('Equipe Praxis');
     expect(html).toContain('contato@praxishq.com.br');
     expect(html).toContain('Você recebeu este e-mail');
