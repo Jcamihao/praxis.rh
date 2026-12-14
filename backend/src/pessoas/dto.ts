@@ -36,7 +36,7 @@ const Enviado = (campo: string) =>
 
 // PATCH de dados da pessoa: null explicito limpa o campo (passa sem validar e chega cru ao service);
 // texto valida como antes; ausente nao mexe. Nome nunca usa isto: obrigatorio, null e recusado.
-const EnviadoOuNulo = (campo: string) =>
+export const EnviadoOuNulo = (campo: string) =>
   ValidateIf(
     (o: Record<string, unknown>) => o[campo] !== undefined && o[campo] !== null,
   );

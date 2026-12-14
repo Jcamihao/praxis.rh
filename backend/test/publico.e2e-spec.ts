@@ -213,6 +213,7 @@ describe('GET /publico/admissao', () => {
         'diasAteInicio',
         'documentos',
         'empresaNome',
+        'perfil',
       ].sort(),
     );
     expect(corpo(r).empresaNome).toBe('Empresa Publica');

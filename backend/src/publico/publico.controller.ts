@@ -18,7 +18,7 @@ import { Publica } from '../auth/jwt-auth.guard';
 import { TAMANHO_MAXIMO_ARQUIVO } from '../documentos/tipo-arquivo';
 import { ipDaRequisicao } from '../limite-tentativas/limite-tentativas.guard';
 import { AdmissaoPublicaService } from './admissao-publica.service';
-import { DadosCandidatoDto } from './dto';
+import { DadosCandidatoDto, DadosFolhaCandidatoDto } from './dto';
 import { CABECALHO_TOKEN } from './cabecalhos';
 import { LimiteExcedidoFilter } from '../comum/limite-excedido';
 import { TriagemUploadGuard } from './triagem-upload.guard';
@@ -44,6 +44,15 @@ export class PublicoController {
     @Body() dados: DadosCandidatoDto,
   ) {
     return this.admissao.salvarDados(token, ipDaRequisicao(req), dados);
+  }
+
+  @Put('dados-folha')
+  salvarDadosFolha(
+    @Headers(CABECALHO_TOKEN) token: unknown,
+    @Req() req: Request,
+    @Body() dados: DadosFolhaCandidatoDto,
+  ) {
+    return this.admissao.salvarDadosFolha(token, ipDaRequisicao(req), dados);
   }
 
   @Put('documentos/:tipo')

@@ -55,6 +55,7 @@ model Escritorio {
   alteracoesVinculo         VinculoAlteracao[]
   excecoesDesligamento      DesligamentoExcecao[]
   avisosPrevio              AvisoPrevio[]
+  folhasCandidato           FolhaCandidato[]
   mensagemEmails            MensagemEmail[]
   checklistPassos           ChecklistPasso[]
 }
@@ -247,6 +248,7 @@ model Pessoa {
   admissoes       Admissao[]
   vinculos        Vinculo[]
   pendenciasRegra PendenciaRegra[]
+  folhaCandidato  FolhaCandidato?
 
   @@unique([id, escritorioId])
   @@index([escritorioId, criadoEm])
@@ -927,6 +929,25 @@ model AvisoPrevio {
 
   @@unique([id, escritorioId])
   @@unique([vinculoId, escritorioId])
+}
+
+// Dados de folha do candidato (16a): staging, uma linha por pessoa no escritorio. Campos sensiveis
+// cifrados (AAD tabela|coluna|id|escritorioId). O mestre de folha nasce depois, no 16b.
+model FolhaCandidato {
+  id                 String     @id @default(uuid())
+  escritorioId       String
+  escritorio         Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  pessoaId           String
+  pessoa             Pessoa     @relation(fields: [pessoaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  pisCifrado         String?
+  bancoCifrado       String?
+  dependentesCifrado String?
+  escolaridade       String?
+  criadoEm           DateTime   @default(now()) @db.Timestamp(3)
+  atualizadoEm       DateTime   @updatedAt @db.Timestamp(3)
+
+  @@unique([id, escritorioId])
+  @@unique([pessoaId, escritorioId])
 }
 
 model DesligamentoExcecao {
