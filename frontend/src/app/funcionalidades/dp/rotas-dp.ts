@@ -36,9 +36,17 @@ const carregarTelaDpPgrDetalhe = () =>
     (modulo) => modulo.TelaDpPgrDetalhe,
   );
 
+const carregarTelaDpChecklists = () =>
+  import('./apresentacao/tela-dp-checklists/tela-dp-checklists').then(
+    (modulo) => modulo.TelaDpChecklists,
+  );
+const carregarTelaDpPeriodicidade = () =>
+  import('./apresentacao/tela-dp-periodicidade/tela-dp-periodicidade').then(
+    (modulo) => modulo.TelaDpPeriodicidade,
+  );
+
 /**
  * Rotas do DP (carregadas sob demanda junto com os repositórios, fora do bundle inicial).
- * Próximas telas: checklists, periodicidade.
  */
 export const ROTAS_DP: Routes = [
   {
@@ -53,6 +61,8 @@ export const ROTAS_DP: Routes = [
       { path: 'cat', loadComponent: carregarTelaDpCat },
       { path: 'pgr', loadComponent: carregarTelaDpPgr },
       { path: 'pgr/:id', loadComponent: carregarTelaDpPgrDetalhe },
+      { path: 'checklists', loadComponent: carregarTelaDpChecklists },
+      { path: 'periodicidade', loadComponent: carregarTelaDpPeriodicidade },
     ],
   },
 ];

@@ -1,0 +1,94 @@
+<prax-cabecalho-folha
+  titulo="Checklists"
+  subtitulo="Passos depois da admissão, com prazo e responsável."
+  [estatisticas]="servico.estatisticas()"
+/>
+
+<div class="pagina">
+  <prax-estado-tela-dp
+    [carregando]="servico.carregando()"
+    [erro]="servico.erro()"
+    rotulo="Carregando os checklists"
+    (tentar)="servico.iniciar()"
+  >
+    @if (servico.confirmacao(); as texto) {
+      <p class="aviso-acao" role="status">{{ texto }}</p>
+    }
+    @if (servico.aviso(); as aviso) {
+      <prax-aviso-erro [texto]="aviso.texto" />
+    }
+    @if (servico.semNomes()) {
+      <p class="aviso-parcial" role="status">
+        <prax-icone nome="info" />Não foi possível carregar os nomes das
+        pessoas.
+      </p>
+    }
+    @if (servico.ilegiveis() > 0) {
+      <p class="aviso-parcial" role="status">
+        <prax-icone nome="info" />{{ servico.ilegiveis() }} registro(s) não
+        puderam ser lidos.
+      </p>
+    }
+
+    <prax-secao-editorial
+      idTitulo="dp-checklists"
+      numero="01"
+      titulo="Admissões"
+      resumo="Passos de cada pessoa, com prazo e responsável."
+    >
+      @if (servico.total() === 0) {
+        <prax-vazio-dp texto="Nenhuma admissão com checklist ainda." />
+      } @else {
+        <div class="conteudo-secao">
+          <label class="chave">
+            <input
+              type="checkbox"
+              role="switch"
+              [checked]="servico.soAtrasados()"
+              (change)="servico.alternarAtrasados()"
+            />
+            <span class="trilho" aria-hidden="true"></span>
+            <span class="rotulo-chave">Só atrasados</span>
+            <span class="estado-chave">{{
+              servico.soAtrasados() ? 'Ligado' : 'Desligado'
+            }}</span>
+          </label>
+
+          @if (servico.linhas().length) {
+            <ul class="lista">
+              @for (cartao of servico.linhas(); track cartao.checklist.id) {
+                <li class="cartao">
+                  <div class="quem">
+                    <prax-avatar [nome]="cartao.nome" />
+                    <div class="nomes">
+                      <h2>{{ cartao.nome }}</h2>
+                      @if (cartao.subtitulo) {
+                        <span class="subtitulo">{{ cartao.subtitulo }}</span>
+                      }
+                    </div>
+                    <a
+                      class="acao-linha"
+                      [routerLink]="['/admissoes', cartao.checklist.eventoId]"
+                      [attr.aria-label]="'Abrir admissão de ' + cartao.nome"
+                    >
+                      Abrir admissão
+                    </a>
+                  </div>
+                  <prax-bloco-checklist
+                    [checklist]="cartao.checklist"
+                    [ehAdmin]="servico.ehAdmin()"
+                    [ocupado]="servico.ocupado()"
+                    [hoje]="servico.dataDeHoje"
+                    (marcar)="servico.marcar($event)"
+                  />
+                </li>
+              }
+            </ul>
+          } @else {
+            <prax-vazio-dp texto="Nenhum passo atrasado." />
+          }
+        </div>
+      }
+    </prax-secao-editorial>
+  </prax-estado-tela-dp>
+</div>

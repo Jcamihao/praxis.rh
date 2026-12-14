@@ -1,0 +1,25 @@
+@if (fluxo.erro(); as texto) {
+  <prax-aviso-erro [texto]="texto" />
+  <button type="button" class="acao-linha" (click)="fluxo.carregar()">
+    <prax-icone nome="recarregar" />Tentar de novo
+  </button>
+} @else if (fluxo.carregando()) {
+  <prax-esqueleto-lista rotulo="Carregando o checklist" />
+} @else if (checklist(); as atual) {
+  @if (fluxo.confirmacao(); as texto) {
+    <p class="aviso-acao" role="status">{{ texto }}</p>
+  }
+  @if (fluxo.aviso(); as aviso) {
+    <prax-aviso-erro [texto]="aviso.texto" />
+  }
+  <prax-bloco-checklist
+    [checklist]="atual"
+    [ehAdmin]="ehAdmin()"
+    [ocupado]="fluxo.ocupado()"
+    [hoje]="hoje"
+    (marcar)="marcar($event)"
+  />
+  <p class="nota"><prax-icone nome="info" />{{ notaPrazos }}</p>
+} @else {
+  <p class="vazio">O checklist aparece quando a admissão é concluída.</p>
+}

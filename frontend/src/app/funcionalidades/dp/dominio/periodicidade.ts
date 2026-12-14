@@ -37,3 +37,22 @@ export const ROTULOS_PERIODICIDADE: Record<CodigoPeriodicidade, string> = {
 export function rotuloValidade(meses: number): string {
   return `${meses} ${meses === 1 ? 'mês' : 'meses'}`;
 }
+
+/** Alterações mais recentes primeiro; empate pelo código. */
+export function ordenarAlteracoes<
+  T extends Pick<OverridePeriodicidade, 'vigenteDesde' | 'codigo'>,
+>(alteracoes: T[]): T[] {
+  return [...alteracoes].sort(
+    (a, b) =>
+      b.vigenteDesde.localeCompare(a.vigenteDesde) ||
+      a.codigo.localeCompare(b.codigo),
+  );
+}
+
+/** O servidor guarda uma alteração por empresa e data de início (a segunda é 409). */
+export function jaTemAlteracaoNaData(
+  alteracoes: Pick<OverridePeriodicidade, 'vigenteDesde'>[],
+  vigenteDesde: string,
+): boolean {
+  return alteracoes.some((a) => a.vigenteDesde === vigenteDesde);
+}

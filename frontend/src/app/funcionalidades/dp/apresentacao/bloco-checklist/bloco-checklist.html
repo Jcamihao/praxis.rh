@@ -1,0 +1,52 @@
+<div class="progresso">
+  <span class="contagem">{{ progresso() }}</span>
+  <span
+    class="barra"
+    role="progressbar"
+    aria-label="Passos concluídos"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    [attr.aria-valuenow]="percentual()"
+  >
+    <span class="preenchido" [style.width.%]="percentual()"></span>
+  </span>
+  <span class="atrasados">{{ atrasados() }}</span>
+</div>
+
+<ul class="passos">
+  @for (passo of passos(); track passo.codigo) {
+    <li class="passo">
+      <span class="marca" [class.feito]="passo.feito" aria-hidden="true">
+        @if (passo.feito) {
+          <prax-icone nome="check" />
+        }
+      </span>
+      <div class="texto">
+        <span class="titulo">{{ passo.titulo }}</span>
+        <span class="meta">{{ passo.responsavel }} · {{ passo.prazo }}</span>
+      </div>
+      <prax-pilula-dp
+        [rotulo]="passo.rotuloStatus"
+        [tom]="passo.estilo.tom"
+        [forma]="passo.estilo.forma"
+      />
+      @if (!passo.motivo) {
+        <button
+          type="button"
+          class="acao-linha"
+          [class.primaria]="!passo.feito"
+          [disabled]="ocupado() !== null"
+          [attr.aria-label]="
+            (passo.feito ? 'Desfazer: ' : 'Marcar como feito: ') + passo.titulo
+          "
+          [attr.aria-busy]="passo.gravando ? 'true' : null"
+          (click)="pedir(passo.codigo, !passo.feito)"
+        >
+          {{ passo.feito ? 'Desfazer' : 'Marcar como feito' }}
+        </button>
+      } @else {
+        <p class="motivo">{{ passo.motivo }}</p>
+      }
+    </li>
+  }
+</ul>

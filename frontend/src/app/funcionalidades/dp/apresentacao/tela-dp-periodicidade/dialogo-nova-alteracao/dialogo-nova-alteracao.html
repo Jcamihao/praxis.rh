@@ -1,0 +1,73 @@
+<prax-dialogo-modal titulo="Nova alteração" (fechar)="fechar.emit()">
+  <form
+    class="formulario"
+    novalidate
+    (submit)="$event.preventDefault(); confirmar()"
+  >
+    <div class="nota-info" role="note">
+      <prax-icone nome="info" />
+      <p>
+        <strong>{{ naoSeApaga }}</strong>
+        {{ valeAPartirDaData }}
+      </p>
+    </div>
+
+    <prax-campo-dp
+      idCampo="ovr-empresaClienteId"
+      rotulo="Empresa"
+      [erro]="erros().empresaClienteId"
+    >
+      <select
+        id="ovr-empresaClienteId"
+        [attr.aria-invalid]="erros().empresaClienteId ? 'true' : null"
+        [attr.aria-describedby]="descritoPor('empresaClienteId')"
+        (change)="escolherEmpresa($event)"
+      >
+        <option value="" [selected]="formulario().empresaClienteId === ''">
+          Escolha a empresa
+        </option>
+        @for (empresa of empresas(); track empresa.id) {
+          <option
+            [value]="empresa.id"
+            [selected]="empresa.id === formulario().empresaClienteId"
+          >
+            {{ empresa.nome }}
+          </option>
+        }
+      </select>
+    </prax-campo-dp>
+
+    <prax-campo-dp idCampo="ovr-codigo" rotulo="Regra" [erro]="erros().codigo">
+      <prax-chips-escolha
+        rotulo="Regra"
+        [opcoes]="opcoesRegra"
+        [valor]="formulario().codigo || null"
+        (mudou)="atualizar('codigo', $event)"
+      />
+    </prax-campo-dp>
+
+    <prax-campo-data-dp
+      idCampo="ovr-vigenteDesde"
+      rotulo="Vale a partir de"
+      [valor]="formulario().vigenteDesde"
+      [erro]="erros().vigenteDesde"
+      (valorChange)="atualizar('vigenteDesde', $event)"
+    />
+
+    @if (aviso(); as texto) {
+      <prax-aviso-erro [texto]="texto.titulo" />
+      @if (texto.detalhe) {
+        <p class="detalhe-erro">{{ texto.detalhe }}</p>
+      }
+    }
+
+    <div class="acoes">
+      <button type="button" class="contorno" (click)="fechar.emit()">
+        Cancelar
+      </button>
+      <button type="submit" class="azul" [disabled]="!podeSalvar()">
+        Registrar alteração
+      </button>
+    </div>
+  </form>
+</prax-dialogo-modal>
