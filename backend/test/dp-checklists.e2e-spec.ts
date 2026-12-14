@@ -44,6 +44,8 @@ let escritorioB: string;
 let escritorios: string[];
 let adminA: Sessao;
 let adminB: Sessao;
+let analistaA: Sessao;
+let analistaAUsuarioId: string;
 let adminBUsuarioId: string;
 let usuarioA: string;
 let empresaA: string;
@@ -141,6 +143,7 @@ async function acoes(alvo: string): Promise<string[]> {
 beforeAll(async () => {
   const emailA = `dp-ck-a-${randomUUID()}@teste.com`;
   const emailB = `dp-ck-b-${randomUUID()}@teste.com`;
+  const emailAnalista = `dp-ck-an-${randomUUID()}@teste.com`;
   const a = await criarEscritorio('DP-CK A');
   const b = await criarEscritorio('DP-CK B');
   escritorios = [a, b];
@@ -151,6 +154,13 @@ beforeAll(async () => {
   ).id;
   const usuarioB = (
     await criarUsuario(b, { nome: 'Adm B', email: emailB, papel: 'ADMIN' })
+  ).id;
+  analistaAUsuarioId = (
+    await criarUsuario(a, {
+      nome: 'Ana Analista',
+      email: emailAnalista,
+      papel: 'ANALISTA',
+    })
   ).id;
   adminBUsuarioId = usuarioB;
   await tenant.run(
@@ -210,6 +220,7 @@ beforeAll(async () => {
   app = await criarApp();
   adminA = await entrar(emailA);
   adminB = await entrar(emailB);
+  analistaA = await entrar(emailAnalista);
 });
 
 afterAll(async () => {
@@ -396,5 +407,77 @@ describe('conclusao de passo', () => {
       { usuarioId: adminBUsuarioId },
     );
     await enviar('get', '/dp/checklists', adminB).expect(403);
+  });
+});
+
+describe('papel do passo: ADMIN no passo de ADMIN, ANALISTA no de ANALISTA', () => {
+  let checklistId: string;
+
+  beforeAll(async () => {
+    const itens = await listar(adminA);
+    checklistId = doEvento(itens, admissaoParametrizada)!.id;
+  });
+
+  it('ANALISTA nao conclui passo de ADMIN: 403, nada gravado, sem auditoria', async () => {
+    const res = await enviar(
+      'patch',
+      `/dp/checklists/${checklistId}/passos/CONTRATO_ASSINADO`,
+      analistaA,
+      { feito: true },
+    ).expect(403);
+    expect(mensagem(res)).toBe('papel sem permissao para este passo');
+    const passo = await tenant.run(escritorioA, (tx) =>
+      tx.checklistPasso.findFirstOrThrow({
+        where: { checklistId, codigo: 'CONTRATO_ASSINADO' },
+        select: { id: true, feitoEm: true },
+      }),
+    );
+    expect(passo.feitoEm).toBeNull();
+    expect(await acoes(`ChecklistPasso:${passo.id}`)).toEqual([]);
+  });
+
+  it('ADMIN conclui passo de ADMIN: 200', async () => {
+    const res = await enviar(
+      'patch',
+      `/dp/checklists/${checklistId}/passos/CONTRATO_ASSINADO`,
+      adminA,
+      { feito: true },
+    ).expect(200);
+    expect((res.body as Passo).feitoEm).toBeTruthy();
+  });
+
+  it('ANALISTA nao reabre passo de ADMIN: 403, conclusao e trilha seguem', async () => {
+    const res = await enviar(
+      'patch',
+      `/dp/checklists/${checklistId}/passos/CONTRATO_ASSINADO`,
+      analistaA,
+      { feito: false },
+    ).expect(403);
+    expect(mensagem(res)).toBe('papel sem permissao para este passo');
+    const passo = await tenant.run(escritorioA, (tx) =>
+      tx.checklistPasso.findFirstOrThrow({
+        where: { checklistId, codigo: 'CONTRATO_ASSINADO' },
+        select: { id: true, feitoEm: true },
+      }),
+    );
+    expect(passo.feitoEm).not.toBeNull();
+    expect(await acoes(`ChecklistPasso:${passo.id}`)).toEqual(['CONCLUIU']);
+  });
+
+  it('ANALISTA conclui passo de ANALISTA: 200, quem marcou e o analista', async () => {
+    const res = await enviar(
+      'patch',
+      `/dp/checklists/${checklistId}/passos/CADASTRO_CBO_SINDICATO`,
+      analistaA,
+      { feito: true },
+    ).expect(200);
+    expect((res.body as Passo).feitoEm).toBeTruthy();
+    const passo = await tenant.run(escritorioA, (tx) =>
+      tx.checklistPasso.findFirstOrThrow({
+        where: { checklistId, codigo: 'CADASTRO_CBO_SINDICATO' },
+        select: { feitoPorId: true },
+      }),
+    );
+    expect(passo.feitoPorId).toBe(analistaAUsuarioId);
   });
 });

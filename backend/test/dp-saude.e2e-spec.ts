@@ -586,6 +586,80 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
     ).toBe(404);
   });
 
+  it('anexo de ~4 MB em base64 passa do limite do JSON global', async () => {
+    const id = corpo<{ id: string }>(
+      await enviar('post', '/dp/asos', adminA, {
+        vinculoId: vinculoA1,
+        tipo: 'PERIODICO',
+        realizadaEm: '2026-12-01',
+        resultado: 'APTO',
+        emissor: 'Dra. Marta Fontes',
+      }).expect(201),
+    ).id;
+    const quatroMb = Buffer.concat([
+      png('grande'),
+      Buffer.alloc(4 * 1024 * 1024),
+    ]);
+    await enviar('post', `/dp/asos/${id}/anexo`, adminA, {
+      conteudoBase64: quatroMb.toString('base64'),
+    }).expect(200);
+  });
+
+  it('anexo acima de 5 MB: 422 do servico; acima do limite do parser: 413 fixo', async () => {
+    const id = corpo<{ id: string }>(
+      await enviar('post', '/dp/asos', adminA, {
+        vinculoId: vinculoA1,
+        tipo: 'PERIODICO',
+        realizadaEm: '2026-12-02',
+        resultado: 'APTO',
+        emissor: 'Dra. Marta Fontes',
+      }).expect(201),
+    ).id;
+    const cincoMaisUm = Buffer.concat([
+      png('x'),
+      Buffer.alloc(5 * 1024 * 1024),
+    ]);
+    const recusado = await enviar('post', `/dp/asos/${id}/anexo`, adminA, {
+      conteudoBase64: cincoMaisUm.toString('base64'),
+    }).expect(422);
+    expect(mensagem(recusado)).toBe('arquivo acima de 5 MB');
+    const seis = Buffer.concat([png('x'), Buffer.alloc(6 * 1024 * 1024)]);
+    const grande = await enviar('post', `/dp/asos/${id}/anexo`, adminA, {
+      conteudoBase64: seis.toString('base64'),
+    }).expect(413);
+    expect(grande.body).toEqual({
+      statusCode: 413,
+      message: 'Corpo muito grande',
+      error: 'Payload Too Large',
+    });
+  });
+
+  it('anexo sem sessao: 401, nao chega ao servico', async () => {
+    await request(app.getHttpServer())
+      .post(`/dp/asos/${randomUUID()}/anexo`)
+      .set('Origin', ORIGEM_TESTE)
+      .send({ conteudoBase64: png('x').toString('base64') })
+      .expect(401);
+  });
+
+  it('anexo com JSON profundo demais: 400 fixo', async () => {
+    const id = randomUUID();
+    const aninhado = '['.repeat(33) + ']'.repeat(33);
+    const res = await request(app.getHttpServer())
+      .post(`/dp/asos/${id}/anexo`)
+      .set('Origin', ORIGEM_TESTE)
+      .set('Cookie', adminA.cookie)
+      .set('x-csrf-token', adminA.csrf)
+      .set('Content-Type', 'application/json')
+      .send(`{"conteudoBase64":${aninhado}}`)
+      .expect(400);
+    expect(res.body).toEqual({
+      statusCode: 400,
+      message: 'JSON invalido',
+      error: 'Bad Request',
+    });
+  });
+
   async function empresaDeA(): Promise<string> {
     return tenant.run(escritorioIdA, async (tx) => {
       const empresa = await tx.empresaCliente.findFirstOrThrow({
