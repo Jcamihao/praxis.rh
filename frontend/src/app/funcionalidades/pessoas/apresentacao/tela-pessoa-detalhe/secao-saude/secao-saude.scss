@@ -1,0 +1,38 @@
+@use '../../../../dp/apresentacao/dp' as dp;
+
+@include dp.botao-linha-dp;
+
+:host {
+  display: block;
+}
+
+.aviso-parcial {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--prax-cinza);
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conteudo-secao {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+
+  > .acao-linha {
+    align-self: flex-start;
+  }
+}
+
+.acao-linha prax-icone {
+  font-size: 13.6px;
+}

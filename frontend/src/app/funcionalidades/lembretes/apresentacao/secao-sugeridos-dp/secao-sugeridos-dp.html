@@ -1,0 +1,116 @@
+<prax-secao-editorial
+  idTitulo="titulo-sugeridos-dp"
+  numero="DP"
+  titulo="Sugeridos"
+  resumo="Pendências do DP. Cada cartão leva à tela onde ela se resolve."
+  [comLinha]="true"
+>
+  <prax-estado-tela-dp
+    [carregando]="servico.carregando()"
+    [erro]="servico.erro()"
+    rotulo="Carregando as sugestões do DP"
+    (tentar)="servico.iniciar()"
+  >
+    @if (servico.aviso(); as texto) {
+      <p class="aviso-acao" role="status">{{ texto }}</p>
+    }
+    @if (servico.falha(); as falha) {
+      <div class="falha" role="alert">
+        <p><prax-icone nome="alerta" />{{ falha.texto }}</p>
+        @if (falha.desconhecido) {
+          <button type="button" class="acao-linha" (click)="servico.iniciar()">
+            <prax-icone nome="recarregar" />Conferir a lista
+          </button>
+        }
+      </div>
+    }
+    @if (!servico.sugeridas().length) {
+      <prax-vazio-dp texto="Nenhuma pendência do DP." />
+    }
+    @if (servico.visiveis().length) {
+      <ul class="cartoes">
+        @for (cartao of servico.visiveis(); track cartao.id) {
+          <li>
+            <article class="cartao">
+              <div class="topo">
+                <span class="origem">
+                  <prax-icone [nome]="iconeDe(cartao.origem)" />{{
+                    cartao.rotuloOrigem
+                  }}
+                </span>
+                <prax-pilula-dp
+                  [rotulo]="cartao.rotuloEstado"
+                  [tom]="pilulaDe(cartao.estado).tom"
+                  [forma]="pilulaDe(cartao.estado).forma"
+                />
+              </div>
+              @if (cartao.quem; as quem) {
+                <h3>{{ quem }}</h3>
+                <p class="texto">{{ cartao.titulo }}</p>
+              } @else {
+                <h3>{{ cartao.titulo }}</h3>
+              }
+              <p class="quando">
+                <prax-icone nome="ausencias" />{{ cartao.quando }}
+              </p>
+              @if (cartao.incerto) {
+                <p class="incerto">
+                  Não deu para confirmar. Confira a lista antes de tentar de
+                  novo.
+                </p>
+              }
+              <div class="acoes">
+                @if (cartao.destino; as destino) {
+                  <a
+                    class="acao-linha primaria"
+                    [routerLink]="destino.rota"
+                    [queryParams]="destino.consulta"
+                    >{{ destino.rotulo }}</a
+                  >
+                }
+                @if (cartao.podeAceitar) {
+                  <button
+                    type="button"
+                    class="acao-linha"
+                    [disabled]="servico.ocupado() !== null"
+                    [attr.aria-label]="'Aceitar: ' + cartao.titulo"
+                    (click)="aceitar(cartao.id)"
+                  >
+                    Aceitar
+                  </button>
+                }
+                @if (cartao.podeDispensar) {
+                  <button
+                    type="button"
+                    class="acao-linha"
+                    [disabled]="servico.ocupado() !== null"
+                    [attr.aria-label]="'Dispensar: ' + cartao.titulo"
+                    (click)="dispensar(cartao.id)"
+                  >
+                    Dispensar
+                  </button>
+                }
+              </div>
+            </article>
+          </li>
+        }
+      </ul>
+    }
+    @if (servico.decididas().length) {
+      <button
+        type="button"
+        class="alternar"
+        [attr.aria-expanded]="servico.mostrarDecididas()"
+        (click)="servico.alternarDecididas()"
+      >
+        <prax-icone
+          [nome]="servico.mostrarDecididas() ? 'seta-cima' : 'seta-baixo'"
+        />{{
+          servico.mostrarDecididas()
+            ? 'Esconder decididas'
+            : 'Mostrar ' + servico.decididas().length + ' decididas'
+        }}
+      </button>
+    }
+  </prax-estado-tela-dp>
+</prax-secao-editorial>

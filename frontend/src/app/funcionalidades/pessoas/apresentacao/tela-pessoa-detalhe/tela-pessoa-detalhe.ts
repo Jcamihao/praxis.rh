@@ -6,19 +6,21 @@ import {
   OnInit,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { SessaoStore } from '../../../auth/aplicacao/sessao.store';
 import { EsqueletoLista } from '../../../../compartilhado/esqueleto-lista/esqueleto-lista';
 import { Icone } from '../../../../compartilhado/icone/icone';
 import { Toast } from '../../../../compartilhado/toast/toast';
 import { TelaFolhaPessoa } from '../../../folha/apresentacao/tela-folha-pessoa/tela-folha-pessoa';
 import { SecaoAdmissoes } from './secao-admissoes/secao-admissoes';
 import { SecaoDados } from './secao-dados/secao-dados';
+import { SecaoSaude } from './secao-saude/secao-saude';
 import { SecaoVinculos } from './secao-vinculos/secao-vinculos';
 import {
   TelaPessoaDetalheService,
   type Aba,
 } from './tela-pessoa-detalhe.service';
 
-/** Pessoa (detalhe, design Rodada 3): hero com abas Dados, Vínculos e Admissões ligadas. */
+/** Pessoa (detalhe, design Rodada 3): hero com abas Dados, Vínculos, Admissões ligadas, Folha e (com o DP ligado) Saúde e afastamentos. */
 @Component({
   selector: 'prax-tela-pessoa-detalhe',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,6 +30,7 @@ import {
     RouterLink,
     SecaoAdmissoes,
     SecaoDados,
+    SecaoSaude,
     TelaFolhaPessoa,
     SecaoVinculos,
     Toast,
@@ -38,6 +41,7 @@ import {
 })
 export class TelaPessoaDetalhe implements OnInit {
   protected readonly servico = inject(TelaPessoaDetalheService);
+  protected readonly comDp = inject(SessaoStore).temModulo('DP');
   private readonly rota = inject(ActivatedRoute);
   private readonly local = inject(Location);
 

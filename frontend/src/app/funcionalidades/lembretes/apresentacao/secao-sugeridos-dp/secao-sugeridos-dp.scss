@@ -1,0 +1,136 @@
+@use '../../../dp/apresentacao/dp' as dp;
+
+@include dp.botao-linha-dp;
+@include dp.aviso-acao-dp;
+
+:host {
+  display: block;
+}
+
+.cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 22px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+.topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.origem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--prax-cinza);
+
+  prax-icone {
+    font-size: 12.8px;
+  }
+}
+
+h3 {
+  margin: 0;
+  font-family: var(--prax-fonte-titulo);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.texto,
+.quando,
+.incerto {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.quando {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--prax-cinza);
+  font-variant-numeric: tabular-nums;
+
+  prax-icone {
+    font-size: 11.2px;
+  }
+}
+
+.incerto {
+  font-weight: 700;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+  margin-top: auto;
+}
+
+.falha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 18px;
+  border-radius: var(--prax-raio-campo);
+  background: var(--pastel-pink);
+  box-shadow: inset 0 0 0 2px var(--prax-preto);
+
+  p {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+
+.alternar {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+
+  prax-icone {
+    font-size: 12.8px;
+  }
+}
+
+.acao-linha:disabled {
+  opacity: 0.5;
+}

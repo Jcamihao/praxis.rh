@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { SessaoStore } from '../../../auth/aplicacao/sessao.store';
 import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 import { Icone } from '../../../../compartilhado/icone/icone';
 import { LinhaLembrete } from '../../../../compartilhado/linha-lembrete/linha-lembrete';
@@ -12,6 +13,7 @@ import {
 } from '../../dominio/lembrete';
 import { DialogoApagarLembrete } from './dialogo-apagar-lembrete/dialogo-apagar-lembrete';
 import { PainelNovoLembrete } from './painel-novo-lembrete/painel-novo-lembrete';
+import { SecaoSugeridosDp } from '../secao-sugeridos-dp/secao-sugeridos-dp';
 import { EsqueletoLista } from '../../../../compartilhado/esqueleto-lista/esqueleto-lista';
 import { Toast } from '../../../../compartilhado/toast/toast';
 import { TelaLembretesService } from './tela-lembretes.service';
@@ -27,6 +29,7 @@ import { TelaLembretesService } from './tela-lembretes.service';
     Icone,
     LinhaLembrete,
     PainelNovoLembrete,
+    SecaoSugeridosDp,
     Toast,
   ],
   providers: [TelaLembretesService],
@@ -36,6 +39,8 @@ import { TelaLembretesService } from './tela-lembretes.service';
 export class TelaLembretes {
   protected readonly servico = inject(TelaLembretesService);
   private readonly roteador = inject(Router);
+  /** O bloco de sugeridos só existe com o módulo DP ligado. */
+  protected readonly comDp = inject(SessaoStore).temModulo('DP');
   protected readonly rotuloData = rotuloData;
   protected readonly tomDe = tomDe;
   protected readonly mascararData = mascararData;
