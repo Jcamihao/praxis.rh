@@ -1,4 +1,4 @@
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { ehDiaCivil } from './regras';
 import { SITUACOES_PAINEL, type SituacaoPainel } from './painel-regras';
 import {
@@ -15,7 +15,14 @@ import {
   Min,
   ValidateBy,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
+import {
+  REDUCOES_AVISO_PREVIO,
+  TIPOS_AVISO_PREVIO,
+  type ReducaoAvisoPrevio,
+  type TipoAvisoPrevio,
+} from './aviso-previo-regras';
 
 // Espacos nas pontas saem antes de validar: nome so com espacos vira vazio e e recusado.
 const aparado = ({ value }: { value: unknown }) =>
@@ -172,6 +179,24 @@ export class NaDataVinculoDto {
   data!: string;
 }
 
+// Aviso previo do desligamento (item 8a): tipo, periodo e reducao. So vale junto de dataDesligamento.
+export class AvisoPrevioEntradaDto {
+  @IsIn(TIPOS_AVISO_PREVIO, { message: 'tipo do aviso invalido' })
+  tipo!: TipoAvisoPrevio;
+
+  @IsString({ message: 'inicio do aviso invalido' })
+  @Matches(DATA_FORMATO, { message: 'inicio do aviso invalido' })
+  inicio!: string;
+
+  @IsString({ message: 'fim do aviso invalido' })
+  @Matches(DATA_FORMATO, { message: 'fim do aviso invalido' })
+  fim!: string;
+
+  @IsOptional()
+  @IsIn(REDUCOES_AVISO_PREVIO, { message: 'reducao do aviso invalida' })
+  reducao?: ReducaoAvisoPrevio;
+}
+
 // cargo e dataDesligamento. dataDesligamento null = reativar (desfaz o desligamento). Ausente = nao mexe.
 // vigenteDesde (AAAA-MM-DD): vigencia da alteracao de cargo, area ou gestor. Ausente = hoje (Sao Paulo).
 export class AtualizarVinculoDto {
@@ -187,6 +212,11 @@ export class AtualizarVinculoDto {
   @IsString({ message: 'dataDesligamento invalido' })
   @Matches(DATA_FORMATO, { message: 'dataDesligamento invalido' })
   dataDesligamento?: string | null;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AvisoPrevioEntradaDto)
+  avisoPrevio?: AvisoPrevioEntradaDto;
 
   // Justa causa (item 9): so vale dentro da janela de estabilidade e com motivo (10 a 500, validado no service).
   @IsOptional()

@@ -7,6 +7,7 @@ import {
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import type { EstabilidadeRepositorio } from './estabilidade.repositorio';
+import { AvisoPrevioRepositorio } from './aviso-previo.repositorio';
 import { VinculosService } from './vinculos.service';
 
 const ESC = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
@@ -69,10 +70,15 @@ function montar(achados: Partial<Record<string, unknown>> = {}) {
     janelas: jest.fn(() => Promise.resolve([])),
     gravarExcecao: jest.fn(),
   };
+  const avisos = {
+    substituir: jest.fn(),
+    remover: jest.fn(() => Promise.resolve(false)),
+  };
   const servico = new VinculosService(
     tenant,
     auditoria as unknown as AuditoriaService,
     estabilidade as unknown as EstabilidadeRepositorio,
+    avisos as unknown as AvisoPrevioRepositorio,
   );
   return { servico, tx, auditoria };
 }

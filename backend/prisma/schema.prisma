@@ -54,6 +54,7 @@ model Escritorio {
   convencoesFolha           ConvencaoFolha[]
   alteracoesVinculo         VinculoAlteracao[]
   excecoesDesligamento      DesligamentoExcecao[]
+  avisosPrevio              AvisoPrevio[]
   mensagemEmails            MensagemEmail[]
   checklistPassos           ChecklistPasso[]
 }
@@ -88,6 +89,7 @@ model Usuario {
   mestresFolhaCriados         MestreFolha[]            @relation("MestreFolhaCriadoPor")
   alteracoesVinculoCriadas    VinculoAlteracao[]       @relation("VinculoAlteracaoCriadaPor")
   excecoesDesligamentoCriadas DesligamentoExcecao[]    @relation("DesligamentoExcecaoCriadaPor")
+  avisosPrevioCriados         AvisoPrevio[]            @relation("AvisoPrevioCriadoPor")
   adiantamentosFolhaCriados   AdiantamentoFolha[]      @relation("AdiantamentoFolhaCriadoPor")
   decimoCriados               EventoDecimoTerceiro[]   @relation("EventoDecimoCriadoPor")
   afastamentosCriados         Afastamento[]            @relation("AfastamentoCriadoPor")
@@ -403,6 +405,7 @@ model Vinculo {
   consolidacoesFolha   ConsolidacaoVinculo[]
   alteracoes           VinculoAlteracao[]
   excecoesDesligamento DesligamentoExcecao[]
+  avisoPrevio          AvisoPrevio?
   linhasFolha          FolhaLinha[]
   adiantamentosFolha   AdiantamentoFolha[]
   decimosDecimo        EventoDecimoTerceiro[] @relation("VinculoDecimosDecimo")
@@ -906,6 +909,26 @@ model MensagemEmail {
 
 // Excecao de desligamento em estabilidade de maternidade (item 9): registro imutavel do bypass por justa causa.
 // motivo CIFRADO pelo app (AAD aadDe('DesligamentoExcecao', 'motivo', id, escritorioId)).
+// Aviso previo como objeto (item 8a dos conectores): no maximo um por vinculo, gravado na mesma
+// transacao do desligamento. Sem aviso o desligamento segue valido. Reabrir o vinculo remove o aviso.
+model AvisoPrevio {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId    String
+  vinculo      Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  tipo         String
+  inicio       DateTime   @db.Date
+  fim          DateTime   @db.Date
+  reducao      String
+  criadoPorId  String
+  criadoPor    Usuario    @relation("AvisoPrevioCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm     DateTime   @default(now()) @db.Timestamp(3)
+
+  @@unique([id, escritorioId])
+  @@unique([vinculoId, escritorioId])
+}
+
 model DesligamentoExcecao {
   id               String     @id @default(uuid())
   escritorioId     String

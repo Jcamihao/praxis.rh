@@ -5,6 +5,7 @@ import {
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { janelaDaLicenca } from './estabilidade-maternidade';
 import type { EstabilidadeRepositorio } from './estabilidade.repositorio';
+import { AvisoPrevioRepositorio } from './aviso-previo.repositorio';
 import { VinculosService } from './vinculos.service';
 
 const ESC = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
@@ -66,12 +67,17 @@ function montar({ janelas = JANELA, atual = EXISTENTE } = {}) {
     run: jest.fn((_e: string, fn: (t: unknown) => unknown) => fn(tx)),
   } as unknown as TenantPrismaService;
   const auditoria = { registrar: jest.fn(() => Promise.resolve(undefined)) };
+  const avisos = {
+    substituir: jest.fn(),
+    remover: jest.fn(() => Promise.resolve(false)),
+  };
   const servico = new VinculosService(
     tenant,
     auditoria,
     estabilidade as unknown as EstabilidadeRepositorio,
+    avisos as unknown as AvisoPrevioRepositorio,
   );
-  return { servico, tx, auditoria, estabilidade };
+  return { servico, tx, auditoria, estabilidade, avisos };
 }
 
 const desligar = (dataDesligamento: string | null, extra = {}) => ({
