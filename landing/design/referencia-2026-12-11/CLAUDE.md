@@ -25,5 +25,5 @@ Site estático institucional do Praxis RH, sistema de RH para empresas. HTML, CS
 
 ## Pendências
 - Trocar `SEU_ID_*` em `assets/js/config.js` (e `connect-src` em `_headers` se mudar de serviço).
-- Botões "Agendar demonstração" (`data-demo`) apontam para mailto provisório.
+- Botões "Testar grátis por 14 dias" (`data-demo`) apontam para o Google Forms do teste grátis (placeholder `SEU_ID_TESTE_GRATIS` na referência).
 - E-mail de contato provisório: contato@praxishq.com.br.

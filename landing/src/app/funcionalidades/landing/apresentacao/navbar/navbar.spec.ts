@@ -4,7 +4,7 @@ import { LINKS_FORMULARIOS } from '../../../../nucleo/formularios/token-links-fo
 import { Navbar } from './navbar';
 
 const LINKS = {
-  demonstracao: 'https://forms.gle/abc123',
+  testeGratis: 'https://forms.gle/abc123',
   aviso: 'https://forms.gle/def456',
 };
 
@@ -36,7 +36,7 @@ describe('Navbar', () => {
     await Promise.resolve();
   };
 
-  it('renderiza links, login e demonstração', () => {
+  it('renderiza links, login e teste grátis', () => {
     expect(raiz.querySelectorAll('.nav-links a').length).toBe(5);
     const login = raiz.querySelector('.nav-login');
     expect(login?.textContent).toBe('Entrar');
@@ -45,10 +45,10 @@ describe('Navbar', () => {
       '/login',
     );
     expect(raiz.querySelector('a[data-demo]')?.textContent).toBe(
-      'Agendar demonstração',
+      'Testar grátis por 14 dias',
     );
     expect(raiz.querySelector('a[data-demo]')?.getAttribute('href')).toBe(
-      LINKS.demonstracao,
+      LINKS.testeGratis,
     );
     expect(raiz.querySelector('a[data-demo]')?.getAttribute('target')).toBe(
       '_blank',

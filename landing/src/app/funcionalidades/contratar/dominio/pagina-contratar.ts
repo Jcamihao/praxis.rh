@@ -8,7 +8,8 @@ import {
 
 export const PAGINA_CONTRATAR = {
   titulo: 'Contratar · Praxis RH',
-  descricao: 'Preencha o formulário para pedir uma demonstração do Praxis RH.',
+  descricao:
+    'Preencha o formulário para testar o Praxis RH grátis por 14 dias.',
   robots: 'noindex, nofollow',
 } as const;
 
@@ -21,7 +22,7 @@ export const SEO_CONTRATAR: DadosSeo = {
     propriedade('og:title', 'Contratar o Praxis RH'),
     propriedade(
       'og:description',
-      'Preencha o formulário para pedir uma demonstração.',
+      'Preencha o formulário para testar grátis por 14 dias.',
     ),
     propriedade('og:image', URL_IMAGEM_COMPARTILHAMENTO),
   ],

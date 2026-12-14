@@ -33,7 +33,9 @@ describe('ServicoSeo', () => {
     servico.aplicar(SEO_LANDING);
     expect(TestBed.inject(Title).getTitle()).toBe(SEO_LANDING.titulo);
     expect(conteudo('name="robots"')).toBe('index, follow');
-    expect(conteudo('name="description"')).toContain('Agende uma demonstração');
+    expect(conteudo('name="description"')).toContain(
+      'Teste grátis por 14 dias',
+    );
     expect(conteudo('property="og:url"')).toBe('https://rh.praxishq.com.br/');
     expect(
       cabeca.querySelector('link[rel="canonical"]')?.getAttribute('href'),

@@ -5,7 +5,7 @@ import { LINKS_FORMULARIOS } from '../../../../nucleo/formularios/token-links-fo
 import { PaginaContratar } from './pagina-contratar';
 
 const LINKS = {
-  demonstracao: 'https://forms.gle/abc123',
+  testeGratis: 'https://forms.gle/abc123',
   aviso: 'https://forms.gle/def456',
 };
 
@@ -34,10 +34,10 @@ describe('PaginaContratar', () => {
     );
   });
 
-  it('botão abre o Google Forms de demonstração em nova aba', () => {
+  it('botão abre o Google Forms do teste grátis em nova aba', () => {
     const botao = montar().querySelector<HTMLAnchorElement>('.form-actions a')!;
     expect(botao.textContent).toBe('Abrir formulário');
-    expect(botao.getAttribute('href')).toBe(LINKS.demonstracao);
+    expect(botao.getAttribute('href')).toBe(LINKS.testeGratis);
     expect(botao.getAttribute('target')).toBe('_blank');
     expect(botao.getAttribute('rel')).toBe('noopener noreferrer');
   });
@@ -51,7 +51,7 @@ describe('PaginaContratar', () => {
     const meta = TestBed.inject(Meta);
     expect(meta.getTag('name="robots"')?.content).toBe('noindex, nofollow');
     expect(meta.getTag('name="description"')?.content).toBe(
-      'Preencha o formulário para pedir uma demonstração do Praxis RH.',
+      'Preencha o formulário para testar o Praxis RH grátis por 14 dias.',
     );
   });
 });

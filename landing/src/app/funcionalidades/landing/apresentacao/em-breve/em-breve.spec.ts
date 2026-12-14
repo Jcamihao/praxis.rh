@@ -4,7 +4,7 @@ import { LINKS_FORMULARIOS } from '../../../../nucleo/formularios/token-links-fo
 import { EmBreve } from './em-breve';
 
 const LINKS = {
-  demonstracao: 'https://forms.gle/abc123',
+  testeGratis: 'https://forms.gle/abc123',
   aviso: 'https://forms.gle/def456',
 };
 

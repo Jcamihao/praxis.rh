@@ -4,7 +4,7 @@ import { LINKS_FORMULARIOS } from '../../../../nucleo/formularios/token-links-fo
 import { Topo } from './topo';
 
 const LINKS = {
-  demonstracao: 'https://forms.gle/abc123',
+  testeGratis: 'https://forms.gle/abc123',
   aviso: 'https://forms.gle/def456',
 };
 
@@ -22,7 +22,7 @@ describe('Topo', () => {
     );
     expect(raiz.querySelector('h1 .dot')?.textContent).toBe('.');
     expect(raiz.querySelector('a[data-demo]')?.getAttribute('href')).toBe(
-      LINKS.demonstracao,
+      LINKS.testeGratis,
     );
     expect(raiz.querySelector('a[data-demo]')?.getAttribute('target')).toBe(
       '_blank',

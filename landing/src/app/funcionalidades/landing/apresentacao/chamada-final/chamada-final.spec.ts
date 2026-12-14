@@ -4,7 +4,7 @@ import { LINKS_FORMULARIOS } from '../../../../nucleo/formularios/token-links-fo
 import { ChamadaFinal } from './chamada-final';
 
 const LINKS = {
-  demonstracao: 'https://forms.gle/abc123',
+  testeGratis: 'https://forms.gle/abc123',
   aviso: 'https://forms.gle/def456',
 };
 
@@ -21,10 +21,10 @@ describe('ChamadaFinal', () => {
       'Veja o sistema funcionando com os dados da sua rotina',
     );
     expect(raiz.querySelector('a[data-demo]')?.textContent).toBe(
-      'Agendar demonstração',
+      'Testar grátis por 14 dias',
     );
     expect(raiz.querySelector('a[data-demo]')?.getAttribute('href')).toBe(
-      LINKS.demonstracao,
+      LINKS.testeGratis,
     );
     expect(raiz.querySelector('a[data-demo]')?.getAttribute('target')).toBe(
       '_blank',
