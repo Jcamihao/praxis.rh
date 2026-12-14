@@ -658,6 +658,24 @@ describe('selo HMAC (assinatura eletronica)', () => {
     expect(servico().verificarSelo(ESC, MSG, selo)).toBe(false);
   });
 
+  it('vetor conhecido (HKDF e HMAC feitos em Python, independentes)', () => {
+    expect(servico().selar(ESC, MSG)).toBe(
+      'v1.k1.5ab868c0a77b58958ce765fe0e7e64826649ba826a39a2999a3b423cd27c97d9',
+    );
+  });
+
+  it.each([
+    ['lixo no fim', (h: string) => h + 'zz'],
+    ['nibble impar', (h: string) => h + 'f'],
+    ['maiusculas', (h: string) => h.toUpperCase()],
+  ])('hex nao estrito (%s) nao confere', (_nome, alterar) => {
+    const s = servico();
+    const [v, kid, hex] = s.selar(ESC, MSG).split('.');
+    expect(s.verificarSelo(ESC, MSG, [v, kid, alterar(hex)].join('.'))).toBe(
+      false,
+    );
+  });
+
   it('o selo nao e a chave de cifragem: subchave propria (selo muda se o rotulo mudar)', () => {
     const s = servico();
     const chave = derivarChaveEscritorio(Buffer.from(MASTER, 'hex'), ESC);

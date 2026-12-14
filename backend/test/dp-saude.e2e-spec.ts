@@ -1103,6 +1103,70 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
       await enviar('post', `/dp/pgr/${pgr.id}/assinar`, adminA).expect(409);
     });
 
+    it('PGR: A -> B -> A volta a valer (assinatura de A reaparece, assinar A de novo da 409)', async () => {
+      const empresaId = await empresaDeA();
+      const pgr = corpo<PgrDto>(
+        await enviar('post', '/dp/pgr', adminA, {
+          empresaClienteId: empresaId,
+          cargo: 'Torneiro',
+          risco: 'GRAU_2',
+          agentes: 'Ruido',
+        }).expect(201),
+      );
+      const lerAssinatura = async () =>
+        corpo<AssinaturaResp>(
+          await enviar('get', `/dp/pgr/${pgr.id}/assinatura`, adminA).expect(
+            200,
+          ),
+        );
+      const a = corpo<AssinaturaResp>(
+        await enviar('post', `/dp/pgr/${pgr.id}/assinar`, adminA).expect(201),
+      );
+      await enviar('patch', `/dp/pgr/${pgr.id}`, adminA, {
+        agentes: 'Ruido e poeira',
+      }).expect(200);
+      expect(await lerAssinatura()).toMatchObject({
+        valida: false,
+        motivo: 'CONTEUDO_ALTERADO',
+      });
+      const b = corpo<AssinaturaResp>(
+        await enviar('post', `/dp/pgr/${pgr.id}/assinar`, adminA).expect(201),
+      );
+      expect(b.hashConteudo).not.toBe(a.hashConteudo);
+      await enviar('patch', `/dp/pgr/${pgr.id}`, adminA, {
+        agentes: 'Ruido',
+      }).expect(200);
+      expect(await lerAssinatura()).toMatchObject({
+        id: a.id,
+        valida: true,
+        motivo: null,
+      });
+      await enviar('post', `/dp/pgr/${pgr.id}/assinar`, adminA).expect(409);
+    });
+
+    it('CHECK do banco recusa selo e hash malformados', async () => {
+      const id = await criarAso('APTO');
+      const insere = (hash: string, selo: string) =>
+        comoOwner(
+          (tx) =>
+            tx.$executeRawUnsafe(
+              `INSERT INTO "AssinaturaDocumento" ("id","escritorioId","tipo","alvoId","hashConteudo","selo","assinadoPorId") SELECT gen_random_uuid()::text, $1, 'ASO', $2, $3, $4, "id" FROM "Usuario" WHERE "escritorioId" = $1 LIMIT 1`,
+              escritorioIdA,
+              id,
+              hash,
+              selo,
+            ),
+          escritorioIdA,
+        );
+      await expect(insere('a'.repeat(64), 'lixo')).rejects.toThrow();
+      await expect(
+        insere('A'.repeat(64), 'v1.k1.' + 'a'.repeat(64)),
+      ).rejects.toThrow();
+      await expect(
+        insere('a'.repeat(64), 'v1.k1.' + 'a'.repeat(64)),
+      ).resolves.toBe(1);
+    });
+
     it('PGR: ANALISTA nao assina (403)', async () => {
       const empresaId = await empresaDeA();
       const pgr = corpo<PgrDto>(

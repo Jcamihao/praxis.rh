@@ -61,7 +61,6 @@ export class PgrService {
       id,
       camposAssinaveisDoPgr(pgr),
     );
-    await this.auditoria.registrar(tx, ator, 'LEU', 'PgrResumo');
     return assinatura;
   }
 

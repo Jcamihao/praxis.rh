@@ -12,7 +12,8 @@ CREATE TABLE "AssinaturaDocumento" (
     "assinadoEm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "AssinaturaDocumento_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "AssinaturaDocumento_tipo_check" CHECK ("tipo" IN ('ASO', 'PGR')),
-    CONSTRAINT "AssinaturaDocumento_hash_check" CHECK ("hashConteudo" ~ '^[0-9a-f]{64}$')
+    CONSTRAINT "AssinaturaDocumento_hash_check" CHECK ("hashConteudo" ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT "AssinaturaDocumento_selo_check" CHECK ("selo" ~ '^v1\.k[0-9]+\.[0-9a-f]{64}$')
 );
 
 CREATE UNIQUE INDEX "AssinaturaDocumento_escritorioId_tipo_alvoId_hashConteu_key"

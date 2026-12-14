@@ -153,7 +153,6 @@ export class AsoService {
       id,
       camposAssinaveisDoAso(aso),
     );
-    await this.auditoria.registrar(tx, ator, 'LEU', 'Aso');
     return assinatura;
   }
 

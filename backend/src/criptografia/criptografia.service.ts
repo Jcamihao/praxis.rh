@@ -22,7 +22,8 @@ const IV_BYTES = 12;
 const TAG_BYTES = 16;
 const HEX_RE = /^[0-9a-fA-F]{64}$/;
 // Rotulo do selo: congelado como o da chave (mudar invalida todas as assinaturas gravadas).
-const ROTULO_SELO = 'praxis-rh|selo-assinatura|v1';
+const ROTULO_HKDF_SELO = 'praxis-rh|selo-assinatura|v1';
+const HEX_SELO_RE = /^[0-9a-f]{64}$/;
 
 // HKDF-SHA256: IKM = a chave mestra do kid, salt vazio (RFC 5869: vira 32 bytes zero),
 // info = praxis-rh|escritorio|<escritorioId>, 32 bytes de saida.
@@ -216,10 +217,8 @@ export class CriptografiaService {
       this.hmacDoSelo(kid, escritorioId, mensagem),
       'hex',
     );
-    const recebido = Buffer.from(partes[2], 'hex');
-    return (
-      recebido.length === esperado.length && timingSafeEqual(recebido, esperado)
-    );
+    if (!HEX_SELO_RE.test(partes[2])) return false;
+    return timingSafeEqual(Buffer.from(partes[2], 'hex'), esperado);
   }
 
   private hmacDoSelo(
@@ -233,7 +232,7 @@ export class CriptografiaService {
         'sha256',
         this.chave(kid, mestra, escritorioId),
         Buffer.alloc(0),
-        ROTULO_SELO,
+        ROTULO_HKDF_SELO,
         32,
       ),
     );

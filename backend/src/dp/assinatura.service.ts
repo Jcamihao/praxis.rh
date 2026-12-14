@@ -29,6 +29,14 @@ export type AssinaturaDto = {
   motivo: MotivoInvalida | null;
 };
 
+function motivoInvalida(
+  seloConfere: boolean,
+  conteudoIgual: boolean,
+): MotivoInvalida | null {
+  if (!seloConfere) return 'SELO_INVALIDO';
+  return conteudoIgual ? null : 'CONTEUDO_ALTERADO';
+}
+
 const RECURSO_DO_TIPO = { ASO: 'Aso', PGR: 'PgrResumo' } as const;
 
 // Assinatura eletronica simples (Lei 14.063/2020): grava quem, quando, o hash SHA-256 do
@@ -101,12 +109,18 @@ export class AssinaturaService {
     alvoId: string,
     campos: CamposAssinaveis,
   ): Promise<AssinaturaDto | null> {
-    const linha = await tx.assinaturaDocumento.findFirst({
-      where: { escritorioId, tipo, alvoId },
-      orderBy: [{ assinadoEm: 'desc' }, { id: 'desc' }],
-    });
-    if (!linha) return null;
     const hashAtual = hashDoConteudo(conteudoCanonico(tipo, alvoId, campos));
+    // Primeiro a assinatura do conteudo de agora (A, editado para B e de volta para A, volta a
+    // valer); sem ela, a mais recente, que aparece como invalida.
+    const linha =
+      (await tx.assinaturaDocumento.findFirst({
+        where: { escritorioId, tipo, alvoId, hashConteudo: hashAtual },
+      })) ??
+      (await tx.assinaturaDocumento.findFirst({
+        where: { escritorioId, tipo, alvoId },
+        orderBy: [{ assinadoEm: 'desc' }, { id: 'desc' }],
+      }));
+    if (!linha) return null;
     return this.paraDto(tx, escritorioId, linha, hashAtual);
   }
 
@@ -130,11 +144,7 @@ export class AssinaturaService {
       linha.selo,
     );
     const conteudoIgual = linha.hashConteudo === hashAtual;
-    const motivo: MotivoInvalida | null = !seloConfere
-      ? 'SELO_INVALIDO'
-      : !conteudoIgual
-        ? 'CONTEUDO_ALTERADO'
-        : null;
+    const motivo = motivoInvalida(seloConfere, conteudoIgual);
     const usuario = await tx.usuario.findFirst({
       where: { id: linha.assinadoPorId, escritorioId },
       select: { nome: true },

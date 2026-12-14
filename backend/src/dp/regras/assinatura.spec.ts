@@ -42,6 +42,7 @@ describe('mensagemDoSelo', () => {
 
   it.each([
     ['escritorioId', 'e2'],
+    ['tipo', 'PGR'],
     ['alvoId', 'a2'],
     ['hashConteudo', 'h2'],
     ['assinadoPorId', 'u2'],
