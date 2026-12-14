@@ -1,0 +1,158 @@
+// Recorte da tela "afast" de praxis.rh-DP.dc.html
+// Modais incluídos: afast
+// Definições auxiliares: CLIN, pd, B, valida, notice, empty, rows, btns, sec, go, afRows, chips, SC, afCounts, enc, hero, sections, tabs, fld, pessoaOpts, dateX, health, err, md_, cancel, PEOPLE, PNAMES, VALIDA, AJUDA, md, PILL, note, AF, cur, denied, showOff, tabAct, setF, pick
+
+// ---- tela ----
+    SC.afast = {
+      hero: { title: 'Afastamentos', sub: 'Períodos fora do trabalho, prorrogações e prazos.', acts: [B('Novo afastamento', 'primary', () => this.open('afast', { p: 'Bruno Carvalho', esp: 'Auxílio-doença', ini: '', fim: '', obs: '', aus: '' }), 'plus')],
+        tabs: [['todos', 'Todos'], ['abertos', 'Abertos'], ['fechados', 'Fechados']].map(([k, l]) => ({ l, n: String(afCounts[k]), on: s.aTab === k, go: () => this.setState({ aTab: k }) })) },
+      sections: [sec('01', 'Afastamentos', 'Filtre por pessoa. Um afastamento sem fim fica em aberto.', [
+        chips('Pessoa', [['Todas', 'Todas'], ...['Bruno Carvalho', 'Camila Duarte', 'Isabela Rocha', 'Larissa Costa'].map(n => [n, n])], s.aPes, v => ({ aPes: v })),
+        afRows.length ? rows(afRows) : empty('Nenhum afastamento neste filtro.'), valida()], { health: true,
+        emptyBlocks: [empty('Nenhum afastamento registrado.', 'Novo afastamento', () => this.open('afast', { p: 'Bruno Carvalho', esp: 'Auxílio-doença', ini: '', fim: '', obs: '', aus: '' }))] })] };
+
+    const enc = s.afEnc;
+
+// ---- modal: afast ----
+    if (s.modal === 'afast') {
+      const conflict = F.p === 'Diego Martins';
+      md_ = { title: 'Novo afastamento', notices: conflict ? [notice('err', 'Este período cruza as férias de Diego Martins (09/12/2026 a 18/12/2026).', 'Ajuste as férias em Ausências antes de registrar o afastamento.')] : [],
+        fields: [fld('p', 'Pessoa e vínculo', 'select', { opts: pessoaOpts }), fld('esp', 'Espécie', 'radio', { opts: ['Auxílio-doença', 'Acidente de trabalho', 'Maternidade', 'Outra'], health: true }),
+          fld('ini', 'Início', 'text', dateX), fld('fim', 'Fim', 'text', { ...dateX, opt: true, hint: 'Sem fim, o afastamento fica em aberto.', hintIcon: 'info' }),
+          fld('obs', 'Observação', 'area', { opt: true, max: 300, ...health }),
+          fld('aus', 'Ausência já registrada', 'select', { opt: true, opts: [{ v: '', l: 'Nenhuma' }, { v: 'a1', l: 'Ausência de 15/12/2026 a 16/12/2026' }] })],
+        btns: [cancel, B('Registrar afastamento', 'primary', () => {
+          const a = pd(F.ini), b = F.fim ? pd(F.fim) : null; const e = {};
+          if (!a) e.ini = 'Informe a data de início.'; if (F.fim && !b) e.fim = 'Data inválida. Use dd/mm/aaaa.'; else if (a && b && b < a) e.fim = 'Fim anterior ao início.';
+          if (CLIN.test(F.obs || '')) e.obs = 'Observação com conteúdo clínico.';
+          if (Object.keys(e).length) return this.setState({ ferr: e });
+          if (F.p === 'Bruno Carvalho' || F.p === 'Isabela Rocha') return this.setState({ merr: 'Afastamento sobreposto.', merrD: F.p + ' já tem um afastamento aberto neste período.' });
+          this.close(); this.t('Afastamento registrado.'); })] };
+
+// ---- auxiliares ----
+const CLIN = /\b(cid|diagn[oó]stic|doen[cç]a|depress|ansiedade|c[aâ]ncer|covid|gripe|fratura|h[eé]rnia|lombalgia)/i;
+
+const pd = s => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s || ''); if (!m) return null; const d = new Date(+m[3], +m[2] - 1, +m[1]); return d.getMonth() === +m[2] - 1 && d.getDate() === +m[1] ? d : null; };
+
+const B = (l, kind, go, icon) => ({ btn: true, l, go, icon: icon || '', ...({
+  primary: { bg: '#38B6FF', fg: '#0B0B0C', bd: 'none', fw: '700' },
+  secondary: { bg: 'transparent', fg: '#0B0B0C', bd: 'inset 0 0 0 1px #C9C9C5', fw: '500' },
+  dark: { bg: '#0B0B0C', fg: '#FFFFFF', bd: 'none', fw: '700' },
+  heroSec: { bg: 'transparent', fg: '#FFFFFF', bd: 'inset 0 0 0 1px #55555A', fw: '500' },
+}[kind]) });
+
+const valida = () => note(VALIDA);
+
+const notice = (kind, t, d) => ({ isNotice: true, t, d: d || '', ...({
+  info: { bg: '#FFFFFF', fg: '#0B0B0C', bd: 'inset 0 0 0 1px #DEDEDA', fw: '500', icon: 'info', role: 'note' },
+  err: { bg: '#F7CDEA', fg: '#0B0B0C', bd: 'inset 0 0 0 2px #0B0B0C', fw: '700', icon: 'circle-alert', role: 'alert' },
+  dark: { bg: '#0B0B0C', fg: '#FFFFFF', bd: 'none', fw: '700', icon: 'shield-alert', role: 'note' },
+}[kind]) });
+
+const empty = (t, a, go) => ({ isEmpty: true, t, a: a || '', go });
+
+const rows = list => {
+
+const btns = list => ({ isBtns: true, btns: list });
+
+const sec = (n, t, d, blocks, extra) => ({ n, t, d: d || '', health: false, blocks, emptyBlocks: null, ...(extra || {}) });
+
+    const go = (k, x) => () => this.go(k, x);
+
+    const afRows = AF.filter(a => (s.aTab === 'todos' || (s.aTab === 'abertos') === a[4]) && (s.aPes === 'Todas' || s.aPes === a[0]))
+      .map(([n, esp, ini, fim, aberto, up, upl, det]) => ({ ...who(n), cols: [{ l: 'Espécie', v: esp }, { l: 'Início', v: ini }, { l: 'Fim', v: fim || 'em aberto' }],
+        pills: [aberto ? PILL.Aberto : PILL.Fechado, ...(aberto && up ? [{ ...up, l: 'Prazo de ' + upl.toLowerCase() }] : [])],
+        acts: det ? [B('Ver', 'secondary', go('afastDet'))] : [] }));
+
+    const chips = (label, opts, cur, set) => ({ isChips: true, label, chips: opts.map(([v, l]) => ({ l, on: cur === v, ...chipStyle(cur === v), go: () => this.setState(set(v)) })) });
+
+    const SC = {};
+
+    const afCounts = { todos: AF.length, abertos: AF.filter(a => a[4]).length, fechados: AF.filter(a => !a[4]).length };
+
+    const enc = s.afEnc;
+
+    const hero = { back: '', acts: [], stats: [], tabs: [], health: false, ...cur.hero };
+    if (denied || showOff || s.est === 'err') { hero.acts = []; }
+    if (s.est === 'err' && cur.errT) { hero.title = hero.back; hero.sub = ''; hero.health = false; }
+    hero.stats = (s.est === 'empty' && cur.zero ? hero.stats.map(x => ({ ...x, v: '0' })) : hero.stats).map(x => ({ ...x, c: x.accent && x.v !== '0' ? '#38B6FF' : '#FFFFFF' }));
+    hero.tabs = hero.tabs.map(t => ({ ...t, fg: t.on ? '#FFFFFF' : '#8A8A8F', bar: t.on ? '#38B6FF' : 'transparent' }));
+
+    let sections = cur.sections;
+    if (s.est === 'empty') sections = sections.map(x => ({ ...x, blocks: x.emptyBlocks || x.blocks }));
+    if (showOff) sections = [sec('', 'DP desligado', '', [notice('info', 'O DP não está ligado nesta conta.', 'Fale com a gente para ligar o módulo.')])];
+    sections = sections.map((x, i) => ({ ...x, bt: i ? '1px solid #DEDEDA' : '0' }));
+
+    const tabs = [['inicio', 'Início', 'house'], ['pessoas', 'Pessoas', 'users'], ['ponto', 'Ponto', 'clock'], ['aus', 'Ausências', 'calendar'], ['mais', 'Mais', 'ellipsis']].map(([k, l, icon]) => ({ l, icon, cur: k === tabAct ? 'page' : undefined, fg: k === tabAct ? '#0B0B0C' : '#8A8A8F', dot: k === tabAct ? '#38B6FF' : 'transparent',
+      go: () => k === 'mais' ? this.setState({ sheet: true }) : k === 'pessoas' ? this.go('pessoa') : this.t(l + ' fica nas telas já aprovadas.') }));
+
+    const fld = (id, l, kind, x) => { const err = E[id] || ''; const val = F[id] == null ? '' : F[id];
+      const base = { id: 'f-' + id, l, opt: false, health: false, max: 0, len: String(val).length, maxLen: 500, val, set: setF(id, x && x.mask), ph: '', im: 'text', hint: '', hintIcon: 'lock', err, bad: !!err, bd: err ? '2px solid #0B0B0C' : '1.5px solid #D6D6D2',
+        isText: kind === 'text', isArea: kind === 'area', isSelect: kind === 'select', isRadio: kind === 'radio', isFiles: kind === 'files', opts: [], ...(x || {}) };
+      if (base.max) base.maxLen = base.max;
+      if (kind === 'radio') base.opts = (x.opts || []).map(o => ({ l: o, on: val === o, ...chipStyle(val === o), go: pick(id, o) }));
+      if (kind === 'select') base.opts = (x.opts || []).map(o => typeof o === 'string' ? { v: o, l: o } : o);
+      return base; };
+
+    const pessoaOpts = PNAMES.map(n => ({ v: n, l: n + ' · ' + PEOPLE[n][2] + ' · ' + PEOPLE[n][3] }));
+
+    const dateX = { mask: md, ph: 'dd/mm/aaaa', im: 'numeric', maxLen: 10 };
+
+    const health = { health: true, hint: AJUDA, hintIcon: 'lock' };
+
+    const err = (k, m) => ({ [k]: m });
+
+    let md_ = null;
+
+    const cancel = B('Cancelar', 'secondary', () => this.close());
+
+const PEOPLE = {
+  'Bruno Carvalho': ['BC', '#A9BFEA', 'Dev back-end', 'Acme Pessoas Ltda'],
+  'Camila Duarte': ['CD', '#C3D2F0', 'Executiva de contas', 'Acme Pessoas Ltda'],
+  'Diego Martins': ['DM', '#F7CDEA', 'Dev front-end', 'Acme Pessoas Ltda'],
+  'Felipe Souza': ['FS', '#EDD47A', 'Executivo de contas', 'Acme Pessoas Ltda'],
+  'Henrique Alves': ['HA', '#A9BFEA', 'Tech lead', 'Acme Pessoas Ltda'],
+  'Isabela Rocha': ['IR', '#AEBB7F', 'Analista de marketing', 'Acme Pessoas Ltda'],
+  'Larissa Costa': ['LC', '#AEBB7F', 'Pré-vendas', 'Acme Pessoas Ltda'],
+  'Marcos Teixeira': ['MT', '#F4D56A', 'Auxiliar de padeiro', 'Padaria Trigo Bom Ltda.'],
+  'Otávio Lima': ['OL', '#EDD47A', 'Estoquista', 'Padaria Trigo Bom Ltda.'],
+  'Patrícia Nunes': ['PN', '#C3D2F0', 'Analista financeiro', 'Acme Pessoas Ltda'],
+};
+
+const PNAMES = Object.keys(PEOPLE);
+
+const VALIDA = 'Prazos calculados por regras ainda em validação.';
+
+const AJUDA = 'Não escreva diagnóstico, CID nem nome de doença. Descreva só o necessário.';
+
+const md = v => { const d = (v || '').replace(/\D/g, '').slice(0, 8); return d.length > 4 ? d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; };
+
+const PILL = {
+  perto: l => P(l, '#F4D56A', 'fill'), vencido: l => P(l, '#F7CDEA', 'sqo'), ok: l => P(l, '#C3D2F0', 'fill'),
+  Aberto: P('Aberto', '#F4D56A', 'ring'), Fechado: P('Fechado', '#A9BFEA', 'sq'),
+  Apto: P('Apto', '#C3D2F0', 'fill'), Inapto: P('Inapto', '#F7CDEA', 'sqo'),
+  'Em aberto': P('Em aberto', '#F4D56A', 'ring'), Enviada: P('Enviada', '#C3D2F0', 'fill'),
+  Pendente: P('Pendente', '#F4D56A', 'ring'), Feito: P('Feito', '#C3D2F0', 'fill'), Atrasado: P('Atrasado', '#F7CDEA', 'sqo'),
+  Sugerida: P('Sugerida', '#F4D56A', 'ring'), Aceita: P('Aceita', '#C3D2F0', 'fill'), Dispensada: P('Dispensada', '#EDEDEA', 'dash'), Resolvida: P('Resolvida', '#A9BFEA', 'sq'),
+};
+
+const note = t => ({ isNote: true, t });
+
+    const AF = [
+      ['Bruno Carvalho', 'Acidente de trabalho', '01/12/2026', s.afEnc ? s.afFim : s.afFim, !s.afEnc, urg(5), 'Concessão em 5 dias', true],
+      ['Isabela Rocha', 'Auxílio-doença', '05/12/2026', '', true, urg(9), 'Concessão em 9 dias'],
+      ['Camila Duarte', 'Outra', '03/11/2026', '05/11/2026', false],
+      ['Larissa Costa', 'Maternidade', '10/06/2026', '07/10/2026', false],
+    ];
+
+    const cur = SC[s.scr];
+
+    const denied = !!cur.denied && s.est !== 'load';
+
+    const showOff = (off || (s.scr === 'pessoa' && cur.off)) && !denied;
+
+    const tabAct = s.sheet || (isDp && s.scr !== 'lemb') || s.scr === 'admissao' || s.scr === 'notas' || s.scr === 'lemb' ? 'mais' : s.scr === 'pessoa' ? 'pessoas' : 'inicio';
+
+    const setF = (k, mask) => ev => this.setState({ f: { ...F, [k]: mask ? mask(ev.target.value) : ev.target.value }, ferr: { ...E, [k]: '' }, merr: '' });
+
+    const pick = (k, v) => () => this.setState({ f: { ...F, [k]: v }, ferr: { ...E, [k]: '' }, merr: '' });
