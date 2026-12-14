@@ -1,35 +1,4 @@
 @use '../../dp' as dp;
 
 @include dp.dialogo-dp;
-
-.resumo {
-  margin: 0;
-  padding: 0 16px;
-  border-radius: var(--prax-raio-campo);
-  background: var(--prax-apoio-1);
-
-  > div {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 16px;
-    padding: 12px 0;
-    border-top: 1px solid var(--prax-apoio-2);
-    font-size: 15px;
-    line-height: 1.45;
-
-    &:first-child {
-      border-top: 0;
-    }
-  }
-
-  dt {
-    flex: 0 0 120px;
-    font-weight: 700;
-  }
-
-  dd {
-    flex: 1 1 160px;
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-}
+@include dp.resumo-dp;

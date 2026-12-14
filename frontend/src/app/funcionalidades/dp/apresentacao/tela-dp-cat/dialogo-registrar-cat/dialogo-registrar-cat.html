@@ -1,0 +1,119 @@
+<prax-dialogo-modal titulo="Registrar CAT" (fechar)="fechar.emit()">
+  <form
+    class="formulario"
+    novalidate
+    (submit)="$event.preventDefault(); confirmar()"
+  >
+    <prax-aviso-prazos />
+
+    <prax-campo-dp
+      idCampo="cat-vinculoId"
+      rotulo="Pessoa e vínculo"
+      [erro]="erros().vinculoId"
+    >
+      <select
+        id="cat-vinculoId"
+        [attr.aria-invalid]="erros().vinculoId ? 'true' : null"
+        [attr.aria-describedby]="descritoPor('vinculoId')"
+        (change)="escolherPessoa($event)"
+      >
+        <option value="" [selected]="formulario().vinculoId === ''">
+          Escolha a pessoa
+        </option>
+        @for (pessoa of pessoas(); track pessoa.vinculoId) {
+          <option
+            [value]="pessoa.vinculoId"
+            [selected]="pessoa.vinculoId === formulario().vinculoId"
+          >
+            {{ pessoa.rotulo }}
+          </option>
+        }
+      </select>
+    </prax-campo-dp>
+
+    <prax-campo-dp
+      idCampo="cat-dataHora"
+      rotulo="Data e hora da ocorrência"
+      [erro]="erros().dataHora"
+    >
+      <input
+        id="cat-dataHora"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="dd/mm/aaaa hh:mm"
+        [attr.maxlength]="tamanhoDataHora"
+        [value]="formulario().dataHora"
+        [attr.aria-invalid]="erros().dataHora ? 'true' : null"
+        [attr.aria-describedby]="descritoPor('dataHora')"
+        (input)="digitarDataHora($event)"
+      />
+    </prax-campo-dp>
+
+    <prax-campo-dp idCampo="cat-tipo" rotulo="Tipo" [erro]="erros().tipo">
+      <prax-chips-escolha
+        rotulo="Tipo"
+        [opcoes]="opcoesTipo"
+        [valor]="formulario().tipo || null"
+        (mudou)="atualizar('tipo', $event)"
+      />
+    </prax-campo-dp>
+
+    <prax-campo-dp
+      idCampo="cat-natureza"
+      rotulo="Natureza"
+      [saude]="true"
+      [tamanho]="formulario().natureza.length"
+      [limite]="limiteNatureza"
+      [erro]="erros().natureza"
+    >
+      <input
+        id="cat-natureza"
+        type="text"
+        autocomplete="off"
+        [attr.maxlength]="limiteNatureza"
+        [value]="formulario().natureza"
+        [attr.aria-invalid]="erros().natureza ? 'true' : null"
+        [attr.aria-describedby]="descritoPor('natureza')"
+        (input)="digitarNatureza($event)"
+      />
+      <prax-dica-sensivel>{{ ajudaSaude }}</prax-dica-sensivel>
+    </prax-campo-dp>
+
+    <prax-campo-dp
+      idCampo="cat-afastamentoId"
+      rotulo="Afastamento ligado"
+      [opcional]="true"
+    >
+      <select id="cat-afastamentoId" (change)="escolherAfastamento($event)">
+        <option value="" [selected]="formulario().afastamentoId === ''">
+          Nenhum
+        </option>
+        @for (afastamento of afastamentosDaPessoa(); track afastamento.id) {
+          <option
+            [value]="afastamento.id"
+            [selected]="afastamento.id === formulario().afastamentoId"
+          >
+            {{ afastamento.rotulo }}
+          </option>
+        }
+      </select>
+    </prax-campo-dp>
+
+    @if (aviso(); as texto) {
+      <prax-aviso-erro [texto]="texto.titulo" />
+      @if (texto.detalhe) {
+        <p class="detalhe-erro">{{ texto.detalhe }}</p>
+      }
+    }
+
+    <div class="acoes">
+      <button type="button" class="contorno" (click)="fechar.emit()">
+        Cancelar
+      </button>
+      <button type="submit" class="azul" [disabled]="!podeSalvar()">
+        Registrar CAT
+      </button>
+    </div>
+  </form>
+</prax-dialogo-modal>

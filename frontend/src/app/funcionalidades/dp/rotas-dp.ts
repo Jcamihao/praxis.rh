@@ -22,10 +22,23 @@ const carregarTelaDpAso = () =>
   import('./apresentacao/tela-dp-aso/tela-dp-aso').then(
     (modulo) => modulo.TelaDpAso,
   );
+const carregarTelaDpCat = () =>
+  import('./apresentacao/tela-dp-cat/tela-dp-cat').then(
+    (modulo) => modulo.TelaDpCat,
+  );
+
+const carregarTelaDpPgr = () =>
+  import('./apresentacao/tela-dp-pgr/tela-dp-pgr').then(
+    (modulo) => modulo.TelaDpPgr,
+  );
+const carregarTelaDpPgrDetalhe = () =>
+  import('./apresentacao/tela-dp-pgr-detalhe/tela-dp-pgr-detalhe').then(
+    (modulo) => modulo.TelaDpPgrDetalhe,
+  );
 
 /**
  * Rotas do DP (carregadas sob demanda junto com os repositórios, fora do bundle inicial).
- * Próximas telas: cat, pgr, pgr/:id, checklists, periodicidade.
+ * Próximas telas: checklists, periodicidade.
  */
 export const ROTAS_DP: Routes = [
   {
@@ -37,6 +50,9 @@ export const ROTAS_DP: Routes = [
       { path: 'afastamentos/:id', loadComponent: carregarTelaDpAfastamento },
       { path: 'aso', loadComponent: carregarTelaDpAsos },
       { path: 'aso/:id', loadComponent: carregarTelaDpAso },
+      { path: 'cat', loadComponent: carregarTelaDpCat },
+      { path: 'pgr', loadComponent: carregarTelaDpPgr },
+      { path: 'pgr/:id', loadComponent: carregarTelaDpPgrDetalhe },
     ],
   },
 ];

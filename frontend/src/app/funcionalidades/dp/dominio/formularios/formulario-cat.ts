@@ -11,6 +11,8 @@ export type FormularioCat = {
   dataHora: string;
   tipo: string;
   natureza: string;
+  /** Opcional: id do afastamento ligado; vazio quando não há. */
+  afastamentoId?: string;
 };
 
 export function validarCat(
