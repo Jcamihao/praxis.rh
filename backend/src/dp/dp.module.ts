@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuditoriaModule } from '../auditoria/auditoria.module';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
 import { AfastamentosController } from './afastamentos.controller';
+import { AssinaturaService } from './assinatura.service';
 import { AsosController } from './asos.controller';
 import { AsoService } from './aso.service';
 import { AfastamentosService } from './afastamentos.service';
@@ -35,6 +36,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
   providers: [
     AfastamentosService,
     AsoService,
+    AssinaturaService,
     PeriodicidadeService,
     CatService,
     PgrService,

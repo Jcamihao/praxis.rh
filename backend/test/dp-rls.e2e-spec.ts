@@ -18,6 +18,7 @@ const TABELAS_TENANT = [
   'Cat',
   'PeriodicidadeOverride',
   'PgrResumo',
+  'AssinaturaDocumento',
 ];
 const sufixo = randomUUID().slice(0, 8);
 let A: string;

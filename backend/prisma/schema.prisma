@@ -33,6 +33,7 @@ model Escritorio {
   pgrResumos                PgrResumo[]
   cats                      Cat[]
   periodicidadeOverrides    PeriodicidadeOverride[]
+  assinaturasDocumento      AssinaturaDocumento[]
   checklists                Checklist[]
   checklistParametros       ChecklistParametro[]
   lembretes                 Lembrete[]
@@ -94,6 +95,7 @@ model Usuario {
   pgrResumosAtualizados     PgrResumo[]              @relation("PgrAtualizadoPor")
   catsCriadas               Cat[]                    @relation("CatCriadoPor")
   overridesAssinados        PeriodicidadeOverride[]  @relation("PeriodicidadeOverrideAssinadoPor")
+  assinaturasDocumento      AssinaturaDocumento[]    @relation("AssinaturaDocumentoPor")
   prorrogacoesCriadas         AfastamentoProrrogacao[] @relation("AfastamentoProrrogacaoCriadoPor")
   passosChecklistFeitos       ChecklistPasso[]         @relation("PassoFeitoPor")
   rescisoesCriadas            RescisaoCalculo[]        @relation("RescisaoCriadoPor")
@@ -994,6 +996,25 @@ model PeriodicidadeOverride {
 
 // PGR resumido por empresa/funcao (design fase 2, task 9): agentes cifrados; UPDATE cirurgico
 // (risco/agentes/quem/quando) e sem DELETE — o inventario de riscos nao se apaga pelo app.
+// Assinatura eletronica simples de ASO e PGR (Lei 14.063/2020): quem confirmou, quando, o hash
+// SHA-256 do conteudo e o selo HMAC. Append-only (o grant nao da UPDATE nem DELETE). Sem FK no
+// alvo (polimorfico: ASO ou PGR); o service confere que o alvo e do escritorio.
+model AssinaturaDocumento {
+  id            String     @id @default(uuid())
+  escritorioId  String
+  escritorio    Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  tipo          String
+  alvoId        String
+  hashConteudo  String
+  selo          String
+  assinadoPorId String
+  assinadoPor   Usuario    @relation("AssinaturaDocumentoPor", fields: [assinadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  assinadoEm    DateTime   @default(now())
+
+  @@unique([escritorioId, tipo, alvoId, hashConteudo])
+  @@index([escritorioId, tipo, alvoId, assinadoEm])
+}
+
 model PgrResumo {
   id               String   @id @default(uuid())
   escritorioId     String

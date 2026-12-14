@@ -14,6 +14,7 @@ import type { Response } from 'express';
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { Papeis } from '../auth/papeis';
 import { gravarFolha } from '../folha/gravacao-folha';
+import { AssinarDto } from './dto-assinatura';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { AsoService } from './aso.service';
@@ -47,6 +48,34 @@ export class AsosController {
     return this.tenant.run(
       ator.escritorioId,
       (tx) => this.asos.listar(tx, ator, dto),
+      { usuarioId: ator.usuarioId },
+    );
+  }
+
+  // Assinar e so do ADMIN (o metodo vence o @Papeis da classe). Medico/profissional de saude
+  // nao e um papel do sistema: a confirmacao e do ADMIN autenticado.
+  @Papeis('ADMIN')
+  @Post(':id/assinar')
+  @Header('Cache-Control', 'no-store')
+  assinar(
+    @UsuarioAtual() ator: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AssinarDto,
+  ) {
+    return gravarFolha(this.tenant, ator, (tx) =>
+      this.asos.assinar(tx, ator, id, dto.hashConteudo),
+    );
+  }
+
+  @Get(':id/assinatura')
+  @Header('Cache-Control', 'no-store')
+  assinatura(
+    @UsuarioAtual() ator: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.tenant.run(
+      ator.escritorioId,
+      (tx) => this.asos.assinatura(tx, ator, id),
       { usuarioId: ator.usuarioId },
     );
   }
