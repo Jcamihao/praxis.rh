@@ -12,6 +12,7 @@ import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { Papeis } from '../auth/papeis';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { AtualizarVinculoDto, NaDataVinculoDto } from './dto';
+import { AvisoPrevioLeituraService } from './aviso-previo-leitura.service';
 import { EstabilidadeLeituraService } from './estabilidade-leitura.service';
 import { VinculoHistoricoService } from './vinculo-historico.service';
 import { VinculosService } from './vinculos.service';
@@ -25,6 +26,7 @@ export class VinculosController {
     private readonly vinculos: VinculosService,
     private readonly historico: VinculoHistoricoService,
     private readonly estabilidade: EstabilidadeLeituraService,
+    private readonly avisos: AvisoPrevioLeituraService,
   ) {}
 
   @Patch(':id')
@@ -64,6 +66,16 @@ export class VinculosController {
       id,
       new Date(),
     );
+  }
+
+  @Get(':id/aviso-previo')
+  @Papeis('ADMIN', 'ANALISTA')
+  @SEM_CACHE()
+  avisoPrevio(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.avisos.doVinculo(usuario.escritorioId, id);
   }
 
   @Get(':id/excecoes')

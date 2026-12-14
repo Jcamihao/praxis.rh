@@ -1,4 +1,5 @@
 import { diaCivil } from '../comum/datas';
+import type { AvisoPrevioDto } from './aviso-previo.repositorio';
 import type { CampoAlterado } from './vinculo-alteracao-regras';
 import { situacaoDoVinculo, type SituacaoVinculo } from './regras';
 
@@ -55,6 +56,7 @@ export type ExcecaoReciboDto = { id: string; tipo: string; janelaFim: string };
 export type VinculoAtualizadoDto = VinculoDto & {
   alteracoes: AlteracaoDto[];
   excecao?: ExcecaoReciboDto;
+  avisoPrevio?: AvisoPrevioDto;
 };
 
 export const SELECAO_ALTERACAO = {
