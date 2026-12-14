@@ -81,14 +81,31 @@
           <button type="button" class="secundario" disabled>
             Ver meus documentos
           </button>
+          @if (comFolha()) {
+            <button type="button" class="link-folha" (click)="reabrirFolha()">
+              Dados para folha
+            </button>
+          }
         </div>
       }
       @case ('dados') {
         @if (admissao(); as adm) {
           <prax-dados-pessoais
             [admissao]="adm"
+            [totalEtapas]="totalEtapas()"
             (atualizada)="aplicarAdmissao($event)"
             (falhou)="aoFalhar($event)"
+          />
+        }
+      }
+      @case ('folha') {
+        @if (admissao(); as adm) {
+          <prax-dados-folha
+            [admissao]="adm"
+            [totalEtapas]="totalEtapas()"
+            (atualizada)="aoSalvarFolha($event)"
+            (falhou)="aoFalhar($event)"
+            (pulou)="aoPularFolha()"
           />
         }
       }
@@ -96,9 +113,15 @@
         @if (admissao(); as adm) {
           <prax-lista-documentos
             [admissao]="adm"
+            [totalEtapas]="totalEtapas()"
             (atualizada)="aplicarAdmissao($event)"
             (falhou)="aoFalhar($event)"
           />
+          @if (comFolha()) {
+            <button type="button" class="link-folha" (click)="reabrirFolha()">
+              Dados para folha
+            </button>
+          }
         }
       }
     }

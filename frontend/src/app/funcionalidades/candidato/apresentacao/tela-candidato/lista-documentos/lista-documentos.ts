@@ -56,6 +56,7 @@ export class ListaDocumentos implements AfterViewInit {
   readonly admissao = input.required<AdmissaoPublica>();
   private readonly titulo =
     viewChild.required<ElementRef<HTMLElement>>('titulo');
+  readonly totalEtapas = input(2);
   readonly atualizada = output<AdmissaoPublica>();
   readonly falhou = output<Desfecho>();
 

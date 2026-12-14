@@ -1,0 +1,90 @@
+@use '../passo';
+
+.dados {
+  display: grid;
+  gap: 18px;
+}
+
+.ajuda {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--prax-cinza);
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.bloco {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+
+  > legend {
+    margin-bottom: 14px;
+  }
+}
+
+.dependente {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border: 1.5px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-campo);
+
+  legend {
+    padding: 0 6px;
+    font-size: 14px;
+  }
+}
+
+.secundario,
+.remover {
+  min-height: 48px;
+  min-width: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.remover {
+  justify-self: start;
+}
+
+.limite {
+  margin: 0;
+  font-size: 13px;
+  color: var(--prax-cinza);
+}
+
+.acoes {
+  display: grid;
+  gap: 12px;
+
+  .acao {
+    margin-top: 0;
+  }
+}

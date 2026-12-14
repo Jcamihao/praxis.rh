@@ -20,6 +20,7 @@ const DADOS_VAZIOS_API = {
 };
 const RESPOSTA_BASE = {
   empresaNome: 'Empresa',
+  perfil: 'PESSOA',
   dados: DADOS_VAZIOS_API,
   documentos: [],
 };
@@ -141,6 +142,62 @@ describe('RepositorioCandidatoHttp', () => {
     TestBed.inject(TokenDoLink).limpar();
 
     await expect(repositorio.abrir()).rejects.toMatchObject({ status: 404 });
+    httpMock.expectNone(() => true);
+  });
+
+  it('perfil PESSOA_FOLHA devolve a folha salva como veio da API', async () => {
+    const folha = {
+      pis: '12345678919',
+      banco: null,
+      dependentes: [],
+      escolaridade: 'MEDIO_COMPLETO',
+    };
+    const promise = repositorio.abrir();
+
+    httpMock
+      .expectOne('/publico/admissao')
+      .flush({ ...RESPOSTA_BASE, perfil: 'PESSOA_FOLHA', folha });
+
+    await expect(promise).resolves.toMatchObject({
+      perfil: 'PESSOA_FOLHA',
+      folha,
+    });
+  });
+
+  it('resposta sem perfil vale PESSOA', async () => {
+    const promise = repositorio.abrir();
+
+    httpMock
+      .expectOne('/publico/admissao')
+      .flush({ ...RESPOSTA_BASE, perfil: undefined });
+
+    await expect(promise).resolves.toMatchObject({ perfil: 'PESSOA' });
+  });
+
+  it('salvar dados da folha manda o corpo com o token no cabeçalho', async () => {
+    const promise = repositorio.salvarDadosFolha({
+      pis: '12345678919',
+      escolaridade: null,
+    });
+
+    const req = httpMock.expectOne('/publico/admissao/dados-folha');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({
+      pis: '12345678919',
+      escolaridade: null,
+    });
+    expect(req.request.headers.get('x-link-token')).toBe(TOKEN);
+    req.flush({ ...RESPOSTA_BASE, perfil: 'PESSOA_FOLHA' });
+
+    await promise;
+  });
+
+  it('salvar dados da folha sem token não manda nada', async () => {
+    TestBed.inject(TokenDoLink).limpar();
+
+    await expect(repositorio.salvarDadosFolha({})).rejects.toMatchObject({
+      status: 404,
+    });
     httpMock.expectNone(() => true);
   });
 

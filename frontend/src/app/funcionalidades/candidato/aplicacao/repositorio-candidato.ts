@@ -1,5 +1,6 @@
 import type {
   AdmissaoPublica,
+  CorpoDadosFolha,
   DadosPessoais,
 } from '../dominio/admissao-publica';
 
@@ -7,6 +8,7 @@ import type {
 export abstract class RepositorioCandidato {
   abstract abrir(): Promise<AdmissaoPublica>;
   abstract salvarDados(dados: DadosPessoais): Promise<AdmissaoPublica>;
+  abstract salvarDadosFolha(corpo: CorpoDadosFolha): Promise<AdmissaoPublica>;
   abstract enviarDocumento(
     tipo: string,
     arquivo: File,

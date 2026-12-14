@@ -45,6 +45,7 @@ const CAMPOS_NA_ORDEM: (keyof ErrosDadosPessoais)[] = [
 })
 export class TelaDadosPessoais implements OnInit, AfterViewInit {
   readonly admissao = input.required<AdmissaoPublica>();
+  readonly totalEtapas = input(2);
   readonly atualizada = output<AdmissaoPublica>();
   readonly falhou = output<Desfecho>();
 
