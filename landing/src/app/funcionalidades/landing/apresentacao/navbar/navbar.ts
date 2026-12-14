@@ -49,7 +49,7 @@ export class Navbar {
     { id: 'seguranca', rotulo: 'Segurança' },
     { id: 'perguntas', rotulo: 'Perguntas' },
   ];
-  protected readonly linkDemonstracao = inject(LINKS_FORMULARIOS).demonstracao;
+  protected readonly linkTesteGratis = inject(LINKS_FORMULARIOS).testeGratis;
 
   protected readonly menuAberto = signal(false);
   protected readonly rolou = signal(false);

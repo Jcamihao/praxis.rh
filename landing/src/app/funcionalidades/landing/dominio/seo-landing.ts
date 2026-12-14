@@ -12,7 +12,7 @@ const TITULO =
   'Praxis RH · RH organizado, do primeiro dia ao ponto de cada mês';
 const DESCRICAO_CURTA =
   'Admissão, cadastro de pessoas, férias e ponto num só lugar, feito para quem cuida de gente.';
-const DESCRICAO = `${DESCRICAO_CURTA} Agende uma demonstração do Praxis RH.`;
+const DESCRICAO = `${DESCRICAO_CURTA} Teste grátis por 14 dias.`;
 const URL_PAGINA = `${URL_SITE}/`;
 const ID_ORGANIZACAO = `${URL_SITE}/#org`;
 

@@ -18,7 +18,7 @@ import type { TelaApp } from '../../dominio/tela-app';
   host: { class: 'hero inverse', 'aria-labelledby': 'titulo' },
 })
 export class Topo {
-  protected readonly linkDemonstracao = inject(LINKS_FORMULARIOS).demonstracao;
+  protected readonly linkTesteGratis = inject(LINKS_FORMULARIOS).testeGratis;
   protected readonly tela: TelaApp = {
     slug: 'inicio',
     altDesktop:

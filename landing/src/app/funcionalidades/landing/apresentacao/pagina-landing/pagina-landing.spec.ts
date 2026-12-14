@@ -10,7 +10,7 @@ describe('PaginaLanding', () => {
         {
           provide: LINKS_FORMULARIOS,
           useValue: {
-            demonstracao: 'https://forms.gle/abc123',
+            testeGratis: 'https://forms.gle/abc123',
             aviso: 'https://forms.gle/def456',
           },
         },

@@ -2,11 +2,11 @@
    Aceita placeholders: os botões abrem uma nova aba, nada é enviado. */
 export const environment: {
   readonly producao: boolean;
-  readonly linksFormularios: { demonstracao: string; aviso: string };
+  readonly linksFormularios: { testeGratis: string; aviso: string };
 } = {
   producao: false,
   linksFormularios: {
-    demonstracao: 'https://forms.gle/SEU_ID_DEMONSTRACAO',
+    testeGratis: 'https://forms.gle/SEU_ID_TESTE_GRATIS',
     aviso: 'https://forms.gle/SEU_ID_AVISO',
   },
 };

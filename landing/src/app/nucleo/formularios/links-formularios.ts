@@ -1,5 +1,5 @@
 export type LinksFormularios = Readonly<{
-  demonstracao: string;
+  testeGratis: string;
   aviso: string;
 }>;
 

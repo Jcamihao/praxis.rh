@@ -149,7 +149,7 @@
 
   function send(url, data) {
     if (isDemo(url)) {
-      if (window.console) console.info("[Praxis] Modo de demonstração: configure assets/js/config.js para enviar de verdade.", data);
+      if (window.console) console.info("[Praxis] Modo de simulação: configure assets/js/config.js para enviar de verdade.", data);
       return new Promise(function (res) { setTimeout(res, 700); });
     }
     return fetch(url, {
