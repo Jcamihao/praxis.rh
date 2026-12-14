@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { AuditoriaService } from '../src/auditoria/auditoria.service';
 import { ModulosService } from '../src/modulos/modulos.service';
+import { hojeEmSaoPaulo, somarDias } from '../src/comum/datas';
 import { apagarEscritorios, comoOwner } from './acesso-owner';
 import {
   ORIGEM_TESTE,
@@ -46,6 +47,8 @@ let adminB: Sessao;
 let adminBUsuarioId: string;
 let usuarioA: string;
 let empresaA: string;
+// Datas relativas a hoje: fixture com data fixa vence com o passar do tempo.
+const COMPLETA_EM = somarDias(hojeEmSaoPaulo(), -5);
 let admissaoCompleta: string;
 let admissaoExportada: string;
 let admissaoCancelada: string;
@@ -195,12 +198,12 @@ beforeAll(async () => {
   admissaoCompleta = await criarAdmissao(
     'Ana Completa',
     'COMPLETA',
-    '2026-12-01',
+    COMPLETA_EM,
   );
   admissaoExportada = await criarAdmissao(
     'Beto Exportado',
     'EXPORTADA',
-    '2026-12-02',
+    somarDias(COMPLETA_EM, 1),
   );
   admissaoCancelada = await criarAdmissao('Cira Cancelada', 'CANCELADA', null);
   admissaoParametrizada = admissaoCompleta;
@@ -222,10 +225,10 @@ describe('sync-on-demand do checklist de admissao', () => {
     expect(checklist).toBeDefined();
     expect(checklist?.evento).toBe('ADMISSAO');
     expect(checklist?.passos.map((p) => [p.codigo, p.alvoEm])).toEqual([
-      ['ASO_ADMISSIONAL', '2026-12-01'],
-      ['COMUNICACAO_GESTOR', '2026-12-01'],
-      ['CADASTRO_CBO_SINDICATO', '2026-12-04'],
-      ['CONTRATO_ASSINADO', '2026-12-11'],
+      ['ASO_ADMISSIONAL', COMPLETA_EM],
+      ['COMUNICACAO_GESTOR', COMPLETA_EM],
+      ['CADASTRO_CBO_SINDICATO', somarDias(COMPLETA_EM, 3)],
+      ['CONTRATO_ASSINADO', somarDias(COMPLETA_EM, 10)],
     ]);
     expect(checklist?.passos.every((p) => p.feitoEm === null)).toBe(true);
     // EXPORTADA tambem instancia; CANCELADA nunca.
@@ -246,8 +249,8 @@ describe('sync-on-demand do checklist de admissao', () => {
     const checklist = doEvento(itens, admissaoParametrizada);
     const todos = checklist?.passos ?? [];
     expect(todos.length).toBe(4);
-    // T+10 do contrato cai depois de hoje (fixture em 01-12): so os passos de alvo
-    // passado vem vencidos.
+    // A admissao foi completada ha 5 dias: T+0 e T+3 ja passaram e T+10 do contrato ainda nao,
+    // so os passos de alvo passado vem vencidos.
     expect(todos.map((p) => [p.codigo, p.vencido]).sort()).toEqual([
       ['ASO_ADMISSIONAL', true],
       ['CADASTRO_CBO_SINDICATO', true],
