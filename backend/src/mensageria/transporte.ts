@@ -2,7 +2,12 @@
 // service nao sabe HTTP. Erros discriminam o retry: transiente (429/5xx/rede/timeout) incrementa
 // tentativas; fatal (400/401/403) encerra a linha sem esquentar o rate limit.
 
-export type EnvioRequest = { para: string; assunto: string; texto: string };
+export type EnvioRequest = {
+  para: string;
+  assunto: string;
+  texto: string;
+  html?: string;
+};
 
 export interface TransporteEmail {
   enviar(p: EnvioRequest): Promise<void>;
@@ -42,6 +47,7 @@ export class ResendTransporte implements TransporteEmail {
           to: [p.para],
           subject: p.assunto,
           text: p.texto,
+          ...(p.html ? { html: p.html } : {}),
         }),
         signal: AbortSignal.timeout(10_000),
       });
