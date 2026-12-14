@@ -11,7 +11,7 @@ export const PERGUNTAS: readonly Pergunta[] = [
   {
     pergunta: 'Como contrato?',
     resposta:
-      'Peça uma demonstração. Depois da conversa, a gente abre a sua conta.',
+      'Comece pelo teste grátis de 14 dias. Se gostar, a gente fecha o contrato.',
   },
   {
     pergunta: 'Posso contratar só o que preciso?',

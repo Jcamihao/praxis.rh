@@ -15,5 +15,5 @@ import { LINKS_FORMULARIOS } from '../../../../nucleo/formularios/token-links-fo
   host: { class: 'cta inverse', 'aria-labelledby': 't-cta' },
 })
 export class ChamadaFinal {
-  protected readonly linkDemonstracao = inject(LINKS_FORMULARIOS).demonstracao;
+  protected readonly linkTesteGratis = inject(LINKS_FORMULARIOS).testeGratis;
 }

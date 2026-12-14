@@ -2,11 +2,11 @@
    O build FALHA enquanto algum link for placeholder ("SEU_ID") ou não for do Google Forms. */
 export const environment: {
   readonly producao: boolean;
-  readonly linksFormularios: { demonstracao: string; aviso: string };
+  readonly linksFormularios: { testeGratis: string; aviso: string };
 } = {
   producao: true,
   linksFormularios: {
-    demonstracao: 'https://forms.gle/SEU_ID_DEMONSTRACAO',
-    aviso: 'https://forms.gle/SEU_ID_AVISO',
+    testeGratis: 'https://forms.gle/LkfLgJAQBQ8Lq6Gr7',
+    aviso: 'https://forms.gle/z1mjhcvTZZnwgCtJ8',
   },
 };

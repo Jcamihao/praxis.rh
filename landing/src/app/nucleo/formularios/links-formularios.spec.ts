@@ -5,17 +5,17 @@ import {
 } from './links-formularios';
 
 const VALIDOS = {
-  demonstracao: 'https://forms.gle/abc123',
+  testeGratis: 'https://forms.gle/abc123',
   aviso: 'https://docs.google.com/forms/d/e/1FAIpQLSf/viewform',
 };
 const PLACEHOLDERS = {
-  demonstracao: 'https://forms.gle/SEU_ID_DEMONSTRACAO',
+  testeGratis: 'https://forms.gle/SEU_ID_TESTE_GRATIS',
   aviso: 'https://forms.gle/SEU_ID_AVISO',
 };
 
 describe('linkGoogleFormsValido', () => {
   it('aceita forms.gle e docs.google.com/forms', () => {
-    expect(linkGoogleFormsValido(VALIDOS.demonstracao)).toBe(true);
+    expect(linkGoogleFormsValido(VALIDOS.testeGratis)).toBe(true);
     expect(linkGoogleFormsValido(VALIDOS.aviso)).toBe(true);
   });
 
@@ -39,7 +39,7 @@ describe('validarLinksFormularios', () => {
 
   it('em produção recusa placeholder com mensagem clara', () => {
     expect(() => validarLinksFormularios(PLACEHOLDERS, true)).toThrow(
-      'Link do Google Forms inválido ou ainda placeholder (demonstracao): preencha src/environments/environment.ts',
+      'Link do Google Forms inválido ou ainda placeholder (testeGratis): preencha src/environments/environment.ts',
     );
   });
 
