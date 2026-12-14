@@ -1,10 +1,10 @@
-// Corpo dos e-mails ao candidato (mensageria M2). Texto puro, pt-BR, sem HTML: o link do
+// Corpo dos e-mails ao candidato (mensageria M2). Texto com convencao minima, pt-BR: o link do
 // candidato vive no front em /admissao/<token> (CONTRATO-R1, secao 6). A base vem de
 // PRAXIS_RH_URL_APP; lida em tempo de chamada para o e2e poder apontar outro valor.
 import { diaCivil } from '../comum/datas';
 
-export const ASSUNTO_LINK = 'Documentos de admissao — Praxis.rh';
-export const ASSUNTO_LEMBRETE = 'Documentos de admissao pendentes — Praxis.rh';
+export const ASSUNTO_LINK = 'Documentos de admissão: Praxis RH';
+export const ASSUNTO_LEMBRETE = 'Documentos de admissão pendentes: Praxis RH';
 
 export function urlLinkCandidato(token: string): string {
   const base = (
@@ -18,22 +18,34 @@ function dataBrasil(data: Date): string {
   return `${dia}/${mes}/${ano}`;
 }
 
+// Convencao do corpo: ver mensageria/corpo-email.ts.
+function montarCorpo(p: {
+  titulo: string;
+  nome: string;
+  paragrafo: string;
+  token: string;
+  expiraEm: Date;
+}): string {
+  return [
+    `# ${p.titulo}`,
+    `Olá, ${p.nome}!`,
+    p.paragrafo,
+    `[botao:Enviar documentos] ${urlLinkCandidato(p.token)}`,
+    `> O link vale até ${dataBrasil(p.expiraEm)}. Se você não esperava esta mensagem, pode ignorá-la.`,
+  ].join('\n\n');
+}
+
 export function corpoLink(p: {
   nome: string;
   cargo: string;
   token: string;
   expiraEm: Date;
 }): string {
-  return [
-    `Olá, ${p.nome}!`,
-    '',
-    `Você foi convidado(a) a enviar os documentos de admissão para a vaga de ${p.cargo}.`,
-    'Use o link abaixo (vale até ' + dataBrasil(p.expiraEm) + '):',
-    '',
-    urlLinkCandidato(p.token),
-    '',
-    'Praxis.rh',
-  ].join('\n');
+  return montarCorpo({
+    ...p,
+    titulo: 'Envie seus documentos de admissão',
+    paragrafo: `Você foi convidado(a) para a vaga de ${p.cargo}. Envie os documentos pelo link seguro abaixo, direto do celular ou do computador.`,
+  });
 }
 
 export function corpoLembrete(p: {
@@ -43,14 +55,9 @@ export function corpoLembrete(p: {
   expiraEm: Date;
   pendentes: number;
 }): string {
-  return [
-    `Olá, ${p.nome}!`,
-    '',
-    `Ainda faltam ${p.pendentes} documento(s) para concluir sua admissão na vaga de ${p.cargo}.`,
-    'Envie pelo link (vale até ' + dataBrasil(p.expiraEm) + '):',
-    '',
-    urlLinkCandidato(p.token),
-    '',
-    'Praxis.rh',
-  ].join('\n');
+  return montarCorpo({
+    ...p,
+    titulo: 'Faltam poucos documentos',
+    paragrafo: `Ainda faltam ${p.pendentes} documento(s) para concluir sua admissão na vaga de ${p.cargo}. Leva só alguns minutos pelo link seguro abaixo.`,
+  });
 }

@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import {
@@ -7,6 +7,9 @@ import {
 } from '../criptografia/criptografia.service';
 import { diaCivil } from '../comum/datas';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
+import { urlBaseApp } from './constantes-email';
+import { interpretarCorpo } from './corpo-email';
+import { renderizarEmail } from './layout-email';
 import { mascaraEmail } from './mascara';
 import {
   ErroEnvioFatal,
@@ -63,8 +66,17 @@ export type MensagemPublica = {
 
 const MAX_TENTATIVAS = 5;
 
+const TESTE_CORPO = [
+  '# Tudo certo com o envio',
+  'Olá!',
+  'Se você leu esta mensagem, o envio de e-mails do Praxis RH está funcionando.',
+  '> Este é só um teste. Nenhuma ação é necessária.',
+].join('\n\n');
+
 @Injectable()
 export class MensagensService {
+  private readonly log = new Logger(MensagensService.name);
+
   constructor(
     private readonly tenant: TenantPrismaService,
     private readonly auditoria: AuditoriaService,
@@ -176,8 +188,8 @@ export class MensagensService {
     return this.encaminhar(escritorioId, usuarioId, {
       origem: 'TESTE',
       destinatario: destino,
-      assunto: 'Teste Praxis.rh',
-      corpo: 'Se você leu isto, o Resend está plugado.',
+      assunto: 'Teste de envio: Praxis RH',
+      corpo: TESTE_CORPO,
       aguardar: true,
     });
   }
@@ -261,7 +273,7 @@ export class MensagensService {
       await this.transporte.enviar({
         para: conteudo.destinatario,
         assunto: conteudo.assunto,
-        texto: conteudo.texto,
+        ...this.montarCorpo(conteudo.assunto, conteudo.texto),
       });
     } catch (e) {
       falha = e;
@@ -304,6 +316,24 @@ export class MensagensService {
       });
       return 'FALHA';
     });
+  }
+
+  // Falha de renderizacao nunca derruba o envio: cai para o texto puro guardado.
+  private montarCorpo(
+    assunto: string,
+    corpo: string,
+  ): { texto: string; html?: string } {
+    try {
+      const { html, texto } = renderizarEmail(
+        interpretarCorpo(corpo, assunto, urlBaseApp()),
+      );
+      return { html, texto };
+    } catch (e) {
+      this.log.warn(
+        `render de e-mail falhou, enviando texto puro: ${e instanceof Error ? e.message : 'erro'}`,
+      );
+      return { texto: corpo };
+    }
   }
 
   hoje(): string {
