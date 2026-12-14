@@ -1,14 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { diaCivil } from '../../../comum/datas';
-import { proximoDiaUtil } from '../../../dp/regras/dia-util';
+import { diasNaoUteisDoEscritorio } from '../../../dp/dias-nao-uteis';
+import { prazoEnvioCat } from '../../../dp/regras/prazo-cat';
 import { ModulosService } from '../../../modulos/modulos.service';
 import { TenantPrismaService } from '../../../prisma/tenant-prisma.service';
 import { tituloDaPendencia } from '../regras-pendencia';
 import type { ColetaPendencia, FontePendencia } from '../tipos';
 
 // Origem CAT_PRAZO (plano fase 2, task 10): CAT ainda nao enviada tem prazo no 1º dia
-// util apos a ocorrencia (regra da task 8, a mesma do dto). Enviar zera o filtro e a
-// reconciliacao resolve; nao ha feriado cadastrado ainda, entao o conjunto e so seg-sex.
+// util apos a ocorrencia (regra da task 8, a mesma do dto): sem fim de semana, feriado
+// nacional nem dia nao util do escritorio. Enviar zera o filtro e a reconciliacao resolve.
 const LIMITE_CATS = 200;
 
 @Injectable()
@@ -21,19 +22,26 @@ export class FonteCatPrazo implements FontePendencia {
   ) {}
 
   async coletar(escritorioId: string): Promise<ColetaPendencia> {
-    const linhas = await this.tenant.run(escritorioId, async (tx) => {
+    const coleta = await this.tenant.run(escritorioId, async (tx) => {
       if (!(await this.modulos.estaAtivo(tx, escritorioId, 'DP'))) return null;
-      return tx.cat.findMany({
+      const cats = await tx.cat.findMany({
         where: { escritorioId, enviadoEm: null },
         orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }],
         take: LIMITE_CATS + 1,
       });
+      const diasNaoUteis = await diasNaoUteisDoEscritorio(
+        tx,
+        escritorioId,
+        cats.map((c) => diaCivil(c.ocorridoEm)),
+      );
+      return { cats, diasNaoUteis };
     });
-    if (linhas === null) return { candidatos: [], completa: true };
+    if (coleta === null) return { candidatos: [], completa: true };
+    const { cats: linhas, diasNaoUteis } = coleta;
     const truncado = linhas.length > LIMITE_CATS;
     return {
       candidatos: linhas.slice(0, LIMITE_CATS).map((c) => {
-        const prazo = proximoDiaUtil(diaCivil(c.ocorridoEm), []);
+        const prazo = prazoEnvioCat(diaCivil(c.ocorridoEm), diasNaoUteis);
         return {
           chave: `CATPRAZO:${c.id}`,
           empresaClienteId: c.empresaClienteId,

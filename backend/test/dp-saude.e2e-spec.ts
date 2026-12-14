@@ -759,6 +759,36 @@ describe('ASO (task 3: cifracao e correcao por append)', () => {
     expect(bruto[0].naturezaCifrada).not.toContain('Queda de escada');
   });
 
+  it('prazo da CAT pula feriado nacional e dia nao util do escritorio', async () => {
+    const natal = corpo<CatDto>(
+      await enviar('post', '/dp/cats', adminA, {
+        vinculoId: vinculoA1,
+        ocorridoEm: '2026-12-24T09:00',
+        tipo: 'TRABALHO',
+        natureza: 'Corte na mao',
+      }).expect(201),
+    );
+    expect(natal.prazoEnvio).toBe('2026-12-28');
+    await tenant.run(escritorioA, (tx) =>
+      tx.diaNaoUtil.create({
+        data: {
+          escritorioId: escritorioA,
+          dia: new Date('2026-12-29T00:00:00Z'),
+          nome: 'Ponte de fim de ano',
+        },
+      }),
+    );
+    const ponte = corpo<CatDto>(
+      await enviar('post', '/dp/cats', adminA, {
+        vinculoId: vinculoA1,
+        ocorridoEm: '2026-12-28T09:00',
+        tipo: 'TRABALHO',
+        natureza: 'Corte na mao',
+      }).expect(201),
+    );
+    expect(ponte.prazoEnvio).toBe('2026-12-30');
+  });
+
   it('natureza com conteudo clinico e rejeitada', async () => {
     const res = await enviar('post', '/dp/cats', adminA, {
       vinculoId: vinculoA1,
