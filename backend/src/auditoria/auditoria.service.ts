@@ -24,6 +24,7 @@ export const ACOES = [
   'LEU',
   'REGISTROU',
   'EXCECAO',
+  'ASSINOU',
 ] as const;
 export const RECURSOS = [
   'Escritorio',

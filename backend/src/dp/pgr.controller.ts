@@ -13,6 +13,7 @@ import {
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { Papeis } from '../auth/papeis';
 import { gravarFolha } from '../folha/gravacao-folha';
+import { AssinarDto } from './dto-assinatura';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { AtualizarPgrDto, CriarPgrDto, ListarPgrDto } from './dto-pgr';
@@ -46,6 +47,31 @@ export class PgrController {
   ) {
     return gravarFolha(this.tenant, ator, (tx) =>
       this.pgr.atualizar(tx, ator, id, dto),
+    );
+  }
+
+  @Post(':id/assinar')
+  @Header('Cache-Control', 'no-store')
+  assinar(
+    @UsuarioAtual() ator: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AssinarDto,
+  ) {
+    return gravarFolha(this.tenant, ator, (tx) =>
+      this.pgr.assinar(tx, ator, id, dto.hashConteudo),
+    );
+  }
+
+  @Get(':id/assinatura')
+  @Header('Cache-Control', 'no-store')
+  assinatura(
+    @UsuarioAtual() ator: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.tenant.run(
+      ator.escritorioId,
+      (tx) => this.pgr.assinatura(tx, ator, id),
+      { usuarioId: ator.usuarioId },
     );
   }
 
