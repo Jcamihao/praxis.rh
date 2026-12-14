@@ -6,9 +6,9 @@ Documentos de origem: `../../rh-pesquisa/validation-report.md` (veredito Fraco e
 
 ## 1. Objetivo
 
-Construir a primeira versão real do `praxis.rh` para que um escritório de contabilidade rode admissões de empresas-clientes e a pessoa que cuida do RH desse escritório vá testando cada versão que sair.
+Construir a primeira versão real do `praxis.rh` para que uma conta rode as admissões das suas empresas e a pessoa de RH da conta vá testando cada versão que sair.
 
-A hipótese a testar (do relatório de validação): escritórios de contabilidade que fazem a admissão de funcionários para várias PMEs pagarão uma mensalidade para receber os documentos do candidato completos e legíveis antes do primeiro dia de trabalho, sem cobrar por WhatsApp e sem redigitar no sistema de folha.
+Hipótese antiga (relatório de validação, não é mais o posicionamento): escritórios de contabilidade que fazem a admissão de funcionários para várias empresas pagariam uma mensalidade para receber os documentos do candidato completos e legíveis antes do primeiro dia de trabalho, sem cobrar por WhatsApp e sem redigitar no sistema de folha.
 
 O produto ainda não passou da fase de descoberta: o veredito é Fraco, e quem opera o DP não foi ouvido. Por isso a v1 é pequena e descartável nas partes que dependem de resposta do DP (campos do candidato, lista de documentos, formato de exportação).
 

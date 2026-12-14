@@ -8,7 +8,7 @@ Contrato de rotas, campos e erros: `docs/CONTRATO-R1.md`. Cada ação abaixo apo
 
 - Preto `#0B0B0C`, branco e azul céu `#38B6FF`.
 - Fontes: Red Hat Display (títulos) e Red Hat Text (texto corrido).
-- Tom: direto e claro, frase curta, sem jargão. Quem usa o painel é a pessoa de RH do escritório de contabilidade. Quem usa a área do candidato é uma pessoa que talvez use só o celular.
+- Tom: direto e claro, frase curta, sem jargão. Quem usa o painel é a pessoa de RH da conta. Quem usa a área do candidato é uma pessoa que talvez use só o celular.
 
 ## 1. Área do painel (analista e administrador)
 

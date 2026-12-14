@@ -4,7 +4,13 @@ Este documento descreve como o app é feito. Para rodar, veja o `README.md` da r
 
 ## 1. O que é
 
-Um sistema de RH **geral** para empresas (posicionamento corrigido pelo dono em 2026-12-07; antes a hipótese era "o cliente que paga é o escritório contábil"). A empresa assina o produto e usa o seu DP; perfis que gerenciam várias empresas (contabilidade, consultoria, grupo) são um caso de uso do multi-tenant, não o centro do produto. Hoje o recorte é de admissão digital, pessoas, ponto, ausências e lembretes (Starter Pack). Folha e DP completo vêm depois, como módulos opcionais assináveis.
+Um sistema de RH **geral** para empresas (posicionamento definido pelo dono em 2026-12-07). A empresa assina o produto e usa o seu DP; grupos com várias empresas são um caso de uso do multi-tenant, não o centro do produto. Hoje o recorte é de admissão digital, pessoas, ponto, ausências e lembretes (Starter Pack). Folha e DP completo vêm depois, como módulos opcionais assináveis.
+
+**Glossário**
+
+- Conta (no código: `Escritorio`/`escritorioId`) = a empresa que assina o produto e é a fronteira de isolamento de dados.
+- Empresa (`EmpresaCliente`) = o empregador (CNPJ) de cada vínculo; uma conta pode ter mais de uma (grupo/filiais).
+- Contador = consultor externo que valida regras fiscais da folha, não é usuário do app.
 
 ## 2. Arquitetura
 
@@ -23,7 +29,7 @@ navegador ──► frontend (Angular 20, /app/) ──► backend (NestJS 11) �
 
 ## 3. Módulos de produto
 
-Cada escritório liga os módulos que contratou (`@RequerModulo` no backend, `exigeModulo` no front, vindo de `GET /auth/eu`).
+Cada conta liga os módulos que contratou (`@RequerModulo` no backend, `exigeModulo` no front, vindo de `GET /auth/eu`).
 
 | Módulo | O que entrega | Contrato |
 |---|---|---|

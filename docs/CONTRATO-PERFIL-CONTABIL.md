@@ -2,6 +2,9 @@
 
 Data: 2026-12-09. Branch `feat/perfil-contabil`. Dono do campo: Conectores (item 17). A Task 13 da folha só lê.
 
+> Perfil contábil = perfil fiscal da empresa (regime, FAP, faixas); o nome é histórico.
+> Arquivo, rota e campos mantêm o nome original.
+
 ## Rota
 
 `PUT /empresas/:id/perfil-contabil`. Só ADMIN (ANALISTA = 403). Módulo ADMISSAO (herdado do controller). CSRF e cookie de sessão como nas demais rotas de escrita.

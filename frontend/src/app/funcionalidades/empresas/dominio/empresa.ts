@@ -1,4 +1,4 @@
-/** Empresa-cliente (CONTRATO-R1 §3.1). O CNPJ chega só com dígitos. */
+/** Empresa do grupo (CONTRATO-R1 §3.1). O CNPJ chega só com dígitos. */
 export type Empresa = {
   id: string;
   nome: string;

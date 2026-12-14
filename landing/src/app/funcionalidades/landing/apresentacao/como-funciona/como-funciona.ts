@@ -27,7 +27,7 @@ export class ComoFunciona {
     {
       titulo: 'Contrate sem papel',
       descricao:
-        'Cadastre o candidato e gere um link. Ele preenche os próprios dados e anexa os documentos pelo celular ou computador, sem precisar ir ao escritório.',
+        'Cadastre o candidato e gere um link. Ele preenche os próprios dados e anexa os documentos pelo celular ou computador, sem precisar ir até a empresa.',
     },
     {
       titulo: 'Confira e conclua',

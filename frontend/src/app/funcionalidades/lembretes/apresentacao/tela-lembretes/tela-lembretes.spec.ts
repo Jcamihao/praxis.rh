@@ -288,7 +288,7 @@ describe('TelaLembretes', () => {
       'Você não pode apagar este lembrete',
     );
     expect(dialogo?.textContent).toContain(
-      'Só quem criou o lembrete ou o administrador do escritório pode apagar.',
+      'Só quem criou o lembrete ou o administrador da empresa pode apagar.',
     );
     expect(dialogo?.textContent).toContain(
       'Se ele não serve mais, marque como concluído.',

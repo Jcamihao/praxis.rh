@@ -89,7 +89,7 @@ describe('TelaFeriados', () => {
     const { elemento } = await montar();
     expect(elemento.querySelector('h1')?.textContent).toContain('Feriados');
     expect(elemento.textContent).toContain(
-      'Feriados e dias sem expediente. Valem para o escritório inteiro.',
+      'Feriados e dias sem expediente. Valem para toda a empresa.',
     );
     expect(elemento.textContent).toContain(
       'Quem trabalhar num feriado ganha crédito no banco de horas.',
