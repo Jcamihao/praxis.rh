@@ -19,7 +19,7 @@ describe('TelaSemAcesso', () => {
       'Este módulo não está no seu plano.',
     );
     expect(tela.textContent).toContain(
-      'Fale com o administrador do escritório.',
+      'Fale com o administrador da sua empresa.',
     );
     const voltar = tela.querySelector<HTMLAnchorElement>('a.inicio')!;
     expect(voltar.textContent?.trim()).toBe('Voltar ao Início');

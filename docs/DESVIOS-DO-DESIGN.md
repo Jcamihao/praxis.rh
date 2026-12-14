@@ -175,7 +175,7 @@ Portado de `praxis.rh Admissão · Painel.dc.html` (seção LOGIN): painel preto
 | Bloqueio por excesso de tentativas só aparece quando a API responde 429; o tempo vem do `Retry-After` (segundos até 59, depois em minutos), e o botão volta sozinho ao fim da espera. | O protótipo fixa "12 minutos"; aqui o valor é o real. |
 | Sessão vencida aparece com `?sessao=vencida`, que o interceptor passou a enviar quando a renovação falha. | O protótipo só simula o estado; aqui ele precisa de gatilho real. |
 | `cqw` no título usa o contêiner da tela (`container-type: inline-size`). | Mesmo valor do protótipo, sem depender do tamanho da janela. |
-| Texto "Admissão digital para escritórios de contabilidade." mantido como no design. | Decisão aberta do dono: o produto agora é RH para empresas em geral. |
+| Texto "Admissão digital para escritórios de contabilidade." trocado por "Gestão de RH, módulo por módulo.". | Decidido pelo dono em 2026-12-14: RH para empresas em geral, não escritório de contabilidade. |
 | Removida a lista de 4 passos do painel antigo. | Não existe no protótipo. |
 
 ## Menu da conta (avatar)

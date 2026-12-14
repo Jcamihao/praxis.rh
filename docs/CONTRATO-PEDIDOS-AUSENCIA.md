@@ -32,7 +32,7 @@ DTO ganha `origem`, `decididoEm` (ou nulo) e `motivoRecusa` (decifrado, ou nulo;
 
 ## 4. Decisões minhas para o dono revisar
 
-1. Pedido é feito pela equipe do escritório (o colaborador não tem login); aprovar e recusar são do ADMIN e do ANALISTA.
+1. Pedido é feito pela equipe de RH da conta (o colaborador não tem login); aprovar e recusar são do ADMIN e do ANALISTA.
 2. Pedido não bloqueia o período; a sobreposição só vale na aprovação.
 3. Desfazer só antes do início do período.
 4. Saldo exibido é a soma dos períodos aquisitivos abertos, em dias.

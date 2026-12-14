@@ -4,7 +4,7 @@ Fatia pedida pelo dono em 2026-12-05 (roteiro: Indicadores, **Lembretes**, Pesso
 
 ## 1. O que é
 
-Lembrete é uma tarefa curta com data, criada pela equipe do escritório ("cobrar RG da Ana", "ligar para a empresa X"), opcionalmente ligada a uma admissão. Não há disparo automático por cron (sem job): o lembrete aparece na lista e no resumo. Isso é decisão de produto minha, a revisar pelo dono (seção 6). Mudança de 2026-12-09 (mensageria M3): `POST /lembretes/avisar-vencidos` passou a enviar e-mail manual, agregado por usuário, sobre os vencidos — continuo sem cron.
+Lembrete é uma tarefa curta com data, criada pela equipe de RH da conta ("cobrar RG da Ana", "ligar para a empresa X"), opcionalmente ligada a uma admissão. Não há disparo automático por cron (sem job): o lembrete aparece na lista e no resumo. Isso é decisão de produto minha, a revisar pelo dono (seção 6). Mudança de 2026-12-09 (mensageria M3): `POST /lembretes/avisar-vencidos` passou a enviar e-mail manual, agregado por usuário, sobre os vencidos — continuo sem cron.
 
 ## 2. Modelo (tabela `Lembrete`)
 

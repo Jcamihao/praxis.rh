@@ -1,6 +1,6 @@
 # praxis.rh
 
-RH digital para empresas, da Praxis. O escritório conduz admissões, pessoas, ponto, ausências, folha de pagamento e rotinas de DP (saúde ocupacional, afastamentos) das empresas-cliente, e o candidato envia dados e documentos por um link no celular. Cada módulo liga e desliga conforme o que o cliente contrata.
+RH digital para empresas, da Praxis. A equipe de RH da conta conduz admissões, pessoas, ponto, ausências, folha de pagamento e rotinas de DP (saúde ocupacional, afastamentos) das empresas da conta, e o candidato envia dados e documentos por um link no celular. Cada módulo liga e desliga conforme o que o cliente contrata.
 
 O projeto tem quatro partes, todas ligadas a partir desta pasta:
 
@@ -19,12 +19,12 @@ O projeto tem quatro partes, todas ligadas a partir desta pasta:
 ```
 npm run setup
 npm run dev
-npm run escritorio:criar -- --nome "Meu escritório" --email "admin@exemplo.com" --nome-admin "Seu nome"
+npm run escritorio:criar -- --nome "Minha empresa" --email "admin@exemplo.com" --nome-admin "Seu nome"
 ```
 
 1. `npm run setup` cria o `.env` (com chave mestra e segredo de sessão gerados na hora), instala as dependências do backend e do front, sobe o Postgres e aplica as migrations.
 2. `npm run dev` sobe o banco, aplica migrations pendentes e liga backend e front lado a lado. O app abre em **http://localhost:4200/** (a API fica em http://localhost:3000). Ctrl+C derruba os dois.
-3. `npm run escritorio:criar` cria o escritório e o primeiro administrador. Não existe cadastro público de escritório. A senha é pedida no terminal (ou vem de `PRAXIS_RH_ADMIN_SENHA`) e nunca aparece na tela.
+3. `npm run escritorio:criar` cria o escritório e o primeiro administrador. Não existe cadastro público de conta. A senha é pedida no terminal (ou vem de `PRAXIS_RH_ADMIN_SENHA`) e nunca aparece na tela.
 
 Depois entre em http://localhost:4200/ com o e-mail e a senha do administrador.
 
@@ -39,11 +39,11 @@ Para subir banco, migrations, backend e front sem instalar nada além do Docker:
 npm run docker:up
 ```
 
-O app abre em **http://localhost:8080/** (troque a porta com `PRAXIS_RH_PORTA_APP` no `.env`). O front e a API ficam na mesma origem, porque os cookies de sessão são `SameSite=Strict`. Para criar o primeiro escritório use o mesmo `npm run escritorio:criar`, que fala com o banco pela porta 5437. Para derrubar: `npm run docker:down`. Para ver os logs: `npm run docker:logs`.
+O app abre em **http://localhost:8080/** (troque a porta com `PRAXIS_RH_PORTA_APP` no `.env`). O front e a API ficam na mesma origem, porque os cookies de sessão são `SameSite=Strict`. Para criar a primeira conta use o mesmo `npm run escritorio:criar`, que fala com o banco pela porta 5437. Para derrubar: `npm run docker:down`. Para ver os logs: `npm run docker:logs`.
 
 ## Início e configurações de admissões
 
-O painel de admissões inclui uma página de início com indicadores, filtros, fila, andamento mensal, exportações da semana e resumo por empresa. O menu da conta dá acesso às configurações de lembretes e ao histórico, exclusivos para administradores do escritório com o módulo de Admissão ativo. O histórico mostra os últimos 30 dias.
+O painel de admissões inclui uma página de início com indicadores, filtros, fila, andamento mensal, exportações da semana e resumo por empresa. O menu da conta dá acesso às configurações de lembretes e ao histórico, exclusivos para administradores da conta com o módulo de Admissão ativo. O histórico mostra os últimos 30 dias.
 
 As regras de lembretes são armazenadas, mas **o envio automático e o envio de teste ainda não foram implementados**. A tela informa essa limitação; ativar uma regra não envia mensagens. As imagens em `infra-vps` são identificadas por tags; a VPS de teste ainda precisa de acesso ao registro privado antes de poder atualizar dessa forma.
 
