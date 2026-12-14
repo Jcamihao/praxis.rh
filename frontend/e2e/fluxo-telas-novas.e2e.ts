@@ -125,7 +125,7 @@ test('Lembretes: apagar o lembrete de outra pessoa mostra o aviso do design', as
     .click();
   await expect(dialogo).toContainText('Você não pode apagar este lembrete');
   await expect(dialogo).toContainText(
-    'Só quem criou o lembrete ou o administrador do escritório pode apagar.',
+    'Só quem criou o lembrete ou o administrador da empresa pode apagar.',
   );
   await dialogo.getByRole('button', { name: 'Marcar como concluído' }).click();
   await expect(page.getByText('Lembrete concluído.')).toBeVisible();
@@ -159,7 +159,7 @@ test('Pessoa nova e detalhe: cadastra com vínculo e abre o detalhe', async ({
   await expect(page.getByLabel('CPF')).toHaveValue('390.533.447-05');
   await page.getByLabel(/^Telefone/).fill('11977332190');
   await expect(page.getByLabel(/^Telefone/)).toHaveValue('(11) 97733-2190');
-  await page.getByLabel('Empresa-cliente').selectOption({ label: empresa });
+  await page.getByLabel('Empresa', { exact: true }).selectOption({ label: empresa });
   await page.getByLabel('Cargo').fill('Analista de RH');
   await page.getByLabel(/^Área/).fill('Comercial');
   await page.getByLabel('Data de admissão').fill('15122026');
@@ -203,7 +203,7 @@ test('Pessoa nova e detalhe: cadastra com vínculo e abre o detalhe', async ({
   await page.getByRole('button', { name: 'Novo vínculo' }).click();
   await botao(page, 'Criar vínculo').click();
   await expect(page.getByText('Escolha a empresa.')).toBeVisible();
-  await page.getByLabel('Empresa-cliente').selectOption({ label: empresa });
+  await page.getByLabel('Empresa', { exact: true }).selectOption({ label: empresa });
   await page.getByLabel('Cargo').fill('Coordenadora');
   await page.getByLabel(/^Área/).fill('Pessoas');
   await page.getByLabel('Data de admissão').fill('16122026');

@@ -134,4 +134,4 @@ Regras aplicadas: erro diz o que fazer e nunca repete o valor digitado; botão d
 
 ### Não mexi (decisão do dono)
 
-- Painel do login: "Admissão digital para escritórios de contabilidade." Está desalinhado com a decisão de 2026-11-30 (RH para empresas em geral); troca de posicionamento, não de tom.
+- Painel do login: "Admissão digital para escritórios de contabilidade." Resolvido em 2026-12-14: trocado por "Gestão de RH, módulo por módulo.". Estava desalinhado com a decisão de 2026-11-30 (RH para empresas em geral); troca de posicionamento, não de tom.

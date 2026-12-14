@@ -220,7 +220,7 @@ describe('TelaPessoaNova', () => {
       'CPF',
       'Telefone (opcional)',
       'E-mail (opcional)',
-      'Empresa-cliente',
+      'Empresa',
       'Cargo',
       'Área 0/60',
       'Gestor (opcional)',

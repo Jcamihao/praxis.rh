@@ -16,7 +16,7 @@
     @if (servico.empresas().length) {
       <label class="empresa">
         <prax-icone nome="empresas" />
-        <select aria-label="Empresa-cliente" (change)="escolherEmpresa($event)">
+        <select aria-label="Empresa" (change)="escolherEmpresa($event)">
           @for (empresa of servico.empresas(); track empresa.id) {
             <option
               [value]="empresa.id"

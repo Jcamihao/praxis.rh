@@ -97,7 +97,7 @@ describe('TelaListaAdmissoes', () => {
   it('abre listando sem termo na página 1', async () => {
     const { elemento, estabilizar, texto } = montar();
     expect(elemento.querySelector('.subtitulo')?.textContent?.trim()).toBe(
-      'Admissões de todas as empresas-clientes.',
+      'Admissões de todas as empresas.',
     );
     await estabilizar();
 
@@ -137,7 +137,7 @@ describe('TelaListaAdmissoes', () => {
 
     expect(texto()).toContain('Nenhuma admissão ainda. Crie a primeira.');
     expect(elemento.querySelector('.subtitulo')?.textContent?.trim()).toBe(
-      'Admissões de todas as empresas-clientes.',
+      'Admissões de todas as empresas.',
     );
     expect(elemento.querySelector('a[href="/admissoes/nova"]')).toBeTruthy();
   });
@@ -150,7 +150,7 @@ describe('TelaListaAdmissoes', () => {
     await t.estabilizar();
 
     expect(t.elemento.querySelector('.subtitulo')?.textContent?.trim()).toBe(
-      'Admissões de todas as empresas-clientes.',
+      'Admissões de todas as empresas.',
     );
 
     const alerta = t.elemento.querySelector('[role="alert"]');

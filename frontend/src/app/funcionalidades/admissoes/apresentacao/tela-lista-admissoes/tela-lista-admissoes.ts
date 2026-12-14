@@ -90,10 +90,10 @@ export class TelaListaAdmissoes {
   });
   protected readonly subtitulo = computed(() => {
     if (this.carregando() || this.erro()) {
-      return 'Admissões de todas as empresas-clientes.';
+      return 'Admissões de todas as empresas.';
     }
     const total = this.totalGeral() ?? this.total();
-    if (total === 0) return 'Admissões de todas as empresas-clientes.';
+    if (total === 0) return 'Admissões de todas as empresas.';
 
     const quantidade = pluralizar(total, 'admissão', 'admissões');
     const itens = this.itensSemFiltro();

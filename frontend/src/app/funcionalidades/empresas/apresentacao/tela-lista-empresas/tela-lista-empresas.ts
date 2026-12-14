@@ -29,8 +29,8 @@ export class TelaListaEmpresas {
 
   protected readonly subtitulo = computed(() =>
     this.servico.carregando() || this.servico.erro() !== null
-      ? 'Empresas-clientes do escritório.'
-      : `${pluralizar(this.servico.total(), 'empresa-cliente', 'empresas-clientes')}.`,
+      ? 'Empresas do grupo.'
+      : `${pluralizar(this.servico.total(), 'empresa', 'empresas')} do grupo.`,
   );
 
   constructor() {
