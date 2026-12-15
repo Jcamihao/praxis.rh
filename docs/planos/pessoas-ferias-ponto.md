@@ -8,8 +8,8 @@ Detalhe: `docs/CONTRATO-PESSOAS.md`, `docs/CONTRATO-FERIAS.md`, `docs/CONTRATO-P
 - Ponto: registro manual interno, banco de horas gerencial, jornada, feriados, pendências. **Não é REP.**
 - Indicadores e painel de Início.
 
-## Começado
-- **Perfil 360** (conector 15): branch `feat/perfil-360-panorama` aberta, sem commits.
+## Pronto na develop (fora de produção)
+- **Perfil 360** (conector 15): backend integrado na develop (`GET /pessoas/:id/panorama`, merge `388bec8`), fora de produção, sem tela.
 
 ## Aberto
 - Ponto batido pelo colaborador: **bloqueado até validação jurídica** (Portaria MTP 671/2021; texto não conferido). Exige horário de servidor e origem nova.
