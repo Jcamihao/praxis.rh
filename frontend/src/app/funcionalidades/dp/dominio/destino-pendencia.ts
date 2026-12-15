@@ -53,5 +53,9 @@ export function destinoDaPendencia(
       return { rotulo: 'Ver CAT', rota: '/dp/cat', consulta: null };
     case 'AUSENCIA_EM_FERIAS':
       return { rotulo: 'Ver ausências', rota: '/ausencias', consulta: null };
+    case 'FOLHA_MESTRE_INCOMPLETO':
+      // A tela do mestre de folha e o projeto das telas do dono (fora do 16b): sem
+      // destino ate la, a caixa mostra so o rotulo de origem.
+      return null;
   }
 }

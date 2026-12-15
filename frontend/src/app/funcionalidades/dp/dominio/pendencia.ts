@@ -7,6 +7,7 @@ export const ORIGENS_PENDENCIA = [
   'ASO_RETORNO',
   'CAT_PRAZO',
   'AUSENCIA_EM_FERIAS',
+  'FOLHA_MESTRE_INCOMPLETO',
 ] as const;
 export type OrigemPendencia = (typeof ORIGENS_PENDENCIA)[number];
 
@@ -54,6 +55,7 @@ export const ROTULOS_ORIGEM: Record<OrigemPendencia, string> = {
   ASO_RETORNO: 'ASO de retorno pendente',
   CAT_PRAZO: 'Prazo da CAT perto',
   AUSENCIA_EM_FERIAS: 'Ausência dentro de férias',
+  FOLHA_MESTRE_INCOMPLETO: 'Mestre de folha incompleto',
 };
 
 export const ROTULOS_ESTADO_PENDENCIA: Record<EstadoPendencia, string> = {
