@@ -31,6 +31,8 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     PainelHojeService,
     BancoHorasService,
     PendenciasService,
+    // Perfil 360 (P2): o panorama so consome mes(), que nao audita nem grava.
+    MarcacoesService,
   ],
 })
 export class PontoModule {}
