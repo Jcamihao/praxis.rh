@@ -219,3 +219,14 @@ export class GravarMestreDto {
   @IsUUID('all', { message: 'convencaoFolhaId invalido' })
   convencaoFolhaId?: string | null;
 }
+
+// POST /folha/mestres (16b): mestre nasce da admissao do vinculo. O cbo e o unico dado obrigatorio
+// que nem o candidato nem a empresa guardam: quem gera fornece (decisao D1 do contrato).
+export class GerarMestreDto {
+  @IsUUID('all', { message: 'vinculoId invalido' })
+  vinculoId!: string;
+
+  @Transform(aparado)
+  @Matches(/^\d{6}$/, { message: 'cbo invalido' })
+  cbo!: string;
+}

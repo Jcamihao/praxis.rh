@@ -7,6 +7,7 @@ export const ORIGENS_PENDENCIA = [
   'ASO_RETORNO',
   'CAT_PRAZO',
   'AUSENCIA_EM_FERIAS',
+  'FOLHA_MESTRE_INCOMPLETO',
 ] as const;
 export type OrigemPendencia = (typeof ORIGENS_PENDENCIA)[number];
 

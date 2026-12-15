@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
@@ -12,13 +13,20 @@ import {
   CriptografiaService,
 } from '../criptografia/criptografia.service';
 import { diaCivil } from '../comum/datas';
+import { FolhaCandidatoRepositorio } from '../pessoas/folha-candidato.repositorio';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { gravarFolha } from './gravacao-folha';
-import { DependenteDto, GravarMestreDto, PencaoDto } from './mestre-dto';
+import {
+  DependenteDto,
+  GerarMestreDto,
+  GravarMestreDto,
+  PencaoDto,
+} from './mestre-dto';
 import { RELOGIO, type Relogio } from './relogio';
 
 // Mestre de folha: o cadastro que o motor le (design, secao 6). Regras deste service:
 // - PUT upserta o mestre do vinculo e AUDITA (CRIOU/ALTEROU); leitura de mestre alheio audita LEU.
+// - POST gera o mestre da admissao (16b): prefill do candidato; mestre ja existente e o PUT que edita.
 // - Salario e historico por vigencia: nunca sobrescreve; PUT fecha a aberta no dia anterior.
 // - Cifragem com AAD canônico por linha: salario, pencao, dados bancarios, nome/CPF de dependente.
 // - DELETE nao existe: vigencia e dependente se encerram com `ate` (historico e auditavel).
@@ -73,6 +81,10 @@ export type MestrePublico = {
   dependentes: DependentePublico[];
 };
 
+// Resposta do POST gerador (16b): o mesmo payload do GET + o que falta confirmar no PUT,
+// em ordem fixa: salario, banco, dependentes (contrato 16b).
+export type MestreGerado = MestrePublico & { faltando: string[] };
+
 const dia = (iso: string): Date => new Date(`${iso}T00:00:00.000Z`);
 const UM_DIA_MS = 86_400_000;
 
@@ -99,6 +111,7 @@ export class MestresService {
     private readonly auditoria: AuditoriaService,
     private readonly criptografia: CriptografiaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
+    private readonly folhaCandidatos: FolhaCandidatoRepositorio,
   ) {}
 
   async obter(
@@ -133,11 +146,127 @@ export class MestresService {
     );
   }
 
+  // POST /folha/mestres (16b): mestre do vinculo nasce da admissao da pessoa. Sem mestre ainda
+  // (409: a edicao e o PUT) e so com admissao COMPLETA/EXPORTADA da mesma pessoa + empresa do
+  // vinculo o prefill do candidato e lido: sem ela o mestre sai so com o cbo (o vinculo pode ter
+  // nascido fora da admissao — nao e erro). Salario nunca vem do candidato: `faltando` orienta.
+  async gerar(
+    escritorioId: string,
+    usuarioId: string,
+    dto: GerarMestreDto,
+  ): Promise<MestreGerado> {
+    const contexto = await this.tenant.run(
+      escritorioId,
+      async (tx) => {
+        const vinculo = await tx.vinculo.findFirst({
+          where: { id: dto.vinculoId, escritorioId },
+          select: {
+            pessoaId: true,
+            empresaClienteId: true,
+            dataAdmissao: true,
+          },
+        });
+        if (!vinculo) throw new NotFoundException('vinculo nao encontrado');
+        const existente = await tx.mestreFolha.findUnique({
+          where: {
+            vinculoId_escritorioId: { vinculoId: dto.vinculoId, escritorioId },
+          },
+          select: { id: true },
+        });
+        if (existente) throw new ConflictException('mestre ja existe');
+        // Mais recente por completaEm; amarra pessoa + empresa do vinculo: admissao de outra
+        // pessoa ou de outra empresa nao e lida.
+        const admissao = await tx.admissao.findFirst({
+          where: {
+            escritorioId,
+            pessoaId: vinculo.pessoaId,
+            empresaClienteId: vinculo.empresaClienteId,
+            status: { in: ['COMPLETA', 'EXPORTADA'] },
+            dataInicio: { lte: this.relogio() },
+          },
+          orderBy: { completaEm: 'desc' },
+          select: { id: true },
+        });
+        if (!admissao) return { vinculo, dados: null, convencaoFolhaId: null };
+        const dados = await this.folhaCandidatos.ler(
+          tx,
+          escritorioId,
+          vinculo.pessoaId,
+        );
+        // Convencao padrao da empresa (perfil contabil, item 17): so vale se existir no mesmo
+        // escritorio e for da empresa do vinculo — a mesma checagem que o PUT faria.
+        const empresa = await tx.empresaCliente.findFirst({
+          where: { id: vinculo.empresaClienteId, escritorioId },
+          select: { convencaoPadraoId: true },
+        });
+        const convenio = empresa?.convencaoPadraoId
+          ? await tx.convencaoFolha.findFirst({
+              where: {
+                id: empresa.convencaoPadraoId,
+                escritorioId,
+                empresaClienteId: vinculo.empresaClienteId,
+              },
+              select: { id: true },
+            })
+          : null;
+        return { vinculo, dados, convencaoFolhaId: convenio?.id ?? null };
+      },
+      { usuarioId },
+    );
+
+    // Dependentes do candidato entram com flags falsas e desde = admissao (D2): quem confirma
+    // IRRF/salario-familia no PUT e o contador. cpf invalido nao tem destino: fica de fora.
+    const desde = diaCivil(contexto.vinculo.dataAdmissao);
+    const dependentes = (contexto.dados?.dependentes ?? [])
+      .filter((d) => /^\d{11}$/.test(d.cpf))
+      .map((d) => ({
+        nome: d.nome,
+        cpf: d.cpf,
+        paraIrrf: false,
+        paraSalarioFamilia: false,
+        desde,
+      }));
+    const banco = contexto.dados?.banco ?? null;
+    const gravado = await this.gravar(
+      escritorioId,
+      usuarioId,
+      dto.vinculoId,
+      {
+        cbo: dto.cbo,
+        // `tipo` da conta do candidato nao tem destino no mestre e e IGNORADO (D4); o PUT reescreve
+        // tudo que sair daqui — o caminho de gravacao/cifragem/auditoria e o mesmo do PUT.
+        ...(banco
+          ? {
+              dadosBancarios: {
+                banco: banco.banco,
+                agencia: banco.agencia,
+                conta: banco.conta,
+              },
+            }
+          : {}),
+        ...(contexto.convencaoFolhaId
+          ? { convencaoFolhaId: contexto.convencaoFolhaId }
+          : {}),
+        ...(dependentes.length > 0 ? { dependentes } : {}),
+      },
+      // 16b: create-only. A checagem la de cima e caminho rapido; o 409 atomico e o deste
+      // modo, lido depois do lock do vinculo na transacao de gravacao (revisor, item 1).
+      { somenteCriar: true },
+    );
+    // Ordem fixa (contrato): salario sempre falta nesta rota; banco quando o candidato nao tem;
+    // dependentes so quando declarados entraram com flags falsas (ausencia nao e pendencia).
+    const faltando = ['salario'];
+    if (!banco) faltando.push('banco');
+    if (dependentes.length > 0) faltando.push('dependentes');
+    return { ...gravado, faltando };
+  }
+
   async gravar(
     escritorioId: string,
     usuarioId: string,
     vinculoId: string,
     dto: GravarMestreDto,
+    modo?: { somenteCriar?: boolean },
   ): Promise<MestrePublico> {
     return gravarFolha(this.tenant, { escritorioId, usuarioId }, async (tx) => {
       // A cifra usa o id definitivo do mestre, inclusive na primeira gravação concorrente.
@@ -168,6 +297,11 @@ export class MestresService {
         where: { vinculoId_escritorioId: { vinculoId, escritorioId } },
         select: { id: true },
       });
+      // 16b create-only: ja estamos DENTRO do lock do vinculo (FOR NO KEY UPDATE acima), entao
+      // esta leitura ve o commit do concorrente. POST duplo: o primeiro cria, o segundo 409 —
+      // nunca ALTEROU silencioso nem dependencia de janela entre transacoes (revisor, item 1).
+      if (existente && modo?.somenteCriar)
+        throw new ConflictException('mestre ja existe');
       const mestreId = existente?.id ?? randomUUID();
 
       const campos = {

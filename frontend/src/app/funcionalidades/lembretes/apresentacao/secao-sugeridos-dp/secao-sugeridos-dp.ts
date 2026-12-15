@@ -40,6 +40,7 @@ const ICONE_POR_ORIGEM: Record<OrigemPendencia, NomeIcone> = {
   ASO_RETORNO: 'file-plus',
   CAT_PRAZO: 'triangle-alert',
   AUSENCIA_EM_FERIAS: 'ausencias',
+  FOLHA_MESTRE_INCOMPLETO: 'wallet',
 };
 
 /** Lembretes sugeridos pelo DP (ASO a vencer, CAT, etc.): aceitar vira lembrete, dispensar tira da fila. */

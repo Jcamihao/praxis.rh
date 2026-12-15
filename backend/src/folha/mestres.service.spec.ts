@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -37,6 +38,9 @@ type Mock = jest.Mock<[Reg], Promise<unknown>>;
 const mock = (): Mock => jest.fn() as Mock;
 type FalsoTx = {
   $queryRaw: jest.Mock<Promise<unknown>, [TemplateStringsArray, ...string[]]>;
+  vinculo: { findFirst: Mock };
+  admissao: { findFirst: Mock };
+  empresaCliente: { findFirst: Mock };
   mestreFolha: { findUnique: Mock; upsert: Mock; findUniqueOrThrow: Mock };
   salarioVigencia: { findFirst: Mock; update: Mock; create: Mock };
   dependenteFolha: {
@@ -78,6 +82,9 @@ function linhaMestre(overrides: Reg = {}): Reg {
 function txFalso(): FalsoTx {
   const tx: FalsoTx = {
     $queryRaw: mock(),
+    vinculo: { findFirst: mock() },
+    admissao: { findFirst: mock() },
+    empresaCliente: { findFirst: mock() },
     mestreFolha: {
       findUnique: mock(),
       upsert: mock(),
@@ -117,10 +124,30 @@ function txFalso(): FalsoTx {
   tx.dependenteFolha.create.mockResolvedValue(null);
   tx.dependenteFolha.updateMany.mockResolvedValue({ count: 0 });
   tx.convencaoFolha.findFirst.mockResolvedValue(null);
+  // So o gerador da admissao (16b) le estes tres; os testes de gravar nao dependem deles.
+  tx.vinculo.findFirst.mockResolvedValue({
+    pessoaId: 'pes-1',
+    empresaClienteId: 'emp-1',
+    dataAdmissao: new Date('2026-01-10'),
+  });
+  tx.admissao.findFirst.mockResolvedValue(null);
+  tx.empresaCliente.findFirst.mockResolvedValue(null);
   return tx;
 }
 
-function criarServico(tx: FalsoTx) {
+// Fake do repositorio de folha do candidato (16b): o service so chama ler() para o prefill.
+type FolhaFalsa = { ler: jest.Mock<[Reg, string, string], Promise<unknown>> };
+const FOLHA_VAZIA: Reg = {
+  pis: null,
+  banco: null,
+  dependentes: null,
+  escolaridade: null,
+};
+const folhaFalsa = (dados: Reg = FOLHA_VAZIA): FolhaFalsa => ({
+  ler: jest.fn((): Promise<unknown> => Promise.resolve(dados)),
+});
+
+function criarServico(tx: FalsoTx, folhaCandidatos?: FolhaFalsa) {
   const cripto = criptoFalsa();
   const auditoria = {
     registrar: jest.fn((): Promise<void> => Promise.resolve()),
@@ -136,6 +163,7 @@ function criarServico(tx: FalsoTx) {
     auditoria,
     cripto as never,
     () => new Date('2026-12-07T12:00:00Z'),
+    (folhaCandidatos ?? folhaFalsa()) as never,
   );
   return { service, cripto, auditoria };
 }
@@ -594,6 +622,192 @@ describe('MestresService', () => {
         { ate: null },
         { ate: { gte: new Date(Date.UTC(2026, 6, 1)) } },
       ]);
+    });
+  });
+
+  describe('gerar da admissao (16b)', () => {
+    const GERAR = { vinculoId: 'vinc-1', cbo: '415105' };
+    const VINCULO = () => ({
+      pessoaId: 'pes-1',
+      empresaClienteId: 'emp-1',
+      dataAdmissao: new Date('2026-11-20'),
+    });
+    const FOLHA_COM_BANCO = (): Reg => ({
+      ...FOLHA_VAZIA,
+      banco: {
+        banco: '341',
+        agencia: '1234',
+        conta: '123456',
+        tipo: 'CORRENTE',
+      },
+    });
+
+    it('prefill completo: banco cifrado vira mestre cifrado, dependentes com flags falsas, convenção da empresa', async () => {
+      const tx = txFalso();
+      tx.vinculo.findFirst.mockResolvedValue(VINCULO());
+      tx.admissao.findFirst.mockResolvedValue({ id: 'adm-1' });
+      tx.empresaCliente.findFirst.mockResolvedValue({
+        convencaoPadraoId: 'conv-padrao',
+      });
+      tx.convencaoFolha.findFirst.mockResolvedValue({ id: 'conv-padrao' });
+      const { service, cripto, auditoria } = criarServico(
+        tx,
+        folhaFalsa({
+          ...FOLHA_COM_BANCO(),
+          dependentes: [
+            {
+              nome: 'Pedro Filho',
+              cpf: '11111111111',
+              nascimento: '2015-03-10',
+              parentesco: 'FILHO',
+            },
+            {
+              nome: 'Sem Cpf Valido',
+              cpf: '12',
+              nascimento: '2016-01-01',
+              parentesco: 'FILHO',
+            },
+          ],
+        }),
+      );
+      const saida = await service.gerar('esc-1', 'usr-1', GERAR);
+
+      // A admissão amarra pessoa + empresa do vínculo, status e data (D1): admissão de outra
+      // pessoa ou de outra empresa não é lida; a mais recente por completaEm manda.
+      const consulta = arg0(tx.admissao.findFirst);
+      expect(consulta.where).toMatchObject({
+        escritorioId: 'esc-1',
+        pessoaId: 'pes-1',
+        empresaClienteId: 'emp-1',
+        status: { in: ['COMPLETA', 'EXPORTADA'] },
+      });
+      expect(consulta.where.dataInicio).toEqual({
+        lte: new Date('2026-12-07T12:00:00Z'),
+      });
+      expect(consulta.orderBy).toEqual({ completaEm: 'desc' });
+
+      const criado = reg(arg0(tx.mestreFolha.upsert).create);
+      const mestreId = criado.id as string;
+      // Banco: sai do candidato cifrado, entra no mestre cifrado com AAD da linha do mestre;
+      // o `tipo` do candidato não tem destino (D4).
+      const banco = cripto.cifras.get(criado.dadosBancarios as string)!;
+      expect(banco.texto).toBe(
+        '{"banco":"341","agencia":"1234","conta":"123456"}',
+      );
+      expect(banco.aad).toBe(
+        aadDe('MestreFolha', 'dadosBancarios', mestreId, 'esc-1'),
+      );
+      expect(criado.convencaoFolhaId).toBe('conv-padrao');
+
+      // Dependentes: só o de CPF válido entra, com flags falsas e desde da admissão (D2).
+      expect(tx.dependenteFolha.create).toHaveBeenCalledTimes(1);
+      const dep = reg(arg0(tx.dependenteFolha.create).data);
+      expect(dep.paraIrrf).toBe(false);
+      expect(dep.paraSalarioFamilia).toBe(false);
+      expect(dep.desde).toEqual(new Date('2026-11-20'));
+      const nome = cripto.cifras.get(dep.nomeCifrado as string)!;
+      expect(nome.texto).toBe('Pedro Filho');
+      expect(nome.aad).toBe(
+        aadDe('DependenteFolha', 'nomeCifrado', dep.id as string, 'esc-1'),
+      );
+
+      // Auditoria só CRIOU, no mesmo caminho do PUT.
+      expect(auditoria.registrar).toHaveBeenCalledWith(
+        tx,
+        { escritorioId: 'esc-1', usuarioId: 'usr-1' },
+        'CRIOU',
+        'MestreFolha',
+        mestreId,
+      );
+      // faltando em ordem fixa: salário sempre; banco veio; dependente entrou com flag falsa.
+      expect(saida.cbo).toBe('415105');
+      expect(saida.faltando).toEqual(['salario', 'dependentes']);
+    });
+
+    it('sem admissão COMPLETA/EXPORTADA da pessoa: só o cbo, faltando completo, candidato não é lido', async () => {
+      const tx = txFalso(); // admissao.findFirst default: null (só existe de outra pessoa/empresa).
+      tx.vinculo.findFirst.mockResolvedValue(VINCULO());
+      const folha = folhaFalsa();
+      const { service } = criarServico(tx, folha);
+      const saida = await service.gerar('esc-1', 'usr-1', GERAR);
+      expect(folha.ler).not.toHaveBeenCalled();
+      const criado = reg(arg0(tx.mestreFolha.upsert).create);
+      expect('dadosBancarios' in criado).toBe(false);
+      // convencaoFolhaId sai undefined do service (o campo existe em `campos` mas nao e gravado).
+      expect(criado.convencaoFolhaId).toBeUndefined();
+      expect(tx.dependenteFolha.create).not.toHaveBeenCalled();
+      expect(saida.faltando).toEqual(['salario', 'banco']);
+    });
+
+    it('com admissão mas sem FolhaCandidato: só o cbo e faltando [salario, banco]', async () => {
+      const tx = txFalso();
+      tx.vinculo.findFirst.mockResolvedValue(VINCULO());
+      tx.admissao.findFirst.mockResolvedValue({ id: 'adm-1' });
+      const folha = folhaFalsa(); // sem linha: todos os campos vazios (padrão do repositorio).
+      const { service } = criarServico(tx, folha);
+      const saida = await service.gerar('esc-1', 'usr-1', GERAR);
+      expect(folha.ler).toHaveBeenCalledWith(tx, 'esc-1', 'pes-1');
+      expect('dadosBancarios' in reg(arg0(tx.mestreFolha.upsert).create)).toBe(
+        false,
+      );
+      expect(saida.faltando).toEqual(['salario', 'banco']);
+    });
+
+    it('banco sem dependentes declarados: ausente não é pendência, faltando só salario', async () => {
+      const tx = txFalso();
+      tx.vinculo.findFirst.mockResolvedValue(VINCULO());
+      tx.admissao.findFirst.mockResolvedValue({ id: 'adm-1' });
+      const { service } = criarServico(tx, folhaFalsa(FOLHA_COM_BANCO()));
+      const saida = await service.gerar('esc-1', 'usr-1', GERAR);
+      expect(saida.faltando).toEqual(['salario']);
+    });
+
+    it('vínculo que já tem mestre é 409 mestre ja existe, sem gravar', async () => {
+      const tx = txFalso();
+      tx.vinculo.findFirst.mockResolvedValue(VINCULO());
+      tx.mestreFolha.findUnique.mockResolvedValue({ id: 'mestre-velho' });
+      const { service } = criarServico(tx);
+      await expect(service.gerar('esc-1', 'usr-1', GERAR)).rejects.toThrow(
+        ConflictException,
+      );
+      await expect(service.gerar('esc-1', 'usr-1', GERAR)).rejects.toThrow(
+        'mestre ja existe',
+      );
+      expect(tx.mestreFolha.upsert).not.toHaveBeenCalled();
+    });
+
+    it('vínculo inexistente (ou de outro escritório) é 404 vinculo nao encontrado', async () => {
+      const tx = txFalso();
+      tx.vinculo.findFirst.mockResolvedValue(null);
+      const { service } = criarServico(tx);
+      await expect(service.gerar('esc-1', 'usr-1', GERAR)).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(service.gerar('esc-1', 'usr-1', GERAR)).rejects.toThrow(
+        'vinculo nao encontrado',
+      );
+      expect(tx.mestreFolha.upsert).not.toHaveBeenCalled();
+    });
+
+    it('create-only: mestre visto dentro da transacao (pos-lock) e 409 sem gravar nem auditar', async () => {
+      // O caminho atomico do 409: o concorrente comita depois da checagem rapida do gerar e
+      // antes desta leitura. gravar com somenteCriar ve o mestre e recusa — nunca ALTEROU
+      // silencioso nem dependente com desde < ate (revisor, item 1).
+      const tx = txFalso();
+      tx.mestreFolha.findUnique.mockResolvedValue({ id: 'mestre-concorrente' });
+      const { service, auditoria } = criarServico(tx);
+      await expect(
+        service.gravar('esc-1', 'usr-1', 'vinc-1', BASE, {
+          somenteCriar: true,
+        }),
+      ).rejects.toThrow(ConflictException);
+      await expect(
+        service.gravar('esc-1', 'usr-1', 'vinc-1', BASE, {
+          somenteCriar: true,
+        }),
+      ).rejects.toThrow('mestre ja existe');
+      expect(tx.mestreFolha.upsert).not.toHaveBeenCalled();
+      expect(auditoria.registrar).not.toHaveBeenCalled();
     });
   });
 });
