@@ -31,9 +31,11 @@ Data: 2026-12-15. Origem: feedback de uma profissional de RH e decisões do dono
 - **VT continua calculado** (menor entre custo e 6% do salário-base, proporcional, suspenso em falta); não existe desconto manual de VT (decisão de 2026-12-09 mantida). VA/VR segue em `beneficioValorCentavos`.
 - Entra na exportação para a contabilidade.
 
-## 4. Onboarding (bloco B do spec do DP)
-- Template de checklist com prazo relativo à admissão (D-3, D1, D7, D15, D30...), responsável por **pessoa e papel**, ferramenta e observação; modelo padrão a partir do cronograma enviado no feedback.
+## 4. Onboarding (sobre o motor de checklist que já existe)
+- O motor de checklists por evento **já está implementado** (DP fase 1: `Checklist`, `ChecklistPasso`, `ChecklistParametro`). Onboarding = novos modelos sobre ele, não um sistema novo.
+- Modelo com prazo relativo à admissão (D-3, D1, D7, D15, D30...), responsável por **pessoa e papel**, ferramenta e observação; modelo padrão a partir do cronograma enviado no feedback.
 - **v1 parametrizável** (offsets e liga/desliga de passo); edição livre de template fica para depois, como no spec do DP.
+- Só entra depois da validação (seção 11).
 
 ## 5. Engenharia de cargos (operada pela empresa, cadastro simples)
 1. Catálogo de cargos (nome, CBO, família, missão, atribuições, requisitos); vínculo e admissão passam a usar `cargoId`; migrar o `cargo` texto livre.
@@ -47,7 +49,7 @@ Data: 2026-12-15. Origem: feedback de uma profissional de RH e decisões do dono
 Usuários e perfis (fase 1) → PIX → descontos → cargos (fase 1) → onboarding (depende do módulo DP) → ponto do colaborador (após validação jurídica).
 
 ## 7. Não verificado
-Perfil 360 não localizado no backend desta cópia (dono diz estar em dev); detalhes da mensageria para o e-mail de primeiro acesso; texto oficial da CLT e da Portaria 671; o plano de 2026-12-11 (contas e usuários) só foi achado depois: reconciliado na seção 13.
+Perfil 360: a branch `feat/perfil-360-panorama` existe, sem commits (não há código ainda); o dono disse estar em dev; detalhes da mensageria para o e-mail de primeiro acesso; texto oficial da CLT e da Portaria 671; o plano de 2026-12-11 (contas e usuários) só foi achado depois: reconciliado na seção 13.
 
 ## 8. Decisão aberta do dono
 Separação entre ADMIN e ANALISTA ainda nebulosa (pedido do dono em 2026-12-15). Hoje, pelo código: ADMIN-only em empresas (criar/editar), configuração e histórico de lembretes e mensageria; folha, ponto e demais rotas aceitam ADMIN e ANALISTA. Definir a matriz papel x ação antes da fase 1 de usuários.
