@@ -9,14 +9,14 @@ Data: 2026-12-15. Origem: feedback de uma profissional de RH e decisões do dono
 **Decisões do dono (2026-12-15):**
 - Papéis: manter ADMIN e ANALISTA (DP); adicionar GESTOR e COLABORADOR.
 - `Usuario.vinculoId` opcional e único; GESTOR e COLABORADOR exigem. Identidade sempre do token.
-- **Primeiro acesso:** segue o plano aprovado de 2026-12-11 (`docs/superpowers/plans/2026-12-11-contas-usuarios-primeiro-acesso.md`, etapas 2 e 3): senha descartável gerada pelo sistema (mostrada uma vez, validade de 7 dias) e, no primeiro login, e-mail com link de uso único (30 min) para definir a nova senha. Decisão do dono em 2026-12-15, que substitui a ideia de convite por link sem senha.
+- **Convite por link de uso único (decisão final do dono em 2026-12-15, reverte a senha descartável):** o ADMIN cria o usuário (e-mail, papel, módulos) e o sistema envia por e-mail um link de uso único com prazo; só o SHA-256 do token fica no banco (como `LinkCandidato`). A pessoa define a própria senha pela política existente; ao concluir, derruba sessões antigas e audita. Sem senha descartável: o ADMIN nunca conhece credencial. Reenvio com limite de tentativas. Muda as etapas 2 e 3 do plano de 2026-12-11 (que previa senha descartável e deixava convite para depois).
 - **Módulos por usuário** (`UsuarioModulo`): sem linhas = todos os módulos contratados; com linhas = só esses. Atende o pedido de usuário só com Folha.
 - **Gestor vê a equipe completa** (cadeia por `gestorVinculoId`, com proteção contra ciclo) com o perfil 360, **sem salário, dados bancários e saúde**.
 - Desativar revoga sessões, não apaga. Não desativar nem rebaixar o último ADMIN. Ninguém altera o próprio papel. Tudo auditado.
-- Rotas previstas: `POST /usuarios`, `GET /usuarios`, `PATCH /usuarios/:id`, e as rotas de primeiro acesso do plano de 2026-12-11. Reset de senha reaproveita o token.
+- Rotas previstas: `POST /usuarios`, `GET /usuarios`, `PATCH /usuarios/:id`, `POST /usuarios/:id/reenviar-convite` e `POST /publico/convite/aceitar`. Reset de senha reaproveita o token.
 - Item de segurança: **sempre com revisor**.
 
-**Fases:** 1 = usuários pelo ADMIN (plano de 2026-12-11), papel, módulos por usuário, desativar, auditoria (destrava o teste de um usuário só com Folha). 2 = GESTOR e COLABORADOR com vínculo e escopo. 3 = telas, reset de senha, papel "contador externo" (leitura).
+**Fases:** 1 = convite pelo ADMIN, papel, módulos por usuário, desativar, auditoria (destrava o teste de um usuário só com Folha). 2 = GESTOR e COLABORADOR com vínculo e escopo. 3 = telas, reset de senha, papel "contador externo" (leitura).
 
 **Ponto pelo colaborador (fase 2, bloqueado):** o contrato do Ponto hoje é registro manual interno, "não é REP" (Portaria MTP 671/2021). Colaborador bater o próprio ponto exige horário de servidor, origem nova e análise jurídica (comprovante, imutabilidade, certificação). **Validar com advogado antes de implementar.** Texto da portaria não conferido.
 
@@ -59,7 +59,7 @@ Separação entre ADMIN e ANALISTA ainda nebulosa (pedido do dono em 2026-12-15)
   - Depois: ponto (após validação jurídica), banco de horas próprio, declarações (vínculo, informe), checklist do meu onboarding, ciência de comunicados/políticas, pedido de acesso a dados (LGPD).
 
 ## 10. Portal do colaborador: decisões (2026-12-15)
-- Login e primeiro acesso por **e-mail** na v1 (medir quantos colaboradores não têm antes de abrir outro caminho).
+- Login e convite por **e-mail** na v1 (medir quantos colaboradores não têm antes de abrir outro caminho).
 - Férias: **DP decide, gestor dá parecer** (reusa `Ausencia` PEDIDA).
 - Contracheque só de competência **fechada**.
 - Solicitações na v1: **aumento/promoção, declaração de vínculo e alteração de dados** (entidade nova `SolicitacaoColaborador`).
@@ -71,7 +71,7 @@ Separação entre ADMIN e ANALISTA ainda nebulosa (pedido do dono em 2026-12-15)
 - Gestor vê faixa e nível do cargo, não o salário, ao opinar sobre aumento (ou vê o salário só dentro da solicitação).
 - Descontos: gestor **propõe**, DP **aprova**. Desconto de uniforme e plano de saúde: validar com advogado (CLT art. 462) e exigir autorização do colaborador.
 - Dados bancários: exige **conta ou PIX**; a empresa define o preferido.
-- Fase 1 de usuários: ADMIN e ANALISTA, usuários pelo ADMIN e módulos por usuário (justificada por risco de segurança). GESTOR e COLABORADOR na fase 2.
+- Fase 1 de usuários: ADMIN e ANALISTA, convite pelo ADMIN e módulos por usuário (justificada por risco de segurança). GESTOR e COLABORADOR na fase 2.
 
 ## 12. Matriz ADMIN x ANALISTA (aprovada pelo dono em 2026-12-15)
 Princípio: ADMIN = estrutura e configuração do escritório; ANALISTA = operação diária do DP; ADMIN pode tudo que o ANALISTA pode. Regra nova: **rota sem `@Papeis` = nega** (rotas públicas e `/auth/*` marcadas explicitamente). Módulo por usuário vale além do papel.
@@ -93,9 +93,9 @@ Princípio: ADMIN = estrutura e configuração do escritório; ANALISTA = opera�
 Não verificado: lista extraída das anotações dos controllers, não método a método; filtro de lembretes por usuário dono não conferido. Exige teste por rota.
 
 ## 13. Reconciliação com o plano de contas e usuários (2026-12-11)
-O plano de 2026-12-11 já cobre: conta pelo terminal, primeiro acesso (senha descartável e e-mail), usuários pelo ADMIN (listar, criar, desativar, trocar papel; nunca desativar ou rebaixar o último ADMIN), telas e teste de 14 dias. Este documento **não duplica** essas etapas; ele acrescenta:
+O plano de 2026-12-11 já cobre: conta pelo terminal, primeiro acesso (lá com senha descartável; **substituída pelo convite**, seção 1), usuários pelo ADMIN (listar, criar, desativar, trocar papel; nunca desativar ou rebaixar o último ADMIN), telas e teste de 14 dias. Este documento **não duplica** essas etapas; ele acrescenta:
 - **Módulos por usuário** (`UsuarioModulo`).
 - **Padrão negar** em toda rota sem `@Papeis` e a **matriz ADMIN x ANALISTA** (seção 12).
 - Papéis **GESTOR** e **COLABORADOR** e o portal do colaborador (fase 2, depois da validação com quem opera DP/RH).
 - Críticas aceitas (seção 11), PIX (conta ou PIX), descontos (gestor propõe, DP aprova), cargos e onboarding (após validação).
-Ordem: etapas 2 e 3 do plano de 2026-12-11 primeiro, com módulos por usuário e padrão negar junto da etapa 3.
+Ordem: etapas 2 e 3 do plano de 2026-12-11 (adaptadas ao convite) primeiro, com módulos por usuário e padrão negar junto da etapa 3.
