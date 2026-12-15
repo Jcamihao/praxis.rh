@@ -399,6 +399,105 @@ describe('POST /folha/mestres: mestre gerado da admissao (HTTP)', () => {
       cbo: '415105',
     }).expect(403);
   });
+
+  it('corrida real do FOR NO KEY UPDATE: 4 POST simultaneos, um 201 e tres 409 sem linha duplicada', async () => {
+    // Fixture e o 16a real de novo (pessoa -> admissao -> dados-folha -> COMPLETA -> vinculo),
+    // com dependente: a corrida do create-only e justamente nao deixar nascer dois mestres
+    // nem dois dependentes da mesma admissao quando os POSTs se atropelam.
+    const pessoaId = corpo(
+      await enviar('post', ana, '/pessoas', {
+        nome: 'Corredor da Admissao',
+      }).expect(201),
+    ).id as string;
+    const admissao = corpo(
+      await enviar('post', ana, '/admissoes', {
+        empresaClienteId: empresaA,
+        pessoaId,
+        cargo: 'Auxiliar administrativo',
+        dataInicio: diaMais(-30),
+      }).expect(201),
+    );
+    await publico('/publico/admissao/dados-folha', admissao.token as string, {
+      banco: {
+        banco: '341',
+        agencia: '1234',
+        conta: '123456',
+        tipo: 'CORRENTE',
+      },
+      dependentes: [
+        {
+          nome: 'Rita Souza',
+          cpf: '111.444.777-35',
+          nascimento: '2016-01-20',
+          parentesco: 'FILHO',
+        },
+      ],
+    }).expect(200);
+    await tenant.run(
+      A,
+      (tx) =>
+        tx.admissao.update({
+          where: { id: admissao.id as string },
+          data: {
+            status: 'COMPLETA',
+            completaEm: new Date(`${diaMais(-2)}T12:00:00Z`),
+          },
+        }),
+      { usuarioId: admA },
+    );
+    const vinculoCorrida = randomUUID();
+    await tenant.run(
+      A,
+      (tx) =>
+        tx.vinculo.create({
+          data: {
+            id: vinculoCorrida,
+            escritorioId: A,
+            pessoaId,
+            empresaClienteId: empresaA,
+            cargo: 'Auxiliar administrativo',
+            dataAdmissao: new Date(`${diaMais(-30)}T00:00:00Z`),
+            admissaoId: admissao.id as string,
+            criadoPorId: admA,
+          },
+        }),
+      { usuarioId: admA },
+    );
+    const respostas = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        enviar('post', ana, '/folha/mestres', {
+          vinculoId: vinculoCorrida,
+          cbo: '415105',
+        }),
+      ),
+    );
+    expect(respostas.map((r) => r.status).sort((a, b) => a - b)).toEqual([
+      201, 409, 409, 409,
+    ]);
+    expect(corpo(respostas.find((r) => r.status === 201)!).id).toEqual(
+      expect.any(String),
+    );
+    for (const r of respostas.filter((x) => x.status === 409)) {
+      expect(corpo(r).message).toBe('mestre ja existe');
+    }
+    const contagem = await tenant.run(
+      A,
+      (tx) =>
+        tx.mestreFolha
+          .findMany({ where: { escritorioId: A, vinculoId: vinculoCorrida } })
+          .then(async (mestres) => ({
+            mestres: mestres.length,
+            dependentes:
+              mestres.length === 1
+                ? await tx.dependenteFolha.count({
+                    where: { escritorioId: A, mestreId: mestres[0].id },
+                  })
+                : -1,
+          })),
+      { usuarioId: admA },
+    );
+    expect(contagem).toEqual({ mestres: 1, dependentes: 1 });
+  });
 });
 
 describe('pendencia FOLHA_MESTRE_INCOMPLETO no motor 18', () => {

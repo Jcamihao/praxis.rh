@@ -507,3 +507,49 @@ describe('cancelar', () => {
     expect(await statusDe(sAdm, adm.id)).toBe('AGUARDANDO_CANDIDATO');
   });
 });
+
+describe('corrida do FOR NO KEY UPDATE: cancelar x aprovar do ultimo documento', () => {
+  it('um 200 e um 409; o banco fecha com o vencedor e o perdedor nao da efeito', async () => {
+    const adm = await admissaoEmConferencia();
+    for (const tipo of OBRIGATORIOS.slice(0, -1)) {
+      await escrever(
+        sAna,
+        `/admissoes/${adm.id}/documentos/${(await docDe(sAna, adm.id, tipo)).id}/aprovar`,
+      ).expect(200);
+    }
+    const ultimo = (
+      await docDe(sAna, adm.id, OBRIGATORIOS[OBRIGATORIOS.length - 1])
+    ).id;
+    const [aprovar, cancelar] = await Promise.all([
+      escrever(sAna, `/admissoes/${adm.id}/documentos/${ultimo}/aprovar`),
+      escrever(sAdm, `/admissoes/${adm.id}/cancelar`),
+    ]);
+    expect([aprovar.status, cancelar.status].sort((a, b) => a - b)).toEqual([
+      200, 409,
+    ]);
+    // O perdedor e 409 pelo unico motivo honesto: a admissao ja estava fechada.
+    const perdedor = aprovar.status === 200 ? cancelar : aprovar;
+    expect(corpo(perdedor).message).toBe('admissao fechada');
+    const venceuAprovacao = aprovar.status === 200;
+    expect(await statusDe(sAdm, adm.id)).toBe(
+      venceuAprovacao ? 'COMPLETA' : 'CANCELADA',
+    );
+    // O perdedor nao escreveu efeito nenhum: a auditoria so conta quem passou pelo lock,
+    // e o link so e revogado se foi o cancelar que venceu a trava. Se as duas requests
+    // serializarem no agendador, o teste passa igual: prova a trava, nao a janela.
+    expect(await auditoriaDe(A, adm.id, 'APROVOU')).toHaveLength(
+      venceuAprovacao ? OBRIGATORIOS.length : OBRIGATORIOS.length - 1,
+    );
+    expect(await auditoriaDe(A, adm.id, 'CANCELOU')).toHaveLength(
+      venceuAprovacao ? 0 : 1,
+    );
+    const linksAtivos = await comoOwner(
+      (tx) =>
+        tx.linkCandidato.count({
+          where: { admissaoId: adm.id, revogadoEm: null },
+        }),
+      A,
+    );
+    expect(linksAtivos).toBe(venceuAprovacao ? 1 : 0);
+  });
+});
