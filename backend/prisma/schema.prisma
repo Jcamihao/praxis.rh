@@ -60,6 +60,7 @@ model Escritorio {
   mensagemEmails            MensagemEmail[]
   checklistPassos           ChecklistPasso[]
   pontoExcecoes             ConfigPontoExcecao[]
+  obrigacoesCalendario      ObrigacaoCalendario[]
 }
 
 model Usuario {
@@ -94,6 +95,10 @@ model Usuario {
   excecoesDesligamentoCriadas DesligamentoExcecao[]    @relation("DesligamentoExcecaoCriadaPor")
   avisosPrevioCriados         AvisoPrevio[]            @relation("AvisoPrevioCriadoPor")
   configsPontoExcecao         ConfigPontoExcecao[]     @relation("ConfigPontoExcecaoUsuario")
+  obrCalendarioResponsavel    ObrigacaoCalendario[]    @relation("ObrCalendarioResponsavel")
+  obrCalendarioSubstituto     ObrigacaoCalendario[]    @relation("ObrCalendarioSubstituto")
+  obrCalendarioConferidoPor   ObrigacaoCalendario[]    @relation("ObrCalendarioConferidoPor")
+  obrCalendarioTransmitidoPor ObrigacaoCalendario[]    @relation("ObrCalendarioTransmitidoPor")
   adiantamentosFolhaCriados   AdiantamentoFolha[]      @relation("AdiantamentoFolhaCriadoPor")
   decimoCriados               EventoDecimoTerceiro[]   @relation("EventoDecimoCriadoPor")
   afastamentosCriados         Afastamento[]            @relation("AfastamentoCriadoPor")
@@ -203,6 +208,7 @@ model EmpresaCliente {
   checklists          Checklist[]
   checklistParametros ChecklistParametro[]
   pontoExcecao        ConfigPontoExcecao?
+  obrigacoesCalendario ObrigacaoCalendario[]
 
   @@unique([escritorioId, cnpj])
   @@unique([id, escritorioId])
@@ -586,6 +592,38 @@ model ConfigPontoExcecao {
   atualizadoEm     DateTime       @default(now()) @updatedAt
 
   @@id([empresaClienteId, escritorioId])
+}
+
+// DP fase 3 (bloco E): linha de obrigacao por empresa e competencia (mes do vencimento).
+// Materializada sob demanda pelo painel (sem cron); "feito sem conferencia nao conta" mora
+// nos CHECKs de carimbo abaixo, que espelham regras/calendario.ts. Sem DELETE por enquanto.
+model ObrigacaoCalendario {
+  empresaClienteId String
+  escritorioId     String
+  empresa          EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  escritorio       Escritorio     @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  // Mes do vencimento, AAAA-MM.
+  competencia      String
+  // Chave na tabela OBRIGACOES (FGTS, DCTFWEB, ...). Rotulo copiado na materializacao:
+  // retificacao da tabela nao reescreve historico.
+  codigo           String
+  rotulo           String
+  vencimento       DateTime       @db.Date
+  estado           String         @default("A_FAZER")
+  responsavelId    String?
+  responsavel      Usuario?       @relation("ObrCalendarioResponsavel", fields: [responsavelId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  substitutoId     String?
+  substituto       Usuario?       @relation("ObrCalendarioSubstituto", fields: [substitutoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  conferidoEm      DateTime?
+  conferidoPorId   String?
+  conferidoPor     Usuario?       @relation("ObrCalendarioConferidoPor", fields: [conferidoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  transmitidoEm    DateTime?
+  transmitidoPorId String?
+  transmitidoPor   Usuario?       @relation("ObrCalendarioTransmitidoPor", fields: [transmitidoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  atualizadoEm     DateTime       @default(now()) @updatedAt
+
+  @@id([empresaClienteId, escritorioId, competencia, codigo])
+  @@index([escritorioId, competencia])
 }
 
 model LembretePonto {
