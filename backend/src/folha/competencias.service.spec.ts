@@ -6,6 +6,7 @@ import type { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { CompetenciasController } from './competencias.controller';
 import { CompetenciasService } from './competencias.service';
 import { consolidarPonto } from './regras/consolidacao-ponto';
+import { cindirMes } from './regras/afastamentos';
 import { aplicarCorrecao, snapshotZerado } from './regras/entrada';
 
 const ator = { escritorioId: 'escritorio', usuarioId: 'usuario' };
@@ -81,6 +82,7 @@ function ambiente(estado = 'ABERTA') {
       ]),
     },
     ausencia: { findMany: jest.fn().mockResolvedValue([]) },
+    afastamento: { findMany: jest.fn().mockResolvedValue([]) },
     competenciaFolha: {
       update: jest.fn().mockResolvedValue({
         estado: 'CONSOLIDADA',
@@ -588,4 +590,290 @@ it('consolida HE com o limite convencional em uma consulta em lote', async () =>
     minutosHe100: 20,
   });
   expect(convencoes.resolverEmLote).toHaveBeenCalledTimes(1);
+});
+
+describe('afastamento registrado no DP (Afastamento) na folha', () => {
+  const dias = Array.from(
+    { length: 31 },
+    (_, i) => `2026-03-${String(i + 1).padStart(2, '0')}`,
+  );
+  const auxilioDp = (over: Record<string, unknown> = {}) => ({
+    id: 'afastamento-dp',
+    vinculoId: 'a',
+    ausenciaOrigemId: null,
+    inicio: new Date('2026-03-01T00:00:00Z'),
+    fim: new Date('2026-03-20T00:00:00Z'),
+    especieCifrada: 'AUXILIO_DOENCA',
+    ...over,
+  });
+  const licencaDeAuxilio = {
+    id: 'licenca',
+    vinculoId: 'a',
+    inicio: new Date('2026-03-01T00:00:00Z'),
+    fim: new Date('2026-03-20T00:00:00Z'),
+    especie: 'AUXILIO_DOENCA',
+  };
+  const licencaNoPonto = {
+    id: 'licenca',
+    tipo: 'LICENCA',
+    inicio: '2026-03-01',
+    fim: '2026-03-20',
+  };
+  const dpLigado = (
+    modulos: { estaAtivo: jest.Mock },
+    ligado: boolean,
+  ): void => {
+    modulos.estaAtivo.mockImplementation(
+      (_tx: unknown, _escritorio: unknown, modulo: string) =>
+        Promise.resolve(modulo !== 'DP' || ligado),
+    );
+  };
+  const doVinculo = (
+    recibo: { consolidacoes: { vinculoId: string; dados: unknown }[] },
+    id: string,
+  ) =>
+    recibo.consolidacoes.find((linha) => linha.vinculoId === id)?.dados as {
+      afastamentos: { categoria: string; inicio: string; fim: string | null }[];
+    };
+
+  it('cinde o mes do Afastamento do DP igual a uma licenca equivalente', async () => {
+    const licenca = ambiente();
+    licenca.tx.ausencia.findMany.mockResolvedValue([licencaDeAuxilio]);
+    licenca.leitura.ausencias.set('a', [licencaNoPonto]);
+    const porLicenca = doVinculo(
+      await licenca.service.consolidar(licenca.prisma, ator, 'competencia'),
+      'a',
+    );
+
+    const dp = ambiente();
+    dp.tx.afastamento.findMany.mockResolvedValue([auxilioDp()]);
+    const porDp = doVinculo(
+      await dp.service.consolidar(dp.prisma, ator, 'competencia'),
+      'a',
+    );
+
+    expect(porDp.afastamentos).toEqual(porLicenca.afastamentos);
+    expect(cindirMes(dias, porDp.afastamentos)).toEqual({
+      EMPRESA: 15,
+      INSS: 5,
+      MATERNIDADE: 0,
+      SEM_REMUNERACAO: 0,
+    });
+  });
+
+  it('conta uma vez quando o Afastamento deriva de uma licenca', async () => {
+    const { service, prisma, tx, leitura } = ambiente();
+    tx.afastamento.findMany.mockResolvedValue([
+      auxilioDp({
+        ausenciaOrigemId: 'licenca',
+        fim: new Date('2026-03-25T00:00:00Z'),
+      }),
+    ]);
+    tx.ausencia.findMany.mockResolvedValue([licencaDeAuxilio]);
+    leitura.ausencias.set('a', [licencaNoPonto]);
+    const dados = doVinculo(
+      await service.consolidar(prisma, ator, 'competencia'),
+      'a',
+    );
+    expect(dados.afastamentos).toEqual([
+      { categoria: 'EMPRESA_15_DIAS', inicio: '2026-03-01', fim: '2026-03-25' },
+    ]);
+  });
+
+  it('com o modulo DP desligado nao consulta afastamento e mantem o resultado de hoje', async () => {
+    const { service, prisma, tx, modulos } = ambiente();
+    dpLigado(modulos, false);
+    tx.afastamento.findMany.mockResolvedValue([auxilioDp()]);
+    const dados = doVinculo(
+      await service.consolidar(prisma, ator, 'competencia'),
+      'a',
+    );
+    expect(tx.afastamento.findMany).not.toHaveBeenCalled();
+    expect(dados.afastamentos).toEqual([]);
+  });
+
+  it('afastamento aberto vale ate o fim da competencia', async () => {
+    const { service, prisma, tx } = ambiente();
+    tx.afastamento.findMany.mockResolvedValue([
+      auxilioDp({ inicio: new Date('2026-03-10T00:00:00Z'), fim: null }),
+    ]);
+    const dados = doVinculo(
+      await service.consolidar(prisma, ator, 'competencia'),
+      'a',
+    );
+    expect(dados.afastamentos).toEqual([
+      { categoria: 'EMPRESA_15_DIAS', inicio: '2026-03-10', fim: '2026-03-31' },
+    ]);
+  });
+
+  it('afastamento de outro vinculo nao vaza para este vinculo', async () => {
+    const { service, prisma, tx } = ambiente();
+    tx.afastamento.findMany.mockResolvedValue([auxilioDp({ vinculoId: 'b' })]);
+    const recibo = await service.consolidar(prisma, ator, 'competencia');
+    expect(doVinculo(recibo, 'a').afastamentos).toEqual([]);
+    expect(doVinculo(recibo, 'b').afastamentos).toHaveLength(1);
+  });
+
+  it('registra auditoria de leitura de Afastamento so quando leu', async () => {
+    const lendo = ambiente();
+    lendo.tx.afastamento.findMany.mockResolvedValue([auxilioDp()]);
+    await lendo.service.consolidar(lendo.prisma, ator, 'competencia');
+    expect(lendo.auditoria.registrar).toHaveBeenCalledWith(
+      lendo.prisma,
+      ator,
+      'LEU',
+      'Afastamento',
+    );
+
+    const vazio = ambiente();
+    await vazio.service.consolidar(vazio.prisma, ator, 'competencia');
+    expect(vazio.auditoria.registrar).not.toHaveBeenCalledWith(
+      expect.anything(),
+      ator,
+      'LEU',
+      'Afastamento',
+    );
+  });
+
+  it('isola a leitura por escritorio e pelos vinculos da competencia', async () => {
+    const { service, prisma, tx } = ambiente();
+    await service.consolidar(prisma, ator, 'competencia');
+    const [{ where }] = tx.afastamento.findMany.mock.calls[0] as [
+      { where: object },
+    ];
+    expect(where).toMatchObject({
+      escritorioId: 'escritorio',
+      vinculoId: { in: ['a', 'b', 'c'] },
+    });
+  });
+
+  it('janela de leitura inclui afastamento que termina ate 60 dias antes da competencia', async () => {
+    const { service, prisma, tx } = ambiente();
+    await service.consolidar(prisma, ator, 'competencia');
+    const [{ where }] = tx.afastamento.findMany.mock.calls[0] as [
+      { where: object },
+    ];
+    expect(where).toMatchObject({
+      OR: [{ fim: null }, { fim: { gte: new Date('2025-12-31T00:00:00Z') } }],
+    });
+  });
+
+  it('afastamento do DP que termina 60 dias antes da competencia alimenta a prorrogacao', async () => {
+    const { service, prisma, tx } = ambiente();
+    tx.afastamento.findMany.mockResolvedValue([
+      auxilioDp({
+        id: 'anterior',
+        inicio: new Date('2025-11-01T00:00:00Z'),
+        fim: new Date('2025-12-31T00:00:00Z'),
+      }),
+      auxilioDp(),
+    ]);
+    const dados = doVinculo(
+      await service.consolidar(prisma, ator, 'competencia'),
+      'a',
+    ) as unknown as { pendencias: string[] };
+    expect(dados.pendencias).toContain('afastamentos');
+  });
+
+  it('afastamento do DP que termina 61 dias antes da competencia nao e prorrogacao', async () => {
+    const { service, prisma, tx } = ambiente();
+    tx.afastamento.findMany.mockResolvedValue([
+      auxilioDp({
+        id: 'anterior',
+        inicio: new Date('2025-11-01T00:00:00Z'),
+        fim: new Date('2025-12-30T00:00:00Z'),
+      }),
+      auxilioDp(),
+    ]);
+    const dados = doVinculo(
+      await service.consolidar(prisma, ator, 'competencia'),
+      'a',
+    ) as unknown as { pendencias: string[] };
+    expect(dados.pendencias).not.toContain('afastamentos');
+  });
+
+  it('sem PONTO, o Afastamento do DP cinde o mes como a licenca equivalente', async () => {
+    const { service, prisma, tx, modulos, ponto } = ambiente();
+    modulos.estaAtivo.mockImplementation(
+      (_tx: unknown, _escritorio: unknown, modulo: string) =>
+        Promise.resolve(modulo !== 'PONTO'),
+    );
+    ponto.carregarAusencias.mockResolvedValue(new Map());
+    tx.afastamento.findMany.mockResolvedValue([auxilioDp()]);
+    const recibo = await service.consolidar(prisma, ator, 'competencia');
+    expect(ponto.carregar).not.toHaveBeenCalled();
+    expect(recibo.avisos).toEqual(['modulo ponto desligado']);
+    expect(doVinculo(recibo, 'a').afastamentos).toEqual([
+      { categoria: 'EMPRESA_15_DIAS', inicio: '2026-03-01', fim: '2026-03-20' },
+    ]);
+  });
+
+  it('atestado de origem sai da folha: sem pendencia de afastamento e sem falta com atestado', async () => {
+    const { service, prisma, tx, leitura } = ambiente();
+    tx.afastamento.findMany.mockResolvedValue([
+      auxilioDp({ ausenciaOrigemId: 'atestado' }),
+    ]);
+    leitura.ausencias.set('a', [
+      {
+        id: 'atestado',
+        tipo: 'ATESTADO',
+        inicio: '2026-03-01',
+        fim: '2026-03-20',
+      },
+    ]);
+    const dados = doVinculo(
+      await service.consolidar(prisma, ator, 'competencia'),
+      'a',
+    ) as unknown as { pendencias: string[]; faltasComAtestado: number };
+    expect(dados.pendencias).not.toContain('afastamentos');
+    expect(dados.faltasComAtestado).toBe(0);
+    expect(dados.afastamentos).toEqual([
+      { categoria: 'EMPRESA_15_DIAS', inicio: '2026-03-01', fim: '2026-03-20' },
+    ]);
+  });
+
+  const avisosDeOrigem = (avisos: string[]) =>
+    avisos.filter((aviso) => aviso.startsWith('atestado de origem'));
+
+  it('avisa uma vez por vinculo quando o afastamento cobre menos que o atestado de origem', async () => {
+    const { service, prisma, tx, leitura } = ambiente();
+    tx.afastamento.findMany.mockResolvedValue([
+      auxilioDp({
+        ausenciaOrigemId: 'atestado',
+        fim: new Date('2026-03-10T00:00:00Z'),
+      }),
+    ]);
+    leitura.ausencias.set('a', [
+      {
+        id: 'atestado',
+        tipo: 'ATESTADO',
+        inicio: '2026-03-01',
+        fim: '2026-03-20',
+      },
+    ]);
+    const recibo = await service.consolidar(prisma, ator, 'competencia');
+    expect(avisosDeOrigem(recibo.avisos)).toEqual([
+      'atestado de origem tem dias fora do afastamento: conferir o lancamento',
+    ]);
+  });
+
+  it('nao avisa quando o afastamento cobre todo o atestado de origem', async () => {
+    const { service, prisma, tx, leitura } = ambiente();
+    tx.afastamento.findMany.mockResolvedValue([
+      auxilioDp({
+        ausenciaOrigemId: 'atestado',
+        fim: new Date('2026-03-25T00:00:00Z'),
+      }),
+    ]);
+    leitura.ausencias.set('a', [
+      {
+        id: 'atestado',
+        tipo: 'ATESTADO',
+        inicio: '2026-03-01',
+        fim: '2026-03-20',
+      },
+    ]);
+    const recibo = await service.consolidar(prisma, ator, 'competencia');
+    expect(avisosDeOrigem(recibo.avisos)).toEqual([]);
+  });
 });
