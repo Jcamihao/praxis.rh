@@ -28,7 +28,7 @@
 - **Item 7:** não existe nada. As verbas de ausência são puras (`verbasDeAusencias` em `folha/regras/proventos-ausencias.ts`) e `comporLinha` (`regras/deducoes.ts`) é puro; `CalculoService.prepararLinha` é privado e monta a entrada do motor.
 - **Item 10:** `InicioService.inicio` só conhece PONTO e FERIAS; sem campo de folha. Estados da competência: ABERTA, CONSOLIDADA, CALCULADA, FECHADA.
 
-## Decisões do dono (perguntar antes das tasks citadas)
+## Decisões do dono (APROVADAS em 2026-12-16: dono aceitou todas as recomendações; as de regra legal ainda precisam de validação do contador antes de ir para produção)
 
 1. **Item 6, fonte quando há os dois (Ausencia LICENCA e Afastamento do DP)** (bloqueia a Task 1): recomendo o `Afastamento` do DP como fonte e a `Ausencia` só quando não houver `Afastamento` derivado dela (dedupe por `ausenciaOrigemId`).
 2. **Item 10, quando a competência vira "atrasada"** (Task 3): recomendo pendência a partir do 5º dia útil do mês seguinte (CLT art. 459, §1º), usando os dias não úteis do escritório (`diasNaoUteisDoEscritorio`); validar a regra com o contador.

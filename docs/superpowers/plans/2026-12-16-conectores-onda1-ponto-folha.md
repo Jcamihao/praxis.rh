@@ -29,7 +29,7 @@
 - **Item 2:** `ferias/ausencias.service.ts` (~linha 500) já bloqueia ausência em competência FECHADA (409). `ponto/marcacoes.service.ts` **não** consulta `CompetenciaFolha`: batida em mês fechado grava calada e some da folha. FECHADA é imutável; a correção posterior é `ESTORNO_FOLHA` na competência seguinte (comentário em `competencias.service.ts:fechar`).
 - **Item 1:** o snapshot tem `bancoHorasMinutos` (saldo acumulado) e `minutosHe50/100`; não há registro do destino (compensada, a pagar, excedente) por competência.
 
-## Decisões do dono (perguntar antes das tasks citadas)
+## Decisões do dono (APROVADAS em 2026-12-16: dono aceitou todas as recomendações; as de regra legal ainda precisam de validação do contador antes de ir para produção)
 
 1. **Item 4, teto x limite de 50%** (bloqueia a Task 1): recomendo coluna nova `MestreFolha.tetoHeMensalMinutos Int?`, separada do `limiteHeMensalMinutos` (que continua sendo a faixa de 50%).
 2. **Item 1, destino padrão das horas excedentes** (bloqueia a Task 4): recomendo "a pagar" por padrão (comportamento de hoje) e banco só com `MestreFolha.usaBancoDeHoras Boolean @default(false)`; prazo legal de compensação fica para validar com o contador.

@@ -30,7 +30,7 @@
 - **Item 8b:** `AvisoPrevio` (8a) existe com `tipo` (TRABALHADO ou INDENIZADO), `inicio`, `fim` e `reducao` (NENHUMA, DUAS_HORAS_POR_DIA, SETE_DIAS_CORRIDOS). A consolidação não o lê.
 - **Item 15:** o backend (`GET /pessoas/:id/panorama`) já está integrado; a tela é projeto próprio. A parte "holerites" do panorama depende do item 3.
 
-## Decisões do dono (perguntar antes das tasks citadas)
+## Decisões do dono (APROVADAS em 2026-12-16: dono aceitou todas as recomendações; as de regra legal ainda precisam de validação do contador antes de ir para produção)
 
 1. **Item 11, quais obrigações e datas** (bloqueia a Task 1): recomendo começar com FGTS (dia 20), DCTFWeb (dia 15) e aviso de férias (30 dias antes do gozo); **as datas valem só depois de conferidas com o contador** e a tabela é dado, não código. Homologação sindical depende de convenção: fora da primeira versão.
 2. **Item 12, quem vê dinheiro no Início** (Task 2): recomendo só ADMIN; ANALISTA recebe `custo: null`.
