@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { InicioService, LIMITE_LISTAS_INICIO } from './inicio.service';
 
 const ESC = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
@@ -21,16 +22,19 @@ function montar(opcoes: {
   pedidos?: unknown[];
   pendencias?: unknown[];
   itens?: unknown[];
+  folha?: boolean;
+  custo?: unknown;
 }) {
   const ponto = opcoes.ponto ?? true;
   const ferias = opcoes.ferias ?? true;
+  const folha = opcoes.folha ?? false;
   const tx = {};
   const tenant = {
     run: jest.fn((_e: string, fn: (t: unknown) => unknown) => fn(tx)),
   };
   const modulos = {
     estaAtivo: jest.fn((_tx: unknown, _e: string, m: string) =>
-      Promise.resolve(m === 'PONTO' ? ponto : ferias),
+      Promise.resolve(m === 'PONTO' ? ponto : m === 'FERIAS' ? ferias : folha),
     ),
   };
   const painelHoje = {
@@ -99,6 +103,9 @@ function montar(opcoes: {
       ),
     ),
   };
+  const indicadoresFolha = {
+    custoDoEscritorio: jest.fn(() => Promise.resolve(opcoes.custo ?? null)),
+  };
   const servico = new InicioService(
     tenant as never,
     modulos as never,
@@ -108,10 +115,12 @@ function montar(opcoes: {
     pedidos as never,
     lembretes as never,
     leitura as never,
+    indicadoresFolha as never,
     () => AGORA,
   );
   return {
     servico,
+    indicadoresFolha,
     painelHoje,
     pendencias,
     resumoAusencias,
@@ -122,14 +131,65 @@ function montar(opcoes: {
 }
 
 describe('InicioService', () => {
+  const CUSTO = {
+    competencia: { ano: 2026, mes: 5 },
+    heCentavos: 1500,
+    absenteismoBps: 100,
+    rotatividade12mBps: 1333,
+  };
+
+  it('ADMIN com FOLHA ligada recebe o custo do escritorio', async () => {
+    const { servico, indicadoresFolha } = montar({ folha: true, custo: CUSTO });
+    const r = await servico.inicio(ESC, USR, 'ADMIN');
+    expect(r.custo).toEqual(CUSTO);
+    expect(indicadoresFolha.custoDoEscritorio).toHaveBeenCalledTimes(1);
+  });
+
+  it('ANALISTA: custo null e nenhuma consulta de custo', async () => {
+    const { servico, indicadoresFolha } = montar({ folha: true, custo: CUSTO });
+    const r = await servico.inicio(ESC, USR, 'ANALISTA');
+    expect(r.custo).toBeNull();
+    expect(indicadoresFolha.custoDoEscritorio).not.toHaveBeenCalled();
+  });
+
+  it('falha no calculo do custo: custo null e o Inicio continua', async () => {
+    const erro = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    try {
+      const { servico, indicadoresFolha } = montar({ folha: true });
+      indicadoresFolha.custoDoEscritorio.mockRejectedValueOnce(
+        new Error('snapshot quebrado'),
+      );
+      const r = await servico.inicio(ESC, USR, 'ADMIN');
+      expect(r.custo).toBeNull();
+      expect(r.pendenciasPonto).toHaveLength(2);
+      expect(erro).toHaveBeenCalledTimes(1);
+    } finally {
+      erro.mockRestore();
+    }
+  });
+
+  it('sem FOLHA ligada: custo null e nenhuma consulta, mesmo para ADMIN', async () => {
+    const { servico, indicadoresFolha } = montar({
+      folha: false,
+      custo: CUSTO,
+    });
+    const r = await servico.inicio(ESC, USR, 'ADMIN');
+    expect(r.custo).toBeNull();
+    expect(indicadoresFolha.custoDoEscritorio).not.toHaveBeenCalled();
+  });
+
   it('usa o dia de Sao Paulo, nao o de UTC', async () => {
     const { servico } = montar({});
-    expect((await servico.inicio(ESC, USR)).data).toBe('2026-06-01');
+    expect((await servico.inicio(ESC, USR, 'ANALISTA')).data).toBe(
+      '2026-06-01',
+    );
   });
 
   it('formato: contadores do Ponto, pedidos de Ferias e lembretes', async () => {
     const { servico } = montar({});
-    const r = await servico.inicio(ESC, USR);
+    const r = await servico.inicio(ESC, USR, 'ANALISTA');
     expect(r.naEmpresa).toEqual({ presentes: 2, total: 3 });
     expect(r.atrasos).toBe(1);
     expect(r.ausentes).toBe(1);
@@ -139,7 +199,7 @@ describe('InicioService', () => {
 
   it('chegadas: so quem tem entrada, ordenadas por horario, com iniciais e flag de atraso', async () => {
     const { servico } = montar({});
-    const r = await servico.inicio(ESC, USR);
+    const r = await servico.inicio(ESC, USR, 'ANALISTA');
     expect(r.chegadas).toEqual([
       {
         vinculoId: 'v1',
@@ -162,7 +222,7 @@ describe('InicioService', () => {
     const { servico, pedidos } = montar({
       pedidos: Array.from({ length: 12 }, (_, i) => pedido(i + 1)),
     });
-    const r = await servico.inicio(ESC, USR);
+    const r = await servico.inicio(ESC, USR, 'ANALISTA');
     expect(pedidos.listar).toHaveBeenCalledWith(
       ESC,
       USR,
@@ -179,7 +239,7 @@ describe('InicioService', () => {
 
   it('pendencias: sem as ja lembradas, com descricao fixa', async () => {
     const { servico } = montar({});
-    const r = await servico.inicio(ESC, USR);
+    const r = await servico.inicio(ESC, USR, 'ANALISTA');
     expect(r.pendenciasPonto).toEqual([
       {
         vinculoId: 'v1',
@@ -204,14 +264,16 @@ describe('InicioService', () => {
       semRegistro: true,
     }));
     const { servico } = montar({ pendencias: muitas });
-    expect((await servico.inicio(ESC, USR)).pendenciasPonto).toHaveLength(10);
+    expect(
+      (await servico.inicio(ESC, USR, 'ANALISTA')).pendenciasPonto,
+    ).toHaveLength(10);
   });
 
   it('nomes em uma leitura so e so dos que entram na resposta (depois do corte)', async () => {
     const { servico, leitura } = montar({
       pedidos: Array.from({ length: 12 }, (_, i) => pedido(i + 1)),
     });
-    await servico.inicio(ESC, USR);
+    await servico.inicio(ESC, USR, 'ANALISTA');
     expect(leitura.nomesDeVinculos).toHaveBeenCalledTimes(1);
     const ids = (
       leitura.nomesDeVinculos.mock.calls[0] as unknown[]
@@ -223,7 +285,7 @@ describe('InicioService', () => {
 
   it('PONTO desligado: nao chama o Ponto; campos nulos ou vazios', async () => {
     const { servico, painelHoje, pendencias } = montar({ ponto: false });
-    const r = await servico.inicio(ESC, USR);
+    const r = await servico.inicio(ESC, USR, 'ANALISTA');
     expect(painelHoje.hoje).not.toHaveBeenCalled();
     expect(pendencias.pendencias).not.toHaveBeenCalled();
     expect(r).toMatchObject({
@@ -240,7 +302,7 @@ describe('InicioService', () => {
     const { servico, pedidos, resumoAusencias, lembretes } = montar({
       ferias: false,
     });
-    const r = await servico.inicio(ESC, USR);
+    const r = await servico.inicio(ESC, USR, 'ANALISTA');
     expect(pedidos.listar).not.toHaveBeenCalled();
     expect(resumoAusencias.resumo).not.toHaveBeenCalled();
     expect(r.pedidos).toBeNull();
@@ -255,7 +317,7 @@ describe('InicioService', () => {
     );
     try {
       const { servico } = montar({});
-      await servico.inicio(ESC, USR);
+      await servico.inicio(ESC, USR, 'ANALISTA');
       for (const e of espioes) expect(e).not.toHaveBeenCalled();
     } finally {
       espioes.forEach((e) => e.mockRestore());

@@ -1,0 +1,11 @@
+# Revisão do item 12 (custo e indicadores no Início). Sonnet, medium. SOMENTE LEITURA, NÃO rode testes.
+
+Worktree /home/caminhao/coding/praxis-wt-conectores, branch feat/folha-custo-inicio (a partir da develop). Veja git status/diff (não commitado), contrato.md e relatorio.md em .superpowers/sdd/conectores-12/. Responda curto, português, caveman; escreva também em /home/caminhao/coding/praxis-wt-conectores/.superpowers/sdd/conectores-12/revisao.md.out.md. Dado financeiro: segurança é foco.
+
+Verifique com arquivo:linha:
+1. PAPEL: só ADMIN vê custo; ANALISTA e sem FOLHA = null SEM consultar custo/indicadores. O papel vem do token (Ator), não do corpo? O 3º parâmetro opcional 'papel' de inicio(): se o chamador esquecer de passar, o default é seguro (nega) ou libera? Confira controller e TODOS os chamadores de InicioService.inicio. Nenhum OUTRO campo do GET /inicio vaza valor financeiro (HE em reais etc.) ao ANALISTA.
+2. Agregado: só soma de empresas, nunca por pessoa/verba individual/salário. Competência escolhida (mais recente CALCULADA/FECHADA; soma só empresas nela): regra clara, sem misturar competências? isolamento por escritório (RLS), sem N+1, limite.
+3. indicadores.ts: heDoMesCentavos (HE50+HE100+DSR_HE), absenteismoBps(22,220,10)=100, rotatividade12mBps(6,40,50)=1333, divisor 0 => null (nunca NaN/Infinity), arredondarFracao, inteiros; absenteísmo null quando dias úteis divergem entre vínculos (decisão do haiku: avalie, parece perder informação; alternativa: usar soma de dias úteis por vínculo); rotatividade: ativos início/fim e média, desligamento no limite de 12 meses, data civil America/Sao_Paulo, hoje via RELOGIO/hojeEmSaoPaulo.
+4. AUDITORIA: a leitura do custo no Início não grava auditoria LEU, enquanto custos.service grava. Leitura de dado financeiro agregado: recomende e diga a menor correção (auditoria LEU com alvo, uma por chamada de ADMIN com custo).
+5. Testes: asserções fracas; e2e prova de verdade ANALISTA null com sessões reais; mutantes que sobreviveriam; Clean Code/SOLID; campo extra no JSON não quebra o front/testes existentes do Início.
+Formato: lista ALTA/MÉDIA/BAIXA com arquivo:linha, problema, correção 1 linha; "Sem problemas em:" e "NÃO verificado:".

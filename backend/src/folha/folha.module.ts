@@ -20,6 +20,7 @@ import { ExportacaoFolhaController } from './exportacao-folha.controller';
 import { ExportacaoFolhaService } from './exportacao-folha.service';
 import { FolhaController } from './folha.controller';
 import { HoleriteService } from './holerite.service';
+import { IndicadoresFolhaService } from './indicadores-folha.service';
 import { LinhasController } from './linhas.controller';
 import { MestresController } from './mestres.controller';
 import { MestresService } from './mestres.service';
@@ -59,6 +60,7 @@ import { TabelasFolhaService } from './tabelas-folha.service';
     DecimoService,
     RescisoesService,
     CustosService,
+    IndicadoresFolhaService,
     ExportacaoFolhaService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
@@ -68,6 +70,7 @@ import { TabelasFolhaService } from './tabelas-folha.service';
     CompetenciasService,
     ConvencoesService,
     CalculoService,
+    IndicadoresFolhaService,
   ],
 })
 export class FolhaModule {}
