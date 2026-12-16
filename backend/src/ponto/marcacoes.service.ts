@@ -16,6 +16,7 @@ import { diaCivilValido } from '../pessoas/regras';
 import { aadDaObservacaoPonto } from './campos';
 import { GravarMarcacaoDto } from './dto';
 import { marcacaoDto, MarcacaoDto, MesDto } from './mapeamento';
+import { competenciaFechadaDoDia } from './regras/competencia-fechada';
 import { diaParaData } from './regras/datas-banco';
 import { type Relogio, RELOGIO } from './relogio';
 import {
@@ -114,7 +115,7 @@ export class MarcacoesService {
     vinculoId: string,
     diaTexto: string,
     dto: GravarMarcacaoDto,
-  ): Promise<MarcacaoDto> {
+  ): Promise<MarcacaoDto & { tardia: string | null }> {
     const dia = diaCivilValido(diaTexto, 'dia');
     const hoje = hojeEmSaoPaulo(this.relogio());
     if (dia > hoje) throw new BadRequestException('dia no futuro');
@@ -135,6 +136,12 @@ export class MarcacoesService {
         if (await this.coberto(tx, escritorioId, vinculoId, dia)) {
           throw new ConflictException('dia coberto por ausencia');
         }
+        const tardia = await this.competenciaTardia(
+          tx,
+          escritorioId,
+          vinculo.empresaClienteId,
+          dia,
+        );
         const existente = await tx.marcacaoPonto.findUnique({
           where: {
             escritorioId_vinculoId_dia: {
@@ -195,7 +202,20 @@ export class MarcacoesService {
             },
           }),
         );
-        return marcacaoDto(paraLinhaMarcacao(linha), jornada, observacao);
+        if (tardia !== null) {
+          await this.registrarAjusteTardio(
+            tx,
+            escritorioId,
+            vinculoId,
+            dia,
+            tardia,
+            'ALTEROU',
+          );
+        }
+        return {
+          ...marcacaoDto(paraLinhaMarcacao(linha), jornada, observacao),
+          tardia,
+        };
       },
       { usuarioId },
     );
@@ -207,12 +227,12 @@ export class MarcacoesService {
     usuarioId: string,
     vinculoId: string,
     diaTexto: string,
-  ): Promise<void> {
+  ): Promise<{ tardia: string | null }> {
     const dia = diaCivilValido(diaTexto, 'dia');
     return this.tenant.run(
       escritorioId,
       async (tx) => {
-        await travarVinculo(tx, escritorioId, vinculoId);
+        const vinculo = await travarVinculo(tx, escritorioId, vinculoId);
         const achada = await tx.marcacaoPonto.findUnique({
           where: {
             escritorioId_vinculoId_dia: {
@@ -223,7 +243,13 @@ export class MarcacoesService {
           },
           select: { id: true },
         });
-        if (!achada) return;
+        if (!achada) return { tardia: null };
+        const tardia = await this.competenciaTardia(
+          tx,
+          escritorioId,
+          vinculo.empresaClienteId,
+          dia,
+        );
         await tx.marcacaoPonto.deleteMany({
           where: { id: achada.id, escritorioId },
         });
@@ -234,9 +260,59 @@ export class MarcacoesService {
           'MarcacaoPonto',
           achada.id,
         );
+        if (tardia !== null) {
+          await this.registrarAjusteTardio(
+            tx,
+            escritorioId,
+            vinculoId,
+            dia,
+            tardia,
+            'EXCLUIU',
+          );
+        }
+        return { tardia };
       },
       { usuarioId },
     );
+  }
+
+  // Registro imutavel do ajuste tardio, na mesma transacao da batida: falha aqui desfaz a batida.
+  private async registrarAjusteTardio(
+    tx: Tx,
+    escritorioId: string,
+    vinculoId: string,
+    dia: string,
+    competencia: string,
+    tipo: 'ALTEROU' | 'EXCLUIU',
+  ): Promise<void> {
+    await tx.ajusteTardio.create({
+      data: {
+        escritorioId,
+        vinculoId,
+        dia: diaParaData(dia),
+        competencia,
+        tipo,
+      },
+    });
+  }
+
+  // Competencia FECHADA da empresa que cobre o dia: batida nela vira tardia. Nao reabre nem altera a folha.
+  private async competenciaTardia(
+    tx: Tx,
+    escritorioId: string,
+    empresaClienteId: string,
+    dia: string,
+  ): Promise<string | null> {
+    const fechadas = await tx.competenciaFolha.findMany({
+      where: {
+        escritorioId,
+        empresaClienteId,
+        estado: 'FECHADA',
+        ano: Number(dia.slice(0, 4)),
+      },
+      select: { ano: true, mes: true },
+    });
+    return competenciaFechadaDoDia(fechadas, dia);
   }
 
   // Ausencia que impede marcacao (FERIAS, LICENCA, ATESTADO). So checa com o modulo FERIAS ligado.

@@ -68,6 +68,7 @@ function ambiente(estado = 'ABERTA') {
           estado,
         },
       ]),
+    ajusteTardio: { findMany: jest.fn().mockResolvedValue([]) },
     mestreFolha: {
       findMany: jest.fn().mockResolvedValue([
         {

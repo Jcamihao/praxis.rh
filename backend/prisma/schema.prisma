@@ -44,6 +44,7 @@ model Escritorio {
   ausencias                 Ausencia[]
   jornadasVinculo           JornadaVinculo[]
   marcacoesPonto            MarcacaoPonto[]
+  ajustesTardios            AjusteTardio[]
   ajustesBancoHoras         AjusteBancoHoras[]
   diasNaoUteis              DiaNaoUtil[]
   lembretesPonto            LembretePonto[]
@@ -416,6 +417,7 @@ model Vinculo {
   catsDp             Cat[]                  @relation("VinculoCats")
   rescisoesFolha       RescisaoCalculo[]      @relation("VinculoRescisoes")
   marcacoes            MarcacaoPonto[]
+  ajustesTardios       AjusteTardio[]
   ajustesBanco         AjusteBancoHoras[]
   pendenciasRegra      PendenciaRegra[]
   lembretesPonto       LembretePonto[]
@@ -521,6 +523,21 @@ model MarcacaoPonto {
   @@unique([id, escritorioId])
   @@unique([escritorioId, vinculoId, dia])
   @@index([escritorioId, dia])
+}
+
+// Registro imutavel de ajuste tardio (PUT = ALTEROU, DELETE = EXCLUIU) em competencia fechada.
+model AjusteTardio {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId    String
+  vinculo      Vinculo    @relation(fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  dia          DateTime   @db.Date
+  competencia  String
+  tipo         String
+  criadoEm     DateTime   @default(now())
+
+  @@index([escritorioId, vinculoId, criadoEm])
 }
 
 model AjusteBancoHoras {
