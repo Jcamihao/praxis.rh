@@ -10,6 +10,7 @@ export const ORIGENS_PENDENCIA = [
   'FOLHA_MESTRE_INCOMPLETO',
   'FOLHA_ATRASADA',
   'OBRIGACAO_VENCENDO',
+  'FOLHA_TETO_HE',
 ] as const;
 export type OrigemPendencia = (typeof ORIGENS_PENDENCIA)[number];
 

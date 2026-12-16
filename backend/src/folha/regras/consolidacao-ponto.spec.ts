@@ -5,8 +5,15 @@ import {
   consolidarPonto,
   consolidarSemPonto,
   contarFaltasNoPeriodo,
+  excedenteDoTeto,
 } from './consolidacao-ponto';
-import type { PeriodoCompetencia } from './entrada';
+import {
+  aplicarCorrecao,
+  snapshotValido,
+  snapshotZerado,
+  type PeriodoCompetencia,
+  type SnapshotConsolidacao,
+} from './entrada';
 
 const ABRIL: PeriodoCompetencia = { de: '2026-04-01', ate: '2026-04-30' };
 const VINCULO = {
@@ -307,5 +314,98 @@ describe('dias com hora extra', () => {
 
   it('sem ponto nao ha dias com hora extra', () => {
     expect(consolidarSemPonto(VINCULO, ABRIL).diasComHe).toEqual([]);
+  });
+});
+
+describe('teto mensal de HE', () => {
+  it('excedeu o teto: so o que passa conta', () => {
+    expect(excedenteDoTeto(600, 480)).toBe(120);
+  });
+
+  it('abaixo do teto: nada excedente', () => {
+    expect(excedenteDoTeto(300, 480)).toBe(0);
+  });
+
+  it('exatamente no teto: nada excedente', () => {
+    expect(excedenteDoTeto(480, 480)).toBe(0);
+  });
+
+  it('sem teto: nada excedente', () => {
+    expect(excedenteDoTeto(900, null)).toBe(0);
+  });
+
+  it('teto zero e valido e conta tudo como excedente', () => {
+    expect(excedenteDoTeto(0, 0)).toBe(0);
+    expect(excedenteDoTeto(90, 0)).toBe(90);
+  });
+});
+
+describe('snapshot com teto mensal', () => {
+  const comoGravadoAntes = (): Record<string, unknown> => {
+    const antigo: Record<string, unknown> = { ...snapshotZerado('v1') };
+    delete antigo.minutosHeAcimaDoTeto;
+    return antigo;
+  };
+
+  it('snapshot gravado sem o campo novo continua valido (ausente = 0)', () => {
+    expect(snapshotValido(comoGravadoAntes(), 'v1', ABRIL)).toBe(true);
+  });
+
+  it('correcao em snapshot antigo, sem o campo novo, e aceita', () => {
+    const corrigido = aplicarCorrecao(
+      comoGravadoAntes() as SnapshotConsolidacao,
+      { minutosHe50: 60 },
+      ABRIL,
+    );
+    expect(corrigido).not.toBeNull();
+    expect(corrigido?.minutosHe50).toBe(60);
+  });
+
+  it('campo do teto nao e editavel: correcao recusada (null)', () => {
+    expect(
+      aplicarCorrecao(
+        snapshotZerado('v1'),
+        { minutosHeAcimaDoTeto: 30 },
+        ABRIL,
+      ),
+    ).toBeNull();
+  });
+});
+
+describe('teto mensal na consolidacao de ponto', () => {
+  const COM_HE_DE_150 = new Map([
+    [
+      '2026-04-06',
+      {
+        dia: '2026-04-06',
+        entrada: 480,
+        saida: 1110,
+        saidaIntervalo: null,
+        retornoIntervalo: null,
+      },
+    ],
+  ]);
+  const visaoComHe = () => ({ ...visao([]), marcacoes: COM_HE_DE_150 });
+  const parametros = (teto: number | null) => ({
+    limiteHeMensalMinutos: null,
+    tetoHeMensalMinutos: teto,
+    noturnoDas: '22:00',
+    noturnoAte: '05:00',
+  });
+
+  it('150 min de HE com teto 60: 90 acima do teto, total de HE inalterado', () => {
+    const s = consolidarPonto(visaoComHe(), ABRIL, parametros(60));
+    expect(s.minutosHe50 + s.minutosHe100).toBe(150);
+    expect(s.minutosHeAcimaDoTeto).toBe(90);
+  });
+
+  it('teto 0: tudo e excedente', () => {
+    const s = consolidarPonto(visaoComHe(), ABRIL, parametros(0));
+    expect(s.minutosHeAcimaDoTeto).toBe(150);
+  });
+
+  it('teto null: nenhum excedente', () => {
+    const s = consolidarPonto(visaoComHe(), ABRIL, parametros(null));
+    expect(s.minutosHeAcimaDoTeto).toBe(0);
   });
 });

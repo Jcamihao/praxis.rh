@@ -76,6 +76,7 @@ function ambiente(estado = 'ABERTA') {
           convencaoFolhaId: null,
           vinculoId: 'b',
           limiteHeMensalMinutos: 60,
+          tetoHeMensalMinutos: null,
           noturnoDas: '19:00',
           noturnoAte: '05:00',
         },
@@ -565,6 +566,28 @@ describe('reabrir competencia (task 11)', () => {
     const { service, prisma, auditoria } = paraFechar('FECHADA', 0, 0);
     await service.reabrir(prisma, ator, 'competencia', { motivo: MOTIVO });
     expect(auditoria.registrar).toHaveBeenCalledTimes(1);
+  });
+});
+
+it('teto do mestre chega ao consolidarPonto: excedente aparece no consolidado', async () => {
+  const { service, tx, prisma } = ambiente();
+  tx.mestreFolha.findMany.mockResolvedValueOnce([
+    {
+      id: 'mestre-b',
+      convencaoFolhaId: null,
+      vinculoId: 'b',
+      limiteHeMensalMinutos: 60,
+      tetoHeMensalMinutos: 100,
+      noturnoDas: '19:00',
+      noturnoAte: '05:00',
+    },
+  ]);
+  const recibo = await service.consolidar(prisma, ator, 'competencia');
+  expect(recibo.consolidacoes[1].dados).toMatchObject({
+    vinculoId: 'b',
+    minutosHe50: 60,
+    minutosHe100: 60,
+    minutosHeAcimaDoTeto: 20,
   });
 });
 

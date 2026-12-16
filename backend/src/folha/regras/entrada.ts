@@ -22,6 +22,7 @@ export type SnapshotConsolidado = {
   horasTrabalhadasMinutos: number;
   minutosHe50: number;
   minutosHe100: number;
+  minutosHeAcimaDoTeto: number;
   minutosNoturnos: number;
   faltasInjustificadas: number;
   faltasComAtestado: number;
@@ -55,6 +56,8 @@ export type SnapshotConsolidacao = Omit<SnapshotConsolidado, CampoPendente> &
 export type PatchConsolidacao = Partial<Omit<SnapshotConsolidado, 'vinculoId'>>;
 
 const MINUTOS_POR_DIA = 24 * 60;
+// Calculado pela consolidacao: nao e editavel (o snapshot nao guarda o teto, so o excedente).
+const CAMPO_TETO_HE = 'minutosHeAcimaDoTeto';
 const CAMPOS_MINUTOS = [
   'horasTrabalhadasMinutos',
   'minutosHe50',
@@ -84,6 +87,7 @@ export function snapshotZerado(vinculoId: string): SnapshotConsolidacao {
     horasTrabalhadasMinutos: 0,
     minutosHe50: 0,
     minutosHe100: 0,
+    minutosHeAcimaDoTeto: 0,
     minutosNoturnos: 0,
     faltasInjustificadas: 0,
     faltasComAtestado: 0,
@@ -190,16 +194,32 @@ function afastamentoValido(
   );
 }
 
+// Snapshot gravado antes do teto nao tem o campo: ausente conta como zero.
+function comTetoPadrao(
+  dados: Record<string, unknown>,
+): Record<string, unknown> {
+  return Object.hasOwn(dados, CAMPO_TETO_HE)
+    ? dados
+    : { ...dados, [CAMPO_TETO_HE]: 0 };
+}
+
 export function snapshotValido(
   dados: unknown,
   vinculoId: string,
   periodo: PeriodoCompetencia,
 ): dados is SnapshotConsolidacao {
-  if (
-    !objeto(dados) ||
-    dados.vinculoId !== vinculoId ||
-    !Array.isArray(dados.pendencias)
-  ) {
+  return (
+    objeto(dados) &&
+    snapshotCompletoValido(comTetoPadrao(dados), vinculoId, periodo)
+  );
+}
+
+function snapshotCompletoValido(
+  dados: Record<string, unknown>,
+  vinculoId: string,
+  periodo: PeriodoCompetencia,
+): boolean {
+  if (dados.vinculoId !== vinculoId || !Array.isArray(dados.pendencias)) {
     return false;
   }
   const pendencias = new Set<unknown>(dados.pendencias);
@@ -208,8 +228,10 @@ export function snapshotValido(
     [...pendencias].some(
       (campo) => !CAMPOS_PENDENTES.includes(campo as CampoPendente),
     ) ||
+    // vinculoId, pendencias e o excedente do teto (calculado, fora de CAMPOS_EDITAVEIS); o campo
+    // aditivo (diasComHe) nao entra na conta.
     Object.keys(dados).filter((chave) => chave !== CAMPO_ADITIVO).length !==
-      CAMPOS_EDITAVEIS.size + 2 - pendencias.size ||
+      CAMPOS_EDITAVEIS.size + 3 - pendencias.size ||
     [...pendencias].some((campo) => Object.hasOwn(dados, campo as string))
   ) {
     return false;
@@ -217,7 +239,9 @@ export function snapshotValido(
   const diasNoMes = numeroDoDia(periodo.ate) - numeroDoDia(periodo.de) + 1;
   const minutosNoMes = diasNoMes * MINUTOS_POR_DIA;
   return (
-    CAMPOS_MINUTOS.every((campo) => inteiro(dados[campo], 0, minutosNoMes)) &&
+    [...CAMPOS_MINUTOS, CAMPO_TETO_HE].every((campo) =>
+      inteiro(dados[campo], 0, minutosNoMes),
+    ) &&
     CAMPOS_DIAS.every((campo) => inteiro(dados[campo], 0, diasNoMes)) &&
     inteiro(dados.bancoHorasMinutos, -2147483648, 2147483647) &&
     (pendencias.has('ferias') || feriasValidas(dados.ferias, periodo)) &&

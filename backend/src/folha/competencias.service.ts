@@ -696,6 +696,7 @@ export class CompetenciasService {
         convencaoFolhaId: true,
         vinculoId: true,
         limiteHeMensalMinutos: true,
+        tetoHeMensalMinutos: true,
         noturnoDas: true,
         noturnoAte: true,
       },
