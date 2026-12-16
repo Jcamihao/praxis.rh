@@ -31,6 +31,7 @@ import { ordenarAfastamentos, prorrogacaoSuspeita } from './afastamentos';
 
 export type ParametrosConsolidacao = {
   limiteHeMensalMinutos: number | null;
+  tetoHeMensalMinutos: number | null;
   noturnoDas: string;
   noturnoAte: string;
 };
@@ -53,6 +54,7 @@ type Alvo = { snapshot: SnapshotConsolidacao; pendencias: Set<CampoPendente> };
 
 const PADRAO: ParametrosConsolidacao = {
   limiteHeMensalMinutos: null,
+  tetoHeMensalMinutos: null,
   noturnoDas: '22:00',
   noturnoAte: '05:00',
 };
@@ -255,6 +257,10 @@ export function consolidarPonto(
     snapshot,
     dividirHorasExtras(extras, parametros.limiteHeMensalMinutos),
   );
+  snapshot.minutosHeAcimaDoTeto = excedenteDoTeto(
+    extras,
+    parametros.tetoHeMensalMinutos,
+  );
   snapshot.diasRepousoMes = diasDeRepouso(periodo, ctx);
   preencherFontes(alvo, ctx.ausencias, anteriores, periodo, faltasAquisitivo);
   snapshot.bancoHorasMinutos = saldoDoVinculo({
@@ -292,6 +298,15 @@ export function consolidarSemPonto(
   }
   preencherFontes(alvo, ausencias, anteriores, periodo, faltasAquisitivo);
   return registrarPendencias(alvo.snapshot, [...alvo.pendencias]);
+}
+
+// Teto mensal de HE: so conta o que passa do teto. Nao altera o total pago (50% e 100%).
+export function excedenteDoTeto(
+  totalExtrasMin: number,
+  teto: number | null,
+): number {
+  if (teto === null) return 0;
+  return Math.max(0, totalExtrasMin - teto);
 }
 
 function dividirHorasExtras(total: number, limite: number | null) {

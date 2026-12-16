@@ -13,6 +13,7 @@ import { FonteCatPrazo } from './pendencias/fontes/fonte-cat-prazo';
 import { FonteChecklistVencido } from './pendencias/fontes/fonte-checklist-vencido';
 import { FonteDocumentosVencendo } from './pendencias/fontes/fonte-documentos-vencendo';
 import { FonteMestreIncompleto } from './pendencias/fontes/fonte-mestre-incompleto';
+import { FonteTetoHe } from './pendencias/fontes/fonte-teto-he';
 import { PendenciasRegraController } from './pendencias/pendencias-regra.controller';
 import { PendenciasRegraRepositorio } from './pendencias/pendencias-regra.repositorio';
 import { PendenciasRegraService } from './pendencias/pendencias-regra.service';
@@ -44,6 +45,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     FonteCatPrazo,
     FonteAusenciaFerias,
     FonteMestreIncompleto,
+    FonteTetoHe,
     {
       provide: PENDENCIA_FONTES,
       useFactory: (
@@ -56,6 +58,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
         catPrazo: FonteCatPrazo,
         ausenciaFerias: FonteAusenciaFerias,
         mestreIncompleto: FonteMestreIncompleto,
+        tetoHe: FonteTetoHe,
       ) => [
         documentos,
         prazo,
@@ -66,6 +69,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
         catPrazo,
         ausenciaFerias,
         mestreIncompleto,
+        tetoHe,
       ],
       inject: [
         FonteDocumentosVencendo,
@@ -77,6 +81,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
         FonteCatPrazo,
         FonteAusenciaFerias,
         FonteMestreIncompleto,
+        FonteTetoHe,
       ],
     },
     { provide: RELOGIO, useValue: relogioDoSistema },

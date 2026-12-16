@@ -282,6 +282,36 @@ describe('Folha: mestre por vinculo (HTTP)', () => {
     await enviar('put', ana, rota(), { cbo: '4151' }).expect(400);
   });
 
+  it('teto mensal de HE: inteiro 0..44640 volta no GET; fora da faixa = 400', async () => {
+    await enviar('put', ana, rota(), {
+      ...PUT_BASE(),
+      tetoHeMensalMinutos: 2400,
+    }).expect(200);
+    const saida = corpoDe(await ler(ana, rota()).expect(200));
+    expect(saida.tetoHeMensalMinutos).toBe(2400);
+    await enviar('put', ana, rota(), {
+      ...PUT_BASE(),
+      tetoHeMensalMinutos: -1,
+    }).expect(400);
+    await enviar('put', ana, rota(), {
+      ...PUT_BASE(),
+      tetoHeMensalMinutos: 50000,
+    }).expect(400);
+  });
+
+  it('teto nulo volta como null no GET (nao vira 0)', async () => {
+    await enviar('put', ana, rota(), {
+      ...PUT_BASE(),
+      tetoHeMensalMinutos: 2400,
+    }).expect(200);
+    await enviar('put', ana, rota(), {
+      ...PUT_BASE(),
+      tetoHeMensalMinutos: null,
+    }).expect(200);
+    const saida = corpoDe(await ler(ana, rota()).expect(200));
+    expect(saida.tetoHeMensalMinutos).toBeNull();
+  });
+
   it('escritório B não vê o mestre do vínculo de A (404, não 403)', async () => {
     const admB2 = await sessaoDe(emailAdmB);
     await ler(admB2, `/folha/mestres/${vinculoA}`).expect(404);

@@ -166,6 +166,14 @@ export class GravarMestreDto {
   @Max(20_000, { message: 'limiteHeMensalMinutos invalido' })
   limiteHeMensalMinutos?: number;
 
+  // Teto mensal de HE (separado da faixa de 50%). null limpa; 0 e valido (nenhuma HE permitida).
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'tetoHeMensalMinutos invalido' })
+  @Min(0, { message: 'tetoHeMensalMinutos invalido' })
+  @Max(44_640, { message: 'tetoHeMensalMinutos invalido' })
+  tetoHeMensalMinutos?: number | null;
+
   @IsOptional()
   @Type(() => Number)
   @IsInt({ message: 'insalubridadeBps invalido' })
