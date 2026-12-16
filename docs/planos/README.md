@@ -15,5 +15,7 @@ Atualizado em 2026-12-16. Visão por módulo do que está **pronto**, **começad
 
 **Plano vigente (2026-12-15):** [plano-2026-12-15-usuarios-perfis-pix-descontos.md](plano-2026-12-15-usuarios-perfis-pix-descontos.md)
 
+**Planos de execução concluídos foram apagados em 2026-12-16** (R0, R1, R2, MinIO, telas do analista e do candidato, Folha fase A, mensageria, DP fases 1 e 2, conectores ondas 0 a 2). Para ler um deles: `git show 0809424:docs/superpowers/plans/<arquivo>.md`. Referências a eles em outros documentos apontam para esse histórico. Segue vigente só o plano de contas e usuários.
+
 Legenda: **Pronto** (integrado; "produção" quando na v0.5.6 ou anterior), **Começado**, **Aberto** (nada feito). Quando o estado não foi conferido, está escrito.
 Regra: ao mudar o estado de um item, atualize aqui e no `HANDOFF.md`.
