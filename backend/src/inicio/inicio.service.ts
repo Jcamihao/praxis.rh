@@ -3,6 +3,7 @@ import { hojeEmSaoPaulo } from '../comum/datas';
 import { iniciais } from '../comum/iniciais';
 import { PedidosAusenciaService } from '../ferias/pedidos-ausencia.service';
 import { ResumoAusenciasService } from '../ferias/resumo-ausencias.service';
+import { obrigacoesDoMesDoEscritorio } from '../folha/obrigacoes-tabela';
 import { LembretesService } from '../lembretes/lembretes.service';
 import { ModulosService } from '../modulos/modulos.service';
 import { type ItemHoje, PainelHojeService } from '../ponto/painel-hoje.service';
@@ -33,10 +34,20 @@ export class InicioService {
 
   async inicio(escritorioId: string, usuarioId: string) {
     const data = hojeEmSaoPaulo(this.relogio());
-    const ligados = await this.tenant.run(escritorioId, async (tx) => ({
-      ponto: await this.modulos.estaAtivo(tx, escritorioId, 'PONTO'),
-      ferias: await this.modulos.estaAtivo(tx, escritorioId, 'FERIAS'),
-    }));
+    const { ligados, obrigacoes } = await this.tenant.run(
+      escritorioId,
+      async (tx) => {
+        const ligados = {
+          ponto: await this.modulos.estaAtivo(tx, escritorioId, 'PONTO'),
+          ferias: await this.modulos.estaAtivo(tx, escritorioId, 'FERIAS'),
+          folha: await this.modulos.estaAtivo(tx, escritorioId, 'FOLHA'),
+        };
+        const obrigacoes = ligados.folha
+          ? await obrigacoesDoMesDoEscritorio(tx, escritorioId, data)
+          : null;
+        return { ligados, obrigacoes };
+      },
+    );
 
     const dia = ligados.ponto ? await this.painelHoje.hoje(escritorioId) : null;
     const chegadasBrutas = (dia?.itens ?? [])
@@ -105,6 +116,7 @@ export class InicioService {
         descricao: p.semRegistro ? 'Sem registro' : 'Entrada sem saída',
       })),
       lembretes,
+      obrigacoes,
     };
   }
 }

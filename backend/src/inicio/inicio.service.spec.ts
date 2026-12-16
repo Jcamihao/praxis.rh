@@ -21,16 +21,24 @@ function montar(opcoes: {
   pedidos?: unknown[];
   pendencias?: unknown[];
   itens?: unknown[];
+  folha?: boolean;
+  tabelaObrigacoes?: unknown[];
 }) {
   const ponto = opcoes.ponto ?? true;
   const ferias = opcoes.ferias ?? true;
-  const tx = {};
+  const folha = opcoes.folha ?? false;
+  const tx = {
+    tabelaLegal: {
+      findMany: jest.fn(() => Promise.resolve(opcoes.tabelaObrigacoes ?? [])),
+    },
+    diaNaoUtil: { findMany: jest.fn(() => Promise.resolve([])) },
+  };
   const tenant = {
     run: jest.fn((_e: string, fn: (t: unknown) => unknown) => fn(tx)),
   };
   const modulos = {
     estaAtivo: jest.fn((_tx: unknown, _e: string, m: string) =>
-      Promise.resolve(m === 'PONTO' ? ponto : ferias),
+      Promise.resolve(m === 'PONTO' ? ponto : m === 'FOLHA' ? folha : ferias),
     ),
   };
   const painelHoje = {
@@ -118,10 +126,39 @@ function montar(opcoes: {
     pedidos,
     lembretes,
     leitura,
+    tx,
   };
 }
 
 describe('InicioService', () => {
+  it('FOLHA desligada: obrigacoes nulas, sem ler a tabela', async () => {
+    const { servico, tx } = montar({});
+    expect((await servico.inicio(ESC, USR)).obrigacoes).toBeNull();
+    expect(tx.tabelaLegal.findMany).not.toHaveBeenCalled();
+  });
+
+  it('FOLHA ligada: lista o vencimento do mes (dia util anterior)', async () => {
+    const { servico } = montar({
+      folha: true,
+      tabelaObrigacoes: [
+        {
+          parametros: {
+            obrigacoes: [
+              {
+                codigo: 'FGTS',
+                rotulo: 'Recolhimento do FGTS',
+                regra: { tipo: 'DIA_DO_MES_SEGUINTE', dia: 20 },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    expect((await servico.inicio(ESC, USR)).obrigacoes).toEqual([
+      { codigo: 'FGTS', rotulo: 'Recolhimento do FGTS', venceEm: '2026-06-19' },
+    ]);
+  });
+
   it('usa o dia de Sao Paulo, nao o de UTC', async () => {
     const { servico } = montar({});
     expect((await servico.inicio(ESC, USR)).data).toBe('2026-06-01');
