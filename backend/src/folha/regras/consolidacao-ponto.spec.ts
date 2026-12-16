@@ -3,6 +3,7 @@ import { JORNADA_PADRAO } from '../../ponto/regras/jornada';
 import type { Ausencia } from '../../ponto/regras/calendario';
 import {
   consolidarPonto,
+  saldoAnteriorDoPeriodo,
   consolidarSemPonto,
   contarFaltasNoPeriodo,
   excedenteDoTeto,
@@ -516,5 +517,44 @@ describe('correcao e destino das horas', () => {
     };
     expect(aplicarCorrecao(atual, { minutosHe50: 100 }, ABRIL)).toBeNull();
     expect(aplicarCorrecao(atual, { minutosHe50: 150 }, ABRIL)).not.toBeNull();
+  });
+});
+
+describe('saldo anterior do banco com aviso previo trabalhado', () => {
+  const DIA_CHEIO = new Map([
+    [
+      '2026-03-10',
+      {
+        dia: '2026-03-10',
+        entrada: 540,
+        saida: 1020,
+        saidaIntervalo: null,
+        retornoIntervalo: null,
+      },
+    ],
+  ]);
+  const comDiaCheio = () => ({ ...visao([]), marcacoes: DIA_CHEIO });
+  const aviso = {
+    tipo: 'TRABALHADO',
+    inicio: '2026-03-01',
+    fim: '2026-04-15',
+    reducao: 'DUAS_HORAS_POR_DIA',
+  };
+
+  it('sem aviso, o dia cheio nao gera saldo', () => {
+    expect(saldoAnteriorDoPeriodo(comDiaCheio(), ABRIL)).toBe(0);
+  });
+
+  it('com aviso de 2 h por dia comecado antes do mes, o dia cheio de marco vira +120 no saldo anterior', () => {
+    expect(saldoAnteriorDoPeriodo(comDiaCheio(), ABRIL, aviso)).toBe(120);
+  });
+
+  it('aviso INDENIZADO nao altera o saldo anterior', () => {
+    expect(
+      saldoAnteriorDoPeriodo(comDiaCheio(), ABRIL, {
+        ...aviso,
+        tipo: 'INDENIZADO',
+      }),
+    ).toBe(0);
   });
 });

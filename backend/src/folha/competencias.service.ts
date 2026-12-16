@@ -33,6 +33,7 @@ import {
 import { CriptografiaService } from '../criptografia/criptografia.service';
 import { diaParaData } from '../ponto/regras/datas-banco';
 import { ehDiaDeTrabalho } from '../ponto/regras/calendario';
+import { AvisoPrevioRepositorio } from '../pessoas/aviso-previo.repositorio';
 import { jornadaDaLinha } from '../ponto/regras/jornada';
 import { categoriaDaEspecie, DIAS_PRORROGACAO } from './regras/afastamentos';
 import {
@@ -63,6 +64,7 @@ import {
   resumirAjustesTardios,
   type AjustesTardios,
 } from './regras/ajustes-tardios';
+import { type AvisoDoPeriodo } from './regras/aviso-trabalhado';
 import { RELOGIO, type Relogio } from './relogio';
 import { ConvencoesService } from './convencoes.service';
 
@@ -184,6 +186,7 @@ export class CompetenciasService {
     private readonly criptografia: CriptografiaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
     private readonly convencoes: ConvencoesService,
+    private readonly avisos: AvisoPrevioRepositorio,
   ) {}
 
   async listar(tx: Tx, ator: Ator, empresaClienteId: string, ano: number) {
@@ -717,12 +720,19 @@ export class CompetenciasService {
       },
     });
     const parametros = new Map(mestres.map((m) => [m.vinculoId, m]));
+    const avisos = await this.avisos.doVinculosAtePeriodo(
+      tx,
+      escritorioId,
+      ids,
+      periodo,
+    );
     const saldosAnteriores = await this.saldosAnterioresDoBanco(
       tx,
       escritorioId,
       where,
       mestres.filter((m) => m.usaBancoDeHoras).map((m) => m.vinculoId),
       periodo,
+      avisos,
     );
     const semRegistro = new Set(
       leitura.vinculos
@@ -755,6 +765,7 @@ export class CompetenciasService {
             faltas.get(v.id),
             fontes.anteriores.get(v.id),
             saldosAnteriores.get(v.id) ?? 0,
+            avisos.get(v.id) ?? null,
           ),
     );
     const ajustes = await this.ajustesTardiosDoPeriodo(
@@ -801,6 +812,7 @@ export class CompetenciasService {
     where: Prisma.VinculoWhereInput,
     vinculoIds: string[],
     periodo: PeriodoCompetencia,
+    avisos: ReadonlyMap<string, AvisoDoPeriodo>,
   ): Promise<Map<string, number>> {
     if (vinculoIds.length === 0) return new Map();
     const historico = await this.ponto.carregar(
@@ -814,7 +826,11 @@ export class CompetenciasService {
     return new Map(
       historico.vinculos.map((v) => [
         v.id,
-        saldoAnteriorDoPeriodo(visaoDoVinculo(historico, v), periodo),
+        saldoAnteriorDoPeriodo(
+          visaoDoVinculo(historico, v),
+          periodo,
+          avisos.get(v.id) ?? null,
+        ),
       ]),
     );
   }

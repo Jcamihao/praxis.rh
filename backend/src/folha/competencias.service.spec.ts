@@ -5,6 +5,7 @@ import type { Leitura, PontoLeitura } from '../ponto/ponto-leitura';
 import type { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { CompetenciasController } from './competencias.controller';
 import { CompetenciasService } from './competencias.service';
+import { AvisoPrevioRepositorio } from '../pessoas/aviso-previo.repositorio';
 import { consolidarPonto } from './regras/consolidacao-ponto';
 import { cindirMes } from './regras/afastamentos';
 import { aplicarCorrecao, snapshotZerado } from './regras/entrada';
@@ -31,7 +32,10 @@ const batidas = {
   atualizadoEm: data,
 };
 
-function ambiente(estado = 'ABERTA') {
+function ambiente(
+  estado = 'ABERTA',
+  avisos: AvisoPrevioRepositorio = new AvisoPrevioRepositorio(),
+) {
   const leitura: Leitura = {
     vinculos,
     diasNaoUteis: new Set(['2026-03-03']),
@@ -70,6 +74,7 @@ function ambiente(estado = 'ABERTA') {
         },
       ]),
     ajusteTardio: { findMany: jest.fn().mockResolvedValue([]) },
+    avisoPrevio: { findMany: jest.fn().mockResolvedValue([]) },
     mestreFolha: {
       findMany: jest.fn().mockResolvedValue([
         {
@@ -113,6 +118,7 @@ function ambiente(estado = 'ABERTA') {
     criptografia as unknown as CriptografiaService,
     () => data,
     convencoes as never,
+    avisos,
   );
   return {
     service,
@@ -1038,4 +1044,26 @@ it('correcao que deixa HE abaixo de compensadas + excedentes volta 400 com mensa
     }),
   ).rejects.toThrow('correcao invalida: campo nao editavel');
   expect(tx.consolidacaoVinculo.update).not.toHaveBeenCalled();
+});
+
+it('aviso do vinculo chega a consolidarPonto e muda as horas extras', async () => {
+  const aviso = {
+    id: 'aviso',
+    vinculoId: 'a',
+    tipo: 'TRABALHADO',
+    inicio: '2026-03-01',
+    fim: '2026-03-31',
+    reducao: 'DUAS_HORAS_POR_DIA',
+    criadoPorId: 'usuario',
+    criadoEm: '2026-03-01T00:00:00.000Z',
+  };
+  const repo = {
+    doVinculosAtePeriodo: jest.fn().mockResolvedValue(new Map([['a', aviso]])),
+  } as unknown as AvisoPrevioRepositorio;
+  const { service, prisma } = ambiente('ABERTA', repo);
+  const recibo = await service.consolidar(prisma, ator, 'competencia');
+  const linhaA = recibo.consolidacoes
+    .map((l) => l.dados)
+    .find((d) => d.vinculoId === 'a');
+  expect(linhaA).toMatchObject({ minutosHe50: 240 });
 });
