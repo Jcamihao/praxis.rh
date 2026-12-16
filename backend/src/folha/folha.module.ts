@@ -16,6 +16,7 @@ import { ConvencoesController } from './convencoes.controller';
 import { ConvencoesService } from './convencoes.service';
 import { RescisoesController } from './rescisoes.controller';
 import { RescisoesService } from './rescisoes.service';
+import { ResumoFolhaService } from './resumo-folha.service';
 import { ExportacaoFolhaController } from './exportacao-folha.controller';
 import { ExportacaoFolhaService } from './exportacao-folha.service';
 import { FolhaController } from './folha.controller';
@@ -60,6 +61,7 @@ import { TabelasFolhaService } from './tabelas-folha.service';
     RescisoesService,
     CustosService,
     ExportacaoFolhaService,
+    ResumoFolhaService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
   exports: [
@@ -68,6 +70,7 @@ import { TabelasFolhaService } from './tabelas-folha.service';
     CompetenciasService,
     ConvencoesService,
     CalculoService,
+    ResumoFolhaService,
   ],
 })
 export class FolhaModule {}

@@ -4,6 +4,7 @@ import { iniciais } from '../comum/iniciais';
 import { PedidosAusenciaService } from '../ferias/pedidos-ausencia.service';
 import { ResumoAusenciasService } from '../ferias/resumo-ausencias.service';
 import { LembretesService } from '../lembretes/lembretes.service';
+import { ResumoFolhaService } from '../folha/resumo-folha.service';
 import { ModulosService } from '../modulos/modulos.service';
 import { type ItemHoje, PainelHojeService } from '../ponto/painel-hoje.service';
 import { PendenciasService } from '../ponto/pendencias.service';
@@ -28,6 +29,7 @@ export class InicioService {
     private readonly pedidos: PedidosAusenciaService,
     private readonly lembretes: LembretesService,
     private readonly leitura: VinculosLeituraService,
+    private readonly resumoFolha: ResumoFolhaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
   ) {}
 
@@ -36,6 +38,7 @@ export class InicioService {
     const ligados = await this.tenant.run(escritorioId, async (tx) => ({
       ponto: await this.modulos.estaAtivo(tx, escritorioId, 'PONTO'),
       ferias: await this.modulos.estaAtivo(tx, escritorioId, 'FERIAS'),
+      folha: await this.modulos.estaAtivo(tx, escritorioId, 'FOLHA'),
     }));
 
     const dia = ligados.ponto ? await this.painelHoje.hoje(escritorioId) : null;
@@ -65,6 +68,9 @@ export class InicioService {
       ? await this.resumoAusencias.resumo(escritorioId, {})
       : null;
     const lembretes = await this.lembretes.resumo(escritorioId);
+    const folha = ligados.folha
+      ? await this.resumoFolha.resumoPorEmpresa(escritorioId, data)
+      : null;
 
     const pedidosTop = pedidosBrutos.slice(0, LIMITE_LISTAS_INICIO);
     const pendenciasTop = pendenciasBrutas.slice(0, LIMITE_LISTAS_INICIO);
@@ -105,6 +111,7 @@ export class InicioService {
         descricao: p.semRegistro ? 'Sem registro' : 'Entrada sem saída',
       })),
       lembretes,
+      folha,
     };
   }
 }

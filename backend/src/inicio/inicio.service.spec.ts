@@ -21,16 +21,18 @@ function montar(opcoes: {
   pedidos?: unknown[];
   pendencias?: unknown[];
   itens?: unknown[];
+  folha?: boolean;
 }) {
   const ponto = opcoes.ponto ?? true;
   const ferias = opcoes.ferias ?? true;
+  const folha = opcoes.folha ?? false;
   const tx = {};
   const tenant = {
     run: jest.fn((_e: string, fn: (t: unknown) => unknown) => fn(tx)),
   };
   const modulos = {
     estaAtivo: jest.fn((_tx: unknown, _e: string, m: string) =>
-      Promise.resolve(m === 'PONTO' ? ponto : ferias),
+      Promise.resolve(m === 'PONTO' ? ponto : m === 'FERIAS' ? ferias : folha),
     ),
   };
   const painelHoje = {
@@ -99,6 +101,24 @@ function montar(opcoes: {
       ),
     ),
   };
+  const resumoFolha = {
+    resumoPorEmpresa: jest.fn(() =>
+      Promise.resolve({
+        empresas: [
+          {
+            empresaClienteId: 'emp1',
+            nome: 'Alfa',
+            ano: 2026,
+            mes: 5,
+            estado: 'SEM_COMPETENCIA',
+            prazo: '2026-06-05',
+            atrasada: true,
+          },
+        ],
+        truncado: false,
+      }),
+    ),
+  };
   const servico = new InicioService(
     tenant as never,
     modulos as never,
@@ -108,10 +128,12 @@ function montar(opcoes: {
     pedidos as never,
     lembretes as never,
     leitura as never,
+    resumoFolha as never,
     () => AGORA,
   );
   return {
     servico,
+    resumoFolha,
     painelHoje,
     pendencias,
     resumoAusencias,
@@ -247,6 +269,26 @@ describe('InicioService', () => {
     expect(r.pedidosPendentes).toEqual([]);
     expect(lembretes.resumo).toHaveBeenCalledWith(ESC);
     expect(r.chegadas.length).toBeGreaterThan(0);
+  });
+
+  it('FOLHA desligada: folha nulo e a competencia nao e consultada', async () => {
+    const { servico, resumoFolha } = montar({});
+    const r = await servico.inicio(ESC, USR);
+    expect(r.folha).toBeNull();
+    expect(resumoFolha.resumoPorEmpresa).not.toHaveBeenCalled();
+  });
+
+  it('FOLHA ligada: resumo por empresa do dia de Sao Paulo', async () => {
+    const { servico, resumoFolha } = montar({ folha: true });
+    const r = await servico.inicio(ESC, USR);
+    expect(resumoFolha.resumoPorEmpresa).toHaveBeenCalledWith(
+      ESC,
+      '2026-06-01',
+    );
+    expect(r.folha).toEqual({
+      empresas: [expect.objectContaining({ nome: 'Alfa', atrasada: true })],
+      truncado: false,
+    });
   });
 
   it('nome e motivo fora de console', async () => {
