@@ -372,6 +372,102 @@ describe('snapshot com teto mensal', () => {
   });
 });
 
+describe('destino das horas na consolidacao', () => {
+  const COM_HE_DE_150 = new Map([
+    [
+      '2026-04-06',
+      {
+        dia: '2026-04-06',
+        entrada: 480,
+        saida: 1110,
+        saidaIntervalo: null,
+        retornoIntervalo: null,
+      },
+    ],
+  ]);
+  const comHe = () => ({ ...visao([]), marcacoes: COM_HE_DE_150 });
+  const parametros = (usaBancoDeHoras: boolean, teto: number | null) => ({
+    limiteHeMensalMinutos: null,
+    tetoHeMensalMinutos: teto,
+    usaBancoDeHoras,
+    noturnoDas: '22:00',
+    noturnoAte: '05:00',
+  });
+  const consolidarComSaldoAnterior = (
+    saldoAnteriorMin: number,
+    params: ReturnType<typeof parametros>,
+  ) => consolidarPonto(comHe(), ABRIL, params, 0, [], saldoAnteriorMin);
+
+  it('sem usaBancoDeHoras: ignora o saldo anterior e o excedente e o do teto', () => {
+    const s = consolidarComSaldoAnterior(-200, parametros(false, 60));
+    expect(s.horasCompensadasMinutos).toBe(0);
+    expect(s.horasExcedentesMinutos).toBe(90);
+    expect(s.horasExcedentesMinutos).toBe(s.minutosHeAcimaDoTeto);
+  });
+
+  it('com banco: saldo anterior -250 e HE 150 compensam 150 (nao o saldo final -100)', () => {
+    const s = consolidarComSaldoAnterior(-250, parametros(true, 60));
+    expect(s.horasCompensadasMinutos).toBe(150);
+    expect(s.horasExcedentesMinutos).toBe(0);
+  });
+
+  it('o saldo final continua em bancoHorasMinutos, sem uso na compensacao', () => {
+    const s = consolidarPonto(
+      { ...comHe(), ajustesMin: -250 },
+      ABRIL,
+      parametros(true, null),
+      0,
+      [],
+      -250,
+    );
+    expect(s.bancoHorasMinutos).toBe(-100);
+    expect(s.horasCompensadasMinutos).toBe(150);
+  });
+
+  it('saldo anterior zero (mes da admissao) ou credor nao compensa', () => {
+    expect(
+      consolidarComSaldoAnterior(0, parametros(true, 60))
+        .horasCompensadasMinutos,
+    ).toBe(0);
+    expect(
+      consolidarComSaldoAnterior(300, parametros(true, 60))
+        .horasCompensadasMinutos,
+    ).toBe(0);
+  });
+
+  it('total de HE e minutosHe50/100 exatos, com ou sem banco', () => {
+    const com = consolidarComSaldoAnterior(-250, parametros(true, null));
+    const sem = consolidarComSaldoAnterior(-250, parametros(false, null));
+    expect(com.minutosHe50).toBe(150);
+    expect(com.minutosHe100).toBe(0);
+    expect(sem.minutosHe50).toBe(150);
+    expect(sem.minutosHe100).toBe(0);
+  });
+
+  it('consolidar sem ponto: campos do destino zerados', () => {
+    const s = consolidarSemPonto(VINCULO, ABRIL);
+    expect(s.horasCompensadasMinutos).toBe(0);
+    expect(s.horasExcedentesMinutos).toBe(0);
+  });
+
+  it('snapshot sem os campos novos (antigo) continua valido', () => {
+    const antigo: Record<string, unknown> = { ...snapshotZerado('v1') };
+    delete antigo.horasCompensadasMinutos;
+    delete antigo.horasExcedentesMinutos;
+    expect(snapshotValido(antigo, 'v1', ABRIL)).toBe(true);
+  });
+
+  it('campos do destino nao sao editaveis pela correcao', () => {
+    expect(
+      aplicarCorrecao(
+        snapshotZerado('v1'),
+        { horasCompensadasMinutos: 30 },
+        ABRIL,
+      ),
+    ).toBeNull();
+  });
+});
+
 describe('teto mensal na consolidacao de ponto', () => {
   const COM_HE_DE_150 = new Map([
     [
@@ -407,5 +503,18 @@ describe('teto mensal na consolidacao de ponto', () => {
   it('teto null: nenhum excedente', () => {
     const s = consolidarPonto(visaoComHe(), ABRIL, parametros(null));
     expect(s.minutosHeAcimaDoTeto).toBe(0);
+  });
+});
+
+describe('correcao e destino das horas', () => {
+  it('correcao que deixa HE abaixo de compensadas + excedentes e recusada', () => {
+    const atual = {
+      ...snapshotZerado('v1'),
+      minutosHe50: 150,
+      horasCompensadasMinutos: 100,
+      horasExcedentesMinutos: 50,
+    };
+    expect(aplicarCorrecao(atual, { minutosHe50: 100 }, ABRIL)).toBeNull();
+    expect(aplicarCorrecao(atual, { minutosHe50: 150 }, ABRIL)).not.toBeNull();
   });
 });

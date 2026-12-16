@@ -23,6 +23,8 @@ export type SnapshotConsolidado = {
   minutosHe50: number;
   minutosHe100: number;
   minutosHeAcimaDoTeto: number;
+  horasCompensadasMinutos: number;
+  horasExcedentesMinutos: number;
   ajustesTardios: number;
   minutosNoturnos: number;
   faltasInjustificadas: number;
@@ -59,8 +61,18 @@ export type PatchConsolidacao = Partial<Omit<SnapshotConsolidado, 'vinculoId'>>;
 const MINUTOS_POR_DIA = 24 * 60;
 // Calculado pela consolidacao: nao e editavel (o snapshot nao guarda o teto, so o excedente).
 const CAMPO_TETO_HE = 'minutosHeAcimaDoTeto';
+// Destino das HE (banco, a pagar, excedente): calculados pela consolidacao, nao editaveis.
+// horasExcedentesMinutos == minutosHeAcimaDoTeto sem banco; com banco, desconta a compensacao.
+const CAMPOS_MINUTOS_CALCULADOS = [
+  CAMPO_TETO_HE,
+  'horasCompensadasMinutos',
+  'horasExcedentesMinutos',
+] as const;
 // Contagem calculada pela consolidacao (ajustes tardios): nao editavel, ausente conta como zero.
-const CAMPOS_CALCULADOS_COM_PADRAO = [CAMPO_TETO_HE, 'ajustesTardios'] as const;
+const CAMPOS_CALCULADOS_COM_PADRAO = [
+  ...CAMPOS_MINUTOS_CALCULADOS,
+  'ajustesTardios',
+] as const;
 const LIMITE_CONTAGEM = 2147483647;
 const CAMPOS_MINUTOS = [
   'horasTrabalhadasMinutos',
@@ -92,6 +104,8 @@ export function snapshotZerado(vinculoId: string): SnapshotConsolidacao {
     minutosHe50: 0,
     minutosHe100: 0,
     minutosHeAcimaDoTeto: 0,
+    horasCompensadasMinutos: 0,
+    horasExcedentesMinutos: 0,
     ajustesTardios: 0,
     minutosNoturnos: 0,
     faltasInjustificadas: 0,
@@ -249,12 +263,15 @@ function snapshotCompletoValido(
   const diasNoMes = numeroDoDia(periodo.ate) - numeroDoDia(periodo.de) + 1;
   const minutosNoMes = diasNoMes * MINUTOS_POR_DIA;
   return (
-    [...CAMPOS_MINUTOS, CAMPO_TETO_HE].every((campo) =>
+    [...CAMPOS_MINUTOS, ...CAMPOS_MINUTOS_CALCULADOS].every((campo) =>
       inteiro(dados[campo], 0, minutosNoMes),
     ) &&
     inteiro(dados.ajustesTardios, 0, LIMITE_CONTAGEM) &&
     CAMPOS_DIAS.every((campo) => inteiro(dados[campo], 0, diasNoMes)) &&
     inteiro(dados.bancoHorasMinutos, -2147483648, 2147483647) &&
+    (dados.horasCompensadasMinutos as number) +
+      (dados.horasExcedentesMinutos as number) <=
+      (dados.minutosHe50 as number) + (dados.minutosHe100 as number) &&
     (pendencias.has('ferias') || feriasValidas(dados.ferias, periodo)) &&
     (pendencias.has('afastamentos') ||
       (Array.isArray(dados.afastamentos) &&

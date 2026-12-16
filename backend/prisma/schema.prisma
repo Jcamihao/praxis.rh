@@ -667,6 +667,7 @@ model MestreFolha {
   noturnoAte             String            @default("05:00")
   limiteHeMensalMinutos  Int?
   tetoHeMensalMinutos    Int?
+  usaBancoDeHoras        Boolean           @default(false)
   insalubridadeBps       Int?
   periculosidadeBps      Int?
   pencao                 String?

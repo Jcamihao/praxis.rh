@@ -127,6 +127,38 @@ beforeAll(async () => {
         criadoPorId: ator.usuarioId,
       })),
     });
+    await tx.marcacaoPonto.create({
+      data: {
+        escritorioId: ator.escritorioId,
+        vinculoId,
+        dia: new Date('2026-02-02T00:00:00Z'),
+        entrada: 480,
+        saida: 600,
+        origem: 'MANUAL',
+        criadoPorId: ator.usuarioId,
+      },
+    });
+    await tx.ajusteBancoHoras.create({
+      data: {
+        escritorioId: ator.escritorioId,
+        vinculoId,
+        dia: new Date('2026-04-05T00:00:00Z'),
+        minutos: 500,
+        motivo: 'ajuste posterior a marco',
+        criadoPorId: ator.usuarioId,
+      },
+    });
+    await tx.marcacaoPonto.create({
+      data: {
+        escritorioId: ator.escritorioId,
+        vinculoId,
+        dia: new Date('2026-03-03T00:00:00Z'),
+        entrada: 480,
+        saida: 600,
+        origem: 'MANUAL',
+        criadoPorId: ator.usuarioId,
+      },
+    });
   });
   app = await criarApp();
   fonte = app.get(FonteTetoHe, { strict: false });
@@ -227,4 +259,61 @@ it('teto nulo nao gera pendencia, GET devolve null e o excedente nao e editavel 
     minutosHeAcimaDoTeto: 30,
   }).expect(400);
   expect((await coletaDo(ator.escritorioId)).candidatos).toEqual([]);
+});
+
+// Banco de horas: 02-02 (fev) deve 360 min (saldo anterior de marco = -360). Em marco (leitura do periodo): 03-02 +150 e 03-03 -360 = -210.
+// Ajuste de +500 em 04-05 nao entra no saldo anterior de marco nem no saldo do periodo.
+it('(f) banco ligado: saldo anterior -360 compensa 150 das HE de marco, sem excedente', async () => {
+  await enviar('put', `/folha/mestres/${vinculoId}`, {
+    cbo: '415105',
+    tetoHeMensalMinutos: 60,
+    usaBancoDeHoras: true,
+  }).expect(200);
+  const marco = await tenant.run(ator.escritorioId, (tx) =>
+    tx.competenciaFolha.findFirstOrThrow({ where: { ano: 2026, mes: 3 } }),
+  );
+  const linha = await consolidar(marco.id);
+  expect(linha.dados).toMatchObject({
+    bancoHorasMinutos: -210,
+    horasCompensadasMinutos: 150,
+    horasExcedentesMinutos: 0,
+    minutosHe50: 150,
+    minutosHeAcimaDoTeto: 90,
+  });
+});
+
+it('(g) PUT sem o campo mantem o banco ligado; null e recusado (400)', async () => {
+  await enviar('put', `/folha/mestres/${vinculoId}`, { cbo: '415105' }).expect(
+    200,
+  );
+  const mestre = await request(app.getHttpServer())
+    .get(`/folha/mestres/${vinculoId}`)
+    .set('Cookie', sessao.cookie)
+    .expect(200);
+  expect(mestre.body).toMatchObject({ usaBancoDeHoras: true });
+  await enviar('put', `/folha/mestres/${vinculoId}`, {
+    cbo: '415105',
+    usaBancoDeHoras: null,
+  }).expect(400);
+  await enviar('put', `/folha/mestres/${vinculoId}`, {
+    cbo: '415105',
+    usaBancoDeHoras: 'false',
+  }).expect(400);
+});
+
+it('(h) banco desligado: nada compensado', async () => {
+  await enviar('put', `/folha/mestres/${vinculoId}`, {
+    cbo: '415105',
+    tetoHeMensalMinutos: 60,
+    usaBancoDeHoras: false,
+  }).expect(200);
+  const marco = await tenant.run(ator.escritorioId, (tx) =>
+    tx.competenciaFolha.findFirstOrThrow({ where: { ano: 2026, mes: 3 } }),
+  );
+  const linha = await consolidar(marco.id);
+  expect(linha.dados).toMatchObject({
+    horasCompensadasMinutos: 0,
+    horasExcedentesMinutos: 90,
+    minutosHeAcimaDoTeto: 90,
+  });
 });

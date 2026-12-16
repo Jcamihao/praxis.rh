@@ -46,6 +46,7 @@ import {
   consolidarPonto,
   consolidarSemPonto,
   contarFaltasNoPeriodo,
+  saldoAnteriorDoPeriodo,
 } from './regras/consolidacao-ponto';
 import {
   aplicarCorrecao,
@@ -329,7 +330,11 @@ export class CompetenciasService {
       throw new ConflictException('snapshot invalido');
     }
     const dados = aplicarCorrecao(atual.dados, patch, periodo);
-    if (!dados) throw new BadRequestException('correcao invalida');
+    if (!dados) {
+      throw new BadRequestException(
+        'correcao invalida: campo nao editavel, valor fora da faixa ou HE abaixo das horas compensadas e excedentes (campos calculados nao sao recalculados)',
+      );
+    }
 
     const gravada = await tx.consolidacaoVinculo.update({
       where,
@@ -706,11 +711,19 @@ export class CompetenciasService {
         vinculoId: true,
         limiteHeMensalMinutos: true,
         tetoHeMensalMinutos: true,
+        usaBancoDeHoras: true,
         noturnoDas: true,
         noturnoAte: true,
       },
     });
     const parametros = new Map(mestres.map((m) => [m.vinculoId, m]));
+    const saldosAnteriores = await this.saldosAnterioresDoBanco(
+      tx,
+      escritorioId,
+      where,
+      mestres.filter((m) => m.usaBancoDeHoras).map((m) => m.vinculoId),
+      periodo,
+    );
     const semRegistro = new Set(
       leitura.vinculos
         .filter(
@@ -741,6 +754,7 @@ export class CompetenciasService {
             parametros.get(v.id),
             faltas.get(v.id),
             fontes.anteriores.get(v.id),
+            saldosAnteriores.get(v.id) ?? 0,
           ),
     );
     const ajustes = await this.ajustesTardiosDoPeriodo(
@@ -778,6 +792,31 @@ export class CompetenciasService {
         ...ajustes.avisos,
       ],
     };
+  }
+
+  // Saldo anterior ao mes: historico desde a admissao, so para vinculos com banco de horas.
+  private async saldosAnterioresDoBanco(
+    tx: Tx,
+    escritorioId: string,
+    where: Prisma.VinculoWhereInput,
+    vinculoIds: string[],
+    periodo: PeriodoCompetencia,
+  ): Promise<Map<string, number>> {
+    if (vinculoIds.length === 0) return new Map();
+    const historico = await this.ponto.carregar(
+      tx,
+      escritorioId,
+      { AND: [where, { id: { in: vinculoIds } }] },
+      somarDias(periodo.de, -1),
+      undefined,
+      true,
+    );
+    return new Map(
+      historico.vinculos.map((v) => [
+        v.id,
+        saldoAnteriorDoPeriodo(visaoDoVinculo(historico, v), periodo),
+      ]),
+    );
   }
 
   // Limite de HE por convencao: so vinculos com horas extras entram no lote de convenios.

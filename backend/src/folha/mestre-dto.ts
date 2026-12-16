@@ -11,6 +11,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -173,6 +174,11 @@ export class GravarMestreDto {
   @Min(0, { message: 'tetoHeMensalMinutos invalido' })
   @Max(44_640, { message: 'tetoHeMensalMinutos invalido' })
   tetoHeMensalMinutos?: number | null;
+
+  // Banco de horas: ausente mantem o valor atual; null e recusado (coluna nao anulavel).
+  @ValidateIf((_, valor) => valor !== undefined)
+  @IsBoolean({ message: 'usaBancoDeHoras invalido' })
+  usaBancoDeHoras?: boolean;
 
   @IsOptional()
   @Type(() => Number)
