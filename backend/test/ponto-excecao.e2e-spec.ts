@@ -256,6 +256,11 @@ describe('config do registro por excecao', () => {
     await enviar('put', s, `/ponto/excecao/${empresaW}`, {
       ativo: false,
     }).expect(404);
+    // Ativar empresa alheia tambem e 404 (nao 500 de FK).
+    await enviar('put', s, `/ponto/excecao/${empresaW}`, {
+      ativo: true,
+      declaracao: Declaracao,
+    }).expect(404);
   });
 });
 

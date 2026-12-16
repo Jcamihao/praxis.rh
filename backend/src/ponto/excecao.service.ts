@@ -92,6 +92,13 @@ export class ExcecaoService {
     return this.tenant.run(
       escritorioId,
       async (tx) => {
+        // A empresa precisa existir NESTE escritorio antes de qualquer escrita: sem isso o create
+        // estouraria a FK composta como 500 (e o gate nem deveria rodar para empresa alheia).
+        const empresa = await tx.empresaCliente.findFirst({
+          where: { id: empresaId, escritorioId },
+          select: { id: true },
+        });
+        if (!empresa) throw new NotFoundException('nao encontrado');
         const existente = await tx.configPontoExcecao.findUnique({
           where: {
             empresaClienteId_escritorioId: {
@@ -135,15 +142,27 @@ export class ExcecaoService {
             },
           });
         } else {
-          await tx.configPontoExcecao.create({
-            data: {
-              empresaClienteId: empresaId,
-              escritorioId,
-              ativo: dto.ativo,
-              declaracao: declaracao as string,
-              atualizadoPorId: usuarioId,
-            },
-          });
+          try {
+            await tx.configPontoExcecao.create({
+              data: {
+                empresaClienteId: empresaId,
+                escritorioId,
+                ativo: dto.ativo,
+                declaracao: declaracao as string,
+                atualizadoPorId: usuarioId,
+              },
+            });
+          } catch (e) {
+            // Corrida no primeiro ligar de outra requisicao: a linha apareceu entre a leitura e o
+            // create. Vira UPDATE na mesma transacao? Nao pode (tx abortada) -- entao sobe 409
+            // generico e o ADMIN repete; a regravacao e idempotente.
+            if ((e as { code?: string }).code === 'P2002') {
+              throw new ConflictException(
+                'config ja existe; repita a operacao',
+              );
+            }
+            throw e;
+          }
         }
         await this.auditoria.registrar(
           tx,

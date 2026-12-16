@@ -19,11 +19,13 @@ CREATE TABLE "ConfigPontoExcecao" (
 );
 
 ALTER TABLE "ConfigPontoExcecao" ADD CONSTRAINT "ConfigPontoExcecao_escritorioId_fkey" FOREIGN KEY ("escritorioId") REFERENCES "Escritorio"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE "ConfigPontoExcecao" ADD CONSTRAINT "ConfigPontoExcecao_empresaClienteId_escritor_fkey" FOREIGN KEY ("empresaClienteId", "escritorioId") REFERENCES "EmpresaCliente"("id", "escritorioId") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "ConfigPontoExcecao" ADD CONSTRAINT "ConfigPontoExcecao_empresaClienteId_escritorioId_fkey" FOREIGN KEY ("empresaClienteId", "escritorioId") REFERENCES "EmpresaCliente"("id", "escritorioId") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "ConfigPontoExcecao" ADD CONSTRAINT "ConfigPontoExcecao_atualizadoPorId_escritorio_fkey" FOREIGN KEY ("atualizadoPorId", "escritorioId") REFERENCES "Usuario"("id", "escritorioId") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 REVOKE ALL ON "ConfigPontoExcecao" FROM praxis_rh_app;
-GRANT SELECT, INSERT, UPDATE ON "ConfigPontoExcecao" TO praxis_rh_app;
+GRANT SELECT, INSERT ON "ConfigPontoExcecao" TO praxis_rh_app;
+-- UPDATE so das colunas que a API mexe (chave composta imutavel por aqui; RLS ja confere o escritorio).
+GRANT UPDATE ("ativo", "declaracao", "atualizadoPorId", "atualizadoEm") ON "ConfigPontoExcecao" TO praxis_rh_app;
 
 ALTER TABLE "ConfigPontoExcecao" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "ConfigPontoExcecao" FORCE ROW LEVEL SECURITY;
