@@ -23,6 +23,7 @@ import {
 import { faixaDoMes } from '../ponto/regras/dias';
 import { diaCivil } from '../comum/datas';
 import { aadDaEspecie } from '../ferias/campos';
+import { decifrarEspecie } from '../dp/campos-afastamento';
 import {
   SITUACOES_QUE_OCUPAM,
   indicePeriodo,
@@ -34,6 +35,12 @@ import { diaParaData } from '../ponto/regras/datas-banco';
 import { ehDiaDeTrabalho } from '../ponto/regras/calendario';
 import { jornadaDaLinha } from '../ponto/regras/jornada';
 import { categoriaDaEspecie, DIAS_PRORROGACAO } from './regras/afastamentos';
+import {
+  afastamentoCobreOrigem,
+  ausenciaDoAfastamento,
+  TIPOS_ORIGEM_DO_DP,
+  type IntervaloDoAfastamento,
+} from './regras/afastamentos-dp';
 import {
   classificarHorasComConvencao,
   consolidarPonto,
@@ -96,19 +103,70 @@ export type ConsolidacaoResumo = {
 type FontesDeAfastamento = {
   categorias: Map<string, CategoriaPagamento>;
   anteriores: Map<string, AfastamentoSnapshot[]>;
+  afastamentosDp: Map<string, AusenciaComId[]>;
+  origensDp: Map<string, IntervaloDoAfastamento>;
 };
 
-// Ausencias do vinculo com a categoria de pagamento de cada licenca (a especie clinica nao sai daqui).
-function comCategorias(
+const AVISO_ORIGEM_FORA =
+  'atestado de origem tem dias fora do afastamento: conferir o lancamento';
+
+function inicioDaJanela(periodo: PeriodoCompetencia): Date {
+  return diaParaData(somarDias(periodo.de, -DIAS_PRORROGACAO));
+}
+
+function registrarAnterior(
+  fontes: FontesDeAfastamento,
+  vinculoId: string,
+  afastamento: AfastamentoSnapshot,
+): void {
+  fontes.anteriores.set(vinculoId, [
+    ...(fontes.anteriores.get(vinculoId) ?? []),
+    afastamento,
+  ]);
+}
+
+type AusenciasComFontes = {
+  ausencias: Map<string, AusenciaComId[]>;
+  avisos: string[];
+};
+
+// Ausencias do vinculo com a categoria de pagamento. Afastamento do DP vence a ausencia que o originou:
+// a origem sai da lista e o afastamento entra no lugar (conta uma vez). Origem maior que o afastamento
+// gera aviso (um por vinculo), porque os dias de fora deixariam de ser contados.
+function comFontes(
   porVinculo: Map<string, AusenciaComId[]>,
-  categorias: Map<string, CategoriaPagamento>,
-): Map<string, AusenciaComId[]> {
-  return new Map(
-    [...porVinculo].map(([vinculoId, lista]) => [
-      vinculoId,
-      lista.map((a) => ({ ...a, categoria: categorias.get(a.id) ?? null })),
-    ]),
+  fontes: FontesDeAfastamento,
+): AusenciasComFontes {
+  const vinculoIds = new Set([
+    ...porVinculo.keys(),
+    ...fontes.afastamentosDp.keys(),
+  ]);
+  const comOrigemFora = new Set<string>();
+  const ausencias = new Map(
+    [...vinculoIds].map((vinculoId) => {
+      const doPonto: AusenciaComId[] = [];
+      for (const ausencia of porVinculo.get(vinculoId) ?? []) {
+        const afastamento = fontes.origensDp.get(ausencia.id);
+        if (!afastamento || !TIPOS_ORIGEM_DO_DP.includes(ausencia.tipo)) {
+          doPonto.push(ausencia);
+        } else if (!afastamentoCobreOrigem(ausencia, afastamento)) {
+          comOrigemFora.add(vinculoId);
+        }
+      }
+      const doDp = fontes.afastamentosDp.get(vinculoId) ?? [];
+      return [
+        vinculoId,
+        [...doPonto, ...doDp].map((a) => ({
+          ...a,
+          categoria: fontes.categorias.get(a.id) ?? null,
+        })),
+      ];
+    }),
   );
+  return {
+    ausencias,
+    avisos: [...comOrigemFora].map(() => AVISO_ORIGEM_FORA),
+  };
 }
 
 @Injectable()
@@ -458,7 +516,8 @@ export class CompetenciasService {
     if (!empresa) throw new NotFoundException('empresa nao encontrada');
   }
 
-  // Categoria de pagamento de cada licenca (decifrada, com auditoria de leitura) e afastamentos anteriores da doenca.
+  // Categoria de pagamento de cada licenca e de cada afastamento do DP (decifradas, com auditoria de leitura)
+  // e afastamentos anteriores da doenca.
   private async fontesDeAfastamento(
     tx: Tx,
     ator: Ator,
@@ -468,8 +527,13 @@ export class CompetenciasService {
     const fontes: FontesDeAfastamento = {
       categorias: new Map(),
       anteriores: new Map(),
+      afastamentosDp: new Map(),
+      origensDp: new Map(),
     };
     if (ids.length === 0) return fontes;
+    if (await this.modulos.estaAtivo(tx, ator.escritorioId, 'DP')) {
+      await this.lerAfastamentosDp(tx, ator, ids, periodo, fontes);
+    }
     const linhas = await tx.ausencia.findMany({
       where: {
         escritorioId: ator.escritorioId,
@@ -477,7 +541,7 @@ export class CompetenciasService {
         tipo: 'LICENCA',
         situacao: { in: SITUACOES_QUE_OCUPAM },
         inicio: { lte: diaParaData(periodo.ate) },
-        fim: { gte: diaParaData(somarDias(periodo.de, -DIAS_PRORROGACAO)) },
+        fim: { gte: inicioDaJanela(periodo) },
       },
       orderBy: [{ inicio: 'asc' }, { id: 'asc' }],
       select: {
@@ -488,7 +552,9 @@ export class CompetenciasService {
         especie: true,
       },
     });
-    const comEspecie = linhas.filter((l) => l.especie !== null);
+    const comEspecie = linhas.filter(
+      (l) => l.especie !== null && !fontes.origensDp.has(l.id),
+    );
     if (comEspecie.length > 0) {
       await this.auditoria.registrar(tx, ator, 'LEU', 'Ausencia');
     }
@@ -503,13 +569,70 @@ export class CompetenciasService {
       const fim = diaCivil(linha.fim);
       fontes.categorias.set(linha.id, categoria);
       if (fim < periodo.de) {
-        fontes.anteriores.set(linha.vinculoId, [
-          ...(fontes.anteriores.get(linha.vinculoId) ?? []),
-          { categoria, inicio, fim },
-        ]);
+        registrarAnterior(fontes, linha.vinculoId, { categoria, inicio, fim });
       }
     }
     return fontes;
+  }
+
+  // Afastamentos registrados direto no DP (modelo Afastamento). Fim nulo = em aberto, vale ate o fim da competencia.
+  private async lerAfastamentosDp(
+    tx: Tx,
+    ator: Ator,
+    ids: string[],
+    periodo: PeriodoCompetencia,
+    fontes: FontesDeAfastamento,
+  ): Promise<void> {
+    const { escritorioId } = ator;
+    const linhas = await tx.afastamento.findMany({
+      where: {
+        escritorioId,
+        vinculoId: { in: ids },
+        inicio: { lte: diaParaData(periodo.ate) },
+        OR: [{ fim: null }, { fim: { gte: inicioDaJanela(periodo) } }],
+      },
+      orderBy: [{ inicio: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        vinculoId: true,
+        ausenciaOrigemId: true,
+        inicio: true,
+        fim: true,
+        especieCifrada: true,
+      },
+    });
+    if (linhas.length === 0) return;
+    await this.auditoria.registrar(tx, ator, 'LEU', 'Afastamento');
+    for (const linha of linhas) {
+      const especie = decifrarEspecie(
+        this.criptografia,
+        escritorioId,
+        linha.id,
+        linha.especieCifrada,
+      );
+      const categoria = categoriaDaEspecie(especie);
+      const afastamento = {
+        id: linha.id,
+        inicio: diaCivil(linha.inicio),
+        fim: linha.fim ? diaCivil(linha.fim) : null,
+      };
+      fontes.categorias.set(linha.id, categoria);
+      if (linha.ausenciaOrigemId) {
+        fontes.origensDp.set(linha.ausenciaOrigemId, afastamento);
+      }
+      if (afastamento.fim !== null && afastamento.fim < periodo.de) {
+        registrarAnterior(fontes, linha.vinculoId, {
+          categoria,
+          inicio: afastamento.inicio,
+          fim: afastamento.fim,
+        });
+      } else {
+        fontes.afastamentosDp.set(linha.vinculoId, [
+          ...(fontes.afastamentosDp.get(linha.vinculoId) ?? []),
+          ausenciaDoAfastamento(afastamento, periodo),
+        ]);
+      }
+    }
   }
 
   private async lerPeriodo(
@@ -528,10 +651,11 @@ export class CompetenciasService {
       );
       const ids = vinculos.map((v) => v.id);
       const fontes = await this.fontesDeAfastamento(tx, ator, ids, periodo);
-      const ausencias = comCategorias(
+      const comFonte = comFontes(
         await this.ponto.carregarAusencias(tx, escritorioId, ids, periodo),
-        fontes.categorias,
+        fontes,
       );
+      const { ausencias } = comFonte;
       const faltas = await this.faltasPorAquisitivo(
         tx,
         escritorioId,
@@ -549,7 +673,7 @@ export class CompetenciasService {
             fontes.anteriores.get(v.id),
           ),
         ),
-        avisos: ['modulo ponto desligado'],
+        avisos: ['modulo ponto desligado', ...comFonte.avisos],
       };
     }
 
@@ -563,7 +687,8 @@ export class CompetenciasService {
     if (!leitura.vinculos.length) return { snapshots: [], avisos: [] };
     const ids = leitura.vinculos.map((v) => v.id);
     const fontes = await this.fontesDeAfastamento(tx, ator, ids, periodo);
-    leitura.ausencias = comCategorias(leitura.ausencias, fontes.categorias);
+    const comFonte = comFontes(leitura.ausencias, fontes);
+    leitura.ausencias = comFonte.ausencias;
     const mestres = await tx.mestreFolha.findMany({
       where: { escritorioId, vinculoId: { in: ids } },
       select: {
@@ -653,7 +778,10 @@ export class CompetenciasService {
           );
         }
       }),
-      avisos: semRegistro.size ? ['vinculos sem jornada e sem marcacoes'] : [],
+      avisos: [
+        ...(semRegistro.size ? ['vinculos sem jornada e sem marcacoes'] : []),
+        ...comFonte.avisos,
+      ],
     };
   }
 
