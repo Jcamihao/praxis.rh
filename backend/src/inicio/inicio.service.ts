@@ -8,6 +8,7 @@ import {
   type CustoEscritorio,
   IndicadoresFolhaService,
 } from '../folha/indicadores-folha.service';
+import { obrigacoesDoMesDoEscritorio } from '../folha/obrigacoes-tabela';
 import { LembretesService } from '../lembretes/lembretes.service';
 import { ResumoFolhaService } from '../folha/resumo-folha.service';
 import { ModulosService } from '../modulos/modulos.service';
@@ -47,11 +48,20 @@ export class InicioService {
     papel: UsuarioAutenticado['papel'],
   ) {
     const data = hojeEmSaoPaulo(this.relogio());
-    const ligados = await this.tenant.run(escritorioId, async (tx) => ({
-      ponto: await this.modulos.estaAtivo(tx, escritorioId, 'PONTO'),
-      ferias: await this.modulos.estaAtivo(tx, escritorioId, 'FERIAS'),
-      folha: await this.modulos.estaAtivo(tx, escritorioId, 'FOLHA'),
-    }));
+    const { ligados, obrigacoes } = await this.tenant.run(
+      escritorioId,
+      async (tx) => {
+        const ligados = {
+          ponto: await this.modulos.estaAtivo(tx, escritorioId, 'PONTO'),
+          ferias: await this.modulos.estaAtivo(tx, escritorioId, 'FERIAS'),
+          folha: await this.modulos.estaAtivo(tx, escritorioId, 'FOLHA'),
+        };
+        const obrigacoes = ligados.folha
+          ? await obrigacoesDoMesDoEscritorio(tx, escritorioId, data)
+          : null;
+        return { ligados, obrigacoes };
+      },
+    );
     // Custo e dinheiro: so ADMIN, e so com FOLHA ligada. ANALISTA nem consulta as tabelas.
     const custo =
       ligados.folha && papel === 'ADMIN'
@@ -130,6 +140,7 @@ export class InicioService {
       lembretes,
       custo,
       folha,
+      obrigacoes,
     };
   }
   // Falha no calculo do custo nao derruba o Inicio: devolve null e registra o erro.

@@ -24,11 +24,17 @@ function montar(opcoes: {
   itens?: unknown[];
   folha?: boolean;
   custo?: unknown;
+  tabelaObrigacoes?: unknown[];
 }) {
   const ponto = opcoes.ponto ?? true;
   const ferias = opcoes.ferias ?? true;
   const folha = opcoes.folha ?? false;
-  const tx = {};
+  const tx = {
+    tabelaLegal: {
+      findMany: jest.fn(() => Promise.resolve(opcoes.tabelaObrigacoes ?? [])),
+    },
+    diaNaoUtil: { findMany: jest.fn(() => Promise.resolve([])) },
+  };
   const tenant = {
     run: jest.fn((_e: string, fn: (t: unknown) => unknown) => fn(tx)),
   };
@@ -147,6 +153,7 @@ function montar(opcoes: {
     pedidos,
     lembretes,
     leitura,
+    tx,
   };
 }
 
@@ -198,6 +205,34 @@ describe('InicioService', () => {
     const r = await servico.inicio(ESC, USR, 'ADMIN');
     expect(r.custo).toBeNull();
     expect(indicadoresFolha.custoDoEscritorio).not.toHaveBeenCalled();
+  });
+
+  it('FOLHA desligada: obrigacoes nulas, sem ler a tabela', async () => {
+    const { servico, tx } = montar({});
+    expect((await servico.inicio(ESC, USR, 'ADMIN')).obrigacoes).toBeNull();
+    expect(tx.tabelaLegal.findMany).not.toHaveBeenCalled();
+  });
+
+  it('FOLHA ligada: lista o vencimento do mes (dia util anterior)', async () => {
+    const { servico } = montar({
+      folha: true,
+      tabelaObrigacoes: [
+        {
+          parametros: {
+            obrigacoes: [
+              {
+                codigo: 'FGTS',
+                rotulo: 'Recolhimento do FGTS',
+                regra: { tipo: 'DIA_DO_MES_SEGUINTE', dia: 20 },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    expect((await servico.inicio(ESC, USR, 'ADMIN')).obrigacoes).toEqual([
+      { codigo: 'FGTS', rotulo: 'Recolhimento do FGTS', venceEm: '2026-06-19' },
+    ]);
   });
 
   it('usa o dia de Sao Paulo, nao o de UTC', async () => {
@@ -333,14 +368,14 @@ describe('InicioService', () => {
 
   it('FOLHA desligada: folha nulo e a competencia nao e consultada', async () => {
     const { servico, resumoFolha } = montar({});
-    const r = await servico.inicio(ESC, USR);
+    const r = await servico.inicio(ESC, USR, 'ADMIN');
     expect(r.folha).toBeNull();
     expect(resumoFolha.resumoPorEmpresa).not.toHaveBeenCalled();
   });
 
   it('FOLHA ligada: resumo por empresa do dia de Sao Paulo', async () => {
     const { servico, resumoFolha } = montar({ folha: true });
-    const r = await servico.inicio(ESC, USR);
+    const r = await servico.inicio(ESC, USR, 'ADMIN');
     expect(resumoFolha.resumoPorEmpresa).toHaveBeenCalledWith(
       ESC,
       '2026-06-01',
