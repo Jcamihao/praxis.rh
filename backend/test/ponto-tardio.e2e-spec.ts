@@ -4,9 +4,10 @@ import request from 'supertest';
 import { AuditoriaService } from '../src/auditoria/auditoria.service';
 import { hojeEmSaoPaulo } from '../src/comum/datas';
 import { CompetenciasService } from '../src/folha/competencias.service';
+import { MarcacoesService } from '../src/ponto/marcacoes.service';
 import { ModulosService } from '../src/modulos/modulos.service';
 import { faixaDoMes } from '../src/ponto/regras/dias';
-import { apagarEscritorios } from './acesso-owner';
+import { apagarEscritorios, comoOwner } from './acesso-owner';
 import {
   cookiesSessao,
   criarApp,
@@ -49,6 +50,7 @@ let usuarioId: string;
 let app: NestExpressApplication;
 let sessao: Sessao;
 let reabrirSpy: jest.SpyInstance;
+let registrarSpy: jest.SpyInstance | undefined;
 
 const corpoDe = (r: { body: unknown }) => r.body as Record<string, unknown>;
 const ator = () => ({ escritorioId, usuarioId, email });
@@ -188,6 +190,11 @@ beforeAll(async () => {
   app = await criarApp();
   sessao = await entrar();
   reabrirSpy = jest.spyOn(CompetenciasService.prototype, 'reabrir');
+});
+
+afterEach(() => {
+  registrarSpy?.mockRestore();
+  registrarSpy = undefined;
 });
 
 afterAll(async () => {
@@ -356,10 +363,151 @@ it('fronteira do periodo: 22:30 do ultimo dia (SP) conta; 00:00 do dia seguinte 
             tipo: 'ALTEROU',
             criadoEm: new Date(`${proximoMes}-01T00:00:00-03:00`),
           },
+          {
+            escritorioId,
+            vinculoId: c.vinculoId,
+            dia: new Date(`${mesFechado}-14T00:00:00Z`),
+            competencia: mesFechado,
+            tipo: 'ALTEROU',
+            criadoEm: new Date(`${primeiroAberto}T00:00:00-03:00`),
+          },
+          {
+            escritorioId,
+            vinculoId: c.vinculoId,
+            dia: new Date(`${mesFechado}-15T00:00:00Z`),
+            competencia: mesFechado,
+            tipo: 'ALTEROU',
+            criadoEm: new Date(`${ultimoFechado}T23:59:59-03:00`),
+          },
         ],
       }),
     { usuarioId },
   );
   const resumo = await consolidarMesAtual(c);
-  expect(resumo.consolidacoes[0].dados).toMatchObject({ ajustesTardios: 3 });
+  expect(resumo.consolidacoes[0].dados).toMatchObject({ ajustesTardios: 4 });
+});
+
+// Estado que o ajuste nao pode deixar parcial: batida, registros de ajuste e auditoria de batida.
+async function estadoDoAjuste(vinculoId: string, dia: string) {
+  return tenant.run(escritorioId, async (tx) => ({
+    entrada:
+      (
+        await tx.marcacaoPonto.findUnique({
+          where: {
+            escritorioId_vinculoId_dia: {
+              escritorioId,
+              vinculoId,
+              dia: new Date(`${dia}T00:00:00Z`),
+            },
+          },
+          select: { entrada: true },
+        })
+      )?.entrada ?? null,
+    registros: await tx.ajusteTardio.count({ where: { vinculoId } }),
+    auditorias: await tx.auditoria.count({
+      where: { escritorioId, alvo: 'MarcacaoPonto' },
+    }),
+  }));
+}
+
+// Falha injetada no registro do ajuste (metodo privado): a transacao da batida deve desfazer tudo.
+function falharAoGravarAjuste() {
+  const alvo = MarcacoesService.prototype as unknown as {
+    registrarAjusteTardio: () => Promise<void>;
+  };
+  registrarSpy = jest
+    .spyOn(alvo, 'registrarAjusteTardio')
+    .mockRejectedValue(new Error('falha simulada ao gravar o ajuste'));
+}
+
+// Falha injetada no COMMIT (trigger deferido, so para o escritorio do teste): pega registro gravado fora da transacao.
+const DDL_FALHA_NO_COMMIT = (escritorio: string) => [
+  `CREATE OR REPLACE FUNCTION teste_falha_no_commit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'falha simulada no commit'; END $$`,
+  `CREATE CONSTRAINT TRIGGER teste_falha_no_commit AFTER INSERT OR UPDATE ON "MarcacaoPonto" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW."escritorioId" = '${escritorio}') EXECUTE FUNCTION teste_falha_no_commit()`,
+];
+const DDL_REMOVE_FALHA = [
+  'DROP TRIGGER IF EXISTS teste_falha_no_commit ON "MarcacaoPonto"',
+  'DROP FUNCTION IF EXISTS teste_falha_no_commit()',
+];
+
+async function executarDdl(comandos: string[]): Promise<void> {
+  await comoOwner(async (tx) => {
+    for (const sql of comandos) await tx.$executeRawUnsafe(sql);
+  });
+}
+
+describe('falha ao gravar o ajuste desfaz a batida', () => {
+  it('PUT: falha no registro devolve erro e a batida fica como estava', async () => {
+    const c = await cenario();
+    const caminho = `/ponto/${c.vinculoId}/${ultimoFechado}`;
+    await enviar('put', caminho, { entrada: '09:00' }).expect(200);
+    const antes = await estadoDoAjuste(c.vinculoId, ultimoFechado);
+    falharAoGravarAjuste();
+    const res = await enviar('put', caminho, { entrada: '10:00' });
+    expect(res.status).toBeGreaterThanOrEqual(500);
+    expect(await estadoDoAjuste(c.vinculoId, ultimoFechado)).toEqual(antes);
+    expect(antes.entrada).toBe(540);
+  });
+
+  it('DELETE: falha no registro devolve erro e a batida continua la', async () => {
+    const c = await cenario();
+    const caminho = `/ponto/${c.vinculoId}/${ultimoFechado}`;
+    await enviar('put', caminho, { entrada: '09:00' }).expect(200);
+    const antes = await estadoDoAjuste(c.vinculoId, ultimoFechado);
+    falharAoGravarAjuste();
+    const res = await enviar('delete', caminho);
+    expect(res.status).toBeGreaterThanOrEqual(500);
+    expect(await estadoDoAjuste(c.vinculoId, ultimoFechado)).toEqual(antes);
+    expect(antes.entrada).toBe(540);
+  });
+
+  it('falha no COMMIT desfaz batida e ajuste (nenhum registro fica fora da transacao)', async () => {
+    const c = await cenario();
+    const caminho = `/ponto/${c.vinculoId}/${ultimoFechado}`;
+    await enviar('put', caminho, { entrada: '09:00' }).expect(200);
+    const antes = await estadoDoAjuste(c.vinculoId, ultimoFechado);
+    await executarDdl(DDL_FALHA_NO_COMMIT(escritorioId));
+    try {
+      const res = await enviar('put', caminho, { entrada: '10:00' });
+      expect(res.status).toBeGreaterThanOrEqual(500);
+      expect(await estadoDoAjuste(c.vinculoId, ultimoFechado)).toEqual(antes);
+    } finally {
+      await executarDdl(DDL_REMOVE_FALHA);
+    }
+  });
+});
+
+it('ajuste da propria competencia nao entra no consolidado dela; o de mes anterior entra', async () => {
+  const c = await cenario();
+  await tenant.run(
+    escritorioId,
+    (tx) =>
+      tx.ajusteTardio.createMany({
+        data: [
+          {
+            escritorioId,
+            vinculoId: c.vinculoId,
+            dia: new Date(`${primeiroAberto}T00:00:00Z`),
+            competencia: mesAtual,
+            tipo: 'ALTEROU',
+            criadoEm: new Date(`${primeiroAberto}T12:00:00-03:00`),
+          },
+          {
+            escritorioId,
+            vinculoId: c.vinculoId,
+            dia: new Date(`${mesFechado}-20T00:00:00Z`),
+            competencia: mesFechado,
+            tipo: 'ALTEROU',
+            criadoEm: new Date(`${primeiroAberto}T12:00:00-03:00`),
+          },
+        ],
+      }),
+    { usuarioId },
+  );
+  const resumo = await consolidarMesAtual(c);
+  expect(resumo.consolidacoes[0].dados).toMatchObject({ ajustesTardios: 1 });
+  expect(resumo.avisos).toEqual([
+    'vinculos sem jornada e sem marcacoes',
+    `ajuste tardio de ${mesFechado}: acertar por estorno`,
+  ]);
 });

@@ -711,6 +711,8 @@ export class CompetenciasService {
       where: {
         escritorioId,
         vinculoId: { in: vinculoIds },
+        // So meses anteriores ao consolidado: o ajuste da propria competencia nunca entra no seu consolidado.
+        competencia: { lt: periodo.de.slice(0, 7) },
         criadoEm: {
           gte: inicioDoDiaEmSaoPaulo(periodo.de),
           lt: inicioDoDiaEmSaoPaulo(somarDias(periodo.ate, 1)),
