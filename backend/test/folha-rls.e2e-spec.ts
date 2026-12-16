@@ -376,6 +376,7 @@ describe('grants do papel praxis_rh_app', () => {
         'periculosidadeBps',
         'sindicato',
         'tetoHeMensalMinutos',
+        'usaBancoDeHoras',
         'vtValorCentavos',
       ],
       SalarioVigencia: ['ate', 'valorCifrado'],

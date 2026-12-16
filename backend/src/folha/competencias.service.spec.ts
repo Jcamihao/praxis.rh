@@ -613,3 +613,57 @@ it('consolida HE com o limite convencional em uma consulta em lote', async () =>
   });
   expect(convencoes.resolverEmLote).toHaveBeenCalledTimes(1);
 });
+
+it('sem banco de horas no mestre nao carrega o historico; com a flag carrega so o saldo anterior', async () => {
+  const sem = ambiente();
+  await sem.service.consolidar(sem.prisma, ator, 'competencia');
+  expect(sem.ponto.carregar).toHaveBeenCalledTimes(1);
+
+  const com = ambiente();
+  com.tx.mestreFolha.findMany.mockResolvedValueOnce([
+    {
+      id: 'mestre-b',
+      convencaoFolhaId: null,
+      vinculoId: 'b',
+      limiteHeMensalMinutos: 60,
+      tetoHeMensalMinutos: null,
+      usaBancoDeHoras: true,
+      noturnoDas: '19:00',
+      noturnoAte: '05:00',
+    },
+  ]);
+  await com.service.consolidar(com.prisma, ator, 'competencia');
+  expect(com.ponto.carregar).toHaveBeenCalledTimes(2);
+  expect(com.ponto.carregar).toHaveBeenLastCalledWith(
+    expect.anything(),
+    expect.any(String),
+    { AND: [expect.anything(), { id: { in: ['b'] } }] },
+    expect.any(String),
+    undefined,
+    true,
+  );
+});
+
+it('correcao que deixa HE abaixo de compensadas + excedentes volta 400 com mensagem clara', async () => {
+  const { service, tx, prisma } = ambiente('CONSOLIDADA');
+  const dados = {
+    ...snapshotZerado('a'),
+    minutosHe50: 150,
+    horasCompensadasMinutos: 100,
+    horasExcedentesMinutos: 50,
+  };
+  tx.consolidacaoVinculo.findUnique
+    .mockResolvedValueOnce({ competenciaId: 'competencia' })
+    .mockResolvedValueOnce({
+      id: 'consolidacao',
+      competenciaId: 'competencia',
+      vinculoId: 'a',
+      dados,
+    });
+  await expect(
+    service.corrigirLancamento(prisma, ator, 'consolidacao', {
+      minutosHe50: 100,
+    }),
+  ).rejects.toThrow('correcao invalida: campo nao editavel');
+  expect(tx.consolidacaoVinculo.update).not.toHaveBeenCalled();
+});

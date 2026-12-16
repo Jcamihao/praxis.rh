@@ -5,6 +5,7 @@ import {
   type Ausencia,
   type ContextoDias,
 } from '../../ponto/regras/calendario';
+import { somarDias } from '../../comum/datas';
 import { diaDaSemana, diasDoIntervalo } from '../../ponto/regras/dias';
 import type { Jornada } from '../../ponto/regras/jornada';
 import {
@@ -28,10 +29,12 @@ import {
   type ConvencaoSnapshot,
 } from './convencao';
 import { ordenarAfastamentos, prorrogacaoSuspeita } from './afastamentos';
+import { destinoDasHoras } from './destino-horas';
 
 export type ParametrosConsolidacao = {
   limiteHeMensalMinutos: number | null;
   tetoHeMensalMinutos: number | null;
+  usaBancoDeHoras: boolean;
   noturnoDas: string;
   noturnoAte: string;
 };
@@ -57,6 +60,7 @@ export const HORA_NOTURNA_PADRAO = 53;
 export const PADRAO: ParametrosConsolidacao = {
   limiteHeMensalMinutos: null,
   tetoHeMensalMinutos: null,
+  usaBancoDeHoras: false,
   noturnoDas: '22:00',
   noturnoAte: '05:00',
 };
@@ -213,6 +217,7 @@ export function consolidarPonto(
   parametros: ParametrosConsolidacao = PADRAO,
   faltasAquisitivo: number | null = 0,
   anteriores: readonly AfastamentoSnapshot[] = [],
+  saldoAnteriorMin = 0,
 ): SnapshotConsolidacao {
   const { vinculo, jornada, ctx, marcacoes } = visao;
   const snapshot = snapshotZerado(vinculo.id);
@@ -259,6 +264,7 @@ export function consolidarPonto(
     snapshot,
     dividirHorasExtras(extras, parametros.limiteHeMensalMinutos),
   );
+  // Excedente do teto ignora o banco. Sem banco, horasExcedentesMinutos (destino) e igual a ele.
   snapshot.minutosHeAcimaDoTeto = excedenteDoTeto(
     extras,
     parametros.tetoHeMensalMinutos,
@@ -274,6 +280,7 @@ export function consolidarPonto(
     marcacoes: marcacoes.values(),
     ajustesMin: visao.ajustesMin,
   });
+  aplicarDestinoDasHoras(snapshot, extras, saldoAnteriorMin, parametros);
   return registrarPendencias(snapshot, [...alvo.pendencias]);
 }
 
@@ -309,6 +316,39 @@ export function excedenteDoTeto(
 ): number {
   if (teto === null) return 0;
   return Math.max(0, totalExtrasMin - teto);
+}
+
+// Saldo anterior ao mes (negativo = horas devidas). O saldo final ja inclui as HE do mes: nao serve para compensar.
+export function saldoAnteriorDoPeriodo(
+  visao: LeituraDoPeriodo,
+  periodo: PeriodoCompetencia,
+): number {
+  const { vinculo, jornada, ctx, marcacoes } = visao;
+  return saldoDoVinculo({
+    admissao: vinculo.dataAdmissao,
+    desligamento: vinculo.dataDesligamento,
+    hoje: somarDias(periodo.de, -1),
+    jornada,
+    ctx,
+    marcacoes: marcacoes.values(),
+    ajustesMin: visao.ajustesMin,
+  });
+}
+
+function aplicarDestinoDasHoras(
+  snapshot: SnapshotConsolidacao,
+  extrasMin: number,
+  saldoAnteriorMin: number,
+  parametros: ParametrosConsolidacao,
+): void {
+  const destino = destinoDasHoras({
+    extrasMin,
+    saldoBancoMin: saldoAnteriorMin,
+    tetoMin: parametros.tetoHeMensalMinutos,
+    usaBanco: parametros.usaBancoDeHoras,
+  });
+  snapshot.horasCompensadasMinutos = destino.compensadasMin;
+  snapshot.horasExcedentesMinutos = destino.excedentesMin;
 }
 
 function dividirHorasExtras(total: number, limite: number | null) {
