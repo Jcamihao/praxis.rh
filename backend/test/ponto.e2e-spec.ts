@@ -333,11 +333,13 @@ describe('marcacao do dia (PUT / DELETE)', () => {
     expect(corpoDe(r).message).toBe('dia coberto por ausencia');
   });
 
-  it('DELETE e idempotente (204 nas duas vezes); de outro escritorio = 404', async () => {
+  it('DELETE e idempotente (200 com tardia null nas duas vezes); de outro escritorio = 404', async () => {
     const s = await sessaoDe(emailAdm);
     const caminho = `/ponto/${vinculoA}/${diaMais(-10)}`;
-    await enviar('delete', s, caminho).expect(204);
-    await enviar('delete', s, caminho).expect(204);
+    expect(corpoDe(await enviar('delete', s, caminho).expect(200))).toEqual({
+      tardia: null,
+    });
+    await enviar('delete', s, caminho).expect(200);
     const sB = await sessaoDe(emailAdmB);
     await enviar('delete', sB, `/ponto/${vinculoA}/${diaMais(-10)}`).expect(
       404,

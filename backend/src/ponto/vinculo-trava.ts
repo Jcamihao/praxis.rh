@@ -5,6 +5,7 @@ import { diaCivil } from '../comum/datas';
 type Tx = Prisma.TransactionClient;
 
 export type VinculoAlvo = {
+  empresaClienteId: string;
   dataAdmissao: string;
   dataDesligamento: string | null;
 };
@@ -17,11 +18,16 @@ export async function travarVinculo(
   vinculoId: string,
 ): Promise<VinculoAlvo> {
   const [linha] = await tx.$queryRaw<
-    { dataAdmissao: Date; dataDesligamento: Date | null }[]
-  >`SELECT "dataAdmissao", "dataDesligamento" FROM "Vinculo"
+    {
+      dataAdmissao: Date;
+      dataDesligamento: Date | null;
+      empresaClienteId: string;
+    }[]
+  >`SELECT "dataAdmissao", "dataDesligamento", "empresaClienteId" FROM "Vinculo"
     WHERE "id" = ${vinculoId} AND "escritorioId" = ${escritorioId} FOR UPDATE`;
   if (!linha) throw new NotFoundException('nao encontrado');
   return {
+    empresaClienteId: linha.empresaClienteId,
     dataAdmissao: diaCivil(linha.dataAdmissao),
     dataDesligamento: linha.dataDesligamento
       ? diaCivil(linha.dataDesligamento)

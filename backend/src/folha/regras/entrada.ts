@@ -23,6 +23,7 @@ export type SnapshotConsolidado = {
   minutosHe50: number;
   minutosHe100: number;
   minutosHeAcimaDoTeto: number;
+  ajustesTardios: number;
   minutosNoturnos: number;
   faltasInjustificadas: number;
   faltasComAtestado: number;
@@ -58,6 +59,9 @@ export type PatchConsolidacao = Partial<Omit<SnapshotConsolidado, 'vinculoId'>>;
 const MINUTOS_POR_DIA = 24 * 60;
 // Calculado pela consolidacao: nao e editavel (o snapshot nao guarda o teto, so o excedente).
 const CAMPO_TETO_HE = 'minutosHeAcimaDoTeto';
+// Contagem calculada pela consolidacao (ajustes tardios): nao editavel, ausente conta como zero.
+const CAMPOS_CALCULADOS_COM_PADRAO = [CAMPO_TETO_HE, 'ajustesTardios'] as const;
+const LIMITE_CONTAGEM = 2147483647;
 const CAMPOS_MINUTOS = [
   'horasTrabalhadasMinutos',
   'minutosHe50',
@@ -88,6 +92,7 @@ export function snapshotZerado(vinculoId: string): SnapshotConsolidacao {
     minutosHe50: 0,
     minutosHe100: 0,
     minutosHeAcimaDoTeto: 0,
+    ajustesTardios: 0,
     minutosNoturnos: 0,
     faltasInjustificadas: 0,
     faltasComAtestado: 0,
@@ -194,13 +199,15 @@ function afastamentoValido(
   );
 }
 
-// Snapshot gravado antes do teto nao tem o campo: ausente conta como zero.
-function comTetoPadrao(
+// Snapshot gravado antes de um campo calculado nao o tem: ausente conta como zero.
+function comCamposCalculadosPadrao(
   dados: Record<string, unknown>,
 ): Record<string, unknown> {
-  return Object.hasOwn(dados, CAMPO_TETO_HE)
-    ? dados
-    : { ...dados, [CAMPO_TETO_HE]: 0 };
+  const completo = { ...dados };
+  for (const campo of CAMPOS_CALCULADOS_COM_PADRAO) {
+    if (!Object.hasOwn(completo, campo)) completo[campo] = 0;
+  }
+  return completo;
 }
 
 export function snapshotValido(
@@ -210,7 +217,7 @@ export function snapshotValido(
 ): dados is SnapshotConsolidacao {
   return (
     objeto(dados) &&
-    snapshotCompletoValido(comTetoPadrao(dados), vinculoId, periodo)
+    snapshotCompletoValido(comCamposCalculadosPadrao(dados), vinculoId, periodo)
   );
 }
 
@@ -228,10 +235,13 @@ function snapshotCompletoValido(
     [...pendencias].some(
       (campo) => !CAMPOS_PENDENTES.includes(campo as CampoPendente),
     ) ||
-    // vinculoId, pendencias e o excedente do teto (calculado, fora de CAMPOS_EDITAVEIS); o campo
-    // aditivo (diasComHe) nao entra na conta.
+    // vinculoId, pendencias e os campos calculados (fora de CAMPOS_EDITAVEIS); o campo aditivo
+    // (diasComHe) nao entra na conta.
     Object.keys(dados).filter((chave) => chave !== CAMPO_ADITIVO).length !==
-      CAMPOS_EDITAVEIS.size + 3 - pendencias.size ||
+      CAMPOS_EDITAVEIS.size +
+        CAMPOS_CALCULADOS_COM_PADRAO.length +
+        2 -
+        pendencias.size ||
     [...pendencias].some((campo) => Object.hasOwn(dados, campo as string))
   ) {
     return false;
@@ -242,6 +252,7 @@ function snapshotCompletoValido(
     [...CAMPOS_MINUTOS, CAMPO_TETO_HE].every((campo) =>
       inteiro(dados[campo], 0, minutosNoMes),
     ) &&
+    inteiro(dados.ajustesTardios, 0, LIMITE_CONTAGEM) &&
     CAMPOS_DIAS.every((campo) => inteiro(dados[campo], 0, diasNoMes)) &&
     inteiro(dados.bancoHorasMinutos, -2147483648, 2147483647) &&
     (pendencias.has('ferias') || feriasValidas(dados.ferias, periodo)) &&

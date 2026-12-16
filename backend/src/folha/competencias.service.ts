@@ -21,7 +21,7 @@ import {
   visaoDoVinculo,
 } from '../ponto/ponto-leitura';
 import { faixaDoMes } from '../ponto/regras/dias';
-import { diaCivil } from '../comum/datas';
+import { diaCivil, inicioDoDiaEmSaoPaulo } from '../comum/datas';
 import { aadDaEspecie } from '../ferias/campos';
 import { decifrarEspecie } from '../dp/campos-afastamento';
 import {
@@ -57,6 +57,11 @@ import {
   type PeriodoCompetencia,
   type SnapshotConsolidacao,
 } from './regras/entrada';
+import {
+  aplicarAjustesTardios,
+  resumirAjustesTardios,
+  type AjustesTardios,
+} from './regras/ajustes-tardios';
 import { RELOGIO, type Relogio } from './relogio';
 import { ConvencoesService } from './convencoes.service';
 
@@ -738,6 +743,12 @@ export class CompetenciasService {
             fontes.anteriores.get(v.id),
           ),
     );
+    const ajustes = await this.ajustesTardiosDoPeriodo(
+      tx,
+      escritorioId,
+      ids,
+      periodo,
+    );
     const comHorasExtras = new Set(
       snapshots
         .filter((s) => s.minutosHe50 + s.minutosHe100 > 0)
@@ -751,43 +762,98 @@ export class CompetenciasService {
       mestres.filter((mestre) => comHorasExtras.has(mestre.vinculoId)),
     );
     return {
-      snapshots: snapshots.map((snapshot, indice) => {
-        const mestre = parametros.get(snapshot.vinculoId);
-        const convenio = mestre ? convenios.get(mestre.id) : null;
-        if (!mestre || !convenio) return snapshot;
-        const vinculo = leitura.vinculos[indice];
-        const periodoAplicavel = {
-          de:
-            vinculo.dataAdmissao > periodo.de
-              ? vinculo.dataAdmissao
-              : periodo.de,
-          ate:
-            vinculo.dataDesligamento && vinculo.dataDesligamento < periodo.ate
-              ? vinculo.dataDesligamento
-              : periodo.ate,
-        };
-        try {
-          return {
-            ...snapshot,
-            ...classificarHorasComConvencao(
-              snapshot.minutosHe50 + snapshot.minutosHe100,
-              mestre.limiteHeMensalMinutos,
-              periodoAplicavel,
-              convenio,
-            ),
-          };
-        } catch (erro) {
-          throw new UnprocessableEntityException(
-            'limite de horas extras sem rateio por vigencia da convencao',
-            { cause: erro },
-          );
-        }
-      }),
+      snapshots: aplicarAjustesTardios(
+        this.aplicarConvenios(
+          snapshots,
+          leitura.vinculos,
+          parametros,
+          convenios,
+          periodo,
+        ),
+        ajustes,
+      ),
       avisos: [
         ...(semRegistro.size ? ['vinculos sem jornada e sem marcacoes'] : []),
         ...comFonte.avisos,
+        ...ajustes.avisos,
       ],
     };
+  }
+
+  // Limite de HE por convencao: so vinculos com horas extras entram no lote de convenios.
+  private aplicarConvenios(
+    snapshots: readonly SnapshotConsolidacao[],
+    vinculos: readonly {
+      dataAdmissao: string;
+      dataDesligamento: string | null;
+    }[],
+    parametros: ReadonlyMap<
+      string,
+      { id: string; limiteHeMensalMinutos: number | null }
+    >,
+    convenios: Awaited<ReturnType<ConvencoesService['resolverEmLote']>>,
+    periodo: PeriodoCompetencia,
+  ): SnapshotConsolidacao[] {
+    return snapshots.map((snapshot, indice) => {
+      const mestre = parametros.get(snapshot.vinculoId);
+      const convenio = mestre ? convenios.get(mestre.id) : null;
+      if (!mestre || !convenio) return snapshot;
+      const vinculo = vinculos[indice];
+      const periodoAplicavel = {
+        de:
+          vinculo.dataAdmissao > periodo.de ? vinculo.dataAdmissao : periodo.de,
+        ate:
+          vinculo.dataDesligamento && vinculo.dataDesligamento < periodo.ate
+            ? vinculo.dataDesligamento
+            : periodo.ate,
+      };
+      try {
+        return {
+          ...snapshot,
+          ...classificarHorasComConvencao(
+            snapshot.minutosHe50 + snapshot.minutosHe100,
+            mestre.limiteHeMensalMinutos,
+            periodoAplicavel,
+            convenio,
+          ),
+        };
+      } catch (erro) {
+        throw new UnprocessableEntityException(
+          'limite de horas extras sem rateio por vigencia da convencao',
+          { cause: erro },
+        );
+      }
+    });
+  }
+
+  // Registros tardios do periodo: fronteira em dia civil de Sao Paulo, nao em UTC.
+  private async ajustesTardiosDoPeriodo(
+    tx: Tx,
+    escritorioId: string,
+    vinculoIds: string[],
+    periodo: PeriodoCompetencia,
+  ): Promise<AjustesTardios> {
+    const registros = await tx.ajusteTardio.findMany({
+      where: {
+        escritorioId,
+        vinculoId: { in: vinculoIds },
+        // So meses anteriores ao consolidado: o ajuste da propria competencia nunca entra no seu consolidado.
+        competencia: { lt: periodo.de.slice(0, 7) },
+        criadoEm: {
+          gte: inicioDoDiaEmSaoPaulo(periodo.de),
+          lt: inicioDoDiaEmSaoPaulo(somarDias(periodo.ate, 1)),
+        },
+      },
+      select: { vinculoId: true, dia: true, competencia: true, tipo: true },
+    });
+    return resumirAjustesTardios(
+      registros.map((registro) => ({
+        vinculoId: registro.vinculoId,
+        dia: diaCivil(registro.dia),
+        competencia: registro.competencia,
+        tipo: registro.tipo,
+      })),
+    );
   }
 
   // Faltas do periodo aquisitivo das ferias (k-1). Ferias de aquisitivos diferentes no mesmo mes: sem base, pendencia.

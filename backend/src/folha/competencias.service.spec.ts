@@ -69,6 +69,7 @@ function ambiente(estado = 'ABERTA') {
           estado,
         },
       ]),
+    ajusteTardio: { findMany: jest.fn().mockResolvedValue([]) },
     mestreFolha: {
       findMany: jest.fn().mockResolvedValue([
         {
@@ -898,5 +899,89 @@ describe('afastamento registrado no DP (Afastamento) na folha', () => {
     ]);
     const recibo = await service.consolidar(prisma, ator, 'competencia');
     expect(avisosDeOrigem(recibo.avisos)).toEqual([]);
+  });
+});
+
+describe('ajustes tardios do periodo', () => {
+  const periodoDeMarco = { de: '2026-03-01', ate: '2026-03-31' };
+  const registroTardio = (
+    dia: string,
+    competencia: string,
+    tipo = 'ALTEROU',
+  ) => ({
+    vinculoId: 'a',
+    dia: new Date(`${dia}T00:00:00Z`),
+    competencia,
+    tipo,
+  });
+
+  it('sem registros devolve nenhum ajuste e nenhum aviso', async () => {
+    const { service, prisma } = ambiente();
+    const ajustes = await service['ajustesTardiosDoPeriodo'](
+      prisma,
+      ator.escritorioId,
+      ['a'],
+      periodoDeMarco,
+    );
+    expect(ajustes.porVinculo.get('a')).toBeUndefined();
+    expect(ajustes.avisos).toEqual([]);
+  });
+
+  it('busca so competencias anteriores ao mes do periodo e criacao na janela', async () => {
+    const { service, tx, prisma } = ambiente();
+    await service['ajustesTardiosDoPeriodo'](
+      prisma,
+      ator.escritorioId,
+      ['a', 'b'],
+      periodoDeMarco,
+    );
+    const [consulta] = tx.ajusteTardio.findMany.mock.calls[0] as [
+      { where: Record<string, unknown>; select: Record<string, boolean> },
+    ];
+    expect(consulta.where).toMatchObject({
+      escritorioId: ator.escritorioId,
+      vinculoId: { in: ['a', 'b'] },
+      competencia: { lt: '2026-03' },
+    });
+    expect(consulta.select).toEqual({
+      vinculoId: true,
+      dia: true,
+      competencia: true,
+      tipo: true,
+    });
+  });
+
+  it('conta dias distintos por vinculo', async () => {
+    const { service, tx, prisma } = ambiente();
+    tx.ajusteTardio.findMany.mockResolvedValueOnce([
+      registroTardio('2026-02-10', '2026-02'),
+      registroTardio('2026-02-10', '2026-02', 'EXCLUIU'),
+      registroTardio('2026-02-11', '2026-02'),
+    ]);
+    const ajustes = await service['ajustesTardiosDoPeriodo'](
+      prisma,
+      ator.escritorioId,
+      ['a'],
+      periodoDeMarco,
+    );
+    expect(ajustes.porVinculo.get('a')).toBe(2);
+  });
+
+  it('avisa cada competencia afetada em ordem', async () => {
+    const { service, tx, prisma } = ambiente();
+    tx.ajusteTardio.findMany.mockResolvedValueOnce([
+      registroTardio('2026-02-10', '2026-02'),
+      registroTardio('2026-01-05', '2026-01'),
+    ]);
+    const ajustes = await service['ajustesTardiosDoPeriodo'](
+      prisma,
+      ator.escritorioId,
+      ['a'],
+      periodoDeMarco,
+    );
+    expect(ajustes.avisos).toEqual([
+      'ajuste tardio de 2026-01: acertar por estorno',
+      'ajuste tardio de 2026-02: acertar por estorno',
+    ]);
   });
 });
