@@ -106,6 +106,24 @@ function montar(opcoes: {
   const indicadoresFolha = {
     custoDoEscritorio: jest.fn(() => Promise.resolve(opcoes.custo ?? null)),
   };
+  const resumoFolha = {
+    resumoPorEmpresa: jest.fn(() =>
+      Promise.resolve({
+        empresas: [
+          {
+            empresaClienteId: 'emp1',
+            nome: 'Alfa',
+            ano: 2026,
+            mes: 5,
+            estado: 'SEM_COMPETENCIA',
+            prazo: '2026-06-05',
+            atrasada: true,
+          },
+        ],
+        truncado: false,
+      }),
+    ),
+  };
   const servico = new InicioService(
     tenant as never,
     modulos as never,
@@ -116,11 +134,13 @@ function montar(opcoes: {
     lembretes as never,
     leitura as never,
     indicadoresFolha as never,
+    resumoFolha as never,
     () => AGORA,
   );
   return {
     servico,
     indicadoresFolha,
+    resumoFolha,
     painelHoje,
     pendencias,
     resumoAusencias,
@@ -309,6 +329,26 @@ describe('InicioService', () => {
     expect(r.pedidosPendentes).toEqual([]);
     expect(lembretes.resumo).toHaveBeenCalledWith(ESC);
     expect(r.chegadas.length).toBeGreaterThan(0);
+  });
+
+  it('FOLHA desligada: folha nulo e a competencia nao e consultada', async () => {
+    const { servico, resumoFolha } = montar({});
+    const r = await servico.inicio(ESC, USR);
+    expect(r.folha).toBeNull();
+    expect(resumoFolha.resumoPorEmpresa).not.toHaveBeenCalled();
+  });
+
+  it('FOLHA ligada: resumo por empresa do dia de Sao Paulo', async () => {
+    const { servico, resumoFolha } = montar({ folha: true });
+    const r = await servico.inicio(ESC, USR);
+    expect(resumoFolha.resumoPorEmpresa).toHaveBeenCalledWith(
+      ESC,
+      '2026-06-01',
+    );
+    expect(r.folha).toEqual({
+      empresas: [expect.objectContaining({ nome: 'Alfa', atrasada: true })],
+      truncado: false,
+    });
   });
 
   it('nome e motivo fora de console', async () => {

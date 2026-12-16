@@ -5,6 +5,7 @@ import { Module, Controller, Get } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import request from 'supertest';
+import { RELOGIO } from '../src/pessoas/relogio';
 import { AppModule } from '../src/app.module';
 import { Papeis } from '../src/auth/papeis';
 import {
@@ -43,10 +44,14 @@ class TesteController {
 class TesteModule {}
 
 // App com o AppModule real (guards globais, JWT, limites) e as rotas de teste.
-export async function criarApp(): Promise<NestExpressApplication> {
-  const mod = await Test.createTestingModule({
+export async function criarApp(
+  relogio?: () => Date,
+): Promise<NestExpressApplication> {
+  const construtor = Test.createTestingModule({
     imports: [AppModule, TesteModule],
-  }).compile();
+  });
+  if (relogio) construtor.overrideProvider(RELOGIO).useValue(relogio);
+  const mod = await construtor.compile();
   const app = mod.createNestApplication<NestExpressApplication>(OPCOES_APP);
   configurarApp(app);
   await app.init();

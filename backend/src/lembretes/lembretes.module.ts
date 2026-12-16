@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuditoriaModule } from '../auditoria/auditoria.module';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
 import { DpModule } from '../dp/dp.module';
+import { FolhaModule } from '../folha/folha.module';
 import { MensageriaModule } from '../mensageria/mensageria.module';
 import { PessoasModule } from '../pessoas/pessoas.module';
 import { FonteAfastamentoPrazo } from './pendencias/fontes/fonte-afastamento-prazo';
@@ -12,6 +13,7 @@ import { FonteAusenciaFerias } from './pendencias/fontes/fonte-ausencia-ferias';
 import { FonteCatPrazo } from './pendencias/fontes/fonte-cat-prazo';
 import { FonteChecklistVencido } from './pendencias/fontes/fonte-checklist-vencido';
 import { FonteDocumentosVencendo } from './pendencias/fontes/fonte-documentos-vencendo';
+import { FonteFolhaAtrasada } from './pendencias/fontes/fonte-folha-atrasada';
 import { FonteMestreIncompleto } from './pendencias/fontes/fonte-mestre-incompleto';
 import { PendenciasRegraController } from './pendencias/pendencias-regra.controller';
 import { PendenciasRegraRepositorio } from './pendencias/pendencias-regra.repositorio';
@@ -27,6 +29,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     AuditoriaModule,
     CriptografiaModule,
     DpModule,
+    FolhaModule,
     MensageriaModule,
     PessoasModule,
   ],
@@ -44,6 +47,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     FonteCatPrazo,
     FonteAusenciaFerias,
     FonteMestreIncompleto,
+    FonteFolhaAtrasada,
     {
       provide: PENDENCIA_FONTES,
       useFactory: (
@@ -56,6 +60,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
         catPrazo: FonteCatPrazo,
         ausenciaFerias: FonteAusenciaFerias,
         mestreIncompleto: FonteMestreIncompleto,
+        folhaAtrasada: FonteFolhaAtrasada,
       ) => [
         documentos,
         prazo,
@@ -66,6 +71,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
         catPrazo,
         ausenciaFerias,
         mestreIncompleto,
+        folhaAtrasada,
       ],
       inject: [
         FonteDocumentosVencendo,
@@ -77,6 +83,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
         FonteCatPrazo,
         FonteAusenciaFerias,
         FonteMestreIncompleto,
+        FonteFolhaAtrasada,
       ],
     },
     { provide: RELOGIO, useValue: relogioDoSistema },

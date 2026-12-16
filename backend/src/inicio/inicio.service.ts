@@ -9,6 +9,7 @@ import {
   IndicadoresFolhaService,
 } from '../folha/indicadores-folha.service';
 import { LembretesService } from '../lembretes/lembretes.service';
+import { ResumoFolhaService } from '../folha/resumo-folha.service';
 import { ModulosService } from '../modulos/modulos.service';
 import { type ItemHoje, PainelHojeService } from '../ponto/painel-hoje.service';
 import { PendenciasService } from '../ponto/pendencias.service';
@@ -36,6 +37,7 @@ export class InicioService {
     private readonly lembretes: LembretesService,
     private readonly leitura: VinculosLeituraService,
     private readonly indicadoresFolha: IndicadoresFolhaService,
+    private readonly resumoFolha: ResumoFolhaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
   ) {}
 
@@ -83,6 +85,9 @@ export class InicioService {
       ? await this.resumoAusencias.resumo(escritorioId, {})
       : null;
     const lembretes = await this.lembretes.resumo(escritorioId);
+    const folha = ligados.folha
+      ? await this.resumoFolha.resumoPorEmpresa(escritorioId, data)
+      : null;
 
     const pedidosTop = pedidosBrutos.slice(0, LIMITE_LISTAS_INICIO);
     const pendenciasTop = pendenciasBrutas.slice(0, LIMITE_LISTAS_INICIO);
@@ -124,6 +129,7 @@ export class InicioService {
       })),
       lembretes,
       custo,
+      folha,
     };
   }
   // Falha no calculo do custo nao derruba o Inicio: devolve null e registra o erro.
