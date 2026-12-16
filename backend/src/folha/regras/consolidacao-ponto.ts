@@ -238,10 +238,12 @@ export function consolidarPonto(
       inicioNoturno,
       fimNoturno,
     );
-    extras += Math.max(
+    const extrasDoDia = Math.max(
       0,
       trabalhado - (diaUtil ? jornada.jornadaDiariaMin : 0),
     );
+    extras += extrasDoDia;
+    if (extrasDoDia > 0) snapshot.diasComHe.push(dia);
     if (diaUtil) {
       snapshot.diasUteisTrabalhados++;
       snapshot.atrasosMinutos += atrasoMin(

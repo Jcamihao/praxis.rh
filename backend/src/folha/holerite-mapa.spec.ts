@@ -33,6 +33,7 @@ describe('montarHolerite', () => {
           descricao: 'Salário base',
           evento: 'PROVENTO',
           valor: 500000,
+          origens: [],
         },
       ],
       resumo: { proventos: 500000, deducoes: 0, liquido: 500000 },
@@ -137,5 +138,37 @@ describe('montarHolerite', () => {
       montarHolerite({ ...base, competencia: { ano: 2027, mes: 1 } })
         .competencia,
     ).toBe('2027-01');
+  });
+});
+
+describe('origens por verba', () => {
+  it('origens vao para o holerite; ausente ou NULL vira lista vazia', () => {
+    const origem = [
+      { tipo: 'PONTO_DIA' as const, vinculoId: 'v1', dia: '2026-03-02' },
+    ];
+    const holerite = montarHolerite({
+      ...base,
+      liquido: 500101,
+      verbas: [
+        { codigo: 'HE50', evento: 'PROVENTO', valor: 100, origens: origem },
+        {
+          codigo: 'SALARIO_BASE',
+          evento: 'PROVENTO',
+          valor: 500000,
+          origens: null,
+        },
+        { codigo: 'FERIAS', evento: 'PROVENTO', valor: 1 },
+      ],
+    });
+    expect(holerite.verbas.find((v) => v.codigo === 'HE50')?.origens).toEqual(
+      origem,
+    );
+    expect(
+      holerite.verbas.find((v) => v.codigo === 'SAL_BASE')?.origens,
+    ).toEqual([]);
+    expect(holerite.verbas.find((v) => v.codigo === 'FERIAS')?.origens).toEqual(
+      [],
+    );
+    expect(() => validarHolerite(holerite)).not.toThrow();
   });
 });

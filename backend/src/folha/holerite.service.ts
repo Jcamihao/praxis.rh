@@ -90,7 +90,7 @@ export class HoleriteService {
         },
         vinculo: { select: { pessoaId: true } },
         verbas: {
-          select: { codigo: true, evento: true, valor: true },
+          select: { codigo: true, evento: true, valor: true, origens: true },
           orderBy: [{ codigo: 'asc' }, { id: 'asc' }],
         },
       },

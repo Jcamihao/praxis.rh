@@ -37,8 +37,14 @@ export type SnapshotConsolidado = {
     periodos: IntervaloDeAusencia[];
   } | null;
   afastamentos: AfastamentoSnapshot[];
+  // Dias civis com hora extra. Campo aditivo: snapshot antigo sem ele vale []. Informativo:
+  // pode divergir de minutosHe50/minutosHe100 quando o convenio reclassifica os minutos
+  // (classificarHorasComConvencao, em calculo.service.ts).
+  diasComHe: string[];
 };
 
+const DIAS_COM_HE_MAX = 31;
+const CAMPO_ADITIVO = 'diasComHe';
 const CAMPOS_PENDENTES = ['ferias', 'afastamentos'] as const;
 export type CampoPendente = (typeof CAMPOS_PENDENTES)[number];
 export type SnapshotConsolidacao = Omit<SnapshotConsolidado, CampoPendente> &
@@ -89,6 +95,7 @@ export function snapshotZerado(vinculoId: string): SnapshotConsolidacao {
     diasUteisTrabalhados: 0,
     ferias: null,
     afastamentos: [],
+    diasComHe: [],
     pendencias: [],
   };
 }
@@ -149,6 +156,23 @@ function feriasValidas(valor: unknown, periodo: PeriodoCompetencia): boolean {
   );
 }
 
+function diasComHeValidos(
+  valor: unknown,
+  periodo: PeriodoCompetencia,
+): boolean {
+  return (
+    Array.isArray(valor) &&
+    valor.length <= DIAS_COM_HE_MAX &&
+    valor.every(
+      (dia, indice) =>
+        diaCivilValido(dia) &&
+        dia >= periodo.de &&
+        dia <= periodo.ate &&
+        (indice === 0 || valor[indice - 1] < dia),
+    )
+  );
+}
+
 function afastamentoValido(
   valor: unknown,
   periodo: PeriodoCompetencia,
@@ -184,7 +208,8 @@ export function snapshotValido(
     [...pendencias].some(
       (campo) => !CAMPOS_PENDENTES.includes(campo as CampoPendente),
     ) ||
-    Object.keys(dados).length !== CAMPOS_EDITAVEIS.size + 2 - pendencias.size ||
+    Object.keys(dados).filter((chave) => chave !== CAMPO_ADITIVO).length !==
+      CAMPOS_EDITAVEIS.size + 2 - pendencias.size ||
     [...pendencias].some((campo) => Object.hasOwn(dados, campo as string))
   ) {
     return false;
@@ -199,7 +224,11 @@ export function snapshotValido(
     (pendencias.has('afastamentos') ||
       (Array.isArray(dados.afastamentos) &&
         dados.afastamentos.length <= diasNoMes &&
-        dados.afastamentos.every((valor) => afastamentoValido(valor, periodo))))
+        dados.afastamentos.every((valor) =>
+          afastamentoValido(valor, periodo),
+        ))) &&
+    (!Object.hasOwn(dados, CAMPO_ADITIVO) ||
+      diasComHeValidos(dados.diasComHe, periodo))
   );
 }
 

@@ -277,3 +277,35 @@ describe('prorrogacao na consolidacao', () => {
     expect(s.pendencias).toEqual([]);
   });
 });
+
+describe('dias com hora extra', () => {
+  const batidas = (entrada: number, saida: number) => ({
+    entrada,
+    saidaIntervalo: null,
+    retornoIntervalo: null,
+    saida,
+  });
+
+  it('lista so os dias trabalhados alem da jornada, em ordem', () => {
+    const marcacoes = new Map([
+      ['2026-04-07', batidas(540, 1140)],
+      ['2026-04-06', batidas(540, 1080)],
+      ['2026-04-08', batidas(540, 1020)],
+    ]);
+    const s = consolidarPonto(
+      {
+        vinculo: VINCULO,
+        jornada: JORNADA_PADRAO,
+        ctx: { diasNaoUteis: new Set(), ausencias: [] },
+        marcacoes: marcacoes as never,
+        ajustesMin: 0,
+      },
+      ABRIL,
+    );
+    expect(s.diasComHe).toEqual(['2026-04-06', '2026-04-07']);
+  });
+
+  it('sem ponto nao ha dias com hora extra', () => {
+    expect(consolidarSemPonto(VINCULO, ABRIL).diasComHe).toEqual([]);
+  });
+});

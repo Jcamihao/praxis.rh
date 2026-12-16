@@ -2,10 +2,11 @@ import {
   HttpException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { EstadoCompetencia, type Prisma } from '@prisma/client';
+import { EstadoCompetencia, Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import {
   aadDe,
@@ -33,6 +34,12 @@ import {
   type VigenciaSalarial,
 } from './regras/vigencias-salariais';
 import { tratamentoDe } from './regras/verbas';
+import {
+  feriasDoVinculo,
+  origensDaVerba,
+  type AusenciaDeOrigem,
+  type OrigemVerba,
+} from './regras/origens-verba';
 
 type Tx = Prisma.TransactionClient;
 
@@ -53,6 +60,7 @@ type MestreLinha = {
 type LinhaPreparada = {
   vinculoId: string;
   linha: ReturnType<typeof comporLinha>;
+  origens: (OrigemVerba[] | null)[];
 };
 
 // Orquestrador do calculo (task 10): monta a EntradaLinha de cada vinculo a partir do que a
@@ -61,6 +69,7 @@ type LinhaPreparada = {
 // lote inteiro compoe, ou nada e gravado).
 @Injectable()
 export class CalculoService {
+  private readonly logger = new Logger(CalculoService.name);
   constructor(
     private readonly auditoria: AuditoriaService,
     private readonly criptografia: CriptografiaService,
@@ -115,7 +124,10 @@ export class CalculoService {
       );
       prontos.push({
         vinculoId,
-        snapshot: limpo as unknown as SnapshotConsolidado,
+        snapshot: {
+          ...limpo,
+          diasComHe: snapshot.diasComHe ?? [],
+        } as unknown as SnapshotConsolidado,
         automatico: corrigidoEm === null,
       });
     }
@@ -125,10 +137,15 @@ export class CalculoService {
 
     // Vinculos em ordem estavel: a primeira falha deterministica vence, nao a corrida.
     const linhas: LinhaPreparada[] = [];
+    const ausenciasPorVinculo = await this.ponto.carregarAusencias(
+      tx,
+      escritorioId,
+      prontos.map(({ vinculoId }) => vinculoId),
+      periodo,
+    );
     for (const { vinculoId, snapshot, automatico } of prontos) {
-      linhas.push({
-        vinculoId,
-        linha: await this.prepararLinha(
+      linhas.push(
+        await this.prepararLinha(
           tx,
           ator,
           competenciaId,
@@ -137,8 +154,9 @@ export class CalculoService {
           snapshot,
           automatico,
           tabelasResolvidas,
+          feriasDoVinculo(ausenciasPorVinculo, vinculoId),
         ),
-      });
+      );
     }
 
     await this.substituir(
@@ -241,7 +259,8 @@ export class CalculoService {
     snapshot: SnapshotConsolidado,
     automatico: boolean,
     tabelas: TabelasResolvidas,
-  ): Promise<ReturnType<typeof comporLinha>> {
+    ferias: AusenciaDeOrigem[],
+  ): Promise<LinhaPreparada> {
     const { escritorioId } = ator;
     const vinculoId = snapshot.vinculoId;
     const periodo = periodoDaCompetencia(competencia);
@@ -368,6 +387,7 @@ export class CalculoService {
           : []),
       ]),
     };
+    let linha: ReturnType<typeof comporLinha>;
     try {
       const minutosExtras = snapshot.minutosHe50 + snapshot.minutosHe100;
       if (automatico && minutosExtras > 0) {
@@ -381,7 +401,7 @@ export class CalculoService {
           ),
         };
       }
-      return comporLinha(entradaLinha);
+      linha = comporLinha(entradaLinha);
     } catch (erro) {
       if (erro instanceof HttpException) throw erro;
       // As regras falam em snake_case sem dado do usuario: a mensagem e diagnostico, nao eco.
@@ -390,6 +410,25 @@ export class CalculoService {
           ? erro.message
           : 'calculo nao realizado',
       );
+    }
+    const origens = this.origensDaLinha(linha, snapshot, ferias, vinculoId);
+    return { vinculoId, linha, origens };
+  }
+
+  // Origem e informativa: se a montagem falhar, grava NULL e registra; o calculo nao cai.
+  private origensDaLinha(
+    linha: ReturnType<typeof comporLinha>,
+    snapshot: SnapshotConsolidado,
+    ferias: AusenciaDeOrigem[],
+    vinculoId: string,
+  ): (OrigemVerba[] | null)[] {
+    try {
+      return linha.verbas.map((verba) =>
+        origensDaVerba(verba.codigo, snapshot, ferias, vinculoId),
+      );
+    } catch {
+      this.logger.warn('origens nao montadas: gravadas como NULL');
+      return linha.verbas.map(() => null);
     }
   }
 
@@ -514,8 +553,8 @@ export class CalculoService {
     });
     const porVinculo = new Map(gravadas.map((g) => [g.vinculoId, g.id]));
     await tx.folhaVerba.createMany({
-      data: linhas.flatMap(({ vinculoId, linha }) =>
-        linha.verbas.map((verba) => ({
+      data: linhas.flatMap(({ vinculoId, linha, origens }) =>
+        linha.verbas.map((verba, indice) => ({
           escritorioId,
           linhaId: porVinculo.get(vinculoId)!,
           codigo: verba.codigo,
@@ -523,6 +562,7 @@ export class CalculoService {
           valor: verba.valor,
           base: verba.base ?? null,
           tratamento: tratamentoDe(verba.codigo),
+          origens: origens[indice] ?? Prisma.DbNull,
         })),
       ),
     });

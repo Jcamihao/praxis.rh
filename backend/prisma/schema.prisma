@@ -792,6 +792,8 @@ model FolhaVerba {
   valor        Int
   base         Int?
   tratamento   Json
+  // Origem da verba (dias com hora extra, ausencias de ferias). NULL em linhas antigas.
+  origens      Json?
 
   @@index([linhaId])
 }
