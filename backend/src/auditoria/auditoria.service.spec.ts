@@ -74,6 +74,7 @@ describe('listas de auditoria', () => {
       'PeriodicidadeOverride',
       'AvisoPrevio',
       'FolhaCandidato',
+      'ConfigPontoExcecao',
     ]);
   });
 });

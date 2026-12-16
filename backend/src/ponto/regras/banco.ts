@@ -43,6 +43,8 @@ export function saldoDoVinculo(p: {
 }
 
 // Pendencia: dia util na janela [de, ate], depois da admissao e ate o desligamento, sem saida registrada.
+// presumeSemRegistro (registro por excecao vigente): dia util SEM marcacao nao e mais pendencia (vale
+// como trabalho presumido); entrada sem saida continua pendencia. Sem o flag, comportamento identico.
 export function pendenciasDoVinculo(p: {
   de: string;
   ate: string;
@@ -51,6 +53,7 @@ export function pendenciasDoVinculo(p: {
   jornada: Jornada;
   ctx: ContextoDias;
   marcacoes: ReadonlyMap<string, Batidas>;
+  presumeSemRegistro?: boolean;
 }): string[] {
   const inicio = p.de > p.admissao ? p.de : p.admissao;
   const fim =
@@ -58,6 +61,7 @@ export function pendenciasDoVinculo(p: {
   return diasDoIntervalo(inicio, fim).filter((dia) => {
     if (!ehDiaUtil(dia, p.jornada, p.ctx)) return false;
     const m = p.marcacoes.get(dia);
-    return m === undefined || m.saida === null;
+    if (m === undefined) return !p.presumeSemRegistro;
+    return m.saida === null;
   });
 }

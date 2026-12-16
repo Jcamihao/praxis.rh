@@ -13,14 +13,17 @@ import {
   Query,
 } from '@nestjs/common';
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
+import { Papeis } from '../auth/papeis';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { BancoHorasService } from './banco-horas.service';
+import { ExcecaoService } from './excecao.service';
 import { FeriadosService } from './feriados.service';
 import { JornadaService } from './jornada.service';
 import {
   AjusteBancoDto,
   AnoQueryDto,
   EmpresaQueryDto,
+  ExcecaoConfigDto,
   FeriadoDto,
   GravarMarcacaoDto,
   JornadaDto,
@@ -46,6 +49,7 @@ export class PontoController {
     private readonly feriados: FeriadosService,
     private readonly jornada: JornadaService,
     private readonly marcacoes: MarcacoesService,
+    private readonly excecao: ExcecaoService,
   ) {}
 
   @Get('hoje')
@@ -120,6 +124,43 @@ export class PontoController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.feriados.excluir(usuario.escritorioId, usuario.usuarioId, id);
+  }
+
+  // Registro por excecao (CLT 74 par. 4o, caminho C da pesquisa 671): config so o ADMIN mexe; o
+  // espelho e leitura como o resto do ponto. Fixas 'excecao/...' antes das dinamicas ':vinculoId'.
+  @Get('excecao/:empresaId')
+  @SEM_CACHE()
+  obterExcecao(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('empresaId', ParseUUIDPipe) empresaId: string,
+  ) {
+    return this.excecao.config(usuario.escritorioId, empresaId);
+  }
+
+  @Papeis('ADMIN')
+  @Put('excecao/:empresaId')
+  @SEM_CACHE()
+  definirExcecao(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('empresaId', ParseUUIDPipe) empresaId: string,
+    @Body() dto: ExcecaoConfigDto,
+  ) {
+    return this.excecao.definir(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      empresaId,
+      dto,
+    );
+  }
+
+  @Get('excecao/:empresaId/dias')
+  @SEM_CACHE()
+  espelhoExcecao(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('empresaId', ParseUUIDPipe) empresaId: string,
+    @Query() consulta: MesQueryDto,
+  ) {
+    return this.excecao.espelho(usuario.escritorioId, empresaId, consulta.mes);
   }
 
   @Get(':vinculoId/jornada')

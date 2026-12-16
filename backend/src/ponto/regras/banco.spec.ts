@@ -132,6 +132,19 @@ describe('pendenciasDoVinculo', () => {
     expect(pend([cheio('2026-12-07', null)])).toContain('2026-12-07');
   });
 
+  it('presumeSemRegistro: dia util sem marcacao some da lista; entrada sem saida continua', () => {
+    // Sem o flag (default): tudo que nao foi marcado e pendencia.
+    expect(pend([])).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11']);
+    // Com o flag (registro por excecao vigente): nada sem registro e pendencia.
+    expect(pend([], { presumeSemRegistro: true })).toEqual([]);
+    // Entrada sem saida e anomalia real: continua pendencia com ou sem o flag.
+    const aberta = cheio('2026-12-08', null);
+    expect(pend([aberta])).toContain('2026-12-08');
+    expect(pend([aberta], { presumeSemRegistro: true })).toEqual(['2026-12-08']);
+    // Dia completo marcado nunca e pendencia, com ou sem o flag.
+    expect(pend([cheio('2026-12-07')], { presumeSemRegistro: true })).toEqual([]);
+  });
+
   it('feriado, ausencia e fim de semana nao viram pendencia', () => {
     const ctx: ContextoDias = {
       diasNaoUteis: new Set(['2026-12-08']),
