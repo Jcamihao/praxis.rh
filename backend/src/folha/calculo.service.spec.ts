@@ -1,7 +1,8 @@
 import { ConflictException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { CalculoService } from './calculo.service';
 import { snapshotZerado } from './regras/entrada';
+import * as origensVerba from './regras/origens-verba';
 import { comporLinha } from './regras/deducoes';
 import type { EntradaLinha } from './regras/motor';
 import type { ConvencaoSnapshot } from './regras/convencao';
@@ -104,6 +105,7 @@ function ambiente(
       ),
       diasNaoUteis: new Set<string>(),
     })),
+    carregarAusencias: jest.fn(() => Promise.resolve(new Map())),
   };
   const auditoria = { registrar: jest.fn() };
   const criptografia = {
@@ -194,6 +196,7 @@ function ambiente(
   const txSimulada = tx as unknown as Prisma.TransactionClient;
   return {
     servico,
+    ponto,
     tx: txSimulada,
     auditoria,
     linhas: linhaCriada,
@@ -266,6 +269,7 @@ describe('CalculoService.calcular', () => {
           evento: 'PROVENTO',
           valor: 500_000,
           base: null,
+          origens: [],
           tratamento: {
             tributavelInss: true,
             tributavelIrrf: true,
@@ -281,6 +285,7 @@ describe('CalculoService.calcular', () => {
           evento: 'DEDUCAO',
           valor: 50_000,
           base: null,
+          origens: [],
           tratamento: {
             tributavelInss: false,
             tributavelIrrf: false,
@@ -575,3 +580,31 @@ it.each([
     );
   },
 );
+
+describe('origens da verba (informativas)', () => {
+  it('consulta as ausencias uma vez para o lote, nao uma por vinculo', async () => {
+    const { servico, tx, ponto } = ambiente();
+    await servico.calcular(tx, ator, 'competencia');
+    expect(ponto.carregarAusencias).toHaveBeenCalledTimes(1);
+  });
+
+  it('falha ao montar origens: calculo segue com os mesmos valores e origens NULL', async () => {
+    const espiao = jest
+      .spyOn(origensVerba, 'origensDaVerba')
+      .mockImplementation(() => {
+        throw new Error('falha de montagem');
+      });
+    try {
+      const { servico, tx, linhas, verbas } = ambiente();
+      const recibo = await servico.calcular(tx, ator, 'competencia');
+      expect(recibo).toEqual({ linhas: 2, recalculei: false });
+      expect(linhas.find((l) => l.vinculoId === 'a')).toMatchObject({
+        liquido: 360_000,
+      });
+      expect(verbas.length).toBeGreaterThan(0);
+      expect(verbas.every((v) => v.origens === Prisma.DbNull)).toBe(true);
+    } finally {
+      espiao.mockRestore();
+    }
+  });
+});
