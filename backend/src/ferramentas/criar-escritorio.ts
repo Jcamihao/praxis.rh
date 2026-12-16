@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { HttpException } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
@@ -6,6 +6,7 @@ import { CUSTO_BCRYPT } from '../auth/auth.service';
 import { validarSenha } from '../auth/politica-senha';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { EMAIL_FORMATO, normalizarEmail } from '../comum/validacao';
+import { type ConviteEmitido, gravarConvite } from '../convite/grava-convite';
 import { MODULOS_NA_CRIACAO } from '../modulos/modulos.service';
 
 export type EntradaEscritorio = {
@@ -16,13 +17,18 @@ export type EntradaEscritorio = {
   escritorioId?: string;
 };
 
+export type EntradaComConvite = Omit<
+  EntradaEscritorio,
+  'senha' | 'escritorioId'
+>;
 export type EscritorioCriado = { escritorioId: string; usuarioId: string };
+export type EscritorioComConvite = EscritorioCriado & ConviteEmitido;
 
 // Erro de uso (argumento ou variavel faltando). A mensagem cita so o NOME, nunca um valor.
 export class ErroDeUso extends Error {}
 
 const USO =
-  'uso: npm run escritorio:criar -- --nome "<nome>" --email "<email>" --nome-admin "<nome>" (senha em PRAXIS_RH_ADMIN_SENHA)';
+  'uso: npm run escritorio:criar -- --nome "<nome>" --email "<email>" --nome-admin "<nome>"';
 const CAMPOS = {
   '--nome': 'nome',
   '--email': 'email',
@@ -34,7 +40,7 @@ const auditoria = new AuditoriaService();
 // Argumentos so com os tres campos. Senha nunca passa por aqui (ficaria no historico do shell).
 export function lerArgumentos(
   argv: string[],
-): Omit<EntradaEscritorio, 'senha'> {
+): Omit<EntradaEscritorio, 'senha' | 'escritorioId'> {
   const valores = new Map<string, string>();
   for (let i = 0; i < argv.length; i += 2) {
     const campo = CAMPOS[argv[i] as keyof typeof CAMPOS];
@@ -51,16 +57,13 @@ export function lerArgumentos(
   return { nome, email, nomeAdmin };
 }
 
-// Uma transacao so: escritorio, admin, modulos e a trilha. Qualquer erro desfaz tudo.
+// Usos: teste e seed (com senha definida pelo chamador). O terminal de producao usa criarEscritorioComConvite.
+// Mantido com a mesma assinatura: ~10 specs e2e o usam como helper.
 export async function criarEscritorio(
   entrada: EntradaEscritorio,
   prisma: PrismaClient,
 ): Promise<EscritorioCriado> {
-  const email = normalizarEmail(entrada.email);
-  if (!EMAIL_FORMATO.test(email)) throw new ErroDeUso('e-mail invalido');
-  if (!entrada.nome.trim() || !entrada.nomeAdmin.trim()) {
-    throw new ErroDeUso('nome do escritorio e nome do admin sao obrigatorios');
-  }
+  const email = validarCadastro(entrada);
   validarSenha(entrada.senha, { email, nome: entrada.nomeAdmin });
   const senhaHash = await bcrypt.hash(entrada.senha, CUSTO_BCRYPT);
   const escritorioId = entrada.escritorioId ?? randomUUID();
@@ -73,9 +76,53 @@ export async function criarEscritorio(
       nomeAdmin: entrada.nomeAdmin,
       email,
       senhaHash,
+      ativo: true,
     }),
   );
   return { escritorioId, usuarioId };
+}
+
+// Escritorio, admin PENDENTE (ativo=false, senha aleatoria que ninguem conhece) e convite de uso unico.
+// Uma transacao so: qualquer erro desfaz tudo.
+export async function criarEscritorioComConvite(
+  entrada: EntradaComConvite,
+  prisma: PrismaClient,
+): Promise<EscritorioComConvite> {
+  const email = validarCadastro(entrada);
+  const senhaHash = await senhaInutilizavel();
+  const escritorioId = randomUUID();
+  const usuarioId = randomUUID();
+  return prisma.$transaction(async (tx) => {
+    await gravarNovoEscritorio(tx, {
+      escritorioId,
+      usuarioId,
+      nome: entrada.nome,
+      nomeAdmin: entrada.nomeAdmin,
+      email,
+      senhaHash,
+      ativo: false,
+    });
+    const convite = await gravarConvite(
+      tx,
+      { escritorioId, usuarioId },
+      new Date(),
+    );
+    return { escritorioId, usuarioId, ...convite };
+  });
+}
+
+function validarCadastro(entrada: EntradaComConvite): string {
+  const email = normalizarEmail(entrada.email);
+  if (!EMAIL_FORMATO.test(email)) throw new ErroDeUso('e-mail invalido');
+  if (!entrada.nome.trim() || !entrada.nomeAdmin.trim()) {
+    throw new ErroDeUso('nome do escritorio e nome do admin sao obrigatorios');
+  }
+  return email;
+}
+
+// Hash de 32 bytes aleatorios: o usuario pendente nao tem senha conhecida ate aceitar o convite.
+async function senhaInutilizavel(): Promise<string> {
+  return bcrypt.hash(randomBytes(32).toString('base64'), CUSTO_BCRYPT);
 }
 
 type DadosNovos = {
@@ -85,6 +132,7 @@ type DadosNovos = {
   nomeAdmin: string;
   email: string;
   senhaHash: string;
+  ativo: boolean;
 };
 
 async function gravarNovoEscritorio(
@@ -102,6 +150,7 @@ async function gravarNovoEscritorio(
       email: dados.email,
       senhaHash: dados.senhaHash,
       papel: 'ADMIN',
+      ativo: dados.ativo,
     },
   });
   await tx.moduloEscritorio.createMany({
@@ -120,32 +169,38 @@ async function gravarNovoEscritorio(
   );
 }
 
-// Le as variaveis, cria o escritorio e devolve os ids. Senha so vem de PRAXIS_RH_ADMIN_SENHA.
+// Le os argumentos e DATABASE_URL_OWNER, cria o escritorio com convite e devolve tudo.
+// Nenhuma senha: o admin define a propria senha ao aceitar o convite.
 export async function executar(
   argv: string[],
   env: NodeJS.ProcessEnv,
-): Promise<EscritorioCriado> {
+): Promise<EscritorioComConvite> {
   const entrada = lerArgumentos(argv);
-  const senha = env.PRAXIS_RH_ADMIN_SENHA;
-  if (!senha) {
-    throw new ErroDeUso(
-      'PRAXIS_RH_ADMIN_SENHA ausente: defina a senha do primeiro admin na variavel de ambiente',
-    );
-  }
   const url = env.DATABASE_URL_OWNER;
   if (!url) {
     throw new ErroDeUso('DATABASE_URL_OWNER ausente (papel praxis_rh_owner)');
   }
   const prisma = new PrismaClient({ datasources: { db: { url } } });
   try {
-    return await criarEscritorio({ ...entrada, senha }, prisma);
+    return await criarEscritorioComConvite(entrada, prisma);
   } finally {
     await prisma.$disconnect();
   }
 }
 
-export const formatarSaida = (criado: EscritorioCriado) =>
-  `escritorioId=${criado.escritorioId} usuarioId=${criado.usuarioId}`;
+// Link do convite: PRAXIS_RH_URL_APP quando existe; senao so o caminho. O token aparece so aqui, uma vez.
+const linkDoConvite = (token: string, urlApp: string | undefined): string =>
+  `${(urlApp ?? '').replace(/\/+$/, '')}/convite/${token}`;
+
+export const formatarSaida = (
+  criado: EscritorioComConvite,
+  urlApp?: string,
+): string =>
+  [
+    `escritorioId=${criado.escritorioId} usuarioId=${criado.usuarioId}`,
+    `convite=${linkDoConvite(criado.token, urlApp)}`,
+    `expira em ${criado.expiraEm.toISOString()}`,
+  ].join('\n');
 
 // Mensagem segura para o terminal: nunca o erro bruto do Prisma (ele pode trazer valores).
 export function descreverErro(erro: unknown): string {
@@ -165,7 +220,9 @@ export function descreverErro(erro: unknown): string {
 
 if (require.main === module) {
   executar(process.argv.slice(2), process.env)
-    .then((criado) => console.log(formatarSaida(criado)))
+    .then((criado) =>
+      console.log(formatarSaida(criado, process.env.PRAXIS_RH_URL_APP)),
+    )
     .catch((erro: unknown) => {
       console.error(descreverErro(erro));
       process.exitCode = 1;
