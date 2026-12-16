@@ -3,10 +3,18 @@ import { JORNADA_PADRAO } from '../../ponto/regras/jornada';
 import type { Ausencia } from '../../ponto/regras/calendario';
 import {
   consolidarPonto,
+  saldoAnteriorDoPeriodo,
   consolidarSemPonto,
   contarFaltasNoPeriodo,
+  excedenteDoTeto,
 } from './consolidacao-ponto';
-import type { PeriodoCompetencia } from './entrada';
+import {
+  aplicarCorrecao,
+  snapshotValido,
+  snapshotZerado,
+  type PeriodoCompetencia,
+  type SnapshotConsolidacao,
+} from './entrada';
 
 const ABRIL: PeriodoCompetencia = { de: '2026-04-01', ate: '2026-04-30' };
 const VINCULO = {
@@ -275,5 +283,278 @@ describe('prorrogacao na consolidacao', () => {
       ],
     );
     expect(s.pendencias).toEqual([]);
+  });
+});
+
+describe('dias com hora extra', () => {
+  const batidas = (entrada: number, saida: number) => ({
+    entrada,
+    saidaIntervalo: null,
+    retornoIntervalo: null,
+    saida,
+  });
+
+  it('lista so os dias trabalhados alem da jornada, em ordem', () => {
+    const marcacoes = new Map([
+      ['2026-04-07', batidas(540, 1140)],
+      ['2026-04-06', batidas(540, 1080)],
+      ['2026-04-08', batidas(540, 1020)],
+    ]);
+    const s = consolidarPonto(
+      {
+        vinculo: VINCULO,
+        jornada: JORNADA_PADRAO,
+        ctx: { diasNaoUteis: new Set(), ausencias: [] },
+        marcacoes: marcacoes as never,
+        ajustesMin: 0,
+      },
+      ABRIL,
+    );
+    expect(s.diasComHe).toEqual(['2026-04-06', '2026-04-07']);
+  });
+
+  it('sem ponto nao ha dias com hora extra', () => {
+    expect(consolidarSemPonto(VINCULO, ABRIL).diasComHe).toEqual([]);
+  });
+});
+
+describe('teto mensal de HE', () => {
+  it('excedeu o teto: so o que passa conta', () => {
+    expect(excedenteDoTeto(600, 480)).toBe(120);
+  });
+
+  it('abaixo do teto: nada excedente', () => {
+    expect(excedenteDoTeto(300, 480)).toBe(0);
+  });
+
+  it('exatamente no teto: nada excedente', () => {
+    expect(excedenteDoTeto(480, 480)).toBe(0);
+  });
+
+  it('sem teto: nada excedente', () => {
+    expect(excedenteDoTeto(900, null)).toBe(0);
+  });
+
+  it('teto zero e valido e conta tudo como excedente', () => {
+    expect(excedenteDoTeto(0, 0)).toBe(0);
+    expect(excedenteDoTeto(90, 0)).toBe(90);
+  });
+});
+
+describe('snapshot com teto mensal', () => {
+  const comoGravadoAntes = (): Record<string, unknown> => {
+    const antigo: Record<string, unknown> = { ...snapshotZerado('v1') };
+    delete antigo.minutosHeAcimaDoTeto;
+    return antigo;
+  };
+
+  it('snapshot gravado sem o campo novo continua valido (ausente = 0)', () => {
+    expect(snapshotValido(comoGravadoAntes(), 'v1', ABRIL)).toBe(true);
+  });
+
+  it('correcao em snapshot antigo, sem o campo novo, e aceita', () => {
+    const corrigido = aplicarCorrecao(
+      comoGravadoAntes() as SnapshotConsolidacao,
+      { minutosHe50: 60 },
+      ABRIL,
+    );
+    expect(corrigido).not.toBeNull();
+    expect(corrigido?.minutosHe50).toBe(60);
+  });
+
+  it('campo do teto nao e editavel: correcao recusada (null)', () => {
+    expect(
+      aplicarCorrecao(
+        snapshotZerado('v1'),
+        { minutosHeAcimaDoTeto: 30 },
+        ABRIL,
+      ),
+    ).toBeNull();
+  });
+});
+
+describe('destino das horas na consolidacao', () => {
+  const COM_HE_DE_150 = new Map([
+    [
+      '2026-04-06',
+      {
+        dia: '2026-04-06',
+        entrada: 480,
+        saida: 1110,
+        saidaIntervalo: null,
+        retornoIntervalo: null,
+      },
+    ],
+  ]);
+  const comHe = () => ({ ...visao([]), marcacoes: COM_HE_DE_150 });
+  const parametros = (usaBancoDeHoras: boolean, teto: number | null) => ({
+    limiteHeMensalMinutos: null,
+    tetoHeMensalMinutos: teto,
+    usaBancoDeHoras,
+    noturnoDas: '22:00',
+    noturnoAte: '05:00',
+  });
+  const consolidarComSaldoAnterior = (
+    saldoAnteriorMin: number,
+    params: ReturnType<typeof parametros>,
+  ) => consolidarPonto(comHe(), ABRIL, params, 0, [], saldoAnteriorMin);
+
+  it('sem usaBancoDeHoras: ignora o saldo anterior e o excedente e o do teto', () => {
+    const s = consolidarComSaldoAnterior(-200, parametros(false, 60));
+    expect(s.horasCompensadasMinutos).toBe(0);
+    expect(s.horasExcedentesMinutos).toBe(90);
+    expect(s.horasExcedentesMinutos).toBe(s.minutosHeAcimaDoTeto);
+  });
+
+  it('com banco: saldo anterior -250 e HE 150 compensam 150 (nao o saldo final -100)', () => {
+    const s = consolidarComSaldoAnterior(-250, parametros(true, 60));
+    expect(s.horasCompensadasMinutos).toBe(150);
+    expect(s.horasExcedentesMinutos).toBe(0);
+  });
+
+  it('o saldo final continua em bancoHorasMinutos, sem uso na compensacao', () => {
+    const s = consolidarPonto(
+      { ...comHe(), ajustesMin: -250 },
+      ABRIL,
+      parametros(true, null),
+      0,
+      [],
+      -250,
+    );
+    expect(s.bancoHorasMinutos).toBe(-100);
+    expect(s.horasCompensadasMinutos).toBe(150);
+  });
+
+  it('saldo anterior zero (mes da admissao) ou credor nao compensa', () => {
+    expect(
+      consolidarComSaldoAnterior(0, parametros(true, 60))
+        .horasCompensadasMinutos,
+    ).toBe(0);
+    expect(
+      consolidarComSaldoAnterior(300, parametros(true, 60))
+        .horasCompensadasMinutos,
+    ).toBe(0);
+  });
+
+  it('total de HE e minutosHe50/100 exatos, com ou sem banco', () => {
+    const com = consolidarComSaldoAnterior(-250, parametros(true, null));
+    const sem = consolidarComSaldoAnterior(-250, parametros(false, null));
+    expect(com.minutosHe50).toBe(150);
+    expect(com.minutosHe100).toBe(0);
+    expect(sem.minutosHe50).toBe(150);
+    expect(sem.minutosHe100).toBe(0);
+  });
+
+  it('consolidar sem ponto: campos do destino zerados', () => {
+    const s = consolidarSemPonto(VINCULO, ABRIL);
+    expect(s.horasCompensadasMinutos).toBe(0);
+    expect(s.horasExcedentesMinutos).toBe(0);
+  });
+
+  it('snapshot sem os campos novos (antigo) continua valido', () => {
+    const antigo: Record<string, unknown> = { ...snapshotZerado('v1') };
+    delete antigo.horasCompensadasMinutos;
+    delete antigo.horasExcedentesMinutos;
+    expect(snapshotValido(antigo, 'v1', ABRIL)).toBe(true);
+  });
+
+  it('campos do destino nao sao editaveis pela correcao', () => {
+    expect(
+      aplicarCorrecao(
+        snapshotZerado('v1'),
+        { horasCompensadasMinutos: 30 },
+        ABRIL,
+      ),
+    ).toBeNull();
+  });
+});
+
+describe('teto mensal na consolidacao de ponto', () => {
+  const COM_HE_DE_150 = new Map([
+    [
+      '2026-04-06',
+      {
+        dia: '2026-04-06',
+        entrada: 480,
+        saida: 1110,
+        saidaIntervalo: null,
+        retornoIntervalo: null,
+      },
+    ],
+  ]);
+  const visaoComHe = () => ({ ...visao([]), marcacoes: COM_HE_DE_150 });
+  const parametros = (teto: number | null) => ({
+    limiteHeMensalMinutos: null,
+    tetoHeMensalMinutos: teto,
+    noturnoDas: '22:00',
+    noturnoAte: '05:00',
+  });
+
+  it('150 min de HE com teto 60: 90 acima do teto, total de HE inalterado', () => {
+    const s = consolidarPonto(visaoComHe(), ABRIL, parametros(60));
+    expect(s.minutosHe50 + s.minutosHe100).toBe(150);
+    expect(s.minutosHeAcimaDoTeto).toBe(90);
+  });
+
+  it('teto 0: tudo e excedente', () => {
+    const s = consolidarPonto(visaoComHe(), ABRIL, parametros(0));
+    expect(s.minutosHeAcimaDoTeto).toBe(150);
+  });
+
+  it('teto null: nenhum excedente', () => {
+    const s = consolidarPonto(visaoComHe(), ABRIL, parametros(null));
+    expect(s.minutosHeAcimaDoTeto).toBe(0);
+  });
+});
+
+describe('correcao e destino das horas', () => {
+  it('correcao que deixa HE abaixo de compensadas + excedentes e recusada', () => {
+    const atual = {
+      ...snapshotZerado('v1'),
+      minutosHe50: 150,
+      horasCompensadasMinutos: 100,
+      horasExcedentesMinutos: 50,
+    };
+    expect(aplicarCorrecao(atual, { minutosHe50: 100 }, ABRIL)).toBeNull();
+    expect(aplicarCorrecao(atual, { minutosHe50: 150 }, ABRIL)).not.toBeNull();
+  });
+});
+
+describe('saldo anterior do banco com aviso previo trabalhado', () => {
+  const DIA_CHEIO = new Map([
+    [
+      '2026-03-10',
+      {
+        dia: '2026-03-10',
+        entrada: 540,
+        saida: 1020,
+        saidaIntervalo: null,
+        retornoIntervalo: null,
+      },
+    ],
+  ]);
+  const comDiaCheio = () => ({ ...visao([]), marcacoes: DIA_CHEIO });
+  const aviso = {
+    tipo: 'TRABALHADO',
+    inicio: '2026-03-01',
+    fim: '2026-04-15',
+    reducao: 'DUAS_HORAS_POR_DIA',
+  };
+
+  it('sem aviso, o dia cheio nao gera saldo', () => {
+    expect(saldoAnteriorDoPeriodo(comDiaCheio(), ABRIL)).toBe(0);
+  });
+
+  it('com aviso de 2 h por dia comecado antes do mes, o dia cheio de marco vira +120 no saldo anterior', () => {
+    expect(saldoAnteriorDoPeriodo(comDiaCheio(), ABRIL, aviso)).toBe(120);
+  });
+
+  it('aviso INDENIZADO nao altera o saldo anterior', () => {
+    expect(
+      saldoAnteriorDoPeriodo(comDiaCheio(), ABRIL, {
+        ...aviso,
+        tipo: 'INDENIZADO',
+      }),
+    ).toBe(0);
   });
 });

@@ -66,6 +66,8 @@ export type MestrePublico = {
   noturnoDas: string;
   noturnoAte: string;
   limiteHeMensalMinutos: number | null;
+  tetoHeMensalMinutos: number | null;
+  usaBancoDeHoras: boolean;
   insalubridadeBps: number | null;
   periculosidadeBps: number | null;
   pencao: {
@@ -315,6 +317,8 @@ export class MestresService {
         noturnoDas: dto.noturnoDas,
         noturnoAte: dto.noturnoAte,
         limiteHeMensalMinutos: dto.limiteHeMensalMinutos,
+        tetoHeMensalMinutos: dto.tetoHeMensalMinutos,
+        usaBancoDeHoras: dto.usaBancoDeHoras,
         insalubridadeBps: dto.insalubridadeBps,
         periculosidadeBps: dto.periculosidadeBps,
         convencaoFolhaId: dto.convencaoFolhaId,
@@ -663,6 +667,8 @@ export class MestresService {
       noturnoDas: mestre.noturnoDas,
       noturnoAte: mestre.noturnoAte,
       limiteHeMensalMinutos: mestre.limiteHeMensalMinutos,
+      tetoHeMensalMinutos: mestre.tetoHeMensalMinutos,
+      usaBancoDeHoras: mestre.usaBancoDeHoras,
       insalubridadeBps: mestre.insalubridadeBps,
       periculosidadeBps: mestre.periculosidadeBps,
       pencao: this.decifrarJson(

@@ -5,7 +5,9 @@ import type { Leitura, PontoLeitura } from '../ponto/ponto-leitura';
 import type { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { CompetenciasController } from './competencias.controller';
 import { CompetenciasService } from './competencias.service';
+import { AvisoPrevioRepositorio } from '../pessoas/aviso-previo.repositorio';
 import { consolidarPonto } from './regras/consolidacao-ponto';
+import { cindirMes } from './regras/afastamentos';
 import { aplicarCorrecao, snapshotZerado } from './regras/entrada';
 
 const ator = { escritorioId: 'escritorio', usuarioId: 'usuario' };
@@ -30,7 +32,10 @@ const batidas = {
   atualizadoEm: data,
 };
 
-function ambiente(estado = 'ABERTA') {
+function ambiente(
+  estado = 'ABERTA',
+  avisos: AvisoPrevioRepositorio = new AvisoPrevioRepositorio(),
+) {
   const leitura: Leitura = {
     vinculos,
     diasNaoUteis: new Set(['2026-03-03']),
@@ -69,6 +74,8 @@ function ambiente(estado = 'ABERTA') {
           estado,
         },
       ]),
+    ajusteTardio: { findMany: jest.fn().mockResolvedValue([]) },
+    avisoPrevio: { findMany: jest.fn().mockResolvedValue([]) },
     mestreFolha: {
       findMany: jest.fn().mockResolvedValue([
         {
@@ -76,12 +83,14 @@ function ambiente(estado = 'ABERTA') {
           convencaoFolhaId: null,
           vinculoId: 'b',
           limiteHeMensalMinutos: 60,
+          tetoHeMensalMinutos: null,
           noturnoDas: '19:00',
           noturnoAte: '05:00',
         },
       ]),
     },
     ausencia: { findMany: jest.fn().mockResolvedValue([]) },
+    afastamento: { findMany: jest.fn().mockResolvedValue([]) },
     competenciaFolha: {
       update: jest.fn().mockResolvedValue({
         estado: 'CONSOLIDADA',
@@ -110,6 +119,7 @@ function ambiente(estado = 'ABERTA') {
     criptografia as unknown as CriptografiaService,
     () => data,
     convencoes as never,
+    avisos,
   );
   return {
     service,
@@ -567,6 +577,28 @@ describe('reabrir competencia (task 11)', () => {
   });
 });
 
+it('teto do mestre chega ao consolidarPonto: excedente aparece no consolidado', async () => {
+  const { service, tx, prisma } = ambiente();
+  tx.mestreFolha.findMany.mockResolvedValueOnce([
+    {
+      id: 'mestre-b',
+      convencaoFolhaId: null,
+      vinculoId: 'b',
+      limiteHeMensalMinutos: 60,
+      tetoHeMensalMinutos: 100,
+      noturnoDas: '19:00',
+      noturnoAte: '05:00',
+    },
+  ]);
+  const recibo = await service.consolidar(prisma, ator, 'competencia');
+  expect(recibo.consolidacoes[1].dados).toMatchObject({
+    vinculoId: 'b',
+    minutosHe50: 60,
+    minutosHe100: 60,
+    minutosHeAcimaDoTeto: 20,
+  });
+});
+
 it('consolida HE com o limite convencional em uma consulta em lote', async () => {
   const { service, prisma, convencoes } = ambiente();
   convencoes.resolverEmLote.mockResolvedValue(
@@ -589,4 +621,450 @@ it('consolida HE com o limite convencional em uma consulta em lote', async () =>
     minutosHe100: 20,
   });
   expect(convencoes.resolverEmLote).toHaveBeenCalledTimes(1);
+});
+
+describe('afastamento registrado no DP (Afastamento) na folha', () => {
+  const dias = Array.from(
+    { length: 31 },
+    (_, i) => `2026-03-${String(i + 1).padStart(2, '0')}`,
+  );
+  const auxilioDp = (over: Record<string, unknown> = {}) => ({
+    id: 'afastamento-dp',
+    vinculoId: 'a',
+    ausenciaOrigemId: null,
+    inicio: new Date('2026-03-01T00:00:00Z'),
+    fim: new Date('2026-03-20T00:00:00Z'),
+    especieCifrada: 'AUXILIO_DOENCA',
+    ...over,
+  });
+  const licencaDeAuxilio = {
+    id: 'licenca',
+    vinculoId: 'a',
+    inicio: new Date('2026-03-01T00:00:00Z'),
+    fim: new Date('2026-03-20T00:00:00Z'),
+    especie: 'AUXILIO_DOENCA',
+  };
+  const licencaNoPonto = {
+    id: 'licenca',
+    tipo: 'LICENCA',
+    inicio: '2026-03-01',
+    fim: '2026-03-20',
+  };
+  const dpLigado = (
+    modulos: { estaAtivo: jest.Mock },
+    ligado: boolean,
+  ): void => {
+    modulos.estaAtivo.mockImplementation(
+      (_tx: unknown, _escritorio: unknown, modulo: string) =>
+        Promise.resolve(modulo !== 'DP' || ligado),
+    );
+  };
+  const doVinculo = (
+    recibo: { consolidacoes: { vinculoId: string; dados: unknown }[] },
+    id: string,
+  ) =>
+    recibo.consolidacoes.find((linha) => linha.vinculoId === id)?.dados as {
+      afastamentos: { categoria: string; inicio: string; fim: string | null }[];
+    };
+
+  it('cinde o mes do Afastamento do DP igual a uma licenca equivalente', async () => {
+    const licenca = ambiente();
+    licenca.tx.ausencia.findMany.mockResolvedValue([licencaDeAuxilio]);
+    licenca.leitura.ausencias.set('a', [licencaNoPonto]);
+    const porLicenca = doVinculo(
+      await licenca.service.consolidar(licenca.prisma, ator, 'competencia'),
+      'a',
+    );
+
+    const dp = ambiente();
+    dp.tx.afastamento.findMany.mockResolvedValue([auxilioDp()]);
+    const porDp = doVinculo(
+      await dp.service.consolidar(dp.prisma, ator, 'competencia'),
+      'a',
+    );
+
+    expect(porDp.afastamentos).toEqual(porLicenca.afastamentos);
+    expect(cindirMes(dias, porDp.afastamentos)).toEqual({
+      EMPRESA: 15,
+      INSS: 5,
+      MATERNIDADE: 0,
+      SEM_REMUNERACAO: 0,
+    });
+  });
+
+  it('conta uma vez quando o Afastamento deriva de uma licenca', async () => {
+    const { service, prisma, tx, leitura } = ambiente();
+    tx.afastamento.findMany.mockResolvedValue([
+      auxilioDp({
+        ausenciaOrigemId: 'licenca',
+        fim: new Date('2026-03-25T00:00:00Z'),
+      }),
+    ]);
+    tx.ausencia.findMany.mockResolvedValue([licencaDeAuxilio]);
+    leitura.ausencias.set('a', [licencaNoPonto]);
+    const dados = doVinculo(
+      await service.consolidar(prisma, ator, 'competencia'),
+      'a',
+    );
+    expect(dados.afastamentos).toEqual([
+      { categoria: 'EMPRESA_15_DIAS', inicio: '2026-03-01', fim: '2026-03-25' },
+    ]);
+  });
+
+  it('com o modulo DP desligado nao consulta afastamento e mantem o resultado de hoje', async () => {
+    const { service, prisma, tx, modulos } = ambiente();
+    dpLigado(modulos, false);
+    tx.afastamento.findMany.mockResolvedValue([auxilioDp()]);
+    const dados = doVinculo(
+      await service.consolidar(prisma, ator, 'competencia'),
+      'a',
+    );
+    expect(tx.afastamento.findMany).not.toHaveBeenCalled();
+    expect(dados.afastamentos).toEqual([]);
+  });
+
+  it('afastamento aberto vale ate o fim da competencia', async () => {
+    const { service, prisma, tx } = ambiente();
+    tx.afastamento.findMany.mockResolvedValue([
+      auxilioDp({ inicio: new Date('2026-03-10T00:00:00Z'), fim: null }),
+    ]);
+    const dados = doVinculo(
+      await service.consolidar(prisma, ator, 'competencia'),
+      'a',
+    );
+    expect(dados.afastamentos).toEqual([
+      { categoria: 'EMPRESA_15_DIAS', inicio: '2026-03-10', fim: '2026-03-31' },
+    ]);
+  });
+
+  it('afastamento de outro vinculo nao vaza para este vinculo', async () => {
+    const { service, prisma, tx } = ambiente();
+    tx.afastamento.findMany.mockResolvedValue([auxilioDp({ vinculoId: 'b' })]);
+    const recibo = await service.consolidar(prisma, ator, 'competencia');
+    expect(doVinculo(recibo, 'a').afastamentos).toEqual([]);
+    expect(doVinculo(recibo, 'b').afastamentos).toHaveLength(1);
+  });
+
+  it('registra auditoria de leitura de Afastamento so quando leu', async () => {
+    const lendo = ambiente();
+    lendo.tx.afastamento.findMany.mockResolvedValue([auxilioDp()]);
+    await lendo.service.consolidar(lendo.prisma, ator, 'competencia');
+    expect(lendo.auditoria.registrar).toHaveBeenCalledWith(
+      lendo.prisma,
+      ator,
+      'LEU',
+      'Afastamento',
+    );
+
+    const vazio = ambiente();
+    await vazio.service.consolidar(vazio.prisma, ator, 'competencia');
+    expect(vazio.auditoria.registrar).not.toHaveBeenCalledWith(
+      expect.anything(),
+      ator,
+      'LEU',
+      'Afastamento',
+    );
+  });
+
+  it('isola a leitura por escritorio e pelos vinculos da competencia', async () => {
+    const { service, prisma, tx } = ambiente();
+    await service.consolidar(prisma, ator, 'competencia');
+    const [{ where }] = tx.afastamento.findMany.mock.calls[0] as [
+      { where: object },
+    ];
+    expect(where).toMatchObject({
+      escritorioId: 'escritorio',
+      vinculoId: { in: ['a', 'b', 'c'] },
+    });
+  });
+
+  it('janela de leitura inclui afastamento que termina ate 60 dias antes da competencia', async () => {
+    const { service, prisma, tx } = ambiente();
+    await service.consolidar(prisma, ator, 'competencia');
+    const [{ where }] = tx.afastamento.findMany.mock.calls[0] as [
+      { where: object },
+    ];
+    expect(where).toMatchObject({
+      OR: [{ fim: null }, { fim: { gte: new Date('2025-12-31T00:00:00Z') } }],
+    });
+  });
+
+  it('afastamento do DP que termina 60 dias antes da competencia alimenta a prorrogacao', async () => {
+    const { service, prisma, tx } = ambiente();
+    tx.afastamento.findMany.mockResolvedValue([
+      auxilioDp({
+        id: 'anterior',
+        inicio: new Date('2025-11-01T00:00:00Z'),
+        fim: new Date('2025-12-31T00:00:00Z'),
+      }),
+      auxilioDp(),
+    ]);
+    const dados = doVinculo(
+      await service.consolidar(prisma, ator, 'competencia'),
+      'a',
+    ) as unknown as { pendencias: string[] };
+    expect(dados.pendencias).toContain('afastamentos');
+  });
+
+  it('afastamento do DP que termina 61 dias antes da competencia nao e prorrogacao', async () => {
+    const { service, prisma, tx } = ambiente();
+    tx.afastamento.findMany.mockResolvedValue([
+      auxilioDp({
+        id: 'anterior',
+        inicio: new Date('2025-11-01T00:00:00Z'),
+        fim: new Date('2025-12-30T00:00:00Z'),
+      }),
+      auxilioDp(),
+    ]);
+    const dados = doVinculo(
+      await service.consolidar(prisma, ator, 'competencia'),
+      'a',
+    ) as unknown as { pendencias: string[] };
+    expect(dados.pendencias).not.toContain('afastamentos');
+  });
+
+  it('sem PONTO, o Afastamento do DP cinde o mes como a licenca equivalente', async () => {
+    const { service, prisma, tx, modulos, ponto } = ambiente();
+    modulos.estaAtivo.mockImplementation(
+      (_tx: unknown, _escritorio: unknown, modulo: string) =>
+        Promise.resolve(modulo !== 'PONTO'),
+    );
+    ponto.carregarAusencias.mockResolvedValue(new Map());
+    tx.afastamento.findMany.mockResolvedValue([auxilioDp()]);
+    const recibo = await service.consolidar(prisma, ator, 'competencia');
+    expect(ponto.carregar).not.toHaveBeenCalled();
+    expect(recibo.avisos).toEqual(['modulo ponto desligado']);
+    expect(doVinculo(recibo, 'a').afastamentos).toEqual([
+      { categoria: 'EMPRESA_15_DIAS', inicio: '2026-03-01', fim: '2026-03-20' },
+    ]);
+  });
+
+  it('atestado de origem sai da folha: sem pendencia de afastamento e sem falta com atestado', async () => {
+    const { service, prisma, tx, leitura } = ambiente();
+    tx.afastamento.findMany.mockResolvedValue([
+      auxilioDp({ ausenciaOrigemId: 'atestado' }),
+    ]);
+    leitura.ausencias.set('a', [
+      {
+        id: 'atestado',
+        tipo: 'ATESTADO',
+        inicio: '2026-03-01',
+        fim: '2026-03-20',
+      },
+    ]);
+    const dados = doVinculo(
+      await service.consolidar(prisma, ator, 'competencia'),
+      'a',
+    ) as unknown as { pendencias: string[]; faltasComAtestado: number };
+    expect(dados.pendencias).not.toContain('afastamentos');
+    expect(dados.faltasComAtestado).toBe(0);
+    expect(dados.afastamentos).toEqual([
+      { categoria: 'EMPRESA_15_DIAS', inicio: '2026-03-01', fim: '2026-03-20' },
+    ]);
+  });
+
+  const avisosDeOrigem = (avisos: string[]) =>
+    avisos.filter((aviso) => aviso.startsWith('atestado de origem'));
+
+  it('avisa uma vez por vinculo quando o afastamento cobre menos que o atestado de origem', async () => {
+    const { service, prisma, tx, leitura } = ambiente();
+    tx.afastamento.findMany.mockResolvedValue([
+      auxilioDp({
+        ausenciaOrigemId: 'atestado',
+        fim: new Date('2026-03-10T00:00:00Z'),
+      }),
+    ]);
+    leitura.ausencias.set('a', [
+      {
+        id: 'atestado',
+        tipo: 'ATESTADO',
+        inicio: '2026-03-01',
+        fim: '2026-03-20',
+      },
+    ]);
+    const recibo = await service.consolidar(prisma, ator, 'competencia');
+    expect(avisosDeOrigem(recibo.avisos)).toEqual([
+      'atestado de origem tem dias fora do afastamento: conferir o lancamento',
+    ]);
+  });
+
+  it('nao avisa quando o afastamento cobre todo o atestado de origem', async () => {
+    const { service, prisma, tx, leitura } = ambiente();
+    tx.afastamento.findMany.mockResolvedValue([
+      auxilioDp({
+        ausenciaOrigemId: 'atestado',
+        fim: new Date('2026-03-25T00:00:00Z'),
+      }),
+    ]);
+    leitura.ausencias.set('a', [
+      {
+        id: 'atestado',
+        tipo: 'ATESTADO',
+        inicio: '2026-03-01',
+        fim: '2026-03-20',
+      },
+    ]);
+    const recibo = await service.consolidar(prisma, ator, 'competencia');
+    expect(avisosDeOrigem(recibo.avisos)).toEqual([]);
+  });
+});
+
+describe('ajustes tardios do periodo', () => {
+  const periodoDeMarco = { de: '2026-03-01', ate: '2026-03-31' };
+  const registroTardio = (
+    dia: string,
+    competencia: string,
+    tipo = 'ALTEROU',
+  ) => ({
+    vinculoId: 'a',
+    dia: new Date(`${dia}T00:00:00Z`),
+    competencia,
+    tipo,
+  });
+
+  it('sem registros devolve nenhum ajuste e nenhum aviso', async () => {
+    const { service, prisma } = ambiente();
+    const ajustes = await service['ajustesTardiosDoPeriodo'](
+      prisma,
+      ator.escritorioId,
+      ['a'],
+      periodoDeMarco,
+    );
+    expect(ajustes.porVinculo.get('a')).toBeUndefined();
+    expect(ajustes.avisos).toEqual([]);
+  });
+
+  it('busca so competencias anteriores ao mes do periodo e criacao na janela', async () => {
+    const { service, tx, prisma } = ambiente();
+    await service['ajustesTardiosDoPeriodo'](
+      prisma,
+      ator.escritorioId,
+      ['a', 'b'],
+      periodoDeMarco,
+    );
+    const [consulta] = tx.ajusteTardio.findMany.mock.calls[0] as [
+      { where: Record<string, unknown>; select: Record<string, boolean> },
+    ];
+    expect(consulta.where).toMatchObject({
+      escritorioId: ator.escritorioId,
+      vinculoId: { in: ['a', 'b'] },
+      competencia: { lt: '2026-03' },
+    });
+    expect(consulta.select).toEqual({
+      vinculoId: true,
+      dia: true,
+      competencia: true,
+      tipo: true,
+    });
+  });
+
+  it('conta dias distintos por vinculo', async () => {
+    const { service, tx, prisma } = ambiente();
+    tx.ajusteTardio.findMany.mockResolvedValueOnce([
+      registroTardio('2026-02-10', '2026-02'),
+      registroTardio('2026-02-10', '2026-02', 'EXCLUIU'),
+      registroTardio('2026-02-11', '2026-02'),
+    ]);
+    const ajustes = await service['ajustesTardiosDoPeriodo'](
+      prisma,
+      ator.escritorioId,
+      ['a'],
+      periodoDeMarco,
+    );
+    expect(ajustes.porVinculo.get('a')).toBe(2);
+  });
+
+  it('avisa cada competencia afetada em ordem', async () => {
+    const { service, tx, prisma } = ambiente();
+    tx.ajusteTardio.findMany.mockResolvedValueOnce([
+      registroTardio('2026-02-10', '2026-02'),
+      registroTardio('2026-01-05', '2026-01'),
+    ]);
+    const ajustes = await service['ajustesTardiosDoPeriodo'](
+      prisma,
+      ator.escritorioId,
+      ['a'],
+      periodoDeMarco,
+    );
+    expect(ajustes.avisos).toEqual([
+      'ajuste tardio de 2026-01: acertar por estorno',
+      'ajuste tardio de 2026-02: acertar por estorno',
+    ]);
+  });
+});
+
+it('sem banco de horas no mestre nao carrega o historico; com a flag carrega so o saldo anterior', async () => {
+  const sem = ambiente();
+  await sem.service.consolidar(sem.prisma, ator, 'competencia');
+  expect(sem.ponto.carregar).toHaveBeenCalledTimes(1);
+
+  const com = ambiente();
+  com.tx.mestreFolha.findMany.mockResolvedValueOnce([
+    {
+      id: 'mestre-b',
+      convencaoFolhaId: null,
+      vinculoId: 'b',
+      limiteHeMensalMinutos: 60,
+      tetoHeMensalMinutos: null,
+      usaBancoDeHoras: true,
+      noturnoDas: '19:00',
+      noturnoAte: '05:00',
+    },
+  ]);
+  await com.service.consolidar(com.prisma, ator, 'competencia');
+  expect(com.ponto.carregar).toHaveBeenCalledTimes(2);
+  expect(com.ponto.carregar).toHaveBeenLastCalledWith(
+    expect.anything(),
+    expect.any(String),
+    { AND: [expect.anything(), { id: { in: ['b'] } }] },
+    expect.any(String),
+    undefined,
+    true,
+  );
+});
+
+it('correcao que deixa HE abaixo de compensadas + excedentes volta 400 com mensagem clara', async () => {
+  const { service, tx, prisma } = ambiente('CONSOLIDADA');
+  const dados = {
+    ...snapshotZerado('a'),
+    minutosHe50: 150,
+    horasCompensadasMinutos: 100,
+    horasExcedentesMinutos: 50,
+  };
+  tx.consolidacaoVinculo.findUnique
+    .mockResolvedValueOnce({ competenciaId: 'competencia' })
+    .mockResolvedValueOnce({
+      id: 'consolidacao',
+      competenciaId: 'competencia',
+      vinculoId: 'a',
+      dados,
+    });
+  await expect(
+    service.corrigirLancamento(prisma, ator, 'consolidacao', {
+      minutosHe50: 100,
+    }),
+  ).rejects.toThrow('correcao invalida: campo nao editavel');
+  expect(tx.consolidacaoVinculo.update).not.toHaveBeenCalled();
+});
+
+it('aviso do vinculo chega a consolidarPonto e muda as horas extras', async () => {
+  const aviso = {
+    id: 'aviso',
+    vinculoId: 'a',
+    tipo: 'TRABALHADO',
+    inicio: '2026-03-01',
+    fim: '2026-03-31',
+    reducao: 'DUAS_HORAS_POR_DIA',
+    criadoPorId: 'usuario',
+    criadoEm: '2026-03-01T00:00:00.000Z',
+  };
+  const repo = {
+    doVinculosAtePeriodo: jest.fn().mockResolvedValue(new Map([['a', aviso]])),
+  } as unknown as AvisoPrevioRepositorio;
+  const { service, prisma } = ambiente('ABERTA', repo);
+  const recibo = await service.consolidar(prisma, ator, 'competencia');
+  const linhaA = recibo.consolidacoes
+    .map((l) => l.dados)
+    .find((d) => d.vinculoId === 'a');
+  expect(linhaA).toMatchObject({ minutosHe50: 240 });
 });

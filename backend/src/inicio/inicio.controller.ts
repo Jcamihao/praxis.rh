@@ -14,6 +14,10 @@ export class InicioController {
   @Get()
   @SEM_CACHE()
   obter(@UsuarioAtual() usuario: UsuarioAutenticado) {
-    return this.inicio.inicio(usuario.escritorioId, usuario.usuarioId);
+    return this.inicio.inicio(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      usuario.papel,
+    );
   }
 }

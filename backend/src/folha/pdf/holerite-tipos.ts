@@ -1,3 +1,5 @@
+import type { OrigemVerba } from '../regras/origens-verba';
+
 export type EventoVerba = 'PROVENTO' | 'DEDUCAO';
 
 export type VerbaHolerite = {
@@ -5,6 +7,7 @@ export type VerbaHolerite = {
   descricao: string;
   evento: EventoVerba;
   valor: number;
+  origens?: OrigemVerba[];
 };
 
 export type HoleriteJson = {

@@ -1,6 +1,11 @@
 import { ContextoDias } from './calendario';
 import { JORNADA_PADRAO } from './jornada';
-import { MarcacaoDoDia, pendenciasDoVinculo, saldoDoVinculo } from './banco';
+import {
+  MarcacaoDoDia,
+  deltaDoDia,
+  pendenciasDoVinculo,
+  saldoDoVinculo,
+} from './banco';
 
 const vazio: ContextoDias = { diasNaoUteis: new Set(), ausencias: [] };
 // Segunda 2026-12-07 a sexta 2026-12-11 sao dias uteis; sabado 2026-12-12 nao.
@@ -165,5 +170,16 @@ describe('pendenciasDoVinculo', () => {
       '2026-12-07',
       '2026-12-08',
     ]);
+  });
+});
+
+describe('deltaDoDia com ajuste de jornada', () => {
+  it('reducao maior que a jornada nao deixa a jornada exigida negativa', () => {
+    const curta = { ...JORNADA_PADRAO, jornadaDiariaMin: 90 };
+    const delta = deltaDoDia('2026-12-07', 60, curta, vazio, {
+      reducaoJornadaMin: 120,
+      diaAbonado: false,
+    });
+    expect(delta).toBe(60);
   });
 });

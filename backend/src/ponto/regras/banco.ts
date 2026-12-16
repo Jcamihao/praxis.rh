@@ -5,16 +5,26 @@ import { diasDoIntervalo } from './dias';
 
 export type MarcacaoDoDia = Batidas & { dia: string };
 
-// Saldo de um dia completo: dia util desconta a jornada; dia nao util (fim de semana, feriado) credita tudo.
+// Ajuste de jornada do dia (ex.: reducao ou dia abonado vindos de fora do ponto). Ausente = jornada normal.
+export type AjusteDoDia = { reducaoJornadaMin: number; diaAbonado: boolean };
+export type AjusteDeJornada = (dia: string) => AjusteDoDia;
+const SEM_AJUSTE: AjusteDoDia = { reducaoJornadaMin: 0, diaAbonado: false };
+
+// Saldo de um dia completo: dia util desconta a jornada exigida; dia nao util (fim de semana, feriado) credita tudo.
+// Dia abonado credita o trabalhado, sem desconto.
 export function deltaDoDia(
   dia: string,
   trabalhado: number,
   jornada: Jornada,
   ctx: ContextoDias,
+  ajuste: AjusteDoDia = SEM_AJUSTE,
 ): number {
-  return ehDiaUtil(dia, jornada, ctx)
-    ? trabalhado - jornada.jornadaDiariaMin
-    : trabalhado;
+  if (ajuste.diaAbonado || !ehDiaUtil(dia, jornada, ctx)) return trabalhado;
+  const exigida = Math.max(
+    0,
+    jornada.jornadaDiariaMin - ajuste.reducaoJornadaMin,
+  );
+  return trabalhado - exigida;
 }
 
 // Saldo do banco do vinculo: so marcacoes COMPLETAS, de admissao ate hoje (e ate o desligamento), mais ajustes.
@@ -27,6 +37,7 @@ export function saldoDoVinculo(p: {
   ctx: ContextoDias;
   marcacoes: Iterable<MarcacaoDoDia>;
   ajustesMin: number;
+  ajusteDoDia?: AjusteDeJornada;
 }): number {
   let total = p.ajustesMin;
   for (const m of p.marcacoes) {
@@ -37,7 +48,13 @@ export function saldoDoVinculo(p: {
     if (fora) continue;
     const trabalhado = trabalhadoMin(m);
     if (trabalhado === null) continue;
-    total += deltaDoDia(m.dia, trabalhado, p.jornada, p.ctx);
+    total += deltaDoDia(
+      m.dia,
+      trabalhado,
+      p.jornada,
+      p.ctx,
+      p.ajusteDoDia?.(m.dia),
+    );
   }
   return total;
 }

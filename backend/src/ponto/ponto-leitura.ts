@@ -181,6 +181,18 @@ export function paraLinhaMarcacao(row: {
 
 // Leitura em lote sob o escritorio do contexto (a transacao ja tem o tenant). Consultas fixas: vinculos,
 // modulo FERIAS, feriados, jornadas, marcacoes, ajustes e (so com FERIAS ligado) ausencias.
+// Ajustes sem "de" (historico ate um dia) so ganham corte superior quando o chamador pede.
+function filtroDeAjustes(
+  hoje: string,
+  de: string | undefined,
+  ajustesAteHoje: boolean,
+): { dia?: { gte?: Date; lte: Date } } {
+  if (de !== undefined) {
+    return { dia: { gte: diaParaData(de), lte: diaParaData(hoje) } };
+  }
+  return ajustesAteHoje ? { dia: { lte: diaParaData(hoje) } } : {};
+}
+
 @Injectable()
 export class PontoLeitura {
   constructor(private readonly modulos: ModulosService) {}
@@ -258,6 +270,7 @@ export class PontoLeitura {
     vinculoWhere: Prisma.VinculoWhereInput,
     hoje: string,
     de?: string,
+    ajustesAteHoje = false,
   ): Promise<Leitura> {
     const vinculos = await this.carregarVinculos(
       tx,
@@ -337,9 +350,7 @@ export class PontoLeitura {
       where: {
         escritorioId,
         vinculoId: { in: ids },
-        ...(de === undefined
-          ? {}
-          : { dia: { gte: diaParaData(de), lte: diaParaData(hoje) } }),
+        ...filtroDeAjustes(hoje, de, ajustesAteHoje),
       },
       _sum: { minutos: true },
     });

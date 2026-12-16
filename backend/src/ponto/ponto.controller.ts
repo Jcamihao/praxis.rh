@@ -255,7 +255,6 @@ export class PontoController {
   }
 
   @Delete(':vinculoId/:dia')
-  @HttpCode(HttpStatus.NO_CONTENT)
   @SEM_CACHE()
   excluirMarcacao(
     @UsuarioAtual() usuario: UsuarioAutenticado,

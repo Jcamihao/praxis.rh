@@ -52,6 +52,11 @@ function meiaNoiteSaoPaulo(data: Date): Date {
   return new Date(Date.UTC(ano, mes, dia) - minutos * 60000);
 }
 
+// Instante da meia-noite de um dia civil AAAA-MM-DD no fuso do escritorio.
+export function inicioDoDiaEmSaoPaulo(dia: string): Date {
+  return meiaNoiteSaoPaulo(new Date(`${dia}T00:00:00Z`));
+}
+
 export function mesEmSaoPaulo(agora: Date): { inicio: Date; fim: Date } {
   const [ano, mes] = hojeEmSaoPaulo(agora).split('-').map(Number);
   return {

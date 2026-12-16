@@ -5,6 +5,7 @@ import {
   type Ausencia,
   type ContextoDias,
 } from '../../ponto/regras/calendario';
+import { somarDias } from '../../comum/datas';
 import { diaDaSemana, diasDoIntervalo } from '../../ponto/regras/dias';
 import type { Jornada } from '../../ponto/regras/jornada';
 import {
@@ -28,9 +29,17 @@ import {
   type ConvencaoSnapshot,
 } from './convencao';
 import { ordenarAfastamentos, prorrogacaoSuspeita } from './afastamentos';
+import {
+  efeitoDoAviso,
+  type AvisoDoPeriodo,
+  type EfeitoDoAviso,
+} from './aviso-trabalhado';
+import { destinoDasHoras } from './destino-horas';
 
 export type ParametrosConsolidacao = {
   limiteHeMensalMinutos: number | null;
+  tetoHeMensalMinutos: number | null;
+  usaBancoDeHoras: boolean;
   noturnoDas: string;
   noturnoAte: string;
 };
@@ -51,8 +60,12 @@ type LeituraDoPeriodo = {
 
 type Alvo = { snapshot: SnapshotConsolidacao; pendencias: Set<CampoPendente> };
 
-const PADRAO: ParametrosConsolidacao = {
+export const HORA_NOTURNA_PADRAO = 53;
+
+export const PADRAO: ParametrosConsolidacao = {
   limiteHeMensalMinutos: null,
+  tetoHeMensalMinutos: null,
+  usaBancoDeHoras: false,
   noturnoDas: '22:00',
   noturnoAte: '05:00',
 };
@@ -203,12 +216,24 @@ export function contarFaltasNoPeriodo(
   ).length;
 }
 
+// Jornada exigida no dia: 0 em folga, feriado ou dia abonado; senao a jornada menos a reducao do aviso.
+function jornadaExigidaNoDia(
+  diaUtil: boolean,
+  jornadaMin: number,
+  efeito: EfeitoDoAviso | null,
+): number {
+  if (!diaUtil || efeito?.diaAbonado) return 0;
+  return Math.max(0, jornadaMin - (efeito?.reducaoJornadaMin ?? 0));
+}
+
 export function consolidarPonto(
   visao: LeituraDoPeriodo,
   periodo: PeriodoCompetencia,
   parametros: ParametrosConsolidacao = PADRAO,
   faltasAquisitivo: number | null = 0,
   anteriores: readonly AfastamentoSnapshot[] = [],
+  saldoAnteriorMin = 0,
+  aviso: AvisoDoPeriodo | null = null,
 ): SnapshotConsolidacao {
   const { vinculo, jornada, ctx, marcacoes } = visao;
   const snapshot = snapshotZerado(vinculo.id);
@@ -225,7 +250,9 @@ export function consolidarPonto(
       (vinculo.dataDesligamento !== null && dia > vinculo.dataDesligamento)
     )
       continue;
-    if (registrarDia(dia, diaUtil, ctx.ausencias, alvo)) continue;
+    const efeito = aviso ? efeitoDoAviso(aviso, dia) : null;
+    const abonado = efeito?.diaAbonado === true;
+    if (registrarDia(dia, diaUtil && !abonado, ctx.ausencias, alvo)) continue;
 
     const batidas = marcacoes.get(dia);
     if (!batidas) continue;
@@ -238,22 +265,33 @@ export function consolidarPonto(
       inicioNoturno,
       fimNoturno,
     );
-    extras += Math.max(
-      0,
-      trabalhado - (diaUtil ? jornada.jornadaDiariaMin : 0),
+    const jornadaExigida = jornadaExigidaNoDia(
+      diaUtil,
+      jornada.jornadaDiariaMin,
+      efeito,
     );
+    const extrasDoDia = Math.max(0, trabalhado - jornadaExigida);
+    extras += extrasDoDia;
+    if (extrasDoDia > 0) snapshot.diasComHe.push(dia);
     if (diaUtil) {
       snapshot.diasUteisTrabalhados++;
-      snapshot.atrasosMinutos += atrasoMin(
-        batidas.entrada,
-        jornada.entradaPrevistaMin,
-      );
+      if (!abonado) {
+        snapshot.atrasosMinutos += atrasoMin(
+          batidas.entrada,
+          jornada.entradaPrevistaMin,
+        );
+      }
     }
   }
 
   Object.assign(
     snapshot,
     dividirHorasExtras(extras, parametros.limiteHeMensalMinutos),
+  );
+  // Excedente do teto ignora o banco. Sem banco, horasExcedentesMinutos (destino) e igual a ele.
+  snapshot.minutosHeAcimaDoTeto = excedenteDoTeto(
+    extras,
+    parametros.tetoHeMensalMinutos,
   );
   snapshot.diasRepousoMes = diasDeRepouso(periodo, ctx);
   preencherFontes(alvo, ctx.ausencias, anteriores, periodo, faltasAquisitivo);
@@ -265,7 +303,9 @@ export function consolidarPonto(
     ctx,
     marcacoes: marcacoes.values(),
     ajustesMin: visao.ajustesMin,
+    ajusteDoDia: aviso ? (dia) => efeitoDoAviso(aviso, dia) : undefined,
   });
+  aplicarDestinoDasHoras(snapshot, extras, saldoAnteriorMin, parametros);
   return registrarPendencias(snapshot, [...alvo.pendencias]);
 }
 
@@ -292,6 +332,50 @@ export function consolidarSemPonto(
   }
   preencherFontes(alvo, ausencias, anteriores, periodo, faltasAquisitivo);
   return registrarPendencias(alvo.snapshot, [...alvo.pendencias]);
+}
+
+// Teto mensal de HE: so conta o que passa do teto. Nao altera o total pago (50% e 100%).
+export function excedenteDoTeto(
+  totalExtrasMin: number,
+  teto: number | null,
+): number {
+  if (teto === null) return 0;
+  return Math.max(0, totalExtrasMin - teto);
+}
+
+// Saldo anterior ao mes (negativo = horas devidas). O saldo final ja inclui as HE do mes: nao serve para compensar.
+export function saldoAnteriorDoPeriodo(
+  visao: LeituraDoPeriodo,
+  periodo: PeriodoCompetencia,
+  aviso: AvisoDoPeriodo | null = null,
+): number {
+  const { vinculo, jornada, ctx, marcacoes } = visao;
+  return saldoDoVinculo({
+    admissao: vinculo.dataAdmissao,
+    desligamento: vinculo.dataDesligamento,
+    hoje: somarDias(periodo.de, -1),
+    jornada,
+    ctx,
+    marcacoes: marcacoes.values(),
+    ajustesMin: visao.ajustesMin,
+    ajusteDoDia: aviso ? (dia) => efeitoDoAviso(aviso, dia) : undefined,
+  });
+}
+
+function aplicarDestinoDasHoras(
+  snapshot: SnapshotConsolidacao,
+  extrasMin: number,
+  saldoAnteriorMin: number,
+  parametros: ParametrosConsolidacao,
+): void {
+  const destino = destinoDasHoras({
+    extrasMin,
+    saldoBancoMin: saldoAnteriorMin,
+    tetoMin: parametros.tetoHeMensalMinutos,
+    usaBanco: parametros.usaBancoDeHoras,
+  });
+  snapshot.horasCompensadasMinutos = destino.compensadasMin;
+  snapshot.horasExcedentesMinutos = destino.excedentesMin;
 }
 
 function dividirHorasExtras(total: number, limite: number | null) {
