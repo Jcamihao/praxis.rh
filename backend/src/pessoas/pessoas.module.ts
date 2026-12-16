@@ -50,6 +50,7 @@ import { VinculosService } from './vinculos.service';
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
   exports: [
+    AvisoPrevioRepositorio,
     PessoasService,
     VinculosLeituraService,
     DocumentosVencendoService,

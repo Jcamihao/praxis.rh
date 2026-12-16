@@ -32,6 +32,7 @@ import {
 import { CriptografiaService } from '../criptografia/criptografia.service';
 import { diaParaData } from '../ponto/regras/datas-banco';
 import { ehDiaDeTrabalho } from '../ponto/regras/calendario';
+import { AvisoPrevioRepositorio } from '../pessoas/aviso-previo.repositorio';
 import { jornadaDaLinha } from '../ponto/regras/jornada';
 import { categoriaDaEspecie, DIAS_PRORROGACAO } from './regras/afastamentos';
 import {
@@ -125,6 +126,7 @@ export class CompetenciasService {
     private readonly criptografia: CriptografiaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
     private readonly convencoes: ConvencoesService,
+    private readonly avisos: AvisoPrevioRepositorio,
   ) {}
 
   async listar(tx: Tx, ator: Ator, empresaClienteId: string, ano: number) {
@@ -600,6 +602,12 @@ export class CompetenciasService {
       leitura.vinculos,
       leitura.ausencias,
     );
+    const avisos = await this.avisos.doVinculosAtePeriodo(
+      tx,
+      escritorioId,
+      ids,
+      periodo,
+    );
     const snapshots = leitura.vinculos.map((v) =>
       semRegistro.has(v.id)
         ? consolidarSemPonto(
@@ -616,6 +624,7 @@ export class CompetenciasService {
             parametros.get(v.id),
             faltas.get(v.id),
             fontes.anteriores.get(v.id),
+            avisos.get(v.id) ?? null,
           ),
     );
     const ajustes = await this.ajustesTardiosDoPeriodo(

@@ -28,6 +28,11 @@ import {
   type ConvencaoSnapshot,
 } from './convencao';
 import { ordenarAfastamentos, prorrogacaoSuspeita } from './afastamentos';
+import {
+  efeitoDoAviso,
+  type AvisoDoPeriodo,
+  type EfeitoDoAviso,
+} from './aviso-trabalhado';
 
 export type ParametrosConsolidacao = {
   limiteHeMensalMinutos: number | null;
@@ -207,12 +212,23 @@ export function contarFaltasNoPeriodo(
   ).length;
 }
 
+// Jornada exigida no dia: 0 em folga, feriado ou dia abonado; senao a jornada menos a reducao do aviso.
+function jornadaExigidaNoDia(
+  diaUtil: boolean,
+  jornadaMin: number,
+  efeito: EfeitoDoAviso | null,
+): number {
+  if (!diaUtil || efeito?.diaAbonado) return 0;
+  return Math.max(0, jornadaMin - (efeito?.reducaoJornadaMin ?? 0));
+}
+
 export function consolidarPonto(
   visao: LeituraDoPeriodo,
   periodo: PeriodoCompetencia,
   parametros: ParametrosConsolidacao = PADRAO,
   faltasAquisitivo: number | null = 0,
   anteriores: readonly AfastamentoSnapshot[] = [],
+  aviso: AvisoDoPeriodo | null = null,
 ): SnapshotConsolidacao {
   const { vinculo, jornada, ctx, marcacoes } = visao;
   const snapshot = snapshotZerado(vinculo.id);
@@ -229,7 +245,9 @@ export function consolidarPonto(
       (vinculo.dataDesligamento !== null && dia > vinculo.dataDesligamento)
     )
       continue;
-    if (registrarDia(dia, diaUtil, ctx.ausencias, alvo)) continue;
+    const efeito = aviso ? efeitoDoAviso(aviso, dia) : null;
+    const abonado = efeito?.diaAbonado === true;
+    if (registrarDia(dia, diaUtil && !abonado, ctx.ausencias, alvo)) continue;
 
     const batidas = marcacoes.get(dia);
     if (!batidas) continue;
@@ -242,16 +260,20 @@ export function consolidarPonto(
       inicioNoturno,
       fimNoturno,
     );
-    extras += Math.max(
-      0,
-      trabalhado - (diaUtil ? jornada.jornadaDiariaMin : 0),
+    const jornadaExigida = jornadaExigidaNoDia(
+      diaUtil,
+      jornada.jornadaDiariaMin,
+      efeito,
     );
+    extras += Math.max(0, trabalhado - jornadaExigida);
     if (diaUtil) {
       snapshot.diasUteisTrabalhados++;
-      snapshot.atrasosMinutos += atrasoMin(
-        batidas.entrada,
-        jornada.entradaPrevistaMin,
-      );
+      if (!abonado) {
+        snapshot.atrasosMinutos += atrasoMin(
+          batidas.entrada,
+          jornada.entradaPrevistaMin,
+        );
+      }
     }
   }
 
@@ -273,6 +295,7 @@ export function consolidarPonto(
     ctx,
     marcacoes: marcacoes.values(),
     ajustesMin: visao.ajustesMin,
+    ajusteDoDia: aviso ? (dia) => efeitoDoAviso(aviso, dia) : undefined,
   });
   return registrarPendencias(snapshot, [...alvo.pendencias]);
 }

@@ -1,0 +1,42 @@
+import { somarDias } from '../../ponto/regras/dias';
+
+// Aviso trabalhado: reducao de jornada (2 h por dia) ou os 7 ultimos dias corridos abonados.
+// Datas AAAA-MM-DD (dia civil, America/Sao_Paulo); fim inclusivo.
+export type AvisoDoPeriodo = {
+  tipo: string;
+  inicio: string;
+  fim: string;
+  reducao: string;
+};
+
+export type EfeitoDoAviso = { reducaoJornadaMin: number; diaAbonado: boolean };
+
+export const REDUCAO_DUAS_HORAS_MIN = 120;
+const DIAS_CORRIDOS_ABONADOS = 7;
+
+const semEfeito = (): EfeitoDoAviso => ({
+  reducaoJornadaMin: 0,
+  diaAbonado: false,
+});
+
+// Efeito do aviso num dia. So o aviso TRABALHADO tem efeito; INDENIZADO e reducao NENHUMA devolvem zeros.
+// DUAS_HORAS devolve 120 tambem em folga e feriado: quem chama so aplica nos dias de trabalho.
+// Dias fora de [inicio, fim] devolvem zeros.
+export function efeitoDoAviso(
+  aviso: AvisoDoPeriodo,
+  dia: string,
+): EfeitoDoAviso {
+  if (aviso.tipo !== 'TRABALHADO' || dia < aviso.inicio || dia > aviso.fim) {
+    return semEfeito();
+  }
+  if (aviso.reducao === 'DUAS_HORAS_POR_DIA') {
+    return { ...semEfeito(), reducaoJornadaMin: REDUCAO_DUAS_HORAS_MIN };
+  }
+  if (aviso.reducao === 'SETE_DIAS_CORRIDOS') {
+    return {
+      ...semEfeito(),
+      diaAbonado: dia >= somarDias(aviso.fim, 1 - DIAS_CORRIDOS_ABONADOS),
+    };
+  }
+  return semEfeito();
+}
