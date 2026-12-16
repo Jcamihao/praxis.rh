@@ -46,6 +46,7 @@ function ambiente(
     ]),
     ajustes: new Map([['a', -5]]),
     ausencias: new Map(),
+    empresasExcecao: new Set(),
   };
   const ponto = {
     carregar: jest.fn().mockResolvedValue(leitura),

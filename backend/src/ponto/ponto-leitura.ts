@@ -6,6 +6,7 @@ import { ModulosService } from '../modulos/modulos.service';
 import { diaParaData } from './regras/datas-banco';
 import { Ausencia, ContextoDias } from './regras/calendario';
 import { jornadaDaLinha, Jornada } from './regras/jornada';
+import { dentroDoLimiteDeExcecao } from './regras/excecao';
 import {
   MarcacaoDoDia,
   pendenciasDoVinculo,
@@ -42,6 +43,9 @@ export type Leitura = {
   ajustes: Map<string, number>;
   ausencias: Map<string, AusenciaComId[]>;
   diasNaoUteis: Set<string>;
+  // Empresas com registro por excecao vigente: config ativa E <= 20 vinculos ativos hoje (CLT 74 par. 4o).
+  // Acima do limiar o regime nao vale (a lei exige marcacao) e a empresa fica fora deste conjunto.
+  empresasExcecao: Set<string>;
 };
 
 // Ausencia lida do banco, com o id (a folha usa o id para decifrar a especie).
@@ -53,6 +57,8 @@ export type VisaoVinculo = {
   ctx: ContextoDias;
   marcacoes: ReadonlyMap<string, MarcacaoLinha>;
   ajustesMin: number;
+  // Empresa desta visao esta sob registro por excecao vigente (config ativa e <= 20 hoje).
+  presume: boolean;
 };
 
 // Filtros de vinculo usados pelo ponto. Admitido depois de hoje nao entra no painel de hoje.
@@ -96,6 +102,7 @@ export function visaoDoVinculo(l: Leitura, v: VinculoLinha): VisaoVinculo {
     },
     marcacoes: l.marcacoes.get(v.id) ?? new Map(),
     ajustesMin: l.ajustes.get(v.id) ?? 0,
+    presume: l.empresasExcecao.has(v.empresaClienteId),
   };
 }
 
@@ -124,6 +131,7 @@ export function pendenciasDo(
     jornada: vis.jornada,
     ctx: vis.ctx,
     marcacoes: vis.marcacoes,
+    presumeSemRegistro: vis.presume,
   });
 }
 
@@ -220,6 +228,42 @@ export class PontoLeitura {
     }));
   }
 
+  // Empresas, dentre as dos vinculos lidos, com registro por excecao VIGENTE hoje: config ativa e
+  // <= 20 vinculos ativos na empresa (CLT art. 74 par. 4o). Uma consulta de config + um groupBy,
+  // sem depender do numero de vinculos. A contagem e da empresa inteira (nao do filtro da leitura).
+  private async empresasComExcecaoVigente(
+    tx: Tx,
+    escritorioId: string,
+    vinculos: VinculoLinha[],
+    hoje: string,
+  ): Promise<Set<string>> {
+    const empresasLidas = [...new Set(vinculos.map((v) => v.empresaClienteId))];
+    if (empresasLidas.length === 0) return new Set();
+    const configs = await tx.configPontoExcecao.findMany({
+      where: { escritorioId, empresaClienteId: { in: empresasLidas }, ativo: true },
+      select: { empresaClienteId: true },
+    });
+    if (configs.length === 0) return new Set();
+    const configuradas = configs.map((c) => c.empresaClienteId);
+    const porEmpresa = await tx.vinculo.groupBy({
+      by: ['empresaClienteId'],
+      where: {
+        escritorioId,
+        empresaClienteId: { in: configuradas },
+        ...vinculosAtivosEm(hoje),
+      },
+      _count: { _all: true },
+    });
+    const ativos = new Map(
+      porEmpresa.map((g) => [g.empresaClienteId, g._count._all]),
+    );
+    return new Set(
+      configuradas
+        .filter((id) => dentroDoLimiteDeExcecao(ativos.get(id) ?? 0))
+        .values(),
+    );
+  }
+
   async carregar(
     tx: Tx,
     escritorioId: string,
@@ -249,6 +293,12 @@ export class PontoLeitura {
       ajustes: new Map(),
       ausencias: new Map(),
       diasNaoUteis: new Set(feriados.map((f) => diaCivil(f.dia))),
+      empresasExcecao: await this.empresasComExcecaoVigente(
+        tx,
+        escritorioId,
+        vinculos,
+        hoje,
+      ),
     };
     const ids = vinculos.map((v) => v.id);
     if (ids.length === 0) return leitura;

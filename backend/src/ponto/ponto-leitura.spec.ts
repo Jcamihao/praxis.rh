@@ -19,12 +19,16 @@ function txFalso(n: number) {
     dataDesligamento: null,
   }));
   const tx = {
-    vinculo: { findMany: conta('vinculo', vinculos) },
+    vinculo: {
+      findMany: conta('vinculo', vinculos),
+      groupBy: conta('vinculoAtivos', []),
+    },
     diaNaoUtil: { findMany: conta('diaNaoUtil', []) },
     jornadaVinculo: { findMany: conta('jornada', []) },
     marcacaoPonto: { findMany: conta('marcacao', []) },
     ajusteBancoHoras: { groupBy: conta('ajuste', []) },
     ausencia: { findMany: conta('ausencia', []) },
+    configPontoExcecao: { findMany: conta('excecao', []) },
   };
   return { tx, contagem };
 }

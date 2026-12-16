@@ -59,6 +59,7 @@ model Escritorio {
   folhasCandidato           FolhaCandidato[]
   mensagemEmails            MensagemEmail[]
   checklistPassos           ChecklistPasso[]
+  pontoExcecoes             ConfigPontoExcecao[]
 }
 
 model Usuario {
@@ -92,6 +93,7 @@ model Usuario {
   alteracoesVinculoCriadas    VinculoAlteracao[]       @relation("VinculoAlteracaoCriadaPor")
   excecoesDesligamentoCriadas DesligamentoExcecao[]    @relation("DesligamentoExcecaoCriadaPor")
   avisosPrevioCriados         AvisoPrevio[]            @relation("AvisoPrevioCriadoPor")
+  configsPontoExcecao         ConfigPontoExcecao[]     @relation("ConfigPontoExcecaoUsuario")
   adiantamentosFolhaCriados   AdiantamentoFolha[]      @relation("AdiantamentoFolhaCriadoPor")
   decimoCriados               EventoDecimoTerceiro[]   @relation("EventoDecimoCriadoPor")
   afastamentosCriados         Afastamento[]            @relation("AfastamentoCriadoPor")
@@ -200,6 +202,7 @@ model EmpresaCliente {
   overridesPeriodicidade PeriodicidadeOverride[]
   checklists          Checklist[]
   checklistParametros ChecklistParametro[]
+  pontoExcecao        ConfigPontoExcecao?
 
   @@unique([escritorioId, cnpj])
   @@unique([id, escritorioId])
@@ -565,6 +568,24 @@ model DiaNaoUtil {
   nome         String
 
   @@unique([escritorioId, dia])
+}
+
+// Registro por excecao (CLT art. 74 par. 4o, caminho C da pesquisa 671): uma linha por empresa que
+// adota o regime (ate 20 empregados; a declaracao guarda o acordo/CCT que o autoriza). Sem linha =
+// marcacao normal. Ver migration 20261222120000_config_ponto_excecao e docs/pesquisas/2026-12-16-portaria-671-2021-ponto-colaborador.md.
+model ConfigPontoExcecao {
+  empresaClienteId String
+  escritorioId     String
+  empresa          EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  escritorio       Escritorio     @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  ativo            Boolean        @default(true)
+  // Forma do par. 4o: qual acordo escrito / norma coletiva autoriza o registro por excecao.
+  declaracao       String
+  atualizadoPorId  String
+  atualizadoPor    Usuario        @relation("ConfigPontoExcecaoUsuario", fields: [atualizadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  atualizadoEm     DateTime       @default(now()) @updatedAt
+
+  @@id([empresaClienteId, escritorioId])
 }
 
 model LembretePonto {
