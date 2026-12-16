@@ -3,7 +3,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { createInterface } from 'node:readline';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -92,21 +91,6 @@ function migrar(env) {
   rodar('npx', ['prisma', 'migrate', 'deploy'], { cwd: BACK, env });
 }
 
-async function perguntarSenha(pergunta) {
-  const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-  const escrever = rl._writeToOutput.bind(rl);
-  let mudo = false;
-  rl._writeToOutput = (t) => (mudo && !t.includes(pergunta) ? undefined : escrever(t));
-  return new Promise((resolve) => {
-    rl.question(pergunta, (resposta) => {
-      rl.close();
-      console.log('');
-      resolve(resposta);
-    });
-    mudo = true;
-  });
-}
-
 async function esperarSaude(url, segundos) {
   for (let i = 0; i < segundos; i++) {
     try {
@@ -137,9 +121,6 @@ async function criarEscritorio(args) {
   if (!nome || !email || !nomeAdmin) {
     falhar('uso: npm run escritorio:criar -- --nome "Escritorio" --email "admin@exemplo.com" --nome-admin "Nome"');
   }
-  let senha = process.env.PRAXIS_RH_ADMIN_SENHA || env.PRAXIS_RH_ADMIN_SENHA;
-  if (!senha) senha = await perguntarSenha('Senha do administrador (nao aparece na tela): ');
-  if (!senha) falhar('senha vazia.');
   subirBanco();
   migrar(env);
   if (!existsSync(join(BACK, 'dist', 'ferramentas', 'criar-escritorio.js'))) {
@@ -148,7 +129,7 @@ async function criarEscritorio(args) {
   }
   rodar('npm', ['run', 'escritorio:criar', '--', '--nome', nome, '--email', email, '--nome-admin', nomeAdmin], {
     cwd: BACK,
-    env: { ...env, PRAXIS_RH_ADMIN_SENHA: senha },
+    env,
   });
 }
 
