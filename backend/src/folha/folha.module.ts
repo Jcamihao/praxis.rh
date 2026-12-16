@@ -25,6 +25,8 @@ import { MestresController } from './mestres.controller';
 import { MestresService } from './mestres.service';
 import { relogioDoSistema, RELOGIO } from './relogio';
 import { TabelasFolhaService } from './tabelas-folha.service';
+import { VisaoFolhaController } from './visao-folha.controller';
+import { VisaoFolhaService } from './visao-folha.service';
 
 // Modulo FOLHA (folha de pagamento). O dominio de calculo nasce puro em regras/ (sem Prisma);
 // os servicos orquestram por portas, no padrao do repo. Ver docs/CONTRATO-FOLHA.md e o plano da
@@ -47,6 +49,7 @@ import { TabelasFolhaService } from './tabelas-folha.service';
     RescisoesController,
     CustosController,
     ExportacaoFolhaController,
+    VisaoFolhaController,
   ],
   providers: [
     TabelasFolhaService,
@@ -60,6 +63,7 @@ import { TabelasFolhaService } from './tabelas-folha.service';
     RescisoesService,
     CustosService,
     ExportacaoFolhaService,
+    VisaoFolhaService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
   exports: [

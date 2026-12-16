@@ -52,7 +52,9 @@ type LeituraDoPeriodo = {
 
 type Alvo = { snapshot: SnapshotConsolidacao; pendencias: Set<CampoPendente> };
 
-const PADRAO: ParametrosConsolidacao = {
+export const HORA_NOTURNA_PADRAO = 53;
+
+export const PADRAO: ParametrosConsolidacao = {
   limiteHeMensalMinutos: null,
   tetoHeMensalMinutos: null,
   noturnoDas: '22:00',

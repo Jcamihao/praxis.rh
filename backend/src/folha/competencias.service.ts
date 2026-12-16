@@ -512,14 +512,18 @@ export class CompetenciasService {
     return fontes;
   }
 
-  private async lerPeriodo(
+  async lerPeriodo(
     tx: Tx,
     ator: Ator,
     empresaClienteId: string,
     periodo: PeriodoCompetencia,
+    vinculoIds?: string[],
   ): Promise<{ snapshots: SnapshotConsolidacao[]; avisos: string[] }> {
     const { escritorioId } = ator;
-    const where = vinculosNaJanela(periodo.de, periodo.ate, empresaClienteId);
+    const where = {
+      ...vinculosNaJanela(periodo.de, periodo.ate, empresaClienteId),
+      ...(vinculoIds ? { id: { in: vinculoIds } } : {}),
+    };
     if (!(await this.modulos.estaAtivo(tx, escritorioId, 'PONTO'))) {
       const vinculos = await this.ponto.carregarVinculos(
         tx,
