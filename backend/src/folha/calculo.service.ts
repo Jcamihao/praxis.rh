@@ -24,7 +24,15 @@ import { RELOGIO, type Relogio } from './relogio';
 import type { SnapshotConsolidado } from './regras/entrada';
 import { comporLinha } from './regras/deducoes';
 import { classificarHorasComConvencao } from './regras/consolidacao-ponto';
-import { type EntradaLinha, type Pencao } from './regras/motor';
+import {
+  type EntradaLinha,
+  type LinhaCalculada,
+  type Pencao,
+} from './regras/motor';
+import {
+  aplicarAusenciaHipotetica,
+  type AusenciaHipotetica,
+} from './regras/estimativa-reflexo';
 import type { TabelasResolvidas } from './regras/tabelas';
 import { TabelasFolhaService } from './tabelas-folha.service';
 import { snapshotValido, type SnapshotConsolidacao } from './regras/entrada';
@@ -109,25 +117,9 @@ export class CalculoService {
       automatico: boolean;
     }[] = [];
     for (const { vinculoId, dados, corrigidoEm } of consolidados) {
-      const snapshot = dados as SnapshotConsolidacao;
-      if (!Array.isArray(snapshot.pendencias) || snapshot.pendencias.length) {
-        throw new UnprocessableEntityException(
-          'snapshot de folha com pendencias',
-        );
-      }
-      if (!snapshotValido(snapshot, vinculoId, periodo)) {
-        throw new UnprocessableEntityException('snapshot de folha invalido');
-      }
-      // snapshotValido com pendencias vazias ja garantiu ferias/afastamentos presentes.
-      const limpo = Object.fromEntries(
-        Object.entries(snapshot).filter(([campo]) => campo !== 'pendencias'),
-      );
       prontos.push({
         vinculoId,
-        snapshot: {
-          ...limpo,
-          diasComHe: snapshot.diasComHe ?? [],
-        } as unknown as SnapshotConsolidado,
+        snapshot: this.snapshotDaConsolidacao(vinculoId, dados, periodo),
         automatico: corrigidoEm === null,
       });
     }
@@ -181,6 +173,65 @@ export class CalculoService {
       await this.auditoria.registrar(tx, ator, 'REGISTROU', 'FolhaLinha');
     }
     return { linhas: linhas.length, recalculei };
+  }
+
+  // Estimativa de reflexo: compoe a linha do vinculo com a ausencia hipotetica (ou sem ela).
+  // So leitura: nada e gravado. Sem consolidacao na competencia = null.
+  async estimarLinha(
+    tx: Tx,
+    ator: Ator,
+    competencia: {
+      id: string;
+      empresaClienteId: string;
+      ano: number;
+      mes: number;
+    },
+    vinculoId: string,
+    ausenciaHipotetica?: AusenciaHipotetica,
+  ): Promise<LinhaCalculada | null> {
+    const consolidacao = await tx.consolidacaoVinculo.findFirst({
+      where: {
+        competenciaId: competencia.id,
+        vinculoId,
+        escritorioId: ator.escritorioId,
+      },
+      select: { dados: true, corrigidoEm: true },
+    });
+    if (!consolidacao) return null;
+    const competenciaRegra = { ano: competencia.ano, mes: competencia.mes };
+    const snapshot = this.snapshotDaConsolidacao(
+      vinculoId,
+      consolidacao.dados,
+      periodoDaCompetencia(competenciaRegra),
+    );
+    const tabelas = await this.semTabela(
+      this.tabelas.resolver(tx, competenciaRegra),
+    );
+    try {
+      // As origens por verba sao informativas e a estimativa nao as usa: ferias vazias.
+      const preparada = await this.prepararLinha(
+        tx,
+        ator,
+        competencia.id,
+        competencia.empresaClienteId,
+        competenciaRegra,
+        snapshot,
+        consolidacao.corrigidoEm === null,
+        tabelas,
+        [],
+        ausenciaHipotetica,
+      );
+      return preparada.linha;
+    } catch (erro) {
+      // Escala ausente vira 422 legivel na estimativa; o calcular real segue como esta.
+      if (
+        erro instanceof Error &&
+        erro.message === 'escala do vinculo indisponivel'
+      ) {
+        throw new UnprocessableEntityException(erro.message);
+      }
+      throw erro;
+    }
   }
 
   async listar(
@@ -260,6 +311,7 @@ export class CalculoService {
     automatico: boolean,
     tabelas: TabelasResolvidas,
     ferias: AusenciaDeOrigem[],
+    ausenciaHipotetica?: AusenciaHipotetica,
   ): Promise<LinhaPreparada> {
     const { escritorioId } = ator;
     const vinculoId = snapshot.vinculoId;
@@ -290,6 +342,9 @@ export class CalculoService {
         ? entrada.dataDesligamento
         : periodo.ate;
     const diasAplicaveis = diasUteis.filter((dia) => contemDia(de, ate, dia));
+    const consolidado = ausenciaHipotetica
+      ? aplicarAusenciaHipotetica(snapshot, ausenciaHipotetica, diasUteis)
+      : snapshot;
 
     const inicioMes = new Date(`${periodo.de}T00:00:00Z`);
     const fimMes = new Date(`${periodo.ate}T00:00:00Z`);
@@ -349,7 +404,7 @@ export class CalculoService {
     );
     const entradaLinha: EntradaLinha = {
       competencia,
-      consolidado: snapshot,
+      consolidado,
       calendario: {
         diasUteisDaCompetencia: diasUteis,
         admissao: entrada.dataAdmissao,
@@ -389,10 +444,10 @@ export class CalculoService {
     };
     let linha: ReturnType<typeof comporLinha>;
     try {
-      const minutosExtras = snapshot.minutosHe50 + snapshot.minutosHe100;
+      const minutosExtras = consolidado.minutosHe50 + consolidado.minutosHe100;
       if (automatico && minutosExtras > 0) {
         entradaLinha.consolidado = {
-          ...snapshot,
+          ...consolidado,
           ...classificarHorasComConvencao(
             minutosExtras,
             mestre.limiteHeMensalMinutos,
@@ -566,6 +621,30 @@ export class CalculoService {
         })),
       ),
     });
+  }
+
+  private snapshotDaConsolidacao(
+    vinculoId: string,
+    dados: unknown,
+    periodo: { de: string; ate: string },
+  ): SnapshotConsolidado {
+    const snapshot = dados as SnapshotConsolidacao;
+    if (!Array.isArray(snapshot.pendencias) || snapshot.pendencias.length) {
+      throw new UnprocessableEntityException(
+        'snapshot de folha com pendencias',
+      );
+    }
+    if (!snapshotValido(snapshot, vinculoId, periodo)) {
+      throw new UnprocessableEntityException('snapshot de folha invalido');
+    }
+    // snapshotValido com pendencias vazias ja garantiu ferias/afastamentos presentes.
+    const limpo = Object.fromEntries(
+      Object.entries(snapshot).filter(([campo]) => campo !== 'pendencias'),
+    );
+    return {
+      ...limpo,
+      diasComHe: snapshot.diasComHe ?? [],
+    } as unknown as SnapshotConsolidado;
   }
 
   private async semTabela<T>(promessa: Promise<T>): Promise<T> {
