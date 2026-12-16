@@ -8,6 +8,8 @@ import { AdiantamentosService } from './adiantamentos.service';
 import { CalculoService } from './calculo.service';
 import { CompetenciasController } from './competencias.controller';
 import { CompetenciasService } from './competencias.service';
+import { EstimativaReflexoController } from './estimativa-reflexo.controller';
+import { EstimativaReflexoService } from './estimativa-reflexo.service';
 import { CustosController } from './custos.controller';
 import { CustosService } from './custos.service';
 import { DecimoController } from './decimo.controller';
@@ -39,6 +41,7 @@ import { TabelasFolhaService } from './tabelas-folha.service';
   ],
   controllers: [
     FolhaController,
+    EstimativaReflexoController,
     MestresController,
     CompetenciasController,
     ConvencoesController,
@@ -54,6 +57,7 @@ import { TabelasFolhaService } from './tabelas-folha.service';
     CompetenciasService,
     ConvencoesService,
     CalculoService,
+    EstimativaReflexoService,
     AdiantamentosService,
     HoleriteService,
     DecimoService,
