@@ -1,0 +1,5 @@
+<ul [attr.aria-label]="rotulo()">
+  @for (dia of diasFormatados(); track $index) {
+    <li>{{ dia }}</li>
+  }
+</ul>

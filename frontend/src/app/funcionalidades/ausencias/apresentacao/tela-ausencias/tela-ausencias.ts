@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   inject,
+  signal,
 } from '@angular/core';
 import { Icone } from '../../../../compartilhado/icone/icone';
 import { RouterLink } from '@angular/router';
@@ -25,6 +26,9 @@ import {
   type ItemPedido,
 } from './tela-ausencias.service';
 import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
+import { SessaoStore } from '../../../auth/aplicacao/sessao.store';
+import { temReflexoEstimado } from '../../dominio/reflexo';
+import { DialogoReflexo } from './dialogo-reflexo/dialogo-reflexo';
 
 const MES_FORMATADOR = new Intl.DateTimeFormat('pt-BR', {
   month: 'long',
@@ -39,6 +43,7 @@ const MES_FORMATADOR = new Intl.DateTimeFormat('pt-BR', {
     AvisoErro,
     CalendarioAusencias,
     DialogoNovoPedido,
+    DialogoReflexo,
     Icone,
     RouterLink,
   ],
@@ -48,6 +53,10 @@ const MES_FORMATADOR = new Intl.DateTimeFormat('pt-BR', {
 })
 export class TelaAusencias {
   protected readonly servico = inject(TelaAusenciasService);
+  /** Reflexo na folha só aparece com o módulo FOLHA ligado. */
+  protected readonly comFolha = inject(SessaoStore).temModulo('FOLHA');
+  /** Pedido com o diálogo "Reflexo na folha" aberto. */
+  protected readonly pedidoReflexo = signal<ItemPedido | null>(null);
   protected readonly contar = contar;
   protected readonly periodoCurto = periodoCurto;
   protected readonly formatarPeriodoIso = formatarPeriodoIso;
@@ -99,6 +108,23 @@ export class TelaAusencias {
 
   protected recusar(item: ItemPedido): void {
     void this.servico.decidir(item, 'recusar');
+  }
+
+  /** Botão "Ver reflexo na folha": só pedido pendente de falta ou férias, com o módulo FOLHA ligado. */
+  protected podeVerReflexo(item: ItemPedido): boolean {
+    return (
+      this.comFolha &&
+      item.status === 'PENDENTE' &&
+      temReflexoEstimado(item.tipo)
+    );
+  }
+
+  protected abrirReflexo(item: ItemPedido): void {
+    this.pedidoReflexo.set(item);
+  }
+
+  protected fecharReflexo(): void {
+    this.pedidoReflexo.set(null);
   }
 
   protected desfazer(item: ItemPedido): void {

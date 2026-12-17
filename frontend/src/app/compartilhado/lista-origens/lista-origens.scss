@@ -1,0 +1,49 @@
+:host {
+  display: block;
+}
+
+.titulo {
+  margin: 0 0 4px;
+  color: var(--prax-cinza);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  min-height: var(--prax-alvo-toque);
+}
+
+a,
+.texto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--prax-alvo-toque);
+  color: var(--prax-preto);
+  font-size: 14px;
+}
+
+a {
+  text-decoration: underline;
+}
+
+prax-icone {
+  flex: none;
+  font-size: 14px;
+}
+
+.mais {
+  color: var(--prax-cinza);
+  font-size: 14px;
+}

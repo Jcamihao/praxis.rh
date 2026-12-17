@@ -286,3 +286,90 @@
     font-size: 15px;
   }
 }
+
+.vencendo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.rotulo-vencendo {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.chip {
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-branco);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &.ativo {
+    background: var(--prax-preto);
+    border-color: var(--prax-preto);
+    color: var(--prax-branco);
+  }
+}
+
+.vencimentos {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vencimento {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--prax-apoio-3);
+}
+
+.pessoa {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nome {
+  font-weight: 700;
+}
+
+.empresa {
+  font-size: 14px;
+  color: var(--prax-cinza);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 120px;
+}
+
+.rotulo {
+  font-size: 12px;
+  color: var(--prax-cinza);
+}
+
+.numero {
+  font-variant-numeric: tabular-nums;
+}
+
+.frase-vazio,
+.nota {
+  margin: 16px 0;
+  color: var(--prax-cinza);
+}

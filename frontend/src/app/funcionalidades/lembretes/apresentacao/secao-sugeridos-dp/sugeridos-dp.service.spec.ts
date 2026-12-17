@@ -8,6 +8,7 @@ import {
 } from '../../../dp/aplicacao/pendencias-dp.use-cases';
 import type {
   EstadoPendencia,
+  ListaSugerida,
   PendenciaDto,
 } from '../../../dp/dominio/pendencia';
 import { SugeridosDpService } from './sugeridos-dp.service';
@@ -28,7 +29,7 @@ const pendencia = (extra: Partial<PendenciaDto>): PendenciaDto => ({
 });
 
 describe('SugeridosDpService', () => {
-  const listar = vi.fn<(e: EstadoPendencia) => Promise<PendenciaDto[]>>();
+  const listar = vi.fn<(e: EstadoPendencia) => Promise<ListaSugerida>>();
   const aceitar = vi.fn();
   const dispensar = vi.fn();
   const carregarPessoas = vi.fn();
@@ -38,7 +39,7 @@ describe('SugeridosDpService', () => {
     vi.resetAllMocks();
     porEstado = { SUGERIDA: [pendencia({})] };
     listar.mockImplementation((estado) =>
-      Promise.resolve(porEstado[estado] ?? []),
+      Promise.resolve({ itens: porEstado[estado] ?? [], ilegiveis: 0 }),
     );
     carregarPessoas.mockResolvedValue({
       porVinculo: new Map([
@@ -93,6 +94,31 @@ describe('SugeridosDpService', () => {
     carregarPessoas.mockRejectedValue(new Error('x'));
     const servico = await iniciar();
     expect(servico.sugeridas()[0].quem).toBeNull();
+  });
+
+  it('soma os ilegíveis dos estados e avisa discreto (um ou vários)', async () => {
+    listar.mockImplementation((estado) =>
+      Promise.resolve({
+        itens: [],
+        ilegiveis: estado === 'SUGERIDA' ? 1 : 0,
+      }),
+    );
+    const servico = await iniciar();
+    expect(servico.avisoIlegiveis()).toBe(
+      '1 sugestão chegou ilegível e ficou fora da lista.',
+    );
+
+    listar.mockImplementation((estado) =>
+      Promise.resolve({
+        itens: [],
+        ilegiveis: estado === 'SUGERIDA' ? 2 : 1,
+      }),
+    );
+    const outro = TestBed.inject(SugeridosDpService);
+    await outro.iniciar();
+    expect(outro.avisoIlegiveis()).toBe(
+      '5 sugestões chegaram ilegíveis e ficaram fora da lista.',
+    );
   });
 
   it('prazo passado vira "Era até" e decididas ficam recolhidas até pedir', async () => {
@@ -194,5 +220,43 @@ describe('SugeridosDpService', () => {
       lembrete: { id: 'l', titulo: 't', venceEm: '2099-12-18' },
     });
     expect(await primeira).toBe(true);
+  });
+
+  it('aceite com resultado desconhecido: avisa que não confirmou e recarrega a lista', async () => {
+    aceitar.mockRejectedValue({ status: 0 });
+    const servico = await iniciar();
+    listar.mockClear();
+    expect(await servico.aceitar('x1')).toBe(false);
+    expect(servico.falha()).toEqual({
+      texto:
+        'Não confirmamos o aceite. Atualizamos a lista com o que está salvo.',
+      desconhecido: false,
+    });
+    expect(listar).toHaveBeenCalledTimes(4);
+  });
+
+  it('origens novas da folha têm rótulo e destino', async () => {
+    porEstado = {
+      SUGERIDA: [
+        pendencia({ id: 'a', origem: 'FOLHA_ATRASADA', vinculoId: null }),
+        pendencia({ id: 'b', origem: 'OBRIGACAO_VENCENDO', vinculoId: null }),
+        pendencia({ id: 'c', origem: 'OBRIGACAO_VENCENDO', vinculoId: 'v9' }),
+        pendencia({ id: 'd', origem: 'FOLHA_TETO_HE' }),
+      ],
+    };
+    const servico = await iniciar();
+    const cartoes = servico.sugeridas();
+    expect(cartoes.map((c) => c.rotuloOrigem)).toEqual([
+      'Folha atrasada',
+      'Obrigação vencendo',
+      'Obrigação vencendo',
+      'Horas extras acima do teto',
+    ]);
+    expect(cartoes.map((c) => c.destino?.rotulo)).toEqual([
+      'Ver competência',
+      'Ver folha',
+      'Ver ausência',
+      'Conferir na folha',
+    ]);
   });
 });

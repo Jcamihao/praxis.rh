@@ -59,6 +59,7 @@ export type NomeIcone =
   | 'flask-conical'
   | 'camera'
   | 'imagem'
+  | 'historico'
   | 'arquivo';
 
 /** Ícones do conjunto Lucide (traço 2, pontas arredondadas). Decorativo: o texto vem do vizinho. */

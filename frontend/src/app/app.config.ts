@@ -16,6 +16,8 @@ import { RepositorioAdmissoesHttp } from './funcionalidades/admissoes/infra/repo
 import { RepositorioPessoasHttp } from './funcionalidades/admissoes/infra/repositorio-pessoas.http';
 import { RepositorioEmpresas } from './funcionalidades/empresas/aplicacao/repositorio-empresas';
 import { RepositorioEmpresasHttp } from './funcionalidades/empresas/infra/repositorio-empresas.http';
+import { RepositorioPerfilFiscal } from './funcionalidades/empresas/aplicacao/repositorio-perfil-fiscal';
+import { RepositorioPerfilFiscalHttp } from './funcionalidades/empresas/infra/repositorio-perfil-fiscal.http';
 import { RepositorioCandidato } from './funcionalidades/candidato/aplicacao/repositorio-candidato';
 import { RepositorioCandidatoHttp } from './funcionalidades/candidato/infra/repositorio-candidato.http';
 import { RepositorioSessao } from './funcionalidades/auth/aplicacao/repositorio-sessao';
@@ -30,6 +32,14 @@ import { RepositorioPonto } from './funcionalidades/ponto/aplicacao/repositorio-
 import { RepositorioPontoHttp } from './funcionalidades/ponto/infra/repositorio-ponto.http';
 import { RepositorioCadastroPessoas } from './funcionalidades/pessoas/aplicacao/repositorio-cadastro-pessoas';
 import { RepositorioCadastroPessoasHttp } from './funcionalidades/pessoas/infra/repositorio-cadastro-pessoas.http';
+import { RepositorioVinculos } from './funcionalidades/pessoas/aplicacao/repositorio-vinculos';
+import { RepositorioVinculosHttp } from './funcionalidades/pessoas/infra/repositorio-vinculos.http';
+import { RepositorioDocumentosVencendo } from './funcionalidades/pessoas/aplicacao/repositorio-documentos-vencendo';
+import { RepositorioDocumentosVencendoHttp } from './funcionalidades/pessoas/infra/repositorio-documentos-vencendo.http';
+import { RepositorioPanorama } from './funcionalidades/pessoas/aplicacao/repositorio-panorama';
+import { RepositorioPanoramaHttp } from './funcionalidades/pessoas/infra/repositorio-panorama.http';
+import { RepositorioValidadeDocumento } from './funcionalidades/admissoes/aplicacao/repositorio-validade-documento';
+import { RepositorioValidadeDocumentoHttp } from './funcionalidades/admissoes/infra/repositorio-validade-documento.http';
 import { RepositorioFolha } from './funcionalidades/folha/aplicacao/repositorio-folha';
 import { RepositorioFolhaHttp } from './funcionalidades/folha/infra/repositorio-folha.http';
 import { RepositorioMestreFolha } from './funcionalidades/folha/aplicacao/repositorio-mestre-folha';
@@ -68,6 +78,7 @@ export const appConfig: ApplicationConfig = {
     { provide: RepositorioAdmissoes, useClass: RepositorioAdmissoesHttp },
     { provide: RepositorioPessoas, useClass: RepositorioPessoasHttp },
     { provide: RepositorioEmpresas, useClass: RepositorioEmpresasHttp },
+    { provide: RepositorioPerfilFiscal, useClass: RepositorioPerfilFiscalHttp },
     { provide: RepositorioCandidato, useClass: RepositorioCandidatoHttp },
     { provide: RepositorioInicio, useClass: RepositorioInicioHttp },
     {
@@ -96,6 +107,16 @@ export const appConfig: ApplicationConfig = {
     {
       provide: RepositorioCadastroPessoas,
       useClass: RepositorioCadastroPessoasHttp,
+    },
+    { provide: RepositorioVinculos, useClass: RepositorioVinculosHttp },
+    {
+      provide: RepositorioDocumentosVencendo,
+      useClass: RepositorioDocumentosVencendoHttp,
+    },
+    { provide: RepositorioPanorama, useClass: RepositorioPanoramaHttp },
+    {
+      provide: RepositorioValidadeDocumento,
+      useClass: RepositorioValidadeDocumentoHttp,
     },
   ],
 };

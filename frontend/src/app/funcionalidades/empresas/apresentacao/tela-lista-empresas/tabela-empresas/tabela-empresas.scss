@@ -77,6 +77,10 @@
 
 .acao {
   justify-self: end;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .tabela .modelo {
@@ -115,4 +119,11 @@
     min-height: 46px;
     font-size: 15px;
   }
+}
+
+/* Duas ações no cartão (Modelo e Perfil fiscal), empilhadas. */
+.acoes-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }

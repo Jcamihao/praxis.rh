@@ -1,0 +1,158 @@
+<section class="hero" aria-labelledby="titulo-perfil">
+  <a class="voltar" routerLink="/empresas"
+    ><prax-icone nome="seta-esquerda" />Empresas</a
+  >
+  <div class="titulo">
+    <h1 id="titulo-perfil">
+      {{ servico.empresa()?.nome ?? 'Perfil fiscal'
+      }}<span class="ponto" aria-hidden="true">.</span>
+    </h1>
+    @if (servico.empresa(); as dados) {
+      <span class="subtitulo">{{ subtitulo(dados) }}</span>
+    }
+  </div>
+</section>
+
+<div class="conteudo">
+  @if (servico.erroCarga(); as mensagem) {
+    <section class="cartao erro" role="alert">
+      <span class="frase-erro"><prax-icone nome="alerta" />{{ mensagem }}</span>
+      <button type="button" class="secundario" (click)="servico.carregar()">
+        Tentar de novo
+      </button>
+    </section>
+  } @else if (servico.carregando()) {
+    <section class="esqueleto" aria-busy="true" aria-label="Carregando">
+      @for (linha of [1, 2, 3, 4]; track linha) {
+        <div class="linha-esqueleto"><i class="nome"></i></div>
+      }
+    </section>
+  } @else {
+    @if (!servico.podeEditar()) {
+      <div class="leitura">
+        <prax-icone nome="cadeado" />Só administradores alteram o perfil fiscal.
+      </div>
+    }
+
+    <section class="secao">
+      <div class="intro">
+        <span class="antetitulo">02</span>
+        <h2>Perfil fiscal<span class="ponto" aria-hidden="true">.</span></h2>
+        <span class="dica">Campo vazio limpa o valor.</span>
+      </div>
+
+      <form class="campos" (submit)="$event.preventDefault(); servico.salvar()">
+        <label class="campo">
+          <span class="rotulo">Regime tributário <em>(opcional)</em></span>
+          <select
+            name="regimeTributario"
+            [disabled]="!servico.podeEditar()"
+            [value]="servico.formulario().regimeTributario"
+            (change)="servico.definir('regimeTributario', valorDo($event))"
+          >
+            <option value="">Selecione</option>
+            @for (regime of regimes; track regime.valor) {
+              <option
+                [value]="regime.valor"
+                [selected]="
+                  regime.valor === servico.formulario().regimeTributario
+                "
+              >
+                {{ regime.rotulo }}
+              </option>
+            }
+          </select>
+        </label>
+
+        <label class="campo">
+          <span class="rotulo">Grau de risco <em>(opcional)</em></span>
+          <select
+            name="grauRisco"
+            [disabled]="!servico.podeEditar()"
+            [value]="servico.formulario().grauRisco"
+            (change)="servico.definir('grauRisco', valorDo($event))"
+          >
+            <option value="">Selecione</option>
+            @for (grau of graus; track grau) {
+              <option
+                [value]="grau"
+                [selected]="grau.toString() === servico.formulario().grauRisco"
+              >
+                Grau {{ grau }}
+              </option>
+            }
+          </select>
+        </label>
+
+        <label class="campo">
+          <span class="rotulo">FAP <em>(opcional)</em></span>
+          <input
+            name="fap"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            aria-describedby="ajuda-fap"
+            [readOnly]="!servico.podeEditar()"
+            [value]="servico.formulario().fap"
+            (input)="servico.definir('fap', valorDo($event))"
+          />
+          <span class="ajuda" id="ajuda-fap"
+            >Como aparece no extrato do FAP, por exemplo 1.2345.</span
+          >
+        </label>
+
+        <label class="campo">
+          <span class="rotulo">Convenção padrão <em>(opcional)</em></span>
+          <select
+            name="convencaoPadraoId"
+            [disabled]="!servico.podeEditar()"
+            [value]="servico.formulario().convencaoPadraoId"
+            (change)="servico.definir('convencaoPadraoId', valorDo($event))"
+          >
+            <option value="">Nenhuma</option>
+            @for (convencao of servico.convencoes(); track convencao.id) {
+              <option
+                [value]="convencao.id"
+                [selected]="
+                  convencao.id === servico.formulario().convencaoPadraoId
+                "
+              >
+                {{ convencao.nome }}
+              </option>
+            }
+          </select>
+          <span class="ajuda"
+            >Lista das convenções da Folha. O mestre gerado da admissão usa
+            esta.</span
+          >
+        </label>
+
+        @if (servico.erro(); as mensagem) {
+          <span class="erro-campo" role="alert"
+            ><prax-icone nome="alerta" />{{ mensagem }}</span
+          >
+        }
+
+        @if (servico.podeEditar()) {
+          <div class="rodape">
+            <button
+              type="submit"
+              class="salvar"
+              [disabled]="servico.salvando()"
+            >
+              Salvar perfil fiscal
+            </button>
+            @if (servico.salvo() && !servico.alterado()) {
+              <span class="salvo" role="status"
+                ><prax-icone nome="check" />Perfil fiscal salvo.</span
+              >
+            }
+            @if (servico.alterado()) {
+              <span class="pendente"><i></i>Alterações não salvas.</span>
+            }
+          </div>
+        }
+      </form>
+    </section>
+  }
+</div>

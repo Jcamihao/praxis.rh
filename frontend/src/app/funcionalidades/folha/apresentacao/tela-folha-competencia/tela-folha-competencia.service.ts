@@ -16,7 +16,10 @@ import {
   ObterCompetenciaUseCase,
   ReabrirCompetenciaUseCase,
 } from '../../aplicacao/folha.use-cases';
-import { PessoasDaFolha } from '../../aplicacao/pessoas-da-folha';
+import {
+  PessoasDaFolha,
+  type PessoaDaFolha,
+} from '../../aplicacao/pessoas-da-folha';
 import { ExportarFolhaUseCase } from '../../aplicacao/exportacao-folha.use-case';
 import {
   competenciaParaApi,
@@ -24,6 +27,12 @@ import {
   tipoDoArquivoExportacao,
   type FormatoExportacao,
 } from '../../dominio/exportacao';
+import {
+  cartaoDaPessoa,
+  temAvisoAjusteTardio,
+  type CartaoConferencia,
+  type ResumoConsolidacao,
+} from '../../dominio/consolidacao';
 import { BaixadorArquivo } from '../baixador-arquivo';
 import { mensagemDeCalculo } from '../mensagem-folha';
 import { formatarCnpj } from '../../../empresas/dominio/empresa';
@@ -80,6 +89,25 @@ export class TelaFolhaCompetenciaService {
   readonly erroModal = signal<string | null>(null);
   readonly pessoas = signal<PessoaAdiantamento[]>([]);
   readonly linhas = signal<LinhasComPessoas | null>(null);
+  /** Resultado da última consolidação feita nesta tela. O servidor não devolve de novo na leitura. */
+  readonly resumo = signal<ResumoConsolidacao | null>(null);
+  readonly nomesDaFolha = signal<Map<string, PessoaDaFolha>>(new Map());
+  readonly avisosConsolidacao = computed(() => this.resumo()?.avisos ?? []);
+  readonly temAjusteTardio = computed(() =>
+    temAvisoAjusteTardio(this.avisosConsolidacao()),
+  );
+  readonly cartoesConferir = computed<CartaoConferencia[]>(() => {
+    const resumo = this.resumo();
+    if (!resumo) return [];
+    const nomes = this.nomesDaFolha();
+    return resumo.consolidacoes.map((consolidacao) =>
+      cartaoDaPessoa(
+        consolidacao,
+        nomes.get(consolidacao.vinculoId),
+        this.empresaNome(),
+      ),
+    );
+  });
 
   readonly titulo = computed(() => {
     const c = this.competencia();
@@ -175,7 +203,10 @@ export class TelaFolhaCompetenciaService {
   async consolidarAgora(): Promise<void> {
     await this.executar(
       'consolidar',
-      () => this.consolidar.executar(this.competenciaId),
+      async () => {
+        this.resumo.set(await this.consolidar.executar(this.competenciaId));
+        this.nomesDaFolha.set(await this.carregarNomes());
+      },
       'Mês consolidado.',
       'Não foi possível consolidar.',
     );
@@ -213,7 +244,10 @@ export class TelaFolhaCompetenciaService {
   async reabrirAgora(motivo: string): Promise<void> {
     await this.executarNoModal(
       'reabrir',
-      () => this.reabrir.executar(this.competenciaId, motivo),
+      async () => {
+        await this.reabrir.executar(this.competenciaId, motivo);
+        this.resumo.set(null);
+      },
       'Competência reaberta.',
       'Não foi possível reabrir.',
     );
@@ -284,6 +318,14 @@ export class TelaFolhaCompetenciaService {
       this.erroModal.set(mensagemDeFalha(falha, padrao));
     } finally {
       this.ocupado.set(null);
+    }
+  }
+
+  private async carregarNomes(): Promise<Map<string, PessoaDaFolha>> {
+    try {
+      return await this.pessoasDaFolha.porVinculo();
+    } catch {
+      return new Map();
     }
   }
 

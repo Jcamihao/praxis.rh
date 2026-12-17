@@ -35,7 +35,7 @@ export class TelaFolhaRescisao {
   protected readonly avisos: OpcaoRescisao<AvisoRescisao>[] = [
     { valor: 'TRABALHADO', rotulo: 'Trabalhado' },
     { valor: 'INDENIZADO', rotulo: 'Indenizado' },
-    { valor: 'NINGUEM', rotulo: 'Sem aviso' },
+    { valor: 'NINGUEM', rotulo: 'Ninguém' },
   ];
 
   constructor() {

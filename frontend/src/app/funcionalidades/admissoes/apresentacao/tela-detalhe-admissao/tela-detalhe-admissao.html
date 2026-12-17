@@ -166,7 +166,23 @@
             >{{ rotuloStatusDocumento(documento.status) }}
           </span>
           <span class="doc-data">{{ metaDocumento(documento) }}</span>
+          <span class="doc-validade">
+            <span class="doc-meta">Validade</span>
+            <span class="doc-valor">{{ rotuloValidade(documento) }}</span>
+          </span>
           <div class="doc-acoes">
+            @if (podeEditarValidade(documento, a.status)) {
+              <button
+                type="button"
+                class="secundario"
+                [disabled]="ocupado() !== null || salvandoValidade()"
+                (click)="abrirValidade(documento)"
+              >
+                <prax-icone nome="calendar-range" />{{
+                  textoBotaoValidade(documento)
+                }}
+              </button>
+            }
             @if (documento.status !== 'PENDENTE') {
               <button
                 type="button"
@@ -200,6 +216,51 @@
               </button>
             }
           </div>
+          @if (validadeEmEdicao(); as edicao) {
+            @if (edicao.id === documento.id) {
+              <form
+                class="validade-form"
+                (submit)="enviarValidade($event, documento)"
+                novalidate
+              >
+                <label
+                  class="rotulo-validade"
+                  [attr.for]="'validade-' + documento.id"
+                  >Validade (dd/mm/aaaa)</label
+                >
+                <input
+                  [id]="'validade-' + documento.id"
+                  type="text"
+                  inputmode="numeric"
+                  placeholder="dd/mm/aaaa"
+                  maxlength="10"
+                  [value]="edicao.texto"
+                  (input)="digitarValidade($event)"
+                />
+                @if (erroValidade(); as erro) {
+                  @if (erro.id === documento.id) {
+                    <prax-aviso-erro [texto]="erro.texto" />
+                  }
+                }
+                <div class="validade-acoes">
+                  <button
+                    type="button"
+                    class="secundario"
+                    (click)="cancelarValidade()"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    class="primario"
+                    [disabled]="salvandoValidade()"
+                  >
+                    {{ salvandoValidade() ? 'Salvando…' : 'Salvar validade' }}
+                  </button>
+                </div>
+              </form>
+            }
+          }
         </li>
       }
     </ul>

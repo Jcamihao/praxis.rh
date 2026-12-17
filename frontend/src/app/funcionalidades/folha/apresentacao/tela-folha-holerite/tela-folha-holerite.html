@@ -20,7 +20,11 @@
   @if (servico.erro(); as texto) {
     <section class="estado">
       <prax-aviso-erro [texto]="texto" />
-      <button type="button" class="tentar-novamente" (click)="servico.iniciar()">
+      <button
+        type="button"
+        class="tentar-novamente"
+        (click)="servico.iniciar()"
+      >
         <prax-icone nome="recarregar" />Tentar de novo
       </button>
     </section>
@@ -70,15 +74,26 @@
           <span class="direita">Deduções</span>
         </div>
         @for (verba of holerite.verbas; track verba.codigo + verba.evento) {
-          <div class="verba">
-            <span class="codigo">{{ verba.codigo }}</span>
-            <span class="descricao">{{ verba.descricao }}</span>
-            <span class="direita">
-              {{ verba.evento === 'PROVENTO' ? reais(verba.valor) : '' }}
-            </span>
-            <span class="direita">
-              {{ verba.evento === 'DEDUCAO' ? reais(verba.valor) : '' }}
-            </span>
+          @let origens = servico.origensDaVerba(verba);
+          <div class="verba-bloco">
+            <div class="verba">
+              <span class="codigo">{{ verba.codigo }}</span>
+              <span class="descricao">{{ verba.descricao }}</span>
+              <span class="direita">
+                {{ verba.evento === 'PROVENTO' ? reais(verba.valor) : '' }}
+              </span>
+              <span class="direita">
+                {{ verba.evento === 'DEDUCAO' ? reais(verba.valor) : '' }}
+              </span>
+            </div>
+            @if (origens.length) {
+              <div class="origens">
+                <prax-lista-origens
+                  [origens]="origens"
+                  [total]="origens.length"
+                />
+              </div>
+            }
           </div>
         }
       </div>

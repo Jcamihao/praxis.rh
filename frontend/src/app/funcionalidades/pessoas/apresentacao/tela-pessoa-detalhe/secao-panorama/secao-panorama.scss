@@ -1,0 +1,92 @@
+.estado {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.cartoes {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+.empresa {
+  margin: 0;
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+
+.funcao {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--prax-cinza);
+}
+
+/* Celular: os blocos rolam na horizontal, um por vez. */
+.blocos {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.bloco {
+  flex: 1 0 240px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-apoio-1);
+}
+
+.titulo-bloco {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 700;
+}
+
+.linha {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+}
+
+.valor {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.numero {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.contorno {
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: transparent;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}

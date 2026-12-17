@@ -1,0 +1,52 @@
+@if (vinculo()) {
+  <prax-secao-editorial
+    idTitulo="titulo-excecoes"
+    numero="03"
+    titulo="Exceções"
+    resumo="Desligamentos por justa causa em estabilidade."
+    [comLinha]="true"
+  >
+    @if (leitura.erroExcecoes(); as texto) {
+      <prax-aviso-erro [texto]="texto" />
+    } @else if (leitura.carregando()) {
+      <prax-esqueleto-lista rotulo="Carregando as exceções" />
+    } @else {
+      <prax-dica-sensivel>
+        Dado sensível. Fica visível só para quem já vê o vínculo.
+      </prax-dica-sensivel>
+      <ul class="lista">
+        @for (excecao of leitura.excecoes(); track excecao.id) {
+          <li class="excecao">
+            <div class="texto">
+              <p class="titulo">{{ excecao.titulo }}</p>
+              <p class="registro">{{ excecao.registrada }}</p>
+              @if (leitura.motivosVisiveis().has(excecao.id)) {
+                <p class="motivo">
+                  {{
+                    excecao.motivo ??
+                      (excecao.ilegivel
+                        ? 'Motivo ilegível.'
+                        : 'Sem motivo registrado.')
+                  }}
+                </p>
+              }
+            </div>
+            <span class="selo">
+              <prax-icone nome="cadeado" />Dado sensível
+            </span>
+            <button
+              type="button"
+              class="ver"
+              [attr.aria-expanded]="leitura.motivosVisiveis().has(excecao.id)"
+              (click)="leitura.alternarMotivo(excecao.id)"
+            >
+              <prax-icone nome="olho" />Ver motivo
+            </button>
+          </li>
+        } @empty {
+          <li class="vazio">Nenhuma exceção registrada.</li>
+        }
+      </ul>
+    }
+  </prax-secao-editorial>
+}

@@ -1,0 +1,15 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: var(--prax-raio-xs);
+  background: var(--prax-apoio-1);
+  color: var(--prax-cinza);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+prax-icone {
+  font-size: 11.2px;
+}

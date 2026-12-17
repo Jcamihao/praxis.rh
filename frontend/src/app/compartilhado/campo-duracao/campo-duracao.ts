@@ -31,6 +31,8 @@ export class CampoDuracao {
   readonly minutos = input('');
   readonly erro = input<string | null>(null);
   readonly comTipo = input(true);
+  /** Dígitos aceitos nas horas (2 por padrão; o teto de HE vai a 744 h, com 3). Minutos seguem com 2. */
+  readonly maxHoras = input(2);
   readonly mudou = output<ValorDuracao>();
 
   protected readonly tipos = [
@@ -49,7 +51,8 @@ export class CampoDuracao {
 
   protected digitar(evento: Event, campo: 'horas' | 'minutos'): void {
     const caixa = evento.target as HTMLInputElement;
-    const limpo = caixa.value.replace(/\D/g, '').slice(0, 2);
+    const limite = campo === 'horas' ? this.maxHoras() : 2;
+    const limpo = caixa.value.replace(/\D/g, '').slice(0, limite);
     caixa.value = limpo;
     this.alterar({ [campo]: limpo });
   }

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 import { Icone } from '../../../../compartilhado/icone/icone';
+import { ListaOrigens } from '../../../../compartilhado/lista-origens/lista-origens';
 import { reais } from '../../dominio/folha';
 import { CabecalhoFolha } from '../cabecalho-folha/cabecalho-folha';
 import { TelaFolhaHoleriteService } from './tela-folha-holerite.service';
@@ -10,7 +11,7 @@ import { TelaFolhaHoleriteService } from './tela-folha-holerite.service';
 @Component({
   selector: 'prax-tela-folha-holerite',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoErro, CabecalhoFolha, Icone],
+  imports: [AvisoErro, CabecalhoFolha, Icone, ListaOrigens],
   providers: [TelaFolhaHoleriteService],
   templateUrl: './tela-folha-holerite.html',
   styleUrl: './tela-folha-holerite.scss',

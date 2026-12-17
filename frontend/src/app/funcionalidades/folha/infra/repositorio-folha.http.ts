@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { RepositorioFolha } from '../aplicacao/repositorio-folha';
 import type { Holerite } from '../dominio/holerite';
+import type { ResumoConsolidacao } from '../dominio/consolidacao';
 import type {
   Competencia,
   NovoAdiantamento,
@@ -44,9 +45,12 @@ export class RepositorioFolhaHttp extends RepositorioFolha {
     );
   }
 
-  consolidar(competenciaId: string): Promise<unknown> {
+  consolidar(competenciaId: string): Promise<ResumoConsolidacao> {
     return firstValueFrom(
-      this.http.post(`/folha/competencias/${competenciaId}/consolidar`, null),
+      this.http.post<ResumoConsolidacao>(
+        `/folha/competencias/${competenciaId}/consolidar`,
+        null,
+      ),
     );
   }
 

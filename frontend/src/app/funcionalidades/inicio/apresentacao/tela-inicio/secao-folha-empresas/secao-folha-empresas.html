@@ -1,0 +1,65 @@
+<prax-secao-painel
+  idTitulo="titulo-folha-empresas"
+  [numero]="numero()"
+  titulo="Folha por empresa"
+  resumo="Competência do mês anterior. Prazo: 5º dia útil."
+  [comLinha]="viewport.celular()"
+>
+  @if (linhas().length) {
+    <ul class="lista" aria-label="Folha de cada empresa">
+      @for (linha of linhas(); track linha.chave) {
+        <li class="linha">
+          <div class="texto">
+            <span class="nome">{{ linha.nome }}</span>
+            <span class="competencia">{{ linha.competencia }}</span>
+          </div>
+          <div class="estado">
+            @if (linha.marca; as marca) {
+              <prax-pilula-dp
+                [rotulo]="marca.rotulo"
+                [tom]="marca.tom"
+                [forma]="marca.forma"
+              />
+            }
+            @if (linha.semCompetencia) {
+              <prax-pilula-prazo-folha variante="sem-competencia" />
+            }
+            @if (linha.atrasada; as texto) {
+              <prax-pilula-prazo-folha variante="atrasada" [texto]="texto" />
+            }
+          </div>
+          @if (linha.semCompetencia) {
+            <a
+              class="acao"
+              routerLink="/folha"
+              [queryParams]="{ empresaClienteId: linha.chave }"
+              [attr.aria-label]="'Criar a competência de ' + linha.nome"
+              >Criar</a
+            >
+          } @else {
+            <a
+              class="acao"
+              routerLink="/folha"
+              [queryParams]="{ empresaClienteId: linha.chave }"
+              [attr.aria-label]="'Abrir a folha de ' + linha.nome"
+              >Abrir</a
+            >
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="vazio">Nenhuma empresa ativa.</p>
+  }
+  @if (folha().truncado) {
+    <p class="nota">
+      Mostrando as {{ folha().empresas.length }} primeiras empresas.
+    </p>
+  }
+  @if (linhas().length) {
+    <p class="nota">
+      <prax-icone nome="scale" />Regra em validação: o 5º dia útil ainda está
+      sendo conferido com o contador.
+    </p>
+  }
+</prax-secao-painel>

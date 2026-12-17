@@ -53,7 +53,7 @@ describe('TelaPonto', () => {
   const lembrar = vi.fn<(v: string, d: string) => Promise<void>>();
   const gravar =
     vi.fn<(v: string, d: string, b: unknown) => Promise<unknown>>();
-  const desfazer = vi.fn<(v: string, d: string) => Promise<void>>();
+  const desfazer = vi.fn<(v: string, d: string) => Promise<unknown>>();
 
   const montar = async () => {
     const fixture = TestBed.createComponent(TelaPonto);
@@ -276,5 +276,54 @@ describe('TelaPonto', () => {
     fixture.detectChanges();
     expect(desfazer).not.toHaveBeenCalled();
     expect(elemento.querySelector('prax-dialogo-desfazer-ajuste')).toBeNull();
+  });
+
+  it('ajuste em folha fechada mostra o aviso de tardio, não o sucesso normal', async () => {
+    carregar.mockResolvedValue(painel());
+    gravar.mockResolvedValue({ tardia: '2026-11' });
+    const { botao, fixture, elemento } = await montar();
+    botao('Ajustar registro de Caio Lima')?.click();
+    fixture.detectChanges();
+    const entrada = elemento.querySelector<HTMLInputElement>('#ajuste-entrada');
+    if (!entrada) throw new Error('sem campo de entrada');
+    entrada.value = '09:00';
+    entrada.dispatchEvent(new Event('input'));
+    [...elemento.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Salvar ajuste')
+      ?.click();
+    // Sem whenStable: ele espera o temporizador do aviso e o aviso some antes da checagem.
+    await new Promise((r) => setTimeout(r, 20));
+    fixture.detectChanges();
+    expect(elemento.querySelector('.aviso-acao')?.textContent).toContain(
+      'Ajuste registrado como tardio em 11/2026. A folha fechada não muda; acerte por estorno.',
+    );
+  });
+
+  it('desfazer em folha fechada também avisa do tardio', async () => {
+    carregar.mockResolvedValue(painel());
+    gravar.mockResolvedValue({});
+    desfazer.mockResolvedValue({ tardia: '2026-11' });
+    const { botao, fixture, elemento } = await montar();
+    botao('Ajustar registro de Caio Lima')?.click();
+    fixture.detectChanges();
+    const entrada = elemento.querySelector<HTMLInputElement>('#ajuste-entrada');
+    if (!entrada) throw new Error('sem campo de entrada');
+    entrada.value = '09:00';
+    entrada.dispatchEvent(new Event('input'));
+    [...elemento.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Salvar ajuste')
+      ?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    botao('Desfazer ajuste de Caio Lima')?.click();
+    fixture.detectChanges();
+    [...elemento.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Apagar batidas do dia')
+      ?.click();
+    await new Promise((r) => setTimeout(r, 20));
+    fixture.detectChanges();
+    expect(elemento.querySelector('.aviso-acao')?.textContent).toContain(
+      'Ajuste registrado como tardio em 11/2026. A folha fechada não muda; acerte por estorno.',
+    );
   });
 });

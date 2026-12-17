@@ -1,0 +1,94 @@
+:host {
+  --secao-baixo: 40px;
+  --secao-folga: 24px;
+  --secao-baixo-celular: 28px;
+  --secao-titulo-baixo: 14px;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--prax-apoio-2);
+}
+
+.texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nome {
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.competencia {
+  color: var(--prax-cinza);
+  font-size: 14px;
+}
+
+.estado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-start;
+}
+
+.acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  color: var(--prax-preto);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--prax-preto);
+  }
+}
+
+.vazio,
+.nota {
+  margin: 12px 0 0;
+  color: var(--prax-cinza);
+  font-size: 14px;
+}
+
+.nota {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+
+  prax-icone {
+    flex: none;
+  }
+}
+
+/* Celular: nome e competência na primeira linha; estado e ação embaixo. */
+@media (max-width: 720px) {
+  .linha {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .estado {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,0 +1,74 @@
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.excecao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--prax-apoio-3);
+
+  .texto {
+    flex: 1 1 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .titulo {
+    margin: 0;
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: -0.03em;
+  }
+
+  .registro {
+    margin: 0;
+    font-size: 14px;
+    color: var(--prax-cinza);
+  }
+
+  .motivo {
+    margin: 8px 0 0;
+    padding: 12px 14px;
+    border-radius: var(--prax-raio-cartao);
+    background: var(--prax-apoio-1);
+    white-space: pre-line;
+  }
+}
+
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-apoio-1);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.vazio {
+  margin: 0;
+  color: var(--prax-cinza);
+}

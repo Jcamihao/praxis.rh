@@ -1,0 +1,17 @@
+:host {
+  --secao-baixo: 40px;
+  --secao-folga: 24px;
+  --secao-baixo-celular: 28px;
+  --secao-titulo-baixo: 14px;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+}
+
+.vazio {
+  margin: 0;
+  color: var(--prax-cinza);
+  font-size: 14px;
+}

@@ -117,7 +117,13 @@ describe('TelaPessoaDetalhe', () => {
     const abas = [...el.querySelectorAll('[role=tab]')].map((a) =>
       a.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(abas).toEqual(['Dados', 'Vínculos1', 'Admissões ligadas1', 'Folha']);
+    expect(abas).toEqual([
+      'Dados',
+      'Vínculos1',
+      'Admissões ligadas1',
+      'Folha',
+      'Panorama',
+    ]);
     expect(
       el.querySelector('[role=tab][aria-selected=true]')?.textContent,
     ).toContain('Dados');
@@ -140,10 +146,11 @@ describe('TelaPessoaDetalhe', () => {
         'Vínculos1',
         'Admissões ligadas0',
         'Folha',
+        'Panorama',
         'Saúde e afastamentos',
       ],
     );
-    abas[4].click();
+    abas[5].click();
     fixture.detectChanges();
     expect(el.querySelector('prax-secao-saude')).not.toBeNull();
   });

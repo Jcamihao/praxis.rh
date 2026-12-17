@@ -45,4 +45,52 @@ describe('destinoDaPendencia', () => {
     expect(rota('CAT_PRAZO')).toBe('/dp/cat');
     expect(rota('AUSENCIA_EM_FERIAS')).toBe('/ausencias');
   });
+
+  it('mestre de folha incompleto abre a Pessoa; sem pessoa, sem destino', () => {
+    expect(destinoDaPendencia(ids('FOLHA_MESTRE_INCOMPLETO'))).toEqual({
+      rotulo: 'Abrir mestre',
+      rota: '/pessoas/p1',
+      consulta: null,
+    });
+    expect(
+      destinoDaPendencia({ ...ids('FOLHA_MESTRE_INCOMPLETO'), pessoaId: null }),
+    ).toBeNull();
+  });
+
+  it('folha atrasada leva à Folha, com ou sem ids', () => {
+    expect(destinoDaPendencia(ids('FOLHA_ATRASADA'))).toEqual({
+      rotulo: 'Ver competência',
+      rota: '/folha',
+      consulta: null,
+    });
+    expect(
+      destinoDaPendencia({
+        origem: 'FOLHA_ATRASADA',
+        pessoaId: null,
+        vinculoId: null,
+      }),
+    ).not.toBeNull();
+  });
+
+  it('obrigação vencendo: aviso de férias (com vínculo) vai à ausência; as demais, à Folha', () => {
+    expect(destinoDaPendencia(ids('OBRIGACAO_VENCENDO'))).toEqual({
+      rotulo: 'Ver ausência',
+      rota: '/ausencias',
+      consulta: null,
+    });
+    expect(
+      destinoDaPendencia({ ...ids('OBRIGACAO_VENCENDO'), vinculoId: null }),
+    ).toEqual({ rotulo: 'Ver folha', rota: '/folha', consulta: null });
+  });
+
+  it('horas extras acima do teto vão à Pessoa (aba Folha); sem pessoa, sem destino', () => {
+    expect(destinoDaPendencia(ids('FOLHA_TETO_HE'))).toEqual({
+      rotulo: 'Conferir na folha',
+      rota: '/pessoas/p1',
+      consulta: null,
+    });
+    expect(
+      destinoDaPendencia({ ...ids('FOLHA_TETO_HE'), pessoaId: null }),
+    ).toBeNull();
+  });
 });
