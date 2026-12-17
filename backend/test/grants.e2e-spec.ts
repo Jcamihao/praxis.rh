@@ -56,20 +56,30 @@ describe('grants do papel praxis_rh_app', () => {
   });
 
   describe('Usuario', () => {
-    it('UPDATE de coluna so em senhaHash e ativo (conferido em todas as colunas)', async () => {
-      expect(await colunasComUpdate('Usuario')).toEqual(['ativo', 'senhaHash']);
+    it('UPDATE de coluna so em ativo, desativadoEm, papel e senhaHash (conferido em todas as colunas)', async () => {
+      expect(await colunasComUpdate('Usuario')).toEqual([
+        'ativo',
+        'desativadoEm',
+        'papel',
+        'senhaHash',
+      ]);
     });
 
-    it('information_schema confirma as mesmas duas colunas', async () => {
+    it('information_schema confirma as mesmas quatro colunas', async () => {
       const linhas = await prisma.$queryRaw<{ coluna: string }[]>`
         SELECT column_name AS coluna FROM information_schema.column_privileges
         WHERE table_schema = 'public' AND table_name = 'Usuario'
           AND grantee = ${PAPEL} AND privilege_type = 'UPDATE'
         ORDER BY column_name`;
-      expect(linhas.map((l) => l.coluna)).toEqual(['ativo', 'senhaHash']);
+      expect(linhas.map((l) => l.coluna)).toEqual([
+        'ativo',
+        'desativadoEm',
+        'papel',
+        'senhaHash',
+      ]);
     });
 
-    it.each(['papel', 'escritorioId', 'email', 'nome'])(
+    it.each(['escritorioId', 'email', 'nome'])(
       'UPDATE negado na coluna %s',
       async (coluna) => {
         expect(await temPrivilegioEmColuna('Usuario', coluna, 'UPDATE')).toBe(

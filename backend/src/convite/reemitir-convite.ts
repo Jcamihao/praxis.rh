@@ -48,7 +48,7 @@ export async function reemitirConvite(
   const { escritorioId, usuarioId, emitidoPor } = dados;
   await travarUsuario(tx, escritorioId, usuarioId);
   const usuario = await tx.usuario.findFirst({
-    where: { id: usuarioId, escritorioId, ativo: false },
+    where: { id: usuarioId, escritorioId, ativo: false, desativadoEm: null },
     select: { nome: true, email: true },
   });
   if (!usuario) return { tipo: 'NAO_ENCONTRADO' };

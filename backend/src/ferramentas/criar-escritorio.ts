@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { HttpException } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
@@ -9,6 +9,7 @@ import { EMAIL_FORMATO, normalizarEmail } from '../comum/validacao';
 import { enviarConvite, type ResultadoEnvio } from '../convite/enviar-convite';
 import { criarTransporteDoEnv } from './transporte-do-env';
 import { linkDoConvite } from '../convite/link-convite';
+import { senhaInutilizavel } from '../usuarios/senha-inutilizavel';
 import { type ConviteEmitido, gravarConvite } from '../convite/grava-convite';
 import type { TransporteEmail } from '../mensageria/transporte';
 import {
@@ -175,11 +176,6 @@ function validarCadastro(entrada: EntradaComConvite): string {
     throw new ErroDeUso('nome do escritorio e nome do admin sao obrigatorios');
   }
   return email;
-}
-
-// Hash de 32 bytes aleatorios: o usuario pendente nao tem senha conhecida ate aceitar o convite.
-async function senhaInutilizavel(): Promise<string> {
-  return bcrypt.hash(randomBytes(32).toString('base64'), CUSTO_BCRYPT);
 }
 
 type DadosNovos = {

@@ -1,0 +1,117 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { AuditoriaService } from '../auditoria/auditoria.service';
+import { ConviteReenvioService } from '../convite/convite-reenvio.service';
+import type { ResultadoEnvio } from '../convite/enviar-convite';
+import { RELOGIO, type Relogio } from '../pessoas/relogio';
+import { TenantPrismaService } from '../prisma/tenant-prisma.service';
+import { alterarUsuario, type PedidoAlteracao } from './alterar-usuario';
+import { criarUsuarioPendente } from './criar-usuario';
+import { CriarUsuarioDto } from './dto';
+import { listarUsuarios } from './listar-usuarios';
+import type { UsuarioResposta } from './mapear-usuario';
+
+export type UsuarioCriadoResposta = {
+  id: string;
+  estado: 'PENDENTE';
+  email: ResultadoEnvio;
+};
+
+// Erro de e-mail ja cadastrado (unicidade global). Mesma resposta para qualquer dono do e-mail.
+function trocarEmailDuplicado(erro: unknown): never {
+  if (
+    erro instanceof Prisma.PrismaClientKnownRequestError &&
+    erro.code === 'P2002'
+  ) {
+    throw new ConflictException('e-mail ja cadastrado');
+  }
+  throw erro;
+}
+
+@Injectable()
+export class UsuariosService {
+  constructor(
+    private readonly tenant: TenantPrismaService,
+    private readonly auditoria: AuditoriaService,
+    private readonly envio: ConviteReenvioService,
+    @Inject(RELOGIO) private readonly relogio: Relogio,
+  ) {}
+
+  listar(escritorioId: string): Promise<UsuarioResposta[]> {
+    return this.tenant.run(escritorioId, (tx) =>
+      listarUsuarios(tx, escritorioId, this.relogio()),
+    );
+  }
+
+  async criar(
+    escritorioId: string,
+    adminId: string,
+    dto: CriarUsuarioDto,
+  ): Promise<UsuarioCriadoResposta> {
+    const criado = await this.tenant
+      .run(
+        escritorioId,
+        (tx) =>
+          criarUsuarioPendente(
+            tx,
+            this.auditoria,
+            { escritorioId, adminId, ...dto },
+            this.relogio(),
+          ),
+        { usuarioId: adminId },
+      )
+      .catch(trocarEmailDuplicado);
+    const estado = await this.envio.enviarEmitido(escritorioId, adminId, {
+      conviteId: criado.conviteId,
+      token: criado.token,
+      destinatario: dto.email,
+      nome: dto.nome,
+    });
+    return { id: criado.usuarioId, estado: 'PENDENTE', email: estado };
+  }
+
+  async alterar(
+    escritorioId: string,
+    atorId: string,
+    alvoId: string,
+    pedido: PedidoAlteracao,
+  ): Promise<UsuarioResposta> {
+    if (pedido.papel === undefined && pedido.ativo === undefined) {
+      throw new BadRequestException('informe papel ou ativo');
+    }
+    const resultado = await this.tenant.run(
+      escritorioId,
+      (tx) =>
+        alterarUsuario(
+          tx,
+          this.auditoria,
+          { escritorioId, atorId, alvoId, pedido },
+          this.relogio(),
+        ),
+      { usuarioId: atorId },
+    );
+    switch (resultado.tipo) {
+      case 'OK':
+        return resultado.usuario;
+      case 'NAO_ENCONTRADO':
+        throw new NotFoundException('usuario nao encontrado');
+      case 'NEGADA':
+        throw new ForbiddenException(
+          'operacao nao permitida sobre o proprio usuario',
+        );
+      case 'SEM_PERMISSAO':
+        throw new ForbiddenException('sem permissao');
+      case 'ULTIMO_ADMIN':
+        throw new ConflictException(
+          'o escritorio precisa de ao menos um administrador',
+        );
+    }
+  }
+}

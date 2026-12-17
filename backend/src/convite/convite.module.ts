@@ -16,5 +16,6 @@ import { ConviteService } from './convite.service';
     ConviteReenvioService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
+  exports: [ConviteReenvioService],
 })
 export class ConviteModule {}

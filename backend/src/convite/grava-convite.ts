@@ -44,7 +44,7 @@ export async function gravarConvite(
   const { escritorioId, usuarioId, emitidoPor } = dados;
   await travarUsuario(tx, escritorioId, usuarioId);
   const pendente = await tx.usuario.findFirst({
-    where: { id: usuarioId, escritorioId, ativo: false },
+    where: { id: usuarioId, escritorioId, ativo: false, desativadoEm: null },
     select: { id: true },
   });
   if (!pendente) throw new Error('convite: usuario nao pendente');

@@ -37,6 +37,8 @@ describe('listas de auditoria', () => {
       'EMITIU_CONVITE',
       'ACEITOU_CONVITE',
       'ENVIOU_CONVITE',
+      'DESATIVOU_USUARIO',
+      'ALTEROU_PAPEL',
     ]);
     expect([...RECURSOS]).toEqual([
       'Escritorio',
