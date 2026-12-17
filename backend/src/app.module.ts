@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AdmissoesModule } from './admissoes/admissoes.module';
 import { ArmazenamentoModule } from './armazenamento/armazenamento.module';
 import { ConviteModule } from './convite/convite.module';
+import { UsuariosModule } from './usuarios/usuarios.module';
 import { AuditoriaModule } from './auditoria/auditoria.module';
 import { EmpresasModule } from './empresas/empresas.module';
 import { FeriasModule } from './ferias/ferias.module';
@@ -39,6 +40,7 @@ import { SaudeController } from './saude/saude.controller';
     MensageriaModule,
     PublicoModule,
     ConviteModule,
+    UsuariosModule,
   ],
   controllers: [SaudeController],
 })
