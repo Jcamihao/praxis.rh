@@ -96,11 +96,13 @@ export class TelaPerfilFiscalEmpresaService {
     this.salvando.set(true);
     this.erro.set(null);
     try {
-      const atual = this.formulario();
-      await this.salvarPerfil.executar(
+      const recibo = await this.salvarPerfil.executar(
         this.empresaId,
-        corpoDoFormulario(atual),
+        corpoDoFormulario(this.formulario()),
       );
+      // O recibo vem do banco: o FAP volta normalizado (ex.: "1.5000") e o formulário tem que mostrar isso.
+      const atual = formularioDoPerfil(recibo);
+      this.formulario.set(atual);
       this.salvos.set(atual);
       this.salvo.set(true);
     } catch (falha) {

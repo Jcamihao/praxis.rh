@@ -164,6 +164,27 @@ describe('TelaPerfilFiscalEmpresa', () => {
     expect(salvar).not.toHaveBeenCalled();
   });
 
+  it('repreenche o formulário com o FAP normalizado do recibo', async () => {
+    obter.mockResolvedValue(empresa(null));
+    listar.mockResolvedValue([]);
+    salvar.mockResolvedValue({
+      regimeTributario: 'SIMPLES',
+      grauRisco: 2,
+      fap: '1.5000',
+      convencaoPadraoId: null,
+    });
+    const tela = await montar('ADMIN');
+
+    tela.preencher('fap', '1.5');
+    tela.botao('Salvar perfil fiscal')!.click();
+    await vi.waitFor(() => {
+      tela.fixture.detectChanges();
+      expect(tela.elemento.textContent).toContain('Perfil fiscal salvo.');
+    });
+    expect((tela.campo('fap') as HTMLInputElement).value).toBe('1.5000');
+    expect((tela.campo('grauRisco') as HTMLSelectElement).value).toBe('2');
+  });
+
   it('mostra a mensagem de erro quando a carga falha', async () => {
     obter.mockRejectedValue({ status: 500 });
     listar.mockResolvedValue([]);
