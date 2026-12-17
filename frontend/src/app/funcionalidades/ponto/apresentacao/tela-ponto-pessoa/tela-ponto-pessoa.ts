@@ -12,6 +12,7 @@ import {
 import { AbaBanco } from './aba-banco/aba-banco';
 import { AbaJornada } from './aba-jornada/aba-jornada';
 import { AbaMes } from './aba-mes/aba-mes';
+import { SecaoFolhaMes } from './secao-folha-mes/secao-folha-mes';
 import { DialogoAjustarBatidas } from './dialogo-ajustar-batidas/dialogo-ajustar-batidas';
 import { DialogoApagarAjuste } from './dialogo-apagar-ajuste/dialogo-apagar-ajuste';
 import {
@@ -27,6 +28,7 @@ import {
     AbaBanco,
     AbaJornada,
     AbaMes,
+    SecaoFolhaMes,
     DialogoAjustarBatidas,
     DialogoApagarAjuste,
     EsqueletoLista,

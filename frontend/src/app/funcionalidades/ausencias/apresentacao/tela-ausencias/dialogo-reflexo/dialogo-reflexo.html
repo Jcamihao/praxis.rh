@@ -1,0 +1,93 @@
+<prax-dialogo-modal titulo="Reflexo na folha" (fechar)="fechar.emit()">
+  <p class="subtitulo">Diferença em relação a não ter a ausência.</p>
+
+  @if (servico.carregando()) {
+    <prax-esqueleto-lista rotulo="Estimando o reflexo na folha" />
+  } @else if (servico.falha(); as tipo) {
+    <section class="aviso" role="status">
+      @switch (tipo.tipo) {
+        @case ('mestre-incompleto') {
+          <p class="frase">
+            <prax-icone nome="alerta" />Falta o mestre de folha desta pessoa.
+          </p>
+          <a
+            class="link"
+            routerLink="/pessoas"
+            [queryParams]="{ pessoa: vinculoId() }"
+            >Abrir mestre</a
+          >
+        }
+        @case ('pedido-longo') {
+          <p class="frase">
+            <prax-icone nome="alerta" />Pedido longo demais para estimar.
+          </p>
+        }
+        @case ('nao-pendente') {
+          <p class="frase">
+            <prax-icone nome="alerta" />Só é possível estimar pedido pendente.
+          </p>
+        }
+        @case ('sem-permissao') {
+          <p class="frase"><prax-icone nome="cadeado" />Só administradores.</p>
+        }
+        @case ('limite') {
+          <p class="frase">
+            <prax-icone nome="alerta" />{{ servico.textoFalha() }}
+          </p>
+        }
+        @default {
+          <p class="frase">
+            <prax-icone nome="alerta" />Não deu para estimar o reflexo. Tente de
+            novo.
+          </p>
+          <button
+            type="button"
+            class="contorno"
+            (click)="servico.carregar(pedidoId())"
+          >
+            Tentar de novo
+          </button>
+        }
+      }
+    </section>
+  } @else {
+    @if (servico.avisos().length) {
+      <ul class="avisos">
+        @for (aviso of servico.avisos(); track $index) {
+          <li>{{ aviso }}</li>
+        }
+      </ul>
+    }
+
+    @if (servico.linhas().length) {
+      <ul class="competencias">
+        @for (linha of servico.linhas(); track linha.competencia) {
+          <li>
+            <div class="cabeca">
+              <strong>{{ linha.competencia }}</strong>
+              <span>{{ linha.dias }}</span>
+            </div>
+            <dl>
+              <div>
+                <dt>DSR</dt>
+                <dd>{{ linha.dsr }}</dd>
+              </div>
+              <div>
+                <dt>VT</dt>
+                <dd>{{ linha.vt }}</dd>
+              </div>
+              <div>
+                <dt>INSS</dt>
+                <dd>{{ linha.inss }}</dd>
+              </div>
+            </dl>
+          </li>
+        }
+      </ul>
+    } @else if (!servico.avisos().length) {
+      <p class="frase">Nenhuma competência para estimar.</p>
+    }
+  }
+
+  <prax-selo-regra-validacao [longo]="true" />
+</prax-dialogo-modal>
