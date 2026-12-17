@@ -122,6 +122,7 @@
           <prax-tela-folha-pessoa
             [vinculoId]="v.id"
             [empresaClienteId]="v.empresaClienteId"
+            [nomeEmpresa]="servico.nomeEmpresa()(v.empresaClienteId)"
           />
         } @else {
           <p class="frase">

@@ -19,3 +19,12 @@ export class GravarMestreFolhaUseCase {
     return this.repositorio.gravar(vinculoId, corpo);
   }
 }
+
+@Injectable({ providedIn: 'root' })
+export class GerarMestreFolhaUseCase {
+  private readonly repositorio = inject(RepositorioMestreFolha);
+
+  executar(vinculoId: string, cbo: string): Promise<MestreFolha> {
+    return this.repositorio.gerar(vinculoId, cbo);
+  }
+}

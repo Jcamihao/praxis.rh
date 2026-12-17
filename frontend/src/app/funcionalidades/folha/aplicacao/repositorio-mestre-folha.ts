@@ -8,4 +8,6 @@ export abstract class RepositorioMestreFolha {
     vinculoId: string,
     corpo: CorpoGravarMestre,
   ): Promise<MestreFolha>;
+  /** Gera o mestre da admissão do vínculo; só o CBO é obrigatório (409 se o mestre já existe). */
+  abstract gerar(vinculoId: string, cbo: string): Promise<MestreFolha>;
 }

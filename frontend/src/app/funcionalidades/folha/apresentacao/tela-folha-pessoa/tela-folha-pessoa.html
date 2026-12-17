@@ -17,6 +17,134 @@
   <div aria-busy="true" style="padding: 20px 0; color: #55555a">
     Carregando a folha da pessoa…
   </div>
+} @else if (servico.semMestre() && !servico.preencherDoZeroAberto()) {
+  <section
+    style="
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 48px;
+      padding: 20px 0 32px;
+      border-top: 1px solid #dededa;
+    "
+  >
+    <div
+      style="flex: 0 0 220px; display: flex; flex-direction: column; gap: 6px"
+    >
+      <h2
+        style="
+          margin: 0;
+          font-family: 'Red Hat Display', sans-serif;
+          font-weight: 900;
+          font-size: 30px;
+          line-height: 1;
+          letter-spacing: -0.045em;
+        "
+      >
+        Mestre de folha<span style="color: #38b6ff">.</span>
+      </h2>
+      @if (nomeEmpresa()) {
+        <span style="font-size: 14px; line-height: 1.45; color: #55555a"
+          >Vínculo {{ nomeEmpresa() }}.</span
+        >
+      }
+    </div>
+    <div
+      style="
+        flex: 1 1 480px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      "
+    >
+      <p
+        style="
+          margin: 0;
+          background: #ffffff;
+          border-radius: 20px;
+          padding: 20px 24px;
+          font-size: 16px;
+        "
+      >
+        Esta pessoa ainda não tem mestre de folha.
+      </p>
+      @if (servico.erroGravacao(); as texto) {
+        <prax-aviso-erro [texto]="texto" />
+      }
+      @if (servico.pedindoCbo()) {
+        <label
+          style="
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-width: 260px;
+          "
+          ><span style="font-size: 14px; font-weight: 700">CBO</span
+          ><input
+            [value]="servico.cboParaGerar()"
+            (input)="lerCboParaGerar($event)"
+            inputMode="numeric"
+            maxLength="6"
+            style="
+              height: 48px;
+              border-radius: 12px;
+              border: 1.5px solid #d6d6d2;
+              padding: 0 14px;
+              font-family: inherit;
+              font-size: 16px;
+              width: 100%;
+              box-sizing: border-box;
+              font-variant-numeric: tabular-nums;
+            "
+          /><span style="font-size: 13px; color: #55555a"
+            >6 dígitos.</span
+          ></label
+        >
+        @if (servico.erroDoCampo('cbo'); as texto) {
+          <prax-aviso-erro [texto]="texto" />
+        }
+      }
+      <div style="display: flex; flex-wrap: wrap; gap: 12px">
+        <button
+          type="button"
+          (click)="gerarOuPedirCbo($event)"
+          [disabled]="servico.gerando()"
+          style="
+            height: 46px;
+            padding: 0 20px;
+            border-radius: 999px;
+            border: 0;
+            background: #38b6ff;
+            color: #0b0b0c;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+          "
+        >
+          Gerar mestre a partir da admissão
+        </button>
+        <button
+          type="button"
+          (click)="servico.abrirFormularioVazio()"
+          style="
+            height: 46px;
+            padding: 0 20px;
+            border-radius: 999px;
+            border: 1px solid #c9c9c5;
+            background: transparent;
+            color: #0b0b0c;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+          "
+        >
+          Preencher do zero
+        </button>
+      </div>
+    </div>
+  </section>
 } @else {
   <section
     style="
@@ -86,6 +214,9 @@
           "
         /><span style="font-size: 13px; color: #55555a">6 dígitos.</span></label
       >
+      @if (servico.erroDoCampo('cbo'); as texto) {
+        <prax-aviso-erro [texto]="texto" />
+      }
       <label
         style="
           display: flex;
@@ -178,8 +309,7 @@
                 letter-spacing: -0.04em;
                 font-variant-numeric: tabular-nums;
               "
-              >{{ h.valor }}</b
-            ><span
+              >{{ h.valor }}</b><span
               style="
                 font-size: 14px;
                 color: #55555a;
@@ -473,7 +603,7 @@
       <label
         style="display: flex; flex-direction: column; gap: 8px; min-width: 0"
         ><span style="font-size: 14px; font-weight: 700"
-          >Limite mensal de HE</span
+          >Limite mensal de HE a 50%</span
         ><input
           [value]="servico.formulario().limiteHe"
           (input)="lerCampo('limiteHe', $event)"
@@ -488,9 +618,28 @@
             box-sizing: border-box;
           "
         /><span style="font-size: 12px; color: #55555a"
-          >Em minutos. Vazio = sem limite.</span
+          >Em minutos. Até aqui paga a 50%; acima, paga a 100%.</span
         ></label
       >
+      <div
+        style="display: flex; flex-direction: column; gap: 8px; min-width: 0"
+      >
+        <span style="font-size: 14px; font-weight: 700"
+          >Teto mensal de horas extras</span
+        >
+        <prax-campo-duracao
+          [comTipo]="false"
+          [maxHoras]="3"
+          [horas]="servico.formulario().tetoHoras"
+          [minutos]="servico.formulario().tetoMinutos"
+          [erro]="servico.erroDoCampo('tetoHeMensalMinutos')"
+          (mudou)="lerTeto($event)"
+        />
+        <span style="font-size: 12px; color: #55555a"
+          >Horas e minutos, de 0:00 a 744:00. Vazio: sem teto. 0:00: nenhuma
+          hora extra. Ao passar, nasce a pendência; o pagamento não muda.</span
+        >
+      </div>
       <label
         style="display: flex; flex-direction: column; gap: 8px; min-width: 0"
         ><span style="font-size: 14px; font-weight: 700">Insalubridade</span
@@ -531,6 +680,97 @@
           >30%. Vazio = não se aplica.</span
         ></label
       >
+      <div
+        style="
+          grid-column: 1 / -1;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        "
+      >
+        <button
+          type="button"
+          role="switch"
+          [attr.aria-checked]="servico.formulario().usaBancoDeHoras"
+          (click)="
+            servico.definirBancoDeHoras(!servico.formulario().usaBancoDeHoras)
+          "
+          style="
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            align-self: flex-start;
+            min-height: 44px;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            font-family: inherit;
+          "
+        >
+          <span
+            [style.background]="
+              servico.formulario().usaBancoDeHoras ? '#38B6FF' : '#D6D6D2'
+            "
+            style="
+              position: relative;
+              display: inline-block;
+              width: 44px;
+              height: 26px;
+              border-radius: 999px;
+            "
+            ><span
+              [style.left.px]="servico.formulario().usaBancoDeHoras ? 21 : 3"
+              style="
+                position: absolute;
+                top: 3px;
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                background: #ffffff;
+              "
+            ></span
+          ></span>
+          <span style="font-size: 15px; font-weight: 700"
+            >Usa banco de horas</span
+          >
+          <span style="font-size: 14px; color: #55555a">{{
+            servico.formulario().usaBancoDeHoras ? 'Ligado' : 'Desligado'
+          }}</span>
+        </button>
+        <span
+          style="
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: #55555a;
+          "
+          ><prax-icone nome="info" />Com o banco ligado, as horas extras
+          compensam o saldo anterior ao mês antes de virar pagamento.</span
+        >
+      </div>
+      <div style="grid-column: 1 / -1">
+        <button
+          type="button"
+          (click)="gravar($event)"
+          [disabled]="servico.salvando()"
+          style="
+            height: 46px;
+            padding: 0 20px;
+            border-radius: 999px;
+            border: 0;
+            background: #38b6ff;
+            color: #0b0b0c;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+          "
+        >
+          Salvar parâmetros
+        </button>
+      </div>
     </div>
   </section>
 
@@ -559,6 +799,9 @@
       >
         Dependentes<span style="color: #38b6ff">.</span>
       </h2>
+      @if (servico.mostrarSeloDependentes()) {
+        <prax-selo-veio-admissao />
+      }
       <span style="font-size: 14px; line-height: 1.45; color: #55555a"
         >Quem deixa de ser dependente ganha data fim. Ninguém é apagado.</span
       >
@@ -785,6 +1028,9 @@
       >
         Dados bancários<span style="color: #38b6ff">.</span>
       </h2>
+      @if (servico.mostrarSeloBancos()) {
+        <prax-selo-veio-admissao />
+      }
       <span style="font-size: 14px; line-height: 1.45; color: #55555a"
         >Só para consulta. A praxis.rh não faz pagamentos.</span
       >

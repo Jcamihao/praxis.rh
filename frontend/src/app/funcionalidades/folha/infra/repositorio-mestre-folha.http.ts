@@ -26,4 +26,10 @@ export class RepositorioMestreFolhaHttp extends RepositorioMestreFolha {
       this.http.put<MestreFolha>(`/folha/mestres/${vinculoId}`, corpo),
     );
   }
+
+  gerar(vinculoId: string, cbo: string): Promise<MestreFolha> {
+    return firstValueFrom(
+      this.http.post<MestreFolha>('/folha/mestres', { vinculoId, cbo }),
+    );
+  }
 }
