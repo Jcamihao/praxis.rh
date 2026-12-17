@@ -13,6 +13,7 @@ import {
   CarregarPontoHojeUseCase,
   type PainelPontoHoje,
 } from '../../aplicacao/carregar-ponto-hoje.use-case';
+import { avisoAjusteTardio } from '../../dominio/folha-ponto';
 import {
   DesfazerMarcacaoPontoUseCase,
   GravarMarcacaoPontoUseCase,
@@ -204,13 +205,19 @@ export class TelaPontoService {
     this.salvandoAjuste.set(true);
     this.erroAjuste.set(null);
     try {
-      await this.gravar.executar(pendencia.vinculoId, pendencia.dia, batidas);
+      const recibo = await this.gravar.executar(
+        pendencia.vinculoId,
+        pendencia.dia,
+        batidas,
+      );
       const ajustados = new Map(this.ajustados());
       ajustados.set(chave(pendencia.vinculoId, pendencia.dia), pendencia);
       this.ajustados.set(ajustados);
       this.ajustePendente.set(null);
       await this.atualizar();
-      this.mostrarAviso('Registro ajustado.');
+      this.mostrarAviso(
+        avisoAjusteTardio(recibo) ?? 'Registro ajustado.',
+      );
     } catch (falha) {
       this.erroAjuste.set(
         mensagemDeFalha(falha, 'Não deu para salvar o ajuste. Tente de novo.'),
@@ -241,12 +248,12 @@ export class TelaPontoService {
     if (this.ocupado()) return;
     this.ocupado.set(chave(item.vinculoId, item.dia));
     try {
-      await this.desfazer.executar(item.vinculoId, item.dia);
+      const recibo = await this.desfazer.executar(item.vinculoId, item.dia);
       const ajustados = new Map(this.ajustados());
       ajustados.delete(chave(item.vinculoId, item.dia));
       this.ajustados.set(ajustados);
       await this.atualizar();
-      this.mostrarAviso('Ajuste desfeito.');
+      this.mostrarAviso(avisoAjusteTardio(recibo) ?? 'Ajuste desfeito.');
     } catch (falha) {
       this.mostrarAviso(
         mensagemDeFalha(

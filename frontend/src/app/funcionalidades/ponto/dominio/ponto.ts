@@ -52,6 +52,12 @@ export type MarcacaoPonto = Batidas & {
   atualizadoEm: string;
 };
 
+/** Recibo do PUT da marcação: a marcação gravada + a competência fechada do dia (tardia), se houver. */
+export type MarcacaoGravada = MarcacaoPonto & { tardia: string | null };
+
+/** Recibo do DELETE da marcação (200): só diz se o dia caía em folha fechada. */
+export type ExclusaoMarcacao = { tardia: string | null };
+
 export type MesPonto = {
   dias: MarcacaoPonto[];
   trabalhadoMin: number;
