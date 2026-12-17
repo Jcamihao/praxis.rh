@@ -5,6 +5,7 @@ import { CUSTO_BCRYPT } from '../auth/auth.service';
 import { validarSenha } from '../auth/politica-senha';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { hashDoToken } from '../links/link-candidato.service';
+import { estadoDoUsuario } from '../usuarios/estado-usuario';
 import { RELOGIO, type Relogio } from '../pessoas/relogio';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { LimiteCandidato } from '../publico/limite-candidato';
@@ -13,6 +14,7 @@ import {
   type ConviteEmitido,
   type DadosConvite,
   gravarConvite,
+  travarUsuario,
 } from './grava-convite';
 
 type Tx = Prisma.TransactionClient;
@@ -120,15 +122,25 @@ export class ConviteService {
     });
 
     const agora = this.relogio();
+    // Ordem de travas igual a de desativar e reemitir: usuario primeiro, convite depois (sem deadlock).
+    await travarUsuario(tx, convite.escritorioId, convite.usuarioId);
     const travado = await travarConvite(tx, convite.id);
     if (!estaVigente(travado, agora)) throw new ConviteInvalidoException();
 
     const { escritorioId, usuarioId } = convite;
     const usuario = await tx.usuario.findFirst({
       where: { id: usuarioId, escritorioId },
-      select: { id: true, nome: true, email: true, ativo: true },
+      select: {
+        id: true,
+        nome: true,
+        email: true,
+        ativo: true,
+        desativadoEm: true,
+      },
     });
-    if (!usuario || usuario.ativo) throw new ConviteInvalidoException();
+    if (!usuario || estadoDoUsuario(usuario) !== 'PENDENTE') {
+      throw new ConviteInvalidoException();
+    }
 
     // Politica antes de consumir: senha fraca lanca 422 e o rollback deixa o convite valido.
     validarSenha(senha, { email: usuario.email, nome: usuario.nome });

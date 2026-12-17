@@ -73,6 +73,8 @@ model Usuario {
   senhaHash    String
   papel        Papel      @default(ANALISTA)
   ativo        Boolean    @default(true)
+  // Preenchido so quando o ADMIN desativa: ativo=false + desativadoEm = DESATIVADO (ativo=false e nulo = PENDENTE).
+  desativadoEm DateTime?
   criadoEm     DateTime   @default(now())
 
   // Alvo de FK composta para tabelas filhas (sessao, etc.): garante o mesmo escritorio.

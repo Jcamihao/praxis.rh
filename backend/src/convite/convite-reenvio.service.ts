@@ -17,6 +17,13 @@ import {
 import { type ResultadoEnvio, enviarConvite } from './enviar-convite';
 import { reemitirConvite } from './reemitir-convite';
 
+export type ConviteAEnviar = {
+  conviteId: string;
+  token: string;
+  destinatario: string;
+  nome: string;
+};
+
 // Reenvio do convite pelo ADMIN: emite convite NOVO (revoga o anterior) e manda o e-mail direto.
 // Token e link nunca vao para log, auditoria ou resposta.
 @Injectable()
@@ -54,14 +61,29 @@ export class ConviteReenvioService {
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
-    const estado = await enviarConvite(this.transporte, {
+    const estado = await this.enviarEmitido(escritorioId, adminId, {
+      conviteId: emissao.conviteId,
+      token: emissao.token,
       destinatario: emissao.usuario.email,
       nome: emissao.usuario.nome,
-      token: emissao.token,
+    });
+    return { estado };
+  }
+
+  // Envio direto de um convite JA gravado (depois do commit) + auditoria best-effort.
+  async enviarEmitido(
+    escritorioId: string,
+    adminId: string,
+    convite: ConviteAEnviar,
+  ): Promise<ResultadoEnvio> {
+    const estado = await enviarConvite(this.transporte, {
+      destinatario: convite.destinatario,
+      nome: convite.nome,
+      token: convite.token,
       urlApp: urlBaseApp(),
     });
-    await this.registrarEnvio(escritorioId, adminId, emissao.conviteId, estado);
-    return { estado };
+    await this.registrarEnvio(escritorioId, adminId, convite.conviteId, estado);
+    return estado;
   }
 
   // Etapa auxiliar depois do commit: falha aqui nao muda a resposta nem repete o envio.

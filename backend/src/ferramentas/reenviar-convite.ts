@@ -61,7 +61,12 @@ async function emitirNoBanco(
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT set_config('app.current_escritorio_id', ${pedido.escritorioId}, true)`;
     const pendente = await tx.usuario.findFirst({
-      where: { escritorioId: pedido.escritorioId, email, ativo: false },
+      where: {
+        escritorioId: pedido.escritorioId,
+        email,
+        ativo: false,
+        desativadoEm: null,
+      },
       select: { id: true },
     });
     if (!pendente) throw new ErroDeUso('convite nao encontrado');

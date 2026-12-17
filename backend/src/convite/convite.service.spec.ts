@@ -35,12 +35,16 @@ const USUARIO_PENDENTE = {
   nome: 'Ana Teste',
   email: 'ana@escritorio.com',
   ativo: false,
+  desativadoEm: null,
 };
 
 type Cenario = {
   convite?: { id: string; escritorioId: string; usuarioId: string } | null;
   estado?: Estado;
-  usuario?: typeof USUARIO_PENDENTE | { ativo: boolean } | null;
+  usuario?:
+    | typeof USUARIO_PENDENTE
+    | { ativo: boolean; desativadoEm?: Date | null }
+    | null;
 };
 
 function montar(cenario: Cenario = {}) {
@@ -142,7 +146,11 @@ describe('ConviteService.aceitar: convite invalido vira sempre a mesma mensagem'
       'expira exatamente agora',
       { estado: { ...VIGENTE, expiraEm: new Date(AGORA.getTime()) } },
     ],
-    ['usuario ja ativo', { usuario: { ativo: true } }],
+    ['usuario ja ativo', { usuario: { ativo: true, desativadoEm: null } }],
+    [
+      'usuario desativado',
+      { usuario: { ativo: false, desativadoEm: new Date(AGORA) } },
+    ],
   ])(
     '%s: 400 com a mensagem unica e conta a falha por IP',
     async (_nome, cenario) => {
