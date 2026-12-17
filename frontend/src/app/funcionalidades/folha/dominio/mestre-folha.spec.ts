@@ -19,6 +19,8 @@ const mestre: MestreFolha = {
   noturnoDas: '22:00',
   noturnoAte: '05:00',
   limiteHeMensalMinutos: null,
+  tetoHeMensalMinutos: 840,
+  usaBancoDeHoras: false,
   insalubridadeBps: null,
   periculosidadeBps: null,
   pencao: { tipo: 'FIXO', valorCentavos: 45000 },
