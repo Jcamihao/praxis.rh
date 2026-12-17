@@ -7,14 +7,22 @@ type Tx = Prisma.TransactionClient;
 export const VALIDADE_CONVITE_HORAS = 72;
 const MS_POR_HORA = 60 * 60 * 1000;
 
-export type DadosConvite = { escritorioId: string; usuarioId: string };
-export type ConviteEmitido = { token: string; expiraEm: Date };
+export type DadosConvite = {
+  escritorioId: string;
+  usuarioId: string;
+  emitidoPor?: string;
+};
+export type ConviteEmitido = {
+  token: string;
+  expiraEm: Date;
+  conviteId: string;
+};
 
 const auditoria = new AuditoriaService();
 
 // Trava a linha do Usuario (FOR NO KEY UPDATE): duas emissoes para o mesmo usuario se serializam,
 // entao a segunda revoga o convite da primeira e sobra um so pendente.
-async function travarUsuario(
+export async function travarUsuario(
   tx: Tx,
   escritorioId: string,
   usuarioId: string,
@@ -33,7 +41,7 @@ export async function gravarConvite(
   dados: DadosConvite,
   agora: Date,
 ): Promise<ConviteEmitido> {
-  const { escritorioId, usuarioId } = dados;
+  const { escritorioId, usuarioId, emitidoPor } = dados;
   await travarUsuario(tx, escritorioId, usuarioId);
   const pendente = await tx.usuario.findFirst({
     where: { id: usuarioId, escritorioId, ativo: false },
@@ -49,15 +57,21 @@ export async function gravarConvite(
     agora.getTime() + VALIDADE_CONVITE_HORAS * MS_POR_HORA,
   );
   const { id } = await tx.conviteUsuario.create({
-    data: { escritorioId, usuarioId, hashToken: hash, expiraEm },
+    data: {
+      escritorioId,
+      usuarioId,
+      hashToken: hash,
+      expiraEm,
+      criadoEm: agora,
+    },
     select: { id: true },
   });
   await auditoria.registrar(
     tx,
-    { escritorioId, usuarioId: null },
+    { escritorioId, usuarioId: emitidoPor ?? null },
     'EMITIU_CONVITE',
     'ConviteUsuario',
     id,
   );
-  return { token, expiraEm };
+  return { token, expiraEm, conviteId: id };
 }

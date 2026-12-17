@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import { CUSTO_BCRYPT } from '../auth/auth.service';
 import {
   criarEscritorio,
+  lerOpcoesCriar,
   criarEscritorioComConvite,
   descreverErro,
   ErroDeUso,
@@ -264,6 +265,7 @@ describe('criarEscritorioComConvite (terminal sem senha)', () => {
       usuarioId: 'u1',
       modulos: ['PESSOAS', 'ADMISSAO', 'FERIAS', 'PONTO'] as const,
       token: 'tok-de-teste-com-vinte-chars',
+      conviteId: 'c1',
       expiraEm: new Date('2026-12-19T12:00:00.000Z'),
     };
     const saida = formatarSaida(criado, 'https://app.exemplo.test/');
@@ -282,6 +284,7 @@ describe('criarEscritorioComConvite (terminal sem senha)', () => {
       usuarioId: 'u1',
       modulos: [] as const,
       token: 'tok',
+      conviteId: 'c1',
       expiraEm: new Date('2026-12-19T12:00:00.000Z'),
     };
     expect(formatarSaida(criado)).toContain('convite=/convite/tok\n');
@@ -318,5 +321,24 @@ describe('criarEscritorioComConvite (terminal sem senha)', () => {
     ).catch((e: unknown) => e);
     expect(descreverErro(erro)).toBe('e-mail invalido');
     expect(transacao).not.toHaveBeenCalled();
+  });
+});
+
+describe('--enviar no escritorio:criar', () => {
+  it('lerOpcoesCriar tira --enviar antes dos pares campo/valor', () => {
+    const { entrada, enviar } = lerOpcoesCriar([...ARGS, '--enviar']);
+    expect(enviar).toBe(true);
+    expect(entrada.nome).toBe('Escritorio Teste');
+    expect(lerOpcoesCriar(ARGS).enviar).toBe(false);
+  });
+
+  it('--enviar sem PRAXIS_RH_URL_APP: recusa antes de gravar, sem eco', async () => {
+    const erro: unknown = await executar([...ARGS, '--enviar'], {
+      DATABASE_URL_OWNER,
+    }).catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(ErroDeUso);
+    expect((erro as Error).message).toBe(
+      'PRAXIS_RH_URL_APP ausente (necessaria para --enviar)',
+    );
   });
 });

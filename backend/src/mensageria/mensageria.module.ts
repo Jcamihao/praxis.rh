@@ -3,11 +3,8 @@ import { AuditoriaModule } from '../auditoria/auditoria.module';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
 import { MensagensController } from './mensagens.controller';
 import { MensagensService } from './mensagens.service';
-import {
-  ResendTransporte,
-  TRANSPORTE_EMAIL,
-  TransporteDesligado,
-} from './transporte';
+import { criarTransporteDoEnv } from '../ferramentas/transporte-do-env';
+import { TRANSPORTE_EMAIL } from './transporte';
 
 // Mensageria (e-mail transacional via Resend; design 2026-12-07). Transporte decidido por env:
 // sem PRAXIS_RH_RESEND_API_KEY nada quebra — as mensagens aguardam em FILA (com erro legivel) e
@@ -23,18 +20,9 @@ const relogioDoSistema = (): Date => new Date();
     { provide: 'RELOGIO', useValue: relogioDoSistema },
     {
       provide: TRANSPORTE_EMAIL,
-      useFactory: () => {
-        const apiKey = process.env.PRAXIS_RH_RESEND_API_KEY;
-        if (!apiKey) return new TransporteDesligado();
-        return new ResendTransporte({
-          url:
-            process.env.PRAXIS_RH_RESEND_URL ?? 'https://api.resend.com/emails',
-          apiKey,
-          de: process.env.PRAXIS_RH_MENSAGERIA_DE ?? 'no-reply@praxishq.com.br',
-        });
-      },
+      useFactory: () => criarTransporteDoEnv(process.env),
     },
   ],
-  exports: [MensagensService],
+  exports: [MensagensService, TRANSPORTE_EMAIL],
 })
 export class MensageriaModule {}
