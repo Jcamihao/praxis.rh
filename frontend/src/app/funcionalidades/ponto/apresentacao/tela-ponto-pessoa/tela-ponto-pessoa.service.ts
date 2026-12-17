@@ -15,6 +15,8 @@ import {
   SalvarJornadaPontoUseCase,
 } from '../../aplicacao/configuracao-ponto.use-cases';
 import { montarLinhasMes } from '../../dominio/mes-ponto';
+import { avisoAjusteTardio } from '../../dominio/folha-ponto';
+import type { MarcacaoGravada } from '../../dominio/ponto';
 import {
   mesAtualSaoPaulo,
   somarMes,
@@ -105,10 +107,10 @@ export class TelaPontoPessoaService {
     }
   }
 
-  /** Executa uma escrita, recarrega o mês e avisa; erros do formulário ficam em erroForm. */
+  /** Executa uma escrita, recarrega o mês e avisa; erros do formulário ficam em erroForm. O texto de sucesso pode ler o recibo da ação (ex.: tardia). */
   async executar(
     acao: () => Promise<unknown>,
-    sucesso: string,
+    sucesso: string | ((recibo: unknown) => string),
     padrao: string,
     desfazer: (() => void) | null = null,
   ): Promise<boolean> {
@@ -116,9 +118,12 @@ export class TelaPontoPessoaService {
     this.ocupado.set(true);
     this.erroForm.set(null);
     try {
-      await acao();
+      const recibo = await acao();
       await this.atualizar();
-      this.mostrarToast(sucesso, desfazer);
+      this.mostrarToast(
+        typeof sucesso === 'function' ? sucesso(recibo) : sucesso,
+        desfazer,
+      );
       return true;
     } catch (falha) {
       this.erroForm.set(mensagemDeFalha(falha, padrao));
@@ -145,7 +150,9 @@ export class TelaPontoPessoaService {
     if (!dia) return;
     const ok = await this.executar(
       () => this.gravar.executar(this.vinculoId(), dia, batidas),
-      'Batidas salvas.',
+      (recibo) =>
+        avisoAjusteTardio(recibo as MarcacaoGravada | null) ??
+        'Batidas salvas.',
       'Não deu para salvar as batidas. Tente de novo.',
     );
     if (ok) this.diaParaAjustar.set(null);

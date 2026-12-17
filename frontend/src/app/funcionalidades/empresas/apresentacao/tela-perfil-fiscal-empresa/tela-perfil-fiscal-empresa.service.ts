@@ -22,9 +22,10 @@ export class TelaPerfilFiscalEmpresaService {
   private readonly obterEmpresa = inject(ObterEmpresaUseCase);
   private readonly listarConvencoes = inject(ListarConvencoesFolhaUseCase);
   private readonly salvarPerfil = inject(SalvarPerfilFiscalUseCase);
+  private readonly sessao = inject(SessaoStore);
   private empresaId = '';
 
-  readonly podeEditar = inject(SessaoStore).ehAdmin;
+  readonly podeEditar = this.sessao.ehAdmin;
   readonly empresa = signal<Empresa | null>(null);
   readonly convencoes = signal<ConvencaoFolha[]>([]);
   readonly carregando = signal(true);
@@ -50,7 +51,7 @@ export class TelaPerfilFiscalEmpresaService {
     try {
       const [empresa, convencoes] = await Promise.all([
         this.obterEmpresa.executar(empresaId),
-        this.listarConvencoes.executar(empresaId),
+        this.convencoesDaFolha(empresaId),
       ]);
       const inicial = formularioDoPerfil(empresa.perfilContabil);
       this.empresa.set(empresa);
@@ -62,6 +63,21 @@ export class TelaPerfilFiscalEmpresaService {
       this.erroCarga.set(mensagemDaFalha(falha, FALHA_CARGA));
     } finally {
       this.carregando.set(false);
+    }
+  }
+
+  /**
+   * Convenções são acessório desta tela: sem o módulo FOLHA o servidor
+   * responde 403, e uma falha não pode derrubar o resto do perfil.
+   */
+  private async convencoesDaFolha(
+    empresaId: string,
+  ): Promise<ConvencaoFolha[]> {
+    if (!this.sessao.temModulo('FOLHA')) return [];
+    try {
+      return await this.listarConvencoes.executar(empresaId);
+    } catch {
+      return [];
     }
   }
 
@@ -80,11 +96,13 @@ export class TelaPerfilFiscalEmpresaService {
     this.salvando.set(true);
     this.erro.set(null);
     try {
-      const atual = this.formulario();
-      await this.salvarPerfil.executar(
+      const recibo = await this.salvarPerfil.executar(
         this.empresaId,
-        corpoDoFormulario(atual),
+        corpoDoFormulario(this.formulario()),
       );
+      // O recibo vem do banco: o FAP volta normalizado (ex.: "1.5000") e o formulário tem que mostrar isso.
+      const atual = formularioDoPerfil(recibo);
+      this.formulario.set(atual);
       this.salvos.set(atual);
       this.salvo.set(true);
     } catch (falha) {

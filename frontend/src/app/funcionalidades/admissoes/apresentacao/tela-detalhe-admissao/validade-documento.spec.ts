@@ -210,4 +210,52 @@ describe('TelaDetalheAdmissao: validade do documento', () => {
     );
     expect(el.textContent).not.toContain('documento nao aprovado');
   });
+
+  const errosTraduzidos: Array<[number, string, string]> = [
+    [400, 'validade invalida', 'Data inválida. Use dd/mm/aaaa.'],
+    [
+      400,
+      'validade anterior ao envio',
+      'A validade não pode ser anterior ao dia do envio.',
+    ],
+    [
+      400,
+      'validade alem de 20 anos',
+      'A validade pode ir no máximo a 20 anos à frente.',
+    ],
+    [422, 'documento sem arquivo', 'O documento ainda não tem arquivo.'],
+    [409, 'admissao cancelada', 'Esta admissão foi cancelada.'],
+  ];
+  it.each(errosTraduzidos)(
+    'erro %i "%s" do servidor vira a frase da tela',
+    async (_status, tecnica, frase) => {
+      definir.mockRejectedValue({ status: _status, mensagem: tecnica });
+      const { el, estabilizar, botao } = await montar([documento()]);
+      botao('Alterar validade')!.click();
+      await estabilizar();
+      (el.querySelector('form.validade-form') as HTMLFormElement).dispatchEvent(
+        new Event('submit'),
+      );
+      await estabilizar();
+      expect(el.querySelector('prax-aviso-erro')?.textContent).toContain(frase);
+      expect(el.textContent).not.toContain(tecnica);
+    },
+  );
+
+  it('400 fora do mapa mostra a mensagem do contrato, não a frase genérica', async () => {
+    definir.mockRejectedValue({
+      status: 400,
+      mensagem: 'validade obrigatoria',
+    });
+    const { el, estabilizar, botao } = await montar([documento()]);
+    botao('Alterar validade')!.click();
+    await estabilizar();
+    (el.querySelector('form.validade-form') as HTMLFormElement).dispatchEvent(
+      new Event('submit'),
+    );
+    await estabilizar();
+    expect(el.querySelector('prax-aviso-erro')?.textContent).toContain(
+      'validade obrigatoria',
+    );
+  });
 });

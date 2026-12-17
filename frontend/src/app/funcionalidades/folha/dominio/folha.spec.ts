@@ -11,6 +11,7 @@ import {
   passosDaCompetencia,
   reais,
   reaisComSinal,
+  rotuloVerba,
   type Competencia,
 } from './folha';
 
@@ -181,5 +182,87 @@ describe('carimbo de data', () => {
   it('usa o fuso do escritório, não o do navegador', () => {
     // 2026-12-03T19:40Z é 16:40 em São Paulo (UTC-3).
     expect(dataHoraCurta('2026-12-03T19:40:00.000Z')).toBe('03/12 às 16:40');
+  });
+});
+
+describe('rotuloVerba', () => {
+  const codigosDoCatalogo = [
+    'SALARIO_BASE',
+    'HE50',
+    'HE100',
+    'ADICIONAL_NOTURNO',
+    'INSALUBRIDADE',
+    'PERICULOSIDADE',
+    'DSR_HE',
+    'FERIAS',
+    'TERCO_FERIAS',
+    'ABONO_FERIAS',
+    'SALARIO_FAMILIA',
+    'AFASTAMENTO_EMPRESA',
+    'SALARIO_MATERNIDADE',
+    'INDENIZADO',
+    'INSS',
+    'IRRF',
+    'PENSAO',
+    'FALTA',
+    'DSR_FALTA',
+    'VT',
+    'BENEFICIO',
+    'ADIANTAMENTO',
+    'ESTORNO_FOLHA',
+    'DECIMO_1A_PARCELA',
+    'DECIMO_2A_PARCELA',
+    'DECIMO_PROPORCIONAL',
+    'DECIMO_INSS',
+    'DECIMO_IRRF',
+    'FERIAS_VENCIDAS',
+    'FERIAS_PROPORCIONAIS',
+    'AVISO_INDENIZADO',
+    'AVISO_DESCONTADO',
+    'SALDO_SALARIO',
+  ];
+  it('tem rótulo em português para toda verba do catálogo do servidor', () => {
+    for (const codigo of codigosDoCatalogo) {
+      // Fora do mapa o fallback devolve o código cru como código de exibição.
+      expect(rotuloVerba(codigo).codigo, codigo).not.toBe(codigo);
+    }
+  });
+
+  // Palavra por palavra iguais ao holerite-rotulos.ts do servidor (backend/src/folha).
+  it('bate com o catálogo do holerite do servidor nas 11 verbas novas', () => {
+    const esperado: Record<string, { codigo: string; descricao: string }> = {
+      ESTORNO_FOLHA: { codigo: 'ESTORNO', descricao: 'Estorno de folha' },
+      DECIMO_1A_PARCELA: {
+        codigo: 'DEC_1A',
+        descricao: '13º salário - 1ª parcela',
+      },
+      DECIMO_2A_PARCELA: {
+        codigo: 'DEC_2A',
+        descricao: '13º salário - 2ª parcela',
+      },
+      DECIMO_PROPORCIONAL: {
+        codigo: 'DEC_PROP',
+        descricao: '13º salário proporcional',
+      },
+      DECIMO_INSS: { codigo: 'DEC_INSS', descricao: 'INSS sobre 13º salário' },
+      DECIMO_IRRF: { codigo: 'DEC_IRRF', descricao: 'IRRF sobre 13º salário' },
+      FERIAS_VENCIDAS: { codigo: 'FER_VENC', descricao: 'Férias vencidas' },
+      FERIAS_PROPORCIONAIS: {
+        codigo: 'FER_PROP',
+        descricao: 'Férias proporcionais',
+      },
+      AVISO_INDENIZADO: {
+        codigo: 'AVISO_IND',
+        descricao: 'Aviso prévio indenizado',
+      },
+      AVISO_DESCONTADO: {
+        codigo: 'AVISO_DESC',
+        descricao: 'Aviso prévio descontado',
+      },
+      SALDO_SALARIO: { codigo: 'SALDO_SAL', descricao: 'Saldo de salário' },
+    };
+    for (const [chave, rotulo] of Object.entries(esperado)) {
+      expect(rotuloVerba(chave), chave).toEqual(rotulo);
+    }
   });
 });

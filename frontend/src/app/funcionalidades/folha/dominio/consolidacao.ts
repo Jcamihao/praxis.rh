@@ -56,6 +56,11 @@ export function cartaoDaPessoa(
   empresaNome: string,
 ): CartaoConferencia {
   const { dados } = consolidacao;
+  // Dado antigo pode ter sido gravado antes dos campos de destino das horas: ausente conta como zero.
+  const compensadasMinutos = dados.horasCompensadasMinutos ?? 0;
+  const excedentesMinutos = dados.horasExcedentesMinutos ?? 0;
+  const acimaDoTetoMinutos = dados.minutosHeAcimaDoTeto ?? 0;
+  const ajustesTardios = dados.ajustesTardios ?? 0;
   const funcao = [pessoa?.cargo ?? '', empresaNome]
     .filter((parte) => parte !== '')
     .join(' · ');
@@ -63,10 +68,10 @@ export function cartaoDaPessoa(
     vinculoId: consolidacao.vinculoId,
     nome: pessoa?.nome ?? '—',
     funcao,
-    compensadas: horaMinutoDeMinutos(dados.horasCompensadasMinutos),
-    excedentes: horaMinutoDeMinutos(dados.horasExcedentesMinutos),
-    acimaDoTeto: horaMinutoDeMinutos(dados.minutosHeAcimaDoTeto),
-    temAcimaDoTeto: dados.minutosHeAcimaDoTeto > 0,
-    ajustesTardios: diasDeAjusteTardio(dados.ajustesTardios),
+    compensadas: horaMinutoDeMinutos(compensadasMinutos),
+    excedentes: horaMinutoDeMinutos(excedentesMinutos),
+    acimaDoTeto: horaMinutoDeMinutos(acimaDoTetoMinutos),
+    temAcimaDoTeto: acimaDoTetoMinutos > 0,
+    ajustesTardios: diasDeAjusteTardio(ajustesTardios),
   };
 }

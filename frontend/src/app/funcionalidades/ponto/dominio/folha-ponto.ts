@@ -37,7 +37,7 @@ export type VisaoFolhaPonto = {
   };
 };
 
-/** Mensagem do backend quando a folha ainda não consolidou o mês do vínculo (404). */
+/** Mensagem do backend quando o vínculo não tem registro de ponto no mês pedido (404; a leitura é calculada na hora, não depende de consolidar). */
 export const MENSAGEM_SEM_REGISTRO_NO_PERIODO =
   'vinculo sem registro no periodo';
 
@@ -60,6 +60,18 @@ export function formatarSaldoHoraMinuto(minutos: number): string {
 /** "AAAA-MM" para "MM/AAAA", como no texto do ajuste tardio: 2026-11 vira 11/2026. */
 export function mesComBarra(mes: string): string {
   return `${mes.slice(5, 7)}/${mes.slice(0, 4)}`;
+}
+
+/**
+ * Aviso U3/A6 quando o recibo da marcação (PUT ou DELETE) vem com `tardia`:
+ * o dia caiu em competência FECHADA; a folha não muda, o acerto é por estorno.
+ */
+export function avisoAjusteTardio(
+  recibo: { tardia?: string | null } | null | undefined,
+): string | null {
+  const tardia = recibo?.tardia;
+  if (!tardia) return null;
+  return `Ajuste registrado como tardio em ${mesComBarra(tardia)}. A folha fechada não muda; acerte por estorno.`;
 }
 
 /** Seletor de mês da leitura: anterior, atual e seguinte, com o nome do mês capitalizado. */

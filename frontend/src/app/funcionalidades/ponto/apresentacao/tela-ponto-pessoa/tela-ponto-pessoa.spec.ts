@@ -1,3 +1,4 @@
+import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import {
   ActivatedRoute,
@@ -11,6 +12,7 @@ import {
   CarregarPontoPessoaUseCase,
   type PainelPontoPessoa,
 } from '../../aplicacao/carregar-ponto-pessoa.use-case';
+import { RepositorioPonto } from '../../aplicacao/repositorio-ponto';
 import {
   ApagarAjusteBancoUseCase,
   CriarAjusteBancoUseCase,
@@ -136,6 +138,11 @@ describe('TelaPontoPessoa', () => {
         usar(SalvarJornadaPontoUseCase, salvarJornada),
         usar(CriarAjusteBancoUseCase, criarAjuste),
         usar(ApagarAjusteBancoUseCase, apagarAjuste),
+        // A seção "Como a folha vê este mês" monta o caso de uso real no próprio
+        // injector: sem perfil, ela não dispara nada, mas precisa de HttpClient e
+        // da porta do ponto resolvidas.
+        provideHttpClient(),
+        { provide: RepositorioPonto, useValue: {} },
       ],
     });
   });
@@ -200,6 +207,25 @@ describe('TelaPontoPessoa', () => {
     expect(carregar).toHaveBeenCalledTimes(2);
     expect(elemento.querySelector('[role="dialog"]')).toBeNull();
     expect(elemento.textContent).toContain('Batidas salvas.');
+  });
+
+  it('tardia no recibo troca o toast pelo aviso do estorno', async () => {
+    carregar.mockResolvedValue(painel());
+    gravar.mockResolvedValue({ tardia: '2026-11' });
+    const { fixture, elemento, botao, digitar } = await montar();
+    elemento.querySelector<HTMLButtonElement>('button.ajustar')?.click();
+    fixture.detectChanges();
+    digitar('#batida-entrada', '0900');
+    digitar('#batida-saidaIntervalo', '1200');
+    digitar('#batida-retorno', '1300');
+    digitar('#batida-saida', '1800');
+    botao('Salvar batidas')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(elemento.textContent).toContain(
+      'Ajuste registrado como tardio em 11/2026. A folha fechada não muda; acerte por estorno.',
+    );
+    expect(elemento.textContent).not.toContain('Batidas salvas.');
   });
 
   it('Banco de horas: mostra saldo e ajustes e valida o novo ajuste antes da API', async () => {

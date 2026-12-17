@@ -112,4 +112,17 @@ describe('SecaoFolhaEmpresas', () => {
     expect(elemento.querySelector('.linha')).toBeNull();
     expect(elemento.textContent).not.toContain('Regra em validação');
   });
+
+  it('Criar e Abrir levam ao /folha com a empresa da linha na consulta', () => {
+    const elemento = montar(folhaDoDesign);
+    const acoes = [...elemento.querySelectorAll<HTMLAnchorElement>('a.acao')];
+    const abrir = acoes.find((a) => a.textContent?.trim() === 'Abrir')!;
+    const criar = acoes.find((a) => a.textContent?.trim() === 'Criar')!;
+    expect(abrir.getAttribute('href')).toContain(
+      'empresaClienteId=Acme%20Pessoas%20Ltda',
+    );
+    expect(criar.getAttribute('href')).toContain(
+      'empresaClienteId=Studio%20Forma%20Arquitetura%20Ltda.',
+    );
+  });
 });

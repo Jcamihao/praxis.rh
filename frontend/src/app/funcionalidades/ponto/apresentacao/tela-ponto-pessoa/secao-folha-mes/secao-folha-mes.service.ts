@@ -25,7 +25,7 @@ export class SecaoFolhaMesService {
   readonly mes = signal('');
   readonly carregando = signal(false);
   readonly erro = signal<string | null>(null);
-  /** A folha ainda não consolidou este mês para o vínculo (404 com a mensagem do contrato). */
+  /** Vínculo sem registro de ponto no mês (404 com a mensagem do contrato): não é falha, é o vazio. */
   readonly semLeitura = signal(false);
   readonly leitura = signal<LeituraFolhaMes | null>(null);
 
@@ -76,8 +76,6 @@ export class SecaoFolhaMesService {
         erro.mensagem === MENSAGEM_SEM_REGISTRO_NO_PERIODO
       ) {
         this.semLeitura.set(true);
-      } else if (erro?.status === 403) {
-        this.erro.set('Só administradores.');
       } else {
         this.erro.set(
           mensagemDeErro(

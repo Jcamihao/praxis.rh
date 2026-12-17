@@ -14,6 +14,9 @@
     @if (servico.aviso(); as texto) {
       <p class="aviso-acao" role="status">{{ texto }}</p>
     }
+    @if (servico.avisoIlegiveis(); as texto) {
+      <p class="aviso-acao" role="status">{{ texto }}</p>
+    }
     @if (servico.falha(); as falha) {
       <div class="falha" role="alert">
         <p><prax-icone nome="alerta" />{{ falha.texto }}</p>

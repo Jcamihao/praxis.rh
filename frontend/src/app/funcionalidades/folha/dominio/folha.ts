@@ -123,6 +123,35 @@ const ROTULOS_VERBA: Record<string, { codigo: string; descricao: string }> = {
   FALTA: { codigo: '940', descricao: 'Falta' },
   DSR_FALTA: { codigo: '941', descricao: 'DSR sobre falta' },
   BENEFICIO: { codigo: '950', descricao: 'Benefício' },
+  ESTORNO_FOLHA: { codigo: 'ESTORNO', descricao: 'Estorno de folha' },
+  DECIMO_1A_PARCELA: {
+    codigo: 'DEC_1A',
+    descricao: '13º salário - 1ª parcela',
+  },
+  DECIMO_2A_PARCELA: {
+    codigo: 'DEC_2A',
+    descricao: '13º salário - 2ª parcela',
+  },
+  DECIMO_PROPORCIONAL: {
+    codigo: 'DEC_PROP',
+    descricao: '13º salário proporcional',
+  },
+  DECIMO_INSS: { codigo: 'DEC_INSS', descricao: 'INSS sobre 13º salário' },
+  DECIMO_IRRF: { codigo: 'DEC_IRRF', descricao: 'IRRF sobre 13º salário' },
+  FERIAS_VENCIDAS: { codigo: 'FER_VENC', descricao: 'Férias vencidas' },
+  FERIAS_PROPORCIONAIS: {
+    codigo: 'FER_PROP',
+    descricao: 'Férias proporcionais',
+  },
+  AVISO_INDENIZADO: {
+    codigo: 'AVISO_IND',
+    descricao: 'Aviso prévio indenizado',
+  },
+  AVISO_DESCONTADO: {
+    codigo: 'AVISO_DESC',
+    descricao: 'Aviso prévio descontado',
+  },
+  SALDO_SALARIO: { codigo: 'SALDO_SAL', descricao: 'Saldo de salário' },
 };
 
 export function rotuloEstado(estado: EstadoCompetencia): string {
