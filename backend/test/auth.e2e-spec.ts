@@ -253,7 +253,9 @@ describe('guards de acesso', () => {
       '/auth/renovar',
       '/publico/admissao',
       '/publico/admissao/dados',
+      '/publico/admissao/dados-folha',
       '/publico/admissao/documentos/:tipo',
+      '/publico/convite/aceitar',
       '/saude',
     ]);
   });

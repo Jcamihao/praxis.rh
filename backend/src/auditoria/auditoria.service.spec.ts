@@ -34,6 +34,8 @@ describe('listas de auditoria', () => {
       'REGISTROU',
       'EXCECAO',
       'ASSINOU',
+      'EMITIU_CONVITE',
+      'ACEITOU_CONVITE',
     ]);
     expect([...RECURSOS]).toEqual([
       'Escritorio',
@@ -75,6 +77,7 @@ describe('listas de auditoria', () => {
       'AvisoPrevio',
       'FolhaCandidato',
       'ConfigPontoExcecao',
+      'ConviteUsuario',
     ]);
   });
 });

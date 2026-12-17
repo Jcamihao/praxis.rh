@@ -28,7 +28,6 @@ O backend nao le `.env` sozinho. Copie `backend/.env.example` para `backend/.env
 - `PRAXIS_RH_MASTER_KEY`, `PRAXIS_RH_MASTER_KEYS`, `PRAXIS_RH_MASTER_KEY_ATUAL`: chave mestra da cifra (ou chaveiro com rotacao).
 - `PRAXIS_RH_JWT_SECRET`: segredo do JWT.
 - `PRAXIS_RH_ORIGENS`: origens do front, separadas por virgula.
-- `PRAXIS_RH_ADMIN_SENHA`: senha do primeiro admin, so para o comando de criar escritorio.
 - `PRAXIS_RH_PERMITE_SEGREDO_DE_TESTE`: so para testes automatizados. Nunca em producao.
 - `PRAXIS_RH_ARMAZENAMENTO`: `postgres` (padrao, bytes na tabela `Arquivo`) ou `minio` (bytes cifrados no bucket).
 - Limitacao aceita: cada modo le so o que ele mesmo gravou. Trocar `PRAXIS_RH_ARMAZENAMENTO` exige reenvio dos documentos (hoje so ha dado ficticio).
@@ -50,12 +49,10 @@ Nao existe cadastro publico de escritorio: a criacao e so por linha de comando, 
 
 ```
 npm run build
-read -rs PRAXIS_RH_ADMIN_SENHA && export PRAXIS_RH_ADMIN_SENHA
 npm run escritorio:criar -- --nome "Nome do escritorio" --email "admin@exemplo.com" --nome-admin "Nome do admin"
-unset PRAXIS_RH_ADMIN_SENHA
 ```
 
-A senha entra pela variavel de ambiente (nunca por argumento, para nao ir ao historico do shell). O comando imprime so os ids. Se o e-mail ja existir, nada e criado.
+O comando mostra no terminal um link de convite de uso unico (valido por 72 horas). A pagina de aceite ainda nao existe no front (fatia 4): ate la o aceite e por `POST /publico/convite/aceitar` com o corpo `{token, senha}`. Se o e-mail ja existir, nada e criado.
 
 ## Rotas do R1
 

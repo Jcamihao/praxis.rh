@@ -64,7 +64,7 @@ Rodada (banco novo a cada uma; portas 5437, 3210 e 3200 precisam estar livres):
 1. Build: `npm run build` no `backend/` (gera `dist/main.js`) e `npx ng build` aqui (o `angular.json` já usa `baseHref` `/`).
 2. Postgres descartável: `docker run -d --rm --name praxis-rh-e2e-pg --memory 384m --cpus 0.5 -e POSTGRES_PASSWORD=<gerada> -p 127.0.0.1:5437:5432 -v <raiz>/docker/initdb:/docker-entrypoint-initdb.d:ro postgres:16-alpine`.
 3. Migrations, no `backend/`: `DATABASE_URL=<papel app> DATABASE_URL_OWNER=<papel owner> npx prisma migrate deploy`.
-4. Escritório e ADMIN: `PRAXIS_RH_ADMIN_SENHA=<gerada> DATABASE_URL_OWNER=<owner> node dist/ferramentas/criar-escritorio.js --nome "..." --email "..." --nome-admin "..."`.
+4. Escritório e ADMIN: `DATABASE_URL_OWNER=<owner> node dist/ferramentas/criar-escritorio.js --nome "..." --email "..." --nome-admin "..."`. Mostra um convite de uso único (72 horas); o aceite é por `POST /publico/convite/aceitar` com `{token, senha}` (a tela vem na fatia 4).
 5. ANALISTA: não há comando nem rota para criar usuário não-admin. A rodada insere a linha direto na
    tabela `Usuario` (papel `ANALISTA`, hash bcrypt custo 12) como superusuário do contêiner descartável.
 6. Nest: `PORT=3210 PRAXIS_RH_ORIGENS=http://127.0.0.1:3200 DATABASE_URL=<app> DATABASE_URL_OWNER=<owner> PRAXIS_RH_MASTER_KEY=<npm run -s chave:gerar> PRAXIS_RH_JWT_SECRET=<openssl rand -base64 48> node dist/main.js`.

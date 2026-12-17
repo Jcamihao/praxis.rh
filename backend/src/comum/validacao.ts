@@ -9,15 +9,21 @@ export function normalizarEmail(valor: unknown): string {
 export const EMAIL_FORMATO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Tamanho em BYTES UTF-8 (o bcrypt so usa os primeiros 72 bytes, nao 72 caracteres).
+export const tamanhoEmBytesEntre = (
+  valor: unknown,
+  min: number,
+  max: number,
+): valor is string => {
+  if (typeof valor !== 'string') return false;
+  const n = Buffer.byteLength(valor, 'utf8');
+  return n >= min && n <= max;
+};
+
 export const Bytes = (min: number, max: number) =>
   ValidateBy({
     name: 'bytes',
     validator: {
-      validate: (v: unknown) => {
-        if (typeof v !== 'string') return false;
-        const n = Buffer.byteLength(v, 'utf8');
-        return n >= min && n <= max;
-      },
+      validate: (v: unknown) => tamanhoEmBytesEntre(v, min, max),
       defaultMessage: (a) => `${a?.property} deve ter de ${min} a ${max} bytes`,
     },
   });

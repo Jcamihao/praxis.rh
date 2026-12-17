@@ -17,5 +17,6 @@ import { TriagemUploadGuard } from './triagem-upload.guard';
   ],
   controllers: [PublicoController],
   providers: [AdmissaoPublicaService, LimiteCandidato, TriagemUploadGuard],
+  exports: [LimiteCandidato],
 })
 export class PublicoModule {}
