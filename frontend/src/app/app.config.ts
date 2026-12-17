@@ -56,6 +56,10 @@ import { RepositorioExportacaoFolha } from './funcionalidades/folha/aplicacao/re
 import { RepositorioExportacaoFolhaHttp } from './funcionalidades/folha/infra/repositorio-exportacao-folha.http';
 import { RepositorioLembretes } from './funcionalidades/lembretes/aplicacao/repositorio-lembretes';
 import { RepositorioLembretesHttp } from './funcionalidades/lembretes/infra/repositorio-lembretes.http';
+import { RepositorioUsuarios } from './funcionalidades/usuarios/aplicacao/repositorio-usuarios';
+import { RepositorioUsuariosHttp } from './funcionalidades/usuarios/infra/repositorio-usuarios.http';
+import { RepositorioConvite } from './funcionalidades/convite/aplicacao/repositorio-convite';
+import { RepositorioConviteHttp } from './funcionalidades/convite/infra/repositorio-convite.http';
 
 // A ordem importa: erro é o mais externo (normaliza por último), sessão vê o
 // 401 cru antes da normalização e o CSRF roda em cada tentativa (inclusive a
@@ -88,6 +92,8 @@ export const appConfig: ApplicationConfig = {
     { provide: RepositorioAusencias, useClass: RepositorioAusenciasHttp },
     { provide: RepositorioPonto, useClass: RepositorioPontoHttp },
     { provide: RepositorioLembretes, useClass: RepositorioLembretesHttp },
+    { provide: RepositorioUsuarios, useClass: RepositorioUsuariosHttp },
+    { provide: RepositorioConvite, useClass: RepositorioConviteHttp },
     { provide: RepositorioFolha, useClass: RepositorioFolhaHttp },
     { provide: RepositorioMestreFolha, useClass: RepositorioMestreFolhaHttp },
     {

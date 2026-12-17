@@ -290,6 +290,11 @@
           (click)="fecharMenu()"
           ><prax-icone nome="bell-ring" />Lembretes</a
         >
+        @if (sessao.ehAdmin()) {
+          <a routerLink="/usuarios" role="menuitem" (click)="fecharMenu()"
+            ><prax-icone nome="user-plus" />Usuários</a
+          >
+        }
         @if (sessao.ehAdmin() && sessao.temModulo('ADMISSAO')) {
           <a routerLink="/configuracoes" role="menuitem" (click)="fecharMenu()"
             ><prax-icone nome="settings" />Configurações</a
