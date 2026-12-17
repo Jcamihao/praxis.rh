@@ -78,6 +78,8 @@ describe('listas de auditoria', () => {
       'AvisoPrevio',
       'FolhaCandidato',
       'ConfigPontoExcecao',
+      'ObrigacaoCalendario',
+      'IndicadorMes',
       'ConviteUsuario',
     ]);
   });
