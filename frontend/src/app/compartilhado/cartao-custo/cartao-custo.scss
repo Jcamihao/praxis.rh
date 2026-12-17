@@ -1,0 +1,53 @@
+:host {
+  display: block;
+}
+
+.cartao {
+  padding: 24px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--prax-texto-3);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.valor {
+  margin: 12px 0 0;
+  font-family: var(--prax-fonte-titulo);
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.rotulo {
+  margin: 4px 0 0;
+  color: var(--prax-texto-2);
+  font-size: 14px;
+}
+
+.faixa-parcial {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 12px 16px;
+  border-radius: var(--prax-raio-aviso);
+  background: var(--pastel-yellow);
+  color: var(--prax-preto);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+prax-icone {
+  flex: none;
+  font-size: 16px;
+}

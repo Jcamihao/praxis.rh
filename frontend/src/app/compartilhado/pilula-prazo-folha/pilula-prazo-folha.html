@@ -1,0 +1,8 @@
+@switch (variante()) {
+  @case ('atrasada') {
+    <span class="atrasada"><prax-icone nome="ponto" />{{ texto() }}</span>
+  }
+  @case ('sem-competencia') {
+    <prax-pilula-dp rotulo="Sem competência" tom="branco" forma="anel" />
+  }
+}

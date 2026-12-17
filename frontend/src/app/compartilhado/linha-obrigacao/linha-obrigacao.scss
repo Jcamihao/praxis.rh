@@ -1,0 +1,49 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--prax-apoio-2);
+}
+
+.texto {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.rotulo {
+  margin: 0;
+  font-family: var(--prax-fonte-titulo);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.prazo {
+  margin: 2px 0 0;
+  color: var(--prax-cinza);
+  font-size: 13px;
+}
+
+.coluna {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cabecalho,
+.era {
+  color: var(--prax-cinza);
+  font-size: 12px;
+}
+
+.data {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.selo {
+  display: flex;
+}
