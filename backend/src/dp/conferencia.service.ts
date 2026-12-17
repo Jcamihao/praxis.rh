@@ -27,6 +27,7 @@ import {
 } from './regras/prazos';
 import { competenciaValida } from './regras/calendario';
 import {
+  JANELA_DESLIGAMENTOS_DIAS,
   montarChecagens,
   resumirChecagens,
   type Checagem,
@@ -34,8 +35,6 @@ import {
 } from './regras/conferencia';
 import { RELOGIO, type Relogio } from './relogio';
 
-// 30 dias cobrem o atrasado (que interessa) sem arrastar historia velha para o scorecard.
-const JANELA_DESLIGAMENTOS_DIAS = 30;
 const JANELA_ATRASADO_DIAS = 30;
 const STATUS_DOCUMENTO_VENCIVEL = 'APROVADO';
 const MESES_PADRAO = 12;
