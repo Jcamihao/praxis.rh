@@ -37,7 +37,7 @@ export type VisaoFolhaPonto = {
   };
 };
 
-/** Mensagem do backend quando a folha ainda não consolidou o mês do vínculo (404). */
+/** Mensagem do backend quando o vínculo não tem registro de ponto no mês pedido (404; a leitura é calculada na hora, não depende de consolidar). */
 export const MENSAGEM_SEM_REGISTRO_NO_PERIODO =
   'vinculo sem registro no periodo';
 
