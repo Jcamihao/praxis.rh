@@ -12,6 +12,11 @@ export type AusenciaDeOrigem = { id: string; inicio: string; fim: string };
 
 export const LIMITE_ORIGENS_POR_VERBA = 100;
 
+// origens: JSON da linha gravada. Ausente ou NULL (linha antiga) vira lista vazia.
+export function lerOrigens(valor: unknown): OrigemVerba[] {
+  return Array.isArray(valor) ? (valor as OrigemVerba[]) : [];
+}
+
 type AusenciaDoLote = AusenciaDeOrigem & { tipo: string };
 
 // Ferias do proprio vinculo, so o id e o periodo (sem especie, abono ou outros dados).
