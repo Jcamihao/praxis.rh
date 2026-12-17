@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import type { ErroApi } from '../../../../nucleo/http/erro-api';
 import { mensagemDeErro } from '../../../../compartilhado/mensagem-erro';
+import { traduzirMensagemServidor } from '../../../../compartilhado/mensagem-servidor';
 import { hojeIsoSaoPaulo } from '../../../../compartilhado/dominio/data-sao-paulo';
 import {
   ApagarLembreteUseCase,
@@ -279,9 +280,13 @@ export class TelaLembretesService {
 
   // Apagar
 
+  /** 409 "veio de uma sugestao": o diálogo troca o Apagar pelo Concluir. */
+  readonly apagarVirouConcluir = signal(false);
+
   pedirApagar(item: Lembrete): void {
     this.erroApagar.set(null);
     this.negadoApagar.set(false);
+    this.apagarVirouConcluir.set(false);
     this.paraApagar.set(item);
   }
 
@@ -289,6 +294,7 @@ export class TelaLembretesService {
     if (this.apagando()) return;
     this.paraApagar.set(null);
     this.negadoApagar.set(false);
+    this.apagarVirouConcluir.set(false);
   }
 
   async confirmarApagar(): Promise<void> {
@@ -302,8 +308,15 @@ export class TelaLembretesService {
       await this.atualizar();
       this.mostrarToast('Lembrete apagado.');
     } catch (falha) {
-      if ((falha as Partial<ErroApi> | null)?.status === 403) {
+      const erro = falha as Partial<ErroApi> | null;
+      if (erro?.status === 403) {
         this.negadoApagar.set(true);
+      } else if (erro?.status === 409) {
+        this.apagarVirouConcluir.set(true);
+        this.erroApagar.set(
+          (erro.mensagem && traduzirMensagemServidor(erro.mensagem)?.frase) ||
+            'Não deu para apagar o lembrete. Tente de novo.',
+        );
       } else {
         this.erroApagar.set(
           mensagemDeErro(
