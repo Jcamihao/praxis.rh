@@ -11,6 +11,8 @@ export interface OrigemLista {
   readonly rotulo: string;
   /** Rota do link; null quando a origem não tem tela para abrir (vira texto). */
   readonly rota: readonly unknown[] | null;
+  /** Parâmetros de consulta do link (ex.: mes do Ponto). Opcional. */
+  readonly consulta?: Readonly<Record<string, string>> | null;
 }
 
 /** Lista "De onde vem": links de 44 px. Mostra as origens recebidas e "… e mais N" quando o total é maior. */
@@ -30,6 +32,7 @@ export class ListaOrigens {
     this.origens().map((origem) => ({
       rotulo: origem.rotulo,
       rota: origem.rota ? [...origem.rota] : null,
+      consulta: origem.consulta ?? null,
     })),
   );
   protected readonly restantes = computed(() =>

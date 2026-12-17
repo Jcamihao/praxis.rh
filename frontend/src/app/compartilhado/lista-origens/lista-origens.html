@@ -3,7 +3,9 @@
   @for (linha of linhas(); track $index) {
     <li>
       @if (linha.rota; as rota) {
-        <a [routerLink]="rota"><prax-icone nome="ponto" />{{ linha.rotulo }}</a>
+        <a [routerLink]="rota" [queryParams]="linha.consulta"
+          ><prax-icone nome="ponto" />{{ linha.rotulo }}</a
+        >
       } @else {
         <span class="texto"><prax-icone nome="ponto" />{{ linha.rotulo }}</span>
       }

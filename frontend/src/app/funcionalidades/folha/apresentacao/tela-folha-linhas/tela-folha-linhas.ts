@@ -3,6 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 import { Avatar } from '../../../../compartilhado/avatar/avatar';
 import { Icone } from '../../../../compartilhado/icone/icone';
+import { ListaOrigens } from '../../../../compartilhado/lista-origens/lista-origens';
 import type { LinhaComPessoa } from '../../aplicacao/carregar-linhas.use-case';
 import {
   incidenciaVerba,
@@ -18,7 +19,7 @@ import { TelaFolhaLinhasService } from './tela-folha-linhas.service';
 @Component({
   selector: 'prax-tela-folha-linhas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoErro, Avatar, CabecalhoFolha, Icone, RouterLink],
+  imports: [AvisoErro, Avatar, CabecalhoFolha, Icone, ListaOrigens, RouterLink],
   providers: [TelaFolhaLinhasService],
   templateUrl: './tela-folha-linhas.html',
   styleUrl: './tela-folha-linhas.scss',
