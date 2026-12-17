@@ -25,8 +25,8 @@ describe('PaginaLanding', () => {
     expect(ids).toEqual([
       '',
       'problema',
-      'modulos',
       'como-funciona',
+      'modulos',
       'em-breve',
       'seguranca',
       'perguntas',
