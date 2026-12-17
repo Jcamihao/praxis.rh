@@ -49,6 +49,14 @@ describe('RepositorioPendenciasDpHttp', () => {
     ]);
   });
 
+  it('lê os itens quando o servidor devolve o objeto com total e ilegíveis', async () => {
+    const pendente = ctx.repositorio.listar('SUGERIDA');
+    ctx.http
+      .expectOne((r) => r.url === '/lembretes/sugeridos')
+      .flush({ itens: [{ id: 'p2' }], total: 1, ilegiveis: 0 });
+    expect(await pendente).toEqual([{ id: 'p2' }]);
+  });
+
   it('aceitar e dispensar são POST sem corpo na rota da pendência', async () => {
     const aceitar = ctx.repositorio.aceitar('p1');
     const post = ctx.http.expectOne('/lembretes/sugeridos/p1/aceitar');

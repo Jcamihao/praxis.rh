@@ -195,4 +195,42 @@ describe('SugeridosDpService', () => {
     });
     expect(await primeira).toBe(true);
   });
+
+  it('aceite com resultado desconhecido: avisa que não confirmou e recarrega a lista', async () => {
+    aceitar.mockRejectedValue({ status: 0 });
+    const servico = await iniciar();
+    listar.mockClear();
+    expect(await servico.aceitar('x1')).toBe(false);
+    expect(servico.falha()).toEqual({
+      texto:
+        'Não confirmamos o aceite. Atualizamos a lista com o que está salvo.',
+      desconhecido: false,
+    });
+    expect(listar).toHaveBeenCalledTimes(4);
+  });
+
+  it('origens novas da folha têm rótulo e destino', async () => {
+    porEstado = {
+      SUGERIDA: [
+        pendencia({ id: 'a', origem: 'FOLHA_ATRASADA', vinculoId: null }),
+        pendencia({ id: 'b', origem: 'OBRIGACAO_VENCENDO', vinculoId: null }),
+        pendencia({ id: 'c', origem: 'OBRIGACAO_VENCENDO', vinculoId: 'v9' }),
+        pendencia({ id: 'd', origem: 'FOLHA_TETO_HE' }),
+      ],
+    };
+    const servico = await iniciar();
+    const cartoes = servico.sugeridas();
+    expect(cartoes.map((c) => c.rotuloOrigem)).toEqual([
+      'Folha atrasada',
+      'Obrigação vencendo',
+      'Obrigação vencendo',
+      'Horas extras acima do teto',
+    ]);
+    expect(cartoes.map((c) => c.destino?.rotulo)).toEqual([
+      'Ver competência',
+      'Ver folha',
+      'Ver ausência',
+      'Conferir na folha',
+    ]);
+  });
 });

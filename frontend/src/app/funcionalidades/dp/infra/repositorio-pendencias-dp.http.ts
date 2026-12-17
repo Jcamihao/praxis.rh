@@ -15,12 +15,15 @@ import { paramsDe } from './parametros-http';
 export class RepositorioPendenciasDpHttp extends RepositorioPendenciasDp {
   private readonly http = inject(HttpClient);
 
-  listar(estado: EstadoPendencia): Promise<PendenciaDto[]> {
-    return firstValueFrom(
-      this.http.get<PendenciaDto[]>('/lembretes/sugeridos', {
-        params: paramsDe({ estado }),
-      }),
+  /** O servidor devolve `{ itens, total, ilegiveis }`; aceita também a lista pura. */
+  async listar(estado: EstadoPendencia): Promise<PendenciaDto[]> {
+    const resposta = await firstValueFrom(
+      this.http.get<PendenciaDto[] | { itens: PendenciaDto[] }>(
+        '/lembretes/sugeridos',
+        { params: paramsDe({ estado }) },
+      ),
     );
+    return Array.isArray(resposta) ? resposta : resposta.itens;
   }
 
   aceitar(id: string): Promise<ReciboAceitePendencia> {
