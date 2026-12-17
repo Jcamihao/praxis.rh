@@ -67,6 +67,7 @@ export const RECURSOS = [
   'FolhaCandidato',
   'ConfigPontoExcecao',
   'ObrigacaoCalendario',
+  'IndicadorMes',
 ] as const;
 export type AcaoAuditoria = (typeof ACOES)[number];
 export type RecursoAuditado = (typeof RECURSOS)[number];

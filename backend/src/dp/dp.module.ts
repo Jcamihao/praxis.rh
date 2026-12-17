@@ -18,6 +18,8 @@ import { PgrController } from './pgr.controller';
 import { PgrService } from './pgr.service';
 import { CalendarioController } from './calendario.controller';
 import { CalendarioService } from './calendario.service';
+import { ConferenciaController } from './conferencia.controller';
+import { ConferenciaService } from './conferencia.service';
 import { relogioDoSistema, RELOGIO } from './relogio';
 
 // Modulo DP (departamento pessoal): motor de afastamentos e checklist de admissao, no padrao
@@ -35,6 +37,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     CatsController,
     PgrController,
     CalendarioController,
+    ConferenciaController,
   ],
   providers: [
     AfastamentosService,
@@ -45,6 +48,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     PgrService,
     ChecklistsService,
     CalendarioService,
+    ConferenciaService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
   exports: [AfastamentosService, AsoService],

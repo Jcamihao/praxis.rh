@@ -117,6 +117,8 @@ export async function apagarEscritorios(ids: string[]): Promise<void> {
       await tx.configPontoExcecao.deleteMany({ where: { escritorioId: id } });
       // Calendario de obrigacoes referencia Usuario e Empresa (RESTRICT): apaga antes dos dois.
       await tx.obrigacaoCalendario.deleteMany({ where: { escritorioId: id } });
+      // IndicadorMes (DP fase 3, bloco G): referencia Empresa, Usuario e Escritorio (RESTRICT): apaga antes deles.
+      await tx.indicadorMes.deleteMany({ where: { escritorioId: id } });
       await tx.usuario.deleteMany({ where: { escritorioId: id } });
       // Modulos: sem trigger; so o dono apaga (limpeza de teste), antes do escritorio (FK RESTRICT).
       await tx.moduloEscritorio.deleteMany({ where: { escritorioId: id } });

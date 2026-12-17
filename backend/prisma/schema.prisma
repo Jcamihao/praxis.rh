@@ -61,6 +61,7 @@ model Escritorio {
   checklistPassos           ChecklistPasso[]
   pontoExcecoes             ConfigPontoExcecao[]
   obrigacoesCalendario      ObrigacaoCalendario[]
+  indicadoresMes            IndicadorMes[]
 }
 
 model Usuario {
@@ -99,6 +100,7 @@ model Usuario {
   obrCalendarioSubstituto     ObrigacaoCalendario[]    @relation("ObrCalendarioSubstituto")
   obrCalendarioConferidoPor   ObrigacaoCalendario[]    @relation("ObrCalendarioConferidoPor")
   obrCalendarioTransmitidoPor ObrigacaoCalendario[]    @relation("ObrCalendarioTransmitidoPor")
+  indicadoresRegistrados      IndicadorMes[]           @relation("IndicadorMesUsuario")
   adiantamentosFolhaCriados   AdiantamentoFolha[]      @relation("AdiantamentoFolhaCriadoPor")
   decimoCriados               EventoDecimoTerceiro[]   @relation("EventoDecimoCriadoPor")
   afastamentosCriados         Afastamento[]            @relation("AfastamentoCriadoPor")
@@ -209,6 +211,7 @@ model EmpresaCliente {
   checklistParametros ChecklistParametro[]
   pontoExcecao        ConfigPontoExcecao?
   obrigacoesCalendario ObrigacaoCalendario[]
+  indicadoresMes      IndicadorMes[]
 
   @@unique([escritorioId, cnpj])
   @@unique([id, escritorioId])
@@ -624,6 +627,34 @@ model ObrigacaoCalendario {
 
   @@id([empresaClienteId, escritorioId, competencia, codigo])
   @@index([escritorioId, competencia])
+}
+
+// DP fase 3 (bloco G): retrato da conferencia gravado pelo escritorio (POST registro).
+// ReRegistrar a mesma competencia sobrescreve (o ultimo registro e o historico). Nao e
+// imutavel: e fotografia do estado de conferencia daquele mes, nao livro-razao.
+model IndicadorMes {
+  empresaClienteId  String
+  escritorioId      String
+  empresa           EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  escritorio        Escritorio     @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  ano               Int
+  mes               Int
+  // Fechou sem bloqueio na hora do registro (com FOLHA, exige competencia FECHADA tambem).
+  fechadaNoPrazo    Boolean
+  reprocessadas     Int
+  eventosForaPrazo  Int
+  // Pendencias do motor 18 da empresa abertas na hora do registro (SUGERIDA ou ACEITA).
+  pendenciasAbertas Int
+  bloqueios         Int
+  avisos            Int
+  // [{ codigo, severidade, qtd }] para a serie historica sobreviver a mudanca de regras.
+  itens             Json?
+  registradoPorId   String
+  registradoPor     Usuario        @relation("IndicadorMesUsuario", fields: [registradoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  registradoEm      DateTime       @default(now()) @updatedAt
+
+  @@id([empresaClienteId, escritorioId, ano, mes])
+  @@index([escritorioId, ano, mes])
 }
 
 model LembretePonto {

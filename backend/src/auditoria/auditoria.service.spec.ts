@@ -76,6 +76,7 @@ describe('listas de auditoria', () => {
       'FolhaCandidato',
       'ConfigPontoExcecao',
       'ObrigacaoCalendario',
+      'IndicadorMes',
     ]);
   });
 });
