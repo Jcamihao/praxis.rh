@@ -37,6 +37,7 @@ model Escritorio {
   assinaturasDocumento      AssinaturaDocumento[]
   checklists                Checklist[]
   checklistParametros       ChecklistParametro[]
+  desligamentos             DesligamentoProcesso[]
   lembretes                 Lembrete[]
   pendenciasRegra           PendenciaRegra[]
   documentosEnviados        DocumentoEnviado[]
@@ -116,6 +117,7 @@ model Usuario {
   prorrogacoesCriadas         AfastamentoProrrogacao[] @relation("AfastamentoProrrogacaoCriadoPor")
   passosChecklistFeitos       ChecklistPasso[]         @relation("PassoFeitoPor")
   rescisoesCriadas            RescisaoCalculo[]        @relation("RescisaoCriadoPor")
+  desligamentosConcluidos     DesligamentoProcesso[]   @relation("DesligamentoConcluidoPor")
 
   @@unique([id, escritorioId])
 }
@@ -314,7 +316,7 @@ model Admissao {
   lembretes         Lembrete[]
   vinculo           Vinculo?
   lembretesEnviados LembreteAdmissaoEnviado[]
-  checklists        Checklist[]
+  checklists        Checklist[]              @relation("ChecklistAdmissao")
 
   @@unique([id, escritorioId])
   @@index([escritorioId, criadoEm])
@@ -455,6 +457,8 @@ model Vinculo {
   ajustesBanco         AjusteBancoHoras[]
   pendenciasRegra      PendenciaRegra[]
   lembretesPonto       LembretePonto[]
+  desligamentoProcesso DesligamentoProcesso? @relation("VinculoDesligamento")
+  checklists           Checklist[]          @relation("ChecklistVinculo")
   criadoPorId          String
   criadoPor            Usuario                @relation("VinculoCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
   criadoEm             DateTime               @default(now())
@@ -1287,7 +1291,12 @@ model Checklist {
   escritorio       Escritorio       @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   empresaClienteId String
   empresa          EmpresaCliente   @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
-  admissao         Admissao         @relation(fields: [eventoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  // A ancora do checklist e tipada por evento (DP fase 4): ADMISSAO usa admissaoId,
+  // DESLIGAMENTO usa vinculoId; eventoId segue sendo a chave logica (sem FK) da unique.
+  admissaoId       String?
+  admissao         Admissao?        @relation("ChecklistAdmissao", fields: [admissaoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId        String?
+  vinculo          Vinculo?         @relation("ChecklistVinculo", fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
   templateCodigo   String
   evento           String
   eventoId         String
@@ -1336,4 +1345,29 @@ model ChecklistParametro {
 
   @@unique([escritorioId, empresaClienteId, templateCodigo])
   @@unique([id, escritorioId])
+}
+
+// Processo de desligamento (DP fase 4, bloco H). Um por vinculo com fato (a PK composta e a
+// ancora); nasce materializado sob demanda pelas rotas do H. Prazos nunca moram aqui: derivam
+// de dataFato (a data do fato vigente quando o processo foi ancorado; fato novo reseta).
+// motivo e pagoEm sao dados que so o DP possui; estado so avanca com pagamento registrado.
+model DesligamentoProcesso {
+  escritorioId   String
+  escritorio     Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId      String
+  vinculo        Vinculo    @relation("VinculoDesligamento", fields: [vinculoId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  dataFato       DateTime   @db.Date
+  motivo         String?
+  pagoEm         DateTime?  @db.Date
+  estado         String     @default("ABERTO")
+  concluidoEm    DateTime?
+  concluidoPorId String?
+  concluidoPor   Usuario?   @relation("DesligamentoConcluidoPor", fields: [concluidoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm       DateTime   @default(now())
+  atualizadoEm   DateTime   @default(now()) @updatedAt
+
+  @@id([escritorioId, vinculoId])
+  // Espelho da PK na ordem da relacao 1:1 com Vinculo (o Prisma exige unique na ordem dos
+  // fields; no banco he o mesmo conjunto de colunas, a PK ja garante unicidade).
+  @@unique([vinculoId, escritorioId])
 }
