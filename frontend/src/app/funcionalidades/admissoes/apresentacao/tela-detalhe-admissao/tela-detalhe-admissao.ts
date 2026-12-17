@@ -31,7 +31,7 @@ import {
   validadeParaEnvio,
 } from '../../dominio/validade-documento';
 import { mascararData, isoParaBr } from '../../../../compartilhado/data-br';
-import { mensagemDeErro } from '../../../../compartilhado/mensagem-erro';
+import { mensagemDeFalha } from '../../../../compartilhado/mensagem-erro';
 import { traduzirMensagemServidor } from '../../../../compartilhado/mensagem-servidor';
 import {
   valorOuPendente,
@@ -346,7 +346,7 @@ export class TelaDetalheAdmissao {
         id: documento.id,
         texto:
           traduzirMensagemServidor(mensagem)?.frase ??
-          mensagemDeErro(
+          mensagemDeFalha(
             falha,
             'Não deu para salvar a validade. Tente de novo.',
           ),

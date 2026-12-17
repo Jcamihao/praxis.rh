@@ -33,6 +33,29 @@ const MAPA = new Map<string, MensagemServidorTraduzida>([
     { campo: null, frase: 'O documento ainda não foi aprovado.' },
   ],
   [
+    'validade invalida',
+    { campo: null, frase: 'Data inválida. Use dd/mm/aaaa.' },
+  ],
+  [
+    'validade anterior ao envio',
+    {
+      campo: null,
+      frase: 'A validade não pode ser anterior ao dia do envio.',
+    },
+  ],
+  [
+    'validade alem de 20 anos',
+    { campo: null, frase: 'A validade pode ir no máximo a 20 anos à frente.' },
+  ],
+  [
+    'documento sem arquivo',
+    { campo: null, frase: 'O documento ainda não tem arquivo.' },
+  ],
+  [
+    'admissao cancelada',
+    { campo: null, frase: 'Esta admissão foi cancelada.' },
+  ],
+  [
     'lembrete veio de uma sugestao: conclua em vez de apagar',
     {
       campo: null,
