@@ -16,6 +16,7 @@ const LIMITE_EMPRESAS = 200;
 @Injectable()
 export class FonteFolhaAtrasada implements FontePendencia {
   readonly origem = 'FOLHA_ATRASADA' as const;
+  readonly modulo = 'FOLHA' as const;
 
   constructor(
     private readonly tenant: TenantPrismaService,

@@ -17,6 +17,7 @@ const LIMITE_PASSOS = 200;
 @Injectable()
 export class FonteChecklistVencido implements FontePendencia {
   readonly origem = 'CHECKLIST_PASSO_VENCIDO' as const;
+  readonly modulo = 'DP' as const;
 
   constructor(
     private readonly tenant: TenantPrismaService,

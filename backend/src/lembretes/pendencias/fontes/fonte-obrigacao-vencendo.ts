@@ -63,6 +63,7 @@ export type EntradaObrigacoes = {
 @Injectable()
 export class FonteObrigacaoVencendo implements FontePendencia {
   readonly origem = 'OBRIGACAO_VENCENDO' as const;
+  readonly modulo = 'FOLHA' as const;
 
   constructor(
     private readonly tenant: TenantPrismaService,

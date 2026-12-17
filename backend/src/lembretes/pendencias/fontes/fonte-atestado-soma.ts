@@ -21,6 +21,7 @@ const LIMITE_AUSENCIAS = 200;
 @Injectable()
 export class FonteAtestadoSoma implements FontePendencia {
   readonly origem = 'ATESTADO_SOMA' as const;
+  readonly modulo = 'DP' as const;
 
   constructor(
     private readonly tenant: TenantPrismaService,

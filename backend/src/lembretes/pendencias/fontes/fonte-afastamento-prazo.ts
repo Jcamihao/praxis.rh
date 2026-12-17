@@ -12,6 +12,7 @@ import type { ColetaPendencia, FontePendencia } from '../tipos';
 @Injectable()
 export class FonteAfastamentoPrazo implements FontePendencia {
   readonly origem = 'AFASTAMENTO_PRAZO' as const;
+  readonly modulo = 'DP' as const;
 
   constructor(
     private readonly tenant: TenantPrismaService,
