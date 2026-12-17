@@ -94,7 +94,9 @@ describe('criar escritorio pela ferramenta', () => {
     );
     expect(modulos.map((m) => m.modulo).sort()).toEqual([
       'ADMISSAO',
+      'FERIAS',
       'PESSOAS',
+      'PONTO',
     ]);
   });
 
@@ -155,7 +157,7 @@ describe('criar escritorio pela ferramenta', () => {
 });
 
 describe('fluxo do admin', () => {
-  it('loga e ve so o escritorio A e os dois modulos', async () => {
+  it('loga e ve so o escritorio A e os quatro modulos do Starter Pack', async () => {
     const res = await login(app, EMAIL_A, SENHA_ADMIN).expect(200);
     const eu = await request(app.getHttpServer())
       .get('/auth/eu')
@@ -164,7 +166,7 @@ describe('fluxo do admin', () => {
     expect(eu.body).toMatchObject({
       papel: 'ADMIN',
       escritorio: { id: ESC_A },
-      modulos: ['PESSOAS', 'ADMISSAO'],
+      modulos: ['PESSOAS', 'ADMISSAO', 'FERIAS', 'PONTO'],
     });
   });
 
