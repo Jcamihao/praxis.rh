@@ -3,7 +3,7 @@
 Detalhe: plano aprovado `docs/superpowers/plans/2026-12-11-contas-usuarios-primeiro-acesso.md` e spec `docs/superpowers/specs/2026-12-15-usuarios-e-backlog-design.md` (decisões, matriz, críticas aceitas).
 
 ## Estado
-Existem só ADMIN e ANALISTA. Não há rota de usuário pelo ADMIN, reset de senha nem ligação usuário-vínculo. **Pronto na develop (local, sem push):** fatia 1a (convite por link de 72 h, `POST /publico/convite/aceitar`, `escritorio:criar` sem senha) e fatia 1b (Starter Pack = PESSOAS+ADMISSAO+FERIAS+PONTO na criação, `--extras FOLHA,DP`, comando `escritorio:modulo` para ligar e desligar módulo). e fatia 2 (e-mail direto do convite, `POST /convites/:usuarioId/reenviar`, `escritorio:criar --enviar`, `escritorio:convite`). Falta: usuários pelo ADMIN, módulos por usuário, padrão negar, telas e teste de 14 dias.
+Existem só ADMIN e ANALISTA. Não há rota de usuário pelo ADMIN, reset de senha nem ligação usuário-vínculo. **Pronto na develop (local, sem push):** fatia 1a (convite por link de 72 h, `POST /publico/convite/aceitar`, `escritorio:criar` sem senha) e fatia 1b (Starter Pack = PESSOAS+ADMISSAO+FERIAS+PONTO na criação, `--extras FOLHA,DP`, comando `escritorio:modulo` para ligar e desligar módulo). e fatia 2 (e-mail direto do convite, `POST /convites/:usuarioId/reenviar`, `escritorio:criar --enviar`, `escritorio:convite`). Fatia 3a pronta (`GET/POST /usuarios`, `PATCH /usuarios/:id`, estados PENDENTE/DESATIVADO, último ADMIN protegido). Falta: módulos por usuário, padrão negar, telas e teste de 14 dias.
 
 ## Aberto (ordem sugerida; item de segurança, sempre com revisor)
 1. ~~Conta pelo terminal~~ (pronto, fatias 1a e 1b); falta o **teste de 14 dias** (etapa 5 do plano de 11/12).
