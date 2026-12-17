@@ -14,12 +14,14 @@ import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { CriarAusenciaDto, ListarPedidosDto, RecusarPedidoDto } from './dto';
 import { PedidosAusenciaService } from './pedidos-ausencia.service';
+import { Papeis } from '../auth/papeis';
 
 // Pedido tem observacao e motivo de saude: toda resposta e nao cacheada.
 const SEM_CACHE = () => Header('Cache-Control', 'no-store');
 
 // Modulo FERIAS. Papel: ADMIN e ANALISTA. Rotas fixas ('pedidos') antes das dinamicas (':id/...').
 @RequerModulo('FERIAS')
+@Papeis('ADMIN', 'ANALISTA')
 @Controller('ausencias')
 export class PedidosAusenciaController {
   constructor(private readonly pedidos: PedidosAusenciaService) {}

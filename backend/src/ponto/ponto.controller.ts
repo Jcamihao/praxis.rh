@@ -40,6 +40,7 @@ import { PendenciasService } from './pendencias.service';
 const SEM_CACHE = () => Header('Cache-Control', 'no-store');
 
 @RequerModulo('PONTO')
+@Papeis('ADMIN', 'ANALISTA')
 @Controller('ponto')
 export class PontoController {
   constructor(

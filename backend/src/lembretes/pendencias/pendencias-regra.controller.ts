@@ -17,11 +17,13 @@ import {
 import { ListarPendenciasDto } from './dto';
 import { PendenciasRegraService } from './pendencias-regra.service';
 import type { EstadoPendencia } from './tipos';
+import { Papeis } from '../../auth/papeis';
 
 const SEM_CACHE = () => Header('Cache-Control', 'no-store');
 
 // Sugestoes da caixa de lembretes. Rota propria (nao cai em ':id' de /lembretes).
 // Papeis: ADMIN e ANALISTA (qualquer autenticado do escritorio, como o resto de /lembretes).
+@Papeis('ADMIN', 'ANALISTA')
 @Controller('lembretes/sugeridos')
 export class PendenciasRegraController {
   constructor(private readonly pendencias: PendenciasRegraService) {}

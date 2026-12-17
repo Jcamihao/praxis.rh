@@ -11,6 +11,7 @@ import { JwtService } from '@nestjs/jwt';
 import { isUUID } from 'class-validator';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { COOKIE_ACESSO, lerCookie } from './cookies';
+import { modoDeAcesso, PUBLICA } from './modo-de-acesso';
 
 export type UsuarioAutenticado = {
   usuarioId: string;
@@ -26,7 +27,7 @@ type Req = {
 };
 
 // Guard GLOBAL (APP_GUARD): toda rota exige JWT, salvo as marcadas com @Publica().
-const PUBLICA = 'publica';
+export { PUBLICA };
 export const Publica = () => SetMetadata(PUBLICA, true);
 
 export const UsuarioAtual = createParamDecorator(
@@ -45,11 +46,7 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
-    const publica = this.reflector.getAllAndOverride<boolean>(PUBLICA, [
-      ctx.getHandler(),
-      ctx.getClass(),
-    ]);
-    if (publica) return true;
+    if (modoDeAcesso(this.reflector, ctx).tipo === 'PUBLICA') return true;
     const req = ctx.switchToHttp().getRequest<Req>();
     const token = lerCookie(req.headers.cookie, COOKIE_ACESSO);
     if (!token) throw new UnauthorizedException();

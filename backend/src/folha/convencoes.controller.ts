@@ -17,11 +17,13 @@ import {
   ListarConvencoesQueryDto,
 } from './convencoes-dto';
 import { ConvencoesService } from './convencoes.service';
+import { Papeis } from '../auth/papeis';
 
 // Convenções coletivas do escritório. Sem DELETE por rota: vigencia se encerra com `ate`.
 const SEM_CACHE = () => Header('Cache-Control', 'no-store');
 
 @RequerModulo('FOLHA')
+@Papeis('ADMIN', 'ANALISTA')
 @Controller('folha/convencoes')
 export class ConvencoesController {
   constructor(private readonly convencoes: ConvencoesService) {}
