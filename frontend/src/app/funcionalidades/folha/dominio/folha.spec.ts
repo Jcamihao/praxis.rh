@@ -11,6 +11,7 @@ import {
   passosDaCompetencia,
   reais,
   reaisComSinal,
+  rotuloVerba,
   type Competencia,
 } from './folha';
 
@@ -181,5 +182,49 @@ describe('carimbo de data', () => {
   it('usa o fuso do escritório, não o do navegador', () => {
     // 2026-12-03T19:40Z é 16:40 em São Paulo (UTC-3).
     expect(dataHoraCurta('2026-12-03T19:40:00.000Z')).toBe('03/12 às 16:40');
+  });
+});
+
+describe('rotuloVerba', () => {
+  const codigosDoCatalogo = [
+    'SALARIO_BASE',
+    'HE50',
+    'HE100',
+    'ADICIONAL_NOTURNO',
+    'INSALUBRIDADE',
+    'PERICULOSIDADE',
+    'DSR_HE',
+    'FERIAS',
+    'TERCO_FERIAS',
+    'ABONO_FERIAS',
+    'SALARIO_FAMILIA',
+    'AFASTAMENTO_EMPRESA',
+    'SALARIO_MATERNIDADE',
+    'INDENIZADO',
+    'INSS',
+    'IRRF',
+    'PENSAO',
+    'FALTA',
+    'DSR_FALTA',
+    'VT',
+    'BENEFICIO',
+    'ADIANTAMENTO',
+    'ESTORNO_FOLHA',
+    'DECIMO_1A_PARCELA',
+    'DECIMO_2A_PARCELA',
+    'DECIMO_PROPORCIONAL',
+    'DECIMO_INSS',
+    'DECIMO_IRRF',
+    'FERIAS_VENCIDAS',
+    'FERIAS_PROPORCIONAIS',
+    'AVISO_INDENIZADO',
+    'AVISO_DESCONTADO',
+    'SALDO_SALARIO',
+  ];
+  it('tem rótulo em português para toda verba do catálogo do servidor', () => {
+    for (const codigo of codigosDoCatalogo) {
+      // Fora do mapa o fallback devolve o código cru como código de exibição.
+      expect(rotuloVerba(codigo).codigo, codigo).not.toBe(codigo);
+    }
   });
 });
