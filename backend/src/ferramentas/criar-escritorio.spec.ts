@@ -3,11 +3,15 @@ import bcrypt from 'bcrypt';
 import { CUSTO_BCRYPT } from '../auth/auth.service';
 import {
   criarEscritorio,
+  lerOpcoesCriar,
+  criarEscritorioComConvite,
   descreverErro,
   ErroDeUso,
   executar,
   formatarSaida,
   lerArgumentos,
+  lerExtras,
+  modulosDaCriacao,
 } from './criar-escritorio';
 
 const SENHA = 'cavalo-azul-7-mesa';
@@ -21,7 +25,7 @@ const ARGS = [
 ];
 const DATABASE_URL_OWNER = 'postgresql://x:y@127.0.0.1:1/z';
 
-type DadosUsuario = { data: Record<string, string> };
+type DadosUsuario = { data: Record<string, unknown> };
 
 function prismaFalso(falhaNoUsuario?: Error) {
   const usuarioCreate = jest.fn<Promise<unknown>, [DadosUsuario]>(() =>
@@ -30,8 +34,15 @@ function prismaFalso(falhaNoUsuario?: Error) {
   const tx = {
     $queryRaw: jest.fn<Promise<unknown[]>, unknown[]>().mockResolvedValue([]),
     escritorio: { create: jest.fn().mockResolvedValue({}) },
-    usuario: { create: usuarioCreate },
+    usuario: {
+      create: usuarioCreate,
+      findFirst: jest.fn().mockResolvedValue({ id: 'u' }),
+    },
     moduloEscritorio: { createMany: jest.fn().mockResolvedValue({}) },
+    conviteUsuario: {
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      create: jest.fn().mockResolvedValue({ id: 'c1' }),
+    },
     auditoria: { create: jest.fn().mockResolvedValue({}) },
   };
   const transacao = jest.fn((fn: (t: typeof tx) => Promise<unknown>) => fn(tx));
@@ -45,7 +56,50 @@ describe('lerArgumentos', () => {
       nome: 'Escritorio Teste',
       email: 'Ana@Escritorio.com ',
       nomeAdmin: 'Ana Teste',
+      extras: [],
     });
+  });
+
+  it('le --extras opcional, em maiusculas, sem duplicata', () => {
+    expect(
+      lerArgumentos([...ARGS, '--extras', 'folha,DP,FOLHA']).extras,
+    ).toEqual(['FOLHA', 'DP']);
+  });
+
+  it('--extras vazio = nenhum extra', () => {
+    expect(lerArgumentos([...ARGS, '--extras', '']).extras).toEqual([]);
+  });
+
+  it('extra invalido, inclusive modulo do Starter: erro sem ecoar o valor', () => {
+    const erro = (() => {
+      try {
+        lerArgumentos([...ARGS, '--extras', 'PONTO,segredo-x']);
+      } catch (e) {
+        return e;
+      }
+      return undefined;
+    })();
+    expect(erro).toBeInstanceOf(ErroDeUso);
+    expect(descreverErro(erro)).toBe('extra invalido: use FOLHA ou DP');
+    expect(descreverErro(erro)).not.toContain('segredo-x');
+    expect(() => lerExtras('PONTO')).toThrow(ErroDeUso);
+  });
+
+  it('modulos da criacao: Starter Pack mais os extras pedidos', () => {
+    expect(modulosDaCriacao([])).toEqual([
+      'PESSOAS',
+      'ADMISSAO',
+      'FERIAS',
+      'PONTO',
+    ]);
+    expect(modulosDaCriacao(['FOLHA', 'DP'])).toEqual([
+      'PESSOAS',
+      'ADMISSAO',
+      'FERIAS',
+      'PONTO',
+      'FOLHA',
+      'DP',
+    ]);
   });
 
   it('recusa campo faltando e flag desconhecida, inclusive --senha', () => {
@@ -55,32 +109,22 @@ describe('lerArgumentos', () => {
 });
 
 describe('executar', () => {
-  it('sem PRAXIS_RH_ADMIN_SENHA falha antes de qualquer conexao', async () => {
-    await expect(executar(ARGS, { DATABASE_URL_OWNER })).rejects.toThrow(
-      'PRAXIS_RH_ADMIN_SENHA ausente',
-    );
-  });
-
   it('sem DATABASE_URL_OWNER falha, mesmo com DATABASE_URL do app presente', async () => {
     await expect(
-      executar(ARGS, {
-        DATABASE_URL: DATABASE_URL_OWNER,
-        PRAXIS_RH_ADMIN_SENHA: SENHA,
-      }),
+      executar(ARGS, { DATABASE_URL: DATABASE_URL_OWNER }),
     ).rejects.toThrow('DATABASE_URL_OWNER ausente');
   });
 
-  it('senha fraca falha antes do banco e a mensagem nao traz a senha', async () => {
-    const erro = await executar(ARGS, {
-      DATABASE_URL_OWNER,
-      PRAXIS_RH_ADMIN_SENHA: '1234',
-    }).catch((e: unknown) => e);
-    expect(descreverErro(erro)).toContain('Senha fraca');
-    expect(descreverErro(erro)).not.toContain('1234');
+  it('erro de uso nao traz o valor digitado', async () => {
+    const erro = await executar(
+      ARGS.map((a) => (a === 'Ana@Escritorio.com ' ? 'sem-arroba-secreto' : a)),
+      { DATABASE_URL_OWNER },
+    ).catch((e: unknown) => e);
+    expect(descreverErro(erro)).toBe('e-mail invalido');
   });
 });
 
-describe('criarEscritorio', () => {
+describe('criarEscritorio (teste e seed, com senha)', () => {
   const entrada = {
     nome: 'Escritorio Teste',
     nomeAdmin: 'Ana Teste',
@@ -88,7 +132,7 @@ describe('criarEscritorio', () => {
     senha: SENHA,
   };
 
-  it('grava escritorio, admin ADMIN com hash, dois modulos ligados e uma CRIOU sem usuario', async () => {
+  it('grava escritorio, admin ADMIN ativo com hash, dois modulos ligados e uma CRIOU sem usuario', async () => {
     const { prisma, tx } = prismaFalso();
     const criado = await criarEscritorio(entrada, prisma);
     expect(tx.escritorio.create).toHaveBeenCalledWith({
@@ -100,14 +144,16 @@ describe('criarEscritorio', () => {
       escritorioId: criado.escritorioId,
       email: 'ana@escritorio.com',
       papel: 'ADMIN',
+      ativo: true,
     });
     expect(usuario.senhaHash).not.toBe(SENHA);
-    expect(await bcrypt.compare(SENHA, usuario.senhaHash)).toBe(true);
+    expect(await bcrypt.compare(SENHA, usuario.senhaHash as string)).toBe(true);
     expect(tx.moduloEscritorio.createMany).toHaveBeenCalledWith({
-      data: [
-        { escritorioId: criado.escritorioId, modulo: 'PESSOAS', ativo: true },
-        { escritorioId: criado.escritorioId, modulo: 'ADMISSAO', ativo: true },
-      ],
+      data: ['PESSOAS', 'ADMISSAO', 'FERIAS', 'PONTO'].map((modulo) => ({
+        escritorioId: criado.escritorioId,
+        modulo,
+        ativo: true,
+      })),
     });
     expect(tx.auditoria.create).toHaveBeenCalledTimes(1);
     expect(tx.auditoria.create).toHaveBeenCalledWith({
@@ -166,13 +212,133 @@ describe('criarEscritorio', () => {
     expect(descreverErro(validacao)).toBe(texto);
   });
 
-  it('saida traz so os ids, nunca a senha', () => {
-    const saida = formatarSaida({ escritorioId: 'e1', usuarioId: 'u1' });
-    expect(saida).toBe('escritorioId=e1 usuarioId=u1');
+  it('usa o custo de hash do login', () => {
+    expect(CUSTO_BCRYPT).toBe(12);
+  });
+});
+
+describe('criarEscritorioComConvite (terminal sem senha)', () => {
+  const entrada = {
+    nome: 'Escritorio Teste',
+    nomeAdmin: 'Ana Teste',
+    email: 'Ana@Escritorio.com ',
+  };
+
+  it('funciona sem senha: admin pendente (ativo=false), modulos, CRIOU e EMITIU_CONVITE', async () => {
+    const { prisma, tx } = prismaFalso();
+    const criado = await criarEscritorioComConvite(entrada, prisma);
+    const usuario = tx.usuario.create.mock.calls[0][0].data;
+    expect(usuario).toMatchObject({
+      id: criado.usuarioId,
+      escritorioId: criado.escritorioId,
+      email: 'ana@escritorio.com',
+      papel: 'ADMIN',
+      ativo: false,
+    });
+    expect(await bcrypt.compare(SENHA, usuario.senhaHash as string)).toBe(
+      false,
+    );
+    expect(tx.moduloEscritorio.createMany).toHaveBeenCalledTimes(1);
+    const acoes = (tx.auditoria.create.mock.calls as unknown[][]).map(
+      (c) => (c[0] as { data: { acao: string } }).data.acao,
+    );
+    expect(acoes).toEqual(['CRIOU', 'EMITIU_CONVITE']);
+  });
+
+  it('grava so o hash do convite, nunca o token cru, e devolve o token uma vez', async () => {
+    const { prisma, tx } = prismaFalso();
+    const criado = await criarEscritorioComConvite(entrada, prisma);
+    const dados = (tx.conviteUsuario.create.mock.calls[0] as unknown[])[0] as {
+      data: Record<string, unknown>;
+    };
+    expect(dados.data.hashToken).toMatch(/^[0-9a-f]{64}$/);
+    expect(dados.data.hashToken).not.toBe(criado.token);
+    expect(JSON.stringify(tx.auditoria.create.mock.calls)).not.toContain(
+      criado.token,
+    );
+    expect(criado.expiraEm.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('saida traz ids, link do convite e validade, sem senha', () => {
+    const criado = {
+      escritorioId: 'e1',
+      usuarioId: 'u1',
+      modulos: ['PESSOAS', 'ADMISSAO', 'FERIAS', 'PONTO'] as const,
+      token: 'tok-de-teste-com-vinte-chars',
+      conviteId: 'c1',
+      expiraEm: new Date('2026-12-19T12:00:00.000Z'),
+    };
+    const saida = formatarSaida(criado, 'https://app.exemplo.test/');
+    expect(saida).toBe(
+      'escritorioId=e1 usuarioId=u1\n' +
+        'modulos=PESSOAS,ADMISSAO,FERIAS,PONTO\n' +
+        'convite=https://app.exemplo.test/convite/tok-de-teste-com-vinte-chars\n' +
+        'expira em 2026-12-19T12:00:00.000Z',
+    );
     expect(saida).not.toContain(SENHA);
   });
 
-  it('usa o custo de hash do login', () => {
-    expect(CUSTO_BCRYPT).toBe(12);
+  it('sem PRAXIS_RH_URL_APP a saida traz so o caminho do convite', () => {
+    const criado = {
+      escritorioId: 'e1',
+      usuarioId: 'u1',
+      modulos: [] as const,
+      token: 'tok',
+      conviteId: 'c1',
+      expiraEm: new Date('2026-12-19T12:00:00.000Z'),
+    };
+    expect(formatarSaida(criado)).toContain('convite=/convite/tok\n');
+  });
+
+  it('com extras: liga Starter e extras na mesma transacao', async () => {
+    const { prisma, tx } = prismaFalso();
+    const criado = await criarEscritorioComConvite(
+      { ...entrada, extras: ['FOLHA', 'DP'] },
+      prisma,
+    );
+    expect(criado.modulos).toEqual([
+      'PESSOAS',
+      'ADMISSAO',
+      'FERIAS',
+      'PONTO',
+      'FOLHA',
+      'DP',
+    ]);
+    expect(tx.moduloEscritorio.createMany).toHaveBeenCalledTimes(1);
+    const chamada = (
+      tx.moduloEscritorio.createMany.mock.calls as unknown[][]
+    )[0][0] as {
+      data: { modulo: string }[];
+    };
+    expect(chamada.data.map((d) => d.modulo)).toEqual(criado.modulos);
+  });
+
+  it('e-mail invalido: erro de uso sem o valor digitado e sem abrir transacao', async () => {
+    const { prisma, transacao } = prismaFalso();
+    const erro = await criarEscritorioComConvite(
+      { ...entrada, email: 'sem-arroba-secreto' },
+      prisma,
+    ).catch((e: unknown) => e);
+    expect(descreverErro(erro)).toBe('e-mail invalido');
+    expect(transacao).not.toHaveBeenCalled();
+  });
+});
+
+describe('--enviar no escritorio:criar', () => {
+  it('lerOpcoesCriar tira --enviar antes dos pares campo/valor', () => {
+    const { entrada, enviar } = lerOpcoesCriar([...ARGS, '--enviar']);
+    expect(enviar).toBe(true);
+    expect(entrada.nome).toBe('Escritorio Teste');
+    expect(lerOpcoesCriar(ARGS).enviar).toBe(false);
+  });
+
+  it('--enviar sem PRAXIS_RH_URL_APP: recusa antes de gravar, sem eco', async () => {
+    const erro: unknown = await executar([...ARGS, '--enviar'], {
+      DATABASE_URL_OWNER,
+    }).catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(ErroDeUso);
+    expect((erro as Error).message).toBe(
+      'PRAXIS_RH_URL_APP ausente (necessaria para --enviar)',
+    );
   });
 });

@@ -94,11 +94,13 @@ describe('criar escritorio pela ferramenta', () => {
     );
     expect(modulos.map((m) => m.modulo).sort()).toEqual([
       'ADMISSAO',
+      'FERIAS',
       'PESSOAS',
+      'PONTO',
     ]);
   });
 
-  it('executar usa o papel dono (nao o do app) e cria o admin que loga', async () => {
+  it('executar usa o papel dono (nao o do app) e devolve o convite que ativa o admin', async () => {
     const email = `admin-c-${sufixo}@escritorio.com`;
     const criado = await executar(
       [
@@ -112,10 +114,15 @@ describe('criar escritorio pela ferramenta', () => {
       {
         DATABASE_URL: 'postgresql://x:y@127.0.0.1:1/z',
         DATABASE_URL_OWNER: process.env.DATABASE_URL_OWNER,
-        PRAXIS_RH_ADMIN_SENHA: SENHA_ADMIN,
       },
     );
     try {
+      await login(app, email, SENHA_ADMIN).expect(401);
+      await request(app.getHttpServer())
+        .post('/publico/convite/aceitar')
+        .set('Origin', ORIGEM_TESTE)
+        .send({ token: criado.token, senha: SENHA_ADMIN })
+        .expect(204);
       await login(app, email, SENHA_ADMIN).expect(200);
     } finally {
       await apagarEscritorios([criado.escritorioId]);
@@ -150,7 +157,7 @@ describe('criar escritorio pela ferramenta', () => {
 });
 
 describe('fluxo do admin', () => {
-  it('loga e ve so o escritorio A e os dois modulos', async () => {
+  it('loga e ve so o escritorio A e os quatro modulos do Starter Pack', async () => {
     const res = await login(app, EMAIL_A, SENHA_ADMIN).expect(200);
     const eu = await request(app.getHttpServer())
       .get('/auth/eu')
@@ -159,7 +166,7 @@ describe('fluxo do admin', () => {
     expect(eu.body).toMatchObject({
       papel: 'ADMIN',
       escritorio: { id: ESC_A },
-      modulos: ['PESSOAS', 'ADMISSAO'],
+      modulos: ['PESSOAS', 'ADMISSAO', 'FERIAS', 'PONTO'],
     });
   });
 

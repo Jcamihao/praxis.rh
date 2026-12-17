@@ -1,9 +1,8 @@
 // Orquestra o praxis.rh a partir da raiz. Sem dependencias: so modulos do Node.
-// Comandos: setup, dev, migrate, db-reset, escritorio, semear, docker-up, env.
+// Comandos: setup, dev, migrate, db-reset, escritorio, modulo, convite, semear, docker-up, env.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { createInterface } from 'node:readline';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -92,21 +91,6 @@ function migrar(env) {
   rodar('npx', ['prisma', 'migrate', 'deploy'], { cwd: BACK, env });
 }
 
-async function perguntarSenha(pergunta) {
-  const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-  const escrever = rl._writeToOutput.bind(rl);
-  let mudo = false;
-  rl._writeToOutput = (t) => (mudo && !t.includes(pergunta) ? undefined : escrever(t));
-  return new Promise((resolve) => {
-    rl.question(pergunta, (resposta) => {
-      rl.close();
-      console.log('');
-      resolve(resposta);
-    });
-    mudo = true;
-  });
-}
-
 async function esperarSaude(url, segundos) {
   for (let i = 0; i < segundos; i++) {
     try {
@@ -134,22 +118,46 @@ async function criarEscritorio(args) {
   const nome = argumentoDe('--nome', args);
   const email = argumentoDe('--email', args);
   const nomeAdmin = argumentoDe('--nome-admin', args);
+  const extras = argumentoDe('--extras', args);
   if (!nome || !email || !nomeAdmin) {
-    falhar('uso: npm run escritorio:criar -- --nome "Escritorio" --email "admin@exemplo.com" --nome-admin "Nome"');
+    falhar('uso: npm run escritorio:criar -- --nome "Escritorio" --email "admin@exemplo.com" --nome-admin "Nome" [--extras "FOLHA,DP"] [--enviar]');
   }
-  let senha = process.env.PRAXIS_RH_ADMIN_SENHA || env.PRAXIS_RH_ADMIN_SENHA;
-  if (!senha) senha = await perguntarSenha('Senha do administrador (nao aparece na tela): ');
-  if (!senha) falhar('senha vazia.');
   subirBanco();
   migrar(env);
   if (!existsSync(join(BACK, 'dist', 'ferramentas', 'criar-escritorio.js'))) {
     dizer('compilando o backend (necessario para o comando)...');
     rodar('npm', ['run', 'build'], { cwd: BACK });
   }
-  rodar('npm', ['run', 'escritorio:criar', '--', '--nome', nome, '--email', email, '--nome-admin', nomeAdmin], {
+  const opcionais = extras === undefined ? [] : ['--extras', extras];
+  const enviar = args.includes('--enviar') ? ['--enviar'] : [];
+  rodar('npm', ['run', 'escritorio:criar', '--', '--nome', nome, '--email', email, '--nome-admin', nomeAdmin, ...opcionais, ...enviar], {
     cwd: BACK,
-    env: { ...env, PRAXIS_RH_ADMIN_SENHA: senha },
+    env,
   });
+}
+
+// Liga ou desliga um modulo de escritorio existente. Sem senha: so o uuid e o modulo.
+async function escritorioModulo(args) {
+  const env = garantirEnv();
+  subirBanco();
+  migrar(env);
+  if (!existsSync(join(BACK, 'dist', 'ferramentas', 'modulo-escritorio.js'))) {
+    dizer('compilando o backend (necessario para o comando)...');
+    rodar('npm', ['run', 'build'], { cwd: BACK });
+  }
+  rodar('npm', ['run', 'escritorio:modulo', '--', ...args], { cwd: BACK, env });
+}
+
+// Reenvia o convite de um usuario pendente (emite convite novo). Com --enviar, manda o e-mail.
+async function escritorioConvite(args) {
+  const env = garantirEnv();
+  subirBanco();
+  migrar(env);
+  if (!existsSync(join(BACK, 'dist', 'ferramentas', 'reenviar-convite.js'))) {
+    dizer('compilando o backend (necessario para o comando)...');
+    rodar('npm', ['run', 'build'], { cwd: BACK });
+  }
+  rodar('npm', ['run', 'escritorio:convite', '--', ...args], { cwd: BACK, env });
 }
 
 function matarGrupo(filho) {
@@ -243,6 +251,12 @@ switch (comando) {
   case 'escritorio':
     await criarEscritorio(args);
     break;
+  case 'modulo':
+    await escritorioModulo(args);
+    break;
+  case 'convite':
+    await escritorioConvite(args);
+    break;
   case 'semear':
     await $semear(args);
     break;
@@ -264,5 +278,5 @@ switch (comando) {
     break;
   }
   default:
-    falhar('comandos: setup, dev, migrate, db-reset, escritorio, semear, docker-up, env');
+    falhar('comandos: setup, dev, migrate, db-reset, escritorio, modulo, convite, semear, docker-up, env');
 }

@@ -22,6 +22,7 @@ model Escritorio {
   auditorias                Auditoria[]
   arquivos                  Arquivo[]
   sessoes                   Sessao[]
+  convitesUsuario           ConviteUsuario[]
   modulos                   ModuloEscritorio[]
   empresas                  EmpresaCliente[]
   modelos                   ModeloDocumentos[]
@@ -79,6 +80,7 @@ model Usuario {
   // Alvo de FK composta para tabelas filhas (sessao, etc.): garante o mesmo escritorio.
   auditorias                  Auditoria[]
   sessoes                     Sessao[]
+  convites                    ConviteUsuario[]
   admissoesCriadas            Admissao[]               @relation("AdmissaoCriadaPor")
   admissoesExportadas         Admissao[]               @relation("AdmissaoExportadaPor")
   documentosConferidos        DocumentoEnviado[]
@@ -166,6 +168,24 @@ model Sessao {
 
   @@index([escritorioId, usuarioId])
   @@index([familia])
+}
+
+// Convite de uso unico para o primeiro acesso do usuario pendente (ativo=false). So o hash do token vai ao banco.
+// Validade e regra em src/convite. Migration 20261224100000_convite_usuario.
+model ConviteUsuario {
+  id           String     @id @default(uuid())
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  usuarioId    String
+  usuario      Usuario    @relation(fields: [usuarioId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  hashToken    String     @unique
+  expiraEm     DateTime
+  usadoEm      DateTime?
+  revogadoEm   DateTime?
+  criadoEm     DateTime   @default(now())
+
+  @@unique([id, escritorioId])
+  @@index([usuarioId])
 }
 
 // Modulo contratado pelo escritorio (Tarefa 8). Chave (escritorioId, modulo). Desligar so muda

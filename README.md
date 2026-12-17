@@ -24,9 +24,9 @@ npm run escritorio:criar -- --nome "Minha empresa" --email "admin@exemplo.com" -
 
 1. `npm run setup` cria o `.env` (com chave mestra e segredo de sessão gerados na hora), instala as dependências do backend e do front, sobe o Postgres e aplica as migrations.
 2. `npm run dev` sobe o banco, aplica migrations pendentes e liga backend e front lado a lado. O app abre em **http://localhost:4200/** (a API fica em http://localhost:3000). Ctrl+C derruba os dois.
-3. `npm run escritorio:criar` cria o escritório e o primeiro administrador. Não existe cadastro público de conta. A senha é pedida no terminal (ou vem de `PRAXIS_RH_ADMIN_SENHA`) e nunca aparece na tela.
+3. `npm run escritorio:criar` cria o escritório e o primeiro administrador (liga o Starter Pack: PESSOAS, ADMISSAO, FERIAS e PONTO; `--extras "FOLHA,DP"` liga os extras). Não existe cadastro público de conta. O comando mostra no terminal um link de convite de uso único (válido por 72 horas). A página de aceite ainda não existe no front (fatia 4): até lá o aceite é por `POST /publico/convite/aceitar` com o corpo `{token, senha}`.
 
-Depois entre em http://localhost:4200/ com o e-mail e a senha do administrador.
+Depois do aceite, entre em http://localhost:4200/ com o e-mail e a senha do administrador.
 
 ## Tudo em containers
 
@@ -57,7 +57,8 @@ As regras de lembretes são armazenadas, mas **o envio automático e o envio de 
 | `npm run db:up` / `db:down` | Liga e desliga só o Postgres (porta 5437, só local). |
 | `npm run db:migrate` | Aplica as migrations pendentes. |
 | `npm run db:reset` | **Apaga o banco local** (volume `praxis_rh_pgdata`) e recria. |
-| `npm run escritorio:criar -- --nome ... --email ... --nome-admin ...` | Cria escritório e primeiro administrador. |
+| `npm run escritorio:criar -- --nome ... --email ... --nome-admin ... [--extras "FOLHA,DP"]` | Cria escritório e primeiro administrador. |
+| `npm run escritorio:modulo -- --escritorio <uuid> --ligar FOLHA` (ou `--desligar`) | Liga ou desliga um módulo de escritório existente. |
 | `npm run semear -- --email admin@exemplo.com` | Enche o escritório com dados fictícios (12 pessoas, ponto de 30 dias, férias e pedidos). Pede a senha; precisa do `npm run dev` rodando e dos módulos Pessoas, Ponto e Férias ligados. Não repete se já houver pessoas. |
 | `npm run build` / `lint` / `format:check` | Gates do backend e do front. |
 | `npm test` | Testes unitários do backend e do front. |

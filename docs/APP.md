@@ -75,7 +75,6 @@ Só os nomes. O modelo está em `.env.example` (raiz) e `backend/.env.example`.
 | `PRAXIS_RH_ORIGENS` | Origens aceitas (CORS e CSRF). Obrigatória para o app subir. |
 | `PRAXIS_RH_ARMAZENAMENTO` | `postgres` (padrão) ou `minio`. |
 | `MINIO_ENDPOINT`, `MINIO_PORT`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET`, `MINIO_USE_SSL` | Só no modo `minio`. |
-| `PRAXIS_RH_ADMIN_SENHA` | Senha do primeiro administrador, só para `escritorio:criar`. |
 | `PRAXIS_RH_PORTA_APP` | Porta do app no `docker:up` (raiz). |
 | `PRAXIS_RH_PERMITE_SEGREDO_DE_TESTE` | Só nos testes. Nunca em uso real. |
 

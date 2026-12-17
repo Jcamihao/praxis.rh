@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { ConflictException } from '@nestjs/common';
 import { AuditoriaService } from '../auditoria/auditoria.service';
-import { MODULOS, MODULOS_NA_CRIACAO, ModulosService } from './modulos.service';
+import {
+  EXTRAS,
+  MODULOS,
+  MODULOS_NA_CRIACAO,
+  ModulosService,
+} from './modulos.service';
 
 const ator = { escritorioId: randomUUID(), usuarioId: randomUUID() };
 
@@ -53,8 +58,17 @@ describe('lista de modulos', () => {
     ]);
   });
 
-  it('criacao do escritorio liga so PESSOAS e ADMISSAO (FERIAS e ligado depois)', () => {
-    expect([...MODULOS_NA_CRIACAO]).toEqual(['PESSOAS', 'ADMISSAO']);
+  it('criacao do escritorio liga o Starter Pack: PESSOAS, ADMISSAO, FERIAS e PONTO', () => {
+    expect([...MODULOS_NA_CRIACAO]).toEqual([
+      'PESSOAS',
+      'ADMISSAO',
+      'FERIAS',
+      'PONTO',
+    ]);
+  });
+
+  it('extras sao FOLHA e DP (assinaturas separadas do Starter Pack)', () => {
+    expect([...EXTRAS]).toEqual(['FOLHA', 'DP']);
   });
 });
 

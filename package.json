@@ -14,6 +14,8 @@
     "db:reset": "node scripts/dev.mjs db-reset",
     "db:migrate": "node scripts/dev.mjs migrate",
     "escritorio:criar": "node scripts/dev.mjs escritorio",
+    "escritorio:modulo": "node scripts/dev.mjs modulo",
+    "escritorio:convite": "node scripts/dev.mjs convite",
     "semear": "node scripts/dev.mjs semear",
     "docker:up": "node scripts/dev.mjs docker-up",
     "docker:down": "docker compose --profile app down",

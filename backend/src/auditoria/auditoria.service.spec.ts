@@ -34,6 +34,9 @@ describe('listas de auditoria', () => {
       'REGISTROU',
       'EXCECAO',
       'ASSINOU',
+      'EMITIU_CONVITE',
+      'ACEITOU_CONVITE',
+      'ENVIOU_CONVITE',
     ]);
     expect([...RECURSOS]).toEqual([
       'Escritorio',
@@ -77,6 +80,7 @@ describe('listas de auditoria', () => {
       'ConfigPontoExcecao',
       'ObrigacaoCalendario',
       'IndicadorMes',
+      'ConviteUsuario',
     ]);
   });
 });
