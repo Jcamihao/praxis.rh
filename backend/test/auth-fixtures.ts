@@ -14,6 +14,10 @@ import {
 } from '../src/auth/jwt-auth.guard';
 import { configurarApp, OPCOES_APP } from '../src/configurar-app';
 import { PrismaService } from '../src/prisma/prisma.service';
+import {
+  TRANSPORTE_EMAIL,
+  type TransporteEmail,
+} from '../src/mensageria/transporte';
 import { TenantPrismaService } from '../src/prisma/tenant-prisma.service';
 
 export const SENHA_TESTE = 'senha-de-teste-e2e-1';
@@ -46,11 +50,15 @@ class TesteModule {}
 // App com o AppModule real (guards globais, JWT, limites) e as rotas de teste.
 export async function criarApp(
   relogio?: () => Date,
+  transporte?: TransporteEmail,
 ): Promise<NestExpressApplication> {
   const construtor = Test.createTestingModule({
     imports: [AppModule, TesteModule],
   });
   if (relogio) construtor.overrideProvider(RELOGIO).useValue(relogio);
+  if (transporte) {
+    construtor.overrideProvider(TRANSPORTE_EMAIL).useValue(transporte);
+  }
   const mod = await construtor.compile();
   const app = mod.createNestApplication<NestExpressApplication>(OPCOES_APP);
   configurarApp(app);
