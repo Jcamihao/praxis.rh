@@ -9,12 +9,20 @@
             >Cadastro {{ dataCadastro(empresa.criadoEm) }}</span
           >
         </span>
-        <a
-          class="modelo"
-          [routerLink]="['/empresas', empresa.id, 'modelo']"
-          [attr.aria-label]="'Modelo de documentos de ' + empresa.nome"
-          >Modelo de documentos<prax-icone nome="chevron-direita"
-        /></a>
+        <span class="acoes-cartao">
+          <a
+            class="modelo"
+            [routerLink]="['/empresas', empresa.id, 'modelo']"
+            [attr.aria-label]="'Modelo de documentos de ' + empresa.nome"
+            >Modelo de documentos<prax-icone nome="chevron-direita"
+          /></a>
+          <a
+            class="modelo"
+            [routerLink]="['/empresas', empresa.id, 'perfil-fiscal']"
+            [attr.aria-label]="'Perfil fiscal de ' + empresa.nome"
+            >Perfil fiscal<prax-icone nome="chevron-direita"
+          /></a>
+        </span>
       </li>
     }
   </ul>
@@ -43,6 +51,12 @@
                 [routerLink]="['/empresas', empresa.id, 'modelo']"
                 [attr.aria-label]="'Modelo de documentos de ' + empresa.nome"
                 >Modelo de documentos<prax-icone nome="chevron-direita"
+              /></a>
+              <a
+                class="modelo"
+                [routerLink]="['/empresas', empresa.id, 'perfil-fiscal']"
+                [attr.aria-label]="'Perfil fiscal de ' + empresa.nome"
+                >Perfil fiscal<prax-icone nome="chevron-direita"
               /></a>
             </span>
           </div>

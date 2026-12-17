@@ -220,6 +220,13 @@ export const routes: Routes = [
         children: [
           { path: '', component: TelaListaEmpresas },
           { path: ':id/modelo', component: TelaModeloEmpresa },
+          {
+            path: ':id/perfil-fiscal',
+            loadComponent: () =>
+              import('./funcionalidades/empresas/apresentacao/tela-perfil-fiscal-empresa/tela-perfil-fiscal-empresa').then(
+                (m) => m.TelaPerfilFiscalEmpresa,
+              ),
+          },
         ],
       },
     ],

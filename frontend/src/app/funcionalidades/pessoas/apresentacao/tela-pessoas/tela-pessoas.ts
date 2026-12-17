@@ -6,6 +6,16 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { contar } from '../../../../compartilhado/contar';
+import { Avatar } from '../../../../compartilhado/avatar/avatar';
+import { EsqueletoLista } from '../../../../compartilhado/esqueleto-lista/esqueleto-lista';
+import { isoParaBr } from '../../../../compartilhado/data-br';
+import { rotuloTipo } from '../../../../compartilhado/rotulos-documento';
+import type { DiasVencendo } from '../../dominio/documentos-vencendo';
+import {
+  pilulaDoDocumento,
+  type DocumentoVencendo,
+} from '../../dominio/documentos-vencendo';
+import { PilulaDp } from '../../../../compartilhado/pilula-status/pilula-status';
 import {
   situacaoValida,
   type ContadoresPainel,
@@ -28,7 +38,16 @@ type OpcaoFiltro = {
 @Component({
   selector: 'prax-tela-pessoas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoErro, Icone, LinhaPessoa, RouterLink, SecaoPainel],
+  imports: [
+    AvisoErro,
+    Avatar,
+    EsqueletoLista,
+    Icone,
+    LinhaPessoa,
+    PilulaDp,
+    RouterLink,
+    SecaoPainel,
+  ],
   providers: [TelaPessoasService],
   templateUrl: './tela-pessoas.html',
   styleUrl: './tela-pessoas.scss',
@@ -39,6 +58,10 @@ export class TelaPessoas {
   private readonly viewport = inject(Viewport);
 
   protected readonly contar = contar;
+  /** Prazos do filtro "Vencendo em" (mesmos valores de DIAS_VENCENDO do domínio). */
+  protected readonly diasVencendo: readonly DiasVencendo[] = [15, 30, 60];
+  protected readonly isoParaBr = isoParaBr;
+  protected readonly rotuloTipo = rotuloTipo;
   protected readonly filtros: OpcaoFiltro[] = [
     { valor: 'TODOS', rotulo: 'Todos', contador: 'todos' },
     { valor: 'NA_EMPRESA', rotulo: 'Na empresa', contador: 'naEmpresa' },
@@ -71,6 +94,15 @@ export class TelaPessoas {
 
   protected aoDigitar(evento: Event): void {
     this.servico.digitar((evento.target as HTMLInputElement).value);
+  }
+
+  /** Pílula do documento no prazo escolhido (o filtro sempre tem prazo quando a lista aparece). */
+  protected pilulaDe(item: DocumentoVencendo) {
+    return pilulaDoDocumento(item, this.servico.vencendoEm() ?? 30);
+  }
+
+  protected escolherVencendo(dias: DiasVencendo): void {
+    void this.servico.filtrarVencendo(dias);
   }
 
   protected numeroSecao(indice: number): string {

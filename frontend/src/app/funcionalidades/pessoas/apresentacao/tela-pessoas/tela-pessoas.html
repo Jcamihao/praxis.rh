@@ -41,9 +41,70 @@
       </button>
     }
   </div>
+  <div class="vencendo" role="group" aria-label="Vencendo em">
+    <span class="rotulo-vencendo">Vencendo em</span>
+    @for (dias of diasVencendo; track dias) {
+      <button
+        type="button"
+        class="chip"
+        [class.ativo]="servico.vencendoEm() === dias"
+        [attr.aria-pressed]="servico.vencendoEm() === dias"
+        (click)="escolherVencendo(dias)"
+      >
+        {{ dias }} dias
+      </button>
+    }
+  </div>
 </section>
 
-@if (servico.painel(); as painel) {
+@if (servico.vencendoEm() !== null) {
+  @if (servico.erroVencendo(); as mensagem) {
+    <div class="erro">
+      <prax-aviso-erro [texto]="mensagem" />
+      <button
+        type="button"
+        class="secundario"
+        (click)="servico.recarregarVencendo()"
+      >
+        Tentar de novo
+      </button>
+    </div>
+  } @else if (servico.carregandoVencendo()) {
+    <prax-esqueleto-lista rotulo="Carregando os documentos que vencem" />
+  } @else if (servico.vencendo(); as lista) {
+    @if (lista.itens.length === 0) {
+      <p class="frase-vazio">Nenhum documento vence nesse prazo.</p>
+    }
+    @if (lista.truncado) {
+      <p class="nota">
+        Mostrando {{ lista.itens.length }} de {{ lista.total }}.
+      </p>
+    }
+    <ul class="vencimentos">
+      @for (item of lista.itens; track item.documentoId) {
+        <li class="vencimento">
+          <prax-avatar [nome]="item.pessoaNome" />
+          <div class="pessoa">
+            <span class="nome">{{ item.pessoaNome }}</span>
+            <span class="empresa">{{ item.empresaNome }}</span>
+          </div>
+          <div class="campo">
+            <span class="rotulo">Documento</span>
+            <span>{{ rotuloTipo(item.tipo) }}</span>
+          </div>
+          <div class="campo">
+            <span class="rotulo">Validade</span>
+            <span class="numero">{{ isoParaBr(item.validade) }}</span>
+          </div>
+          <prax-pilula-dp
+            [rotulo]="pilulaDe(item).rotulo"
+            [tom]="pilulaDe(item).tom"
+          />
+        </li>
+      }
+    </ul>
+  }
+} @else if (servico.painel(); as painel) {
   @if (servico.erro(); as mensagem) {
     <div class="erro">
       <prax-aviso-erro [texto]="mensagem" />
@@ -73,32 +134,32 @@
   }
 
   <div class="areas">
-  @for (
-    area of servico.areas();
-    track area.area ?? 'sem-area';
-    let i = $index
-  ) {
-    <prax-secao-painel
-      [idTitulo]="'area-' + i"
-      [numero]="numeroSecao(i)"
-      [titulo]="area.area ?? 'Sem área'"
-      [resumo]="
-        contar(area.total, 'pessoa', 'pessoas') +
-        ' · ' +
-        area.naEmpresa +
-        ' na empresa'
-      "
-    >
-      <span celular>{{ contar(area.total, 'pessoa', 'pessoas') }}</span>
-      @for (pessoa of area.itens; track pessoa.vinculoId) {
-        <prax-linha-pessoa
-          [pessoa]="pessoa"
-          [expandida]="servico.expandida() === pessoa.vinculoId"
-          (alternar)="servico.alternar($event)"
-        />
-      }
-    </prax-secao-painel>
-  }
+    @for (
+      area of servico.areas();
+      track area.area ?? 'sem-area';
+      let i = $index
+    ) {
+      <prax-secao-painel
+        [idTitulo]="'area-' + i"
+        [numero]="numeroSecao(i)"
+        [titulo]="area.area ?? 'Sem área'"
+        [resumo]="
+          contar(area.total, 'pessoa', 'pessoas') +
+          ' · ' +
+          area.naEmpresa +
+          ' na empresa'
+        "
+      >
+        <span celular>{{ contar(area.total, 'pessoa', 'pessoas') }}</span>
+        @for (pessoa of area.itens; track pessoa.vinculoId) {
+          <prax-linha-pessoa
+            [pessoa]="pessoa"
+            [expandida]="servico.expandida() === pessoa.vinculoId"
+            (alternar)="servico.alternar($event)"
+          />
+        }
+      </prax-secao-painel>
+    }
   </div>
 } @else if (servico.erro(); as mensagem) {
   <div class="erro">

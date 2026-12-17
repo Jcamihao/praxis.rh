@@ -14,6 +14,14 @@
       } @else {
         <p class="subtitulo">Sem vínculo ainda.</p>
       }
+      @if (d.documentosVencimento; as contagem) {
+        <p class="contadores">
+          <span>{{ resumoContagem(contagem) }}</span>
+          @if (pilulaPiorCaso(contagem); as pilula) {
+            <prax-pilula-dp [rotulo]="pilula.rotulo" [tom]="pilula.tom" />
+          }
+        </p>
+      }
     } @else {
       <h1 id="titulo-pessoa">
         Pessoa<span class="ponto" aria-hidden="true">.</span>
@@ -61,6 +69,16 @@
         (click)="abrir('folha')"
       >
         Folha<span class="contagem" aria-hidden="true"></span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="aba"
+        [class.ativa]="servico.aba() === 'panorama'"
+        [attr.aria-selected]="servico.aba() === 'panorama'"
+        (click)="abrir('panorama')"
+      >
+        Panorama<span class="contagem" aria-hidden="true"></span>
       </button>
       @if (comDp) {
         <button
@@ -110,6 +128,9 @@
             Sem vínculo ainda. A folha aparece depois do primeiro vínculo.
           </p>
         }
+      }
+      @case ('panorama') {
+        <prax-secao-panorama [pessoaId]="servico.detalhe()?.id ?? ''" />
       }
       @case ('saude') {
         @if (servico.vinculoDoHero(); as v) {

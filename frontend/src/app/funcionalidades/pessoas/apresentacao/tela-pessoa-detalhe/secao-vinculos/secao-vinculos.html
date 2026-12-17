@@ -4,6 +4,7 @@
   titulo="Vínculos"
   resumo="Cada empresa em que a pessoa trabalha ou trabalhou."
 >
+  <prax-bloco-vinculo-atual />
   <div class="vinculos">
     @for (v of servico.detalhe()?.vinculos ?? []; track v.id) {
       <article class="cartao">
@@ -223,4 +224,6 @@
       </form>
     }
   </div>
+  <prax-bloco-historico />
+  <prax-bloco-excecoes />
 </prax-secao-editorial>

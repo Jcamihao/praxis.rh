@@ -13,8 +13,14 @@ import { Toast } from '../../../../compartilhado/toast/toast';
 import { TelaFolhaPessoa } from '../../../folha/apresentacao/tela-folha-pessoa/tela-folha-pessoa';
 import { SecaoAdmissoes } from './secao-admissoes/secao-admissoes';
 import { SecaoDados } from './secao-dados/secao-dados';
+import { SecaoPanorama } from './secao-panorama/secao-panorama';
 import { SecaoSaude } from './secao-saude/secao-saude';
 import { SecaoVinculos } from './secao-vinculos/secao-vinculos';
+import { PilulaDp } from '../../../../compartilhado/pilula-status/pilula-status';
+import {
+  pilulaDoPiorCaso,
+  resumoContagemVencimento,
+} from '../../dominio/documentos-vencendo';
 import {
   TelaPessoaDetalheService,
   type Aba,
@@ -27,9 +33,11 @@ import {
   imports: [
     EsqueletoLista,
     Icone,
+    PilulaDp,
     RouterLink,
     SecaoAdmissoes,
     SecaoDados,
+    SecaoPanorama,
     SecaoSaude,
     TelaFolhaPessoa,
     SecaoVinculos,
@@ -55,6 +63,9 @@ export class TelaPessoaDetalhe implements OnInit {
   protected recarregarTela(): void {
     void this.servico.carregar(this.rota.snapshot.paramMap.get('id') ?? '');
   }
+
+  protected readonly resumoContagem = resumoContagemVencimento;
+  protected readonly pilulaPiorCaso = pilulaDoPiorCaso;
 
   protected abrir(aba: Aba): void {
     this.servico.selecionarAba(aba);

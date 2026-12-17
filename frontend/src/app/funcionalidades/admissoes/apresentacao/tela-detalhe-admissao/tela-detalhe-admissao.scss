@@ -369,3 +369,47 @@
     gap: 20px;
   }
 }
+
+.doc-validade {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 120px;
+}
+
+.doc-valor {
+  font-variant-numeric: tabular-nums;
+}
+
+.validade-form {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+
+  label {
+    flex: 1 1 100%;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  input {
+    width: 180px;
+    height: 52px;
+    padding: 0 16px;
+    border: 1px solid var(--prax-apoio-3);
+    border-radius: var(--prax-raio-cartao);
+    font: inherit;
+    font-size: 16px;
+  }
+
+  .validade-acoes {
+    display: flex;
+    gap: 10px;
+    margin-left: auto;
+  }
+}
