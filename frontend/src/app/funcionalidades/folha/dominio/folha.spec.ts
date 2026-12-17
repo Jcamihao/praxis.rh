@@ -227,4 +227,42 @@ describe('rotuloVerba', () => {
       expect(rotuloVerba(codigo).codigo, codigo).not.toBe(codigo);
     }
   });
+
+  // Palavra por palavra iguais ao holerite-rotulos.ts do servidor (backend/src/folha).
+  it('bate com o catálogo do holerite do servidor nas 11 verbas novas', () => {
+    const esperado: Record<string, { codigo: string; descricao: string }> = {
+      ESTORNO_FOLHA: { codigo: 'ESTORNO', descricao: 'Estorno de folha' },
+      DECIMO_1A_PARCELA: {
+        codigo: 'DEC_1A',
+        descricao: '13º salário - 1ª parcela',
+      },
+      DECIMO_2A_PARCELA: {
+        codigo: 'DEC_2A',
+        descricao: '13º salário - 2ª parcela',
+      },
+      DECIMO_PROPORCIONAL: {
+        codigo: 'DEC_PROP',
+        descricao: '13º salário proporcional',
+      },
+      DECIMO_INSS: { codigo: 'DEC_INSS', descricao: 'INSS sobre 13º salário' },
+      DECIMO_IRRF: { codigo: 'DEC_IRRF', descricao: 'IRRF sobre 13º salário' },
+      FERIAS_VENCIDAS: { codigo: 'FER_VENC', descricao: 'Férias vencidas' },
+      FERIAS_PROPORCIONAIS: {
+        codigo: 'FER_PROP',
+        descricao: 'Férias proporcionais',
+      },
+      AVISO_INDENIZADO: {
+        codigo: 'AVISO_IND',
+        descricao: 'Aviso prévio indenizado',
+      },
+      AVISO_DESCONTADO: {
+        codigo: 'AVISO_DESC',
+        descricao: 'Aviso prévio descontado',
+      },
+      SALDO_SALARIO: { codigo: 'SALDO_SAL', descricao: 'Saldo de salário' },
+    };
+    for (const [chave, rotulo] of Object.entries(esperado)) {
+      expect(rotuloVerba(chave), chave).toEqual(rotulo);
+    }
+  });
 });
