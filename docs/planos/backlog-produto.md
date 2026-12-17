@@ -2,7 +2,7 @@
 
 Índice: [PLANOS.md](../PLANOS.md). Estado em 2026-12-17.
 
-Origem: feedback de uma profissional de RH e decisões do dono de 2026-12-15 (spec `2026-12-15-usuarios-e-backlog-design.md`). **Regra:** cargos, onboarding e portal do colaborador só entram depois de ~5 conversas de validação com quem opera DP/RH (30 min cada, em 2 semanas; sugestão: 3 de 5 citam a dor sozinhas). PIX e descontos já estão liberados (ver [folha.md](folha.md)).
+Origem: feedback de uma profissional de RH e decisões do dono de 2026-12-15 (spec `2026-12-15-usuarios-e-backlog-design.md`). **Regra:** cargos, onboarding e portal do colaborador só entram depois de ~5 conversas de validação com quem opera DP/RH (30 min cada, em 2 semanas; sugestão: 3 de 5 citam a dor sozinhas). PIX e descontos já estão liberados (ver [folha.md](folha.md)). A parte de planos, item a item (o que está decidido, o que trava, as âncoras no código, a forma da v1): [`docs/PLANO-BACKLOG-PRODUTO.md`](../PLANO-BACKLOG-PRODUTO.md).
 
 **Tudo aberto:**
 
