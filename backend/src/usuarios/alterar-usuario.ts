@@ -1,5 +1,6 @@
 import type { Papel, Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
+import { type Modulo, ModulosService } from '../modulos/modulos.service';
 import { atorEhAdminAtivo } from './ator-admin';
 import { conviteVigente } from './convite-vigente';
 import {
@@ -15,7 +16,11 @@ import {
 import { travarUsuarios } from './travar-usuarios';
 
 type Tx = Prisma.TransactionClient;
-export type PedidoAlteracao = { papel?: Papel; ativo?: false };
+export type PedidoAlteracao = {
+  papel?: Papel;
+  ativo?: false;
+  modulos?: Modulo[];
+};
 export type ResultadoAlteracao =
   | { tipo: 'OK'; usuario: UsuarioResposta }
   | { tipo: 'NAO_ENCONTRADO' }
@@ -33,6 +38,7 @@ export type DadosAlteracao = {
 export async function alterarUsuario(
   tx: Tx,
   auditoria: AuditoriaService,
+  modulos: ModulosService,
   dados: DadosAlteracao,
   agora: Date,
 ): Promise<ResultadoAlteracao> {
@@ -43,6 +49,9 @@ export async function alterarUsuario(
     WHERE "id" = ${alvoId} AND "escritorioId" = ${escritorioId}
     FOR NO KEY UPDATE`;
   if (!alvo) return { tipo: 'NAO_ENCONTRADO' };
+  if (pedido.modulos !== undefined && alvoId === atorId) {
+    return { tipo: 'NEGADA' };
+  }
   const outrosAdminsAtivos = await tx.usuario.count({
     where: { escritorioId, papel: 'ADMIN', ativo: true, NOT: { id: alvoId } },
   });
@@ -61,13 +70,40 @@ export async function alterarUsuario(
       agora,
     );
   }
+  if (
+    mudanca.tipo === 'APLICAR' &&
+    mudanca.trocaPapel &&
+    mudanca.novoPapel === 'ADMIN' &&
+    pedido.modulos === undefined
+  ) {
+    // Promover a ADMIN apaga a restricao antiga: rebaixar depois = todos os modulos, nao a restricao de antes.
+    await tx.usuarioModulo.deleteMany({
+      where: { escritorioId, usuarioId: alvoId },
+    });
+  }
+  if (pedido.modulos !== undefined) {
+    // So ANALISTA guarda restricao. Promover a ADMIN grava conjunto vazio (apaga) e o ADMIN ignora.
+    const papelFinal = pedido.papel ?? alvo.papel;
+    await modulos.definirDoUsuario(
+      tx,
+      { escritorioId, usuarioId: atorId },
+      alvoId,
+      papelFinal === 'ANALISTA' ? pedido.modulos : [],
+    );
+  }
   const linha = await tx.usuario.findFirst({
     where: { id: alvoId, escritorioId },
     select: SELECAO_USUARIO,
   });
   if (!linha) return { tipo: 'NAO_ENCONTRADO' };
   const convite = await conviteVigente(tx, escritorioId, alvoId, agora);
-  return { tipo: 'OK', usuario: paraResposta(linha, convite ?? undefined) };
+  const restritos = (
+    await modulos.restritosPorUsuario(tx, escritorioId, alvoId)
+  ).get(alvoId);
+  return {
+    tipo: 'OK',
+    usuario: paraResposta(linha, convite ?? undefined, restritos),
+  };
 }
 
 async function aplicar(

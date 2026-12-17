@@ -1,5 +1,9 @@
 import { Transform } from 'class-transformer';
+import { applyDecorators } from '@nestjs/common';
 import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
   IsIn,
   IsString,
   Length,
@@ -9,6 +13,17 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { EMAIL_FORMATO, normalizarEmail } from '../comum/validacao';
+import { MODULOS, type Modulo } from '../modulos/modulos.service';
+
+// Opcional. Ausente = sem restricao (todos os contratados). Null nao e aceito. Lista fechada, sem repetir.
+const ModulosDoUsuario = () =>
+  applyDecorators(
+    ValidateIf((_, valor) => valor !== undefined),
+    IsArray(),
+    ArrayMaxSize(MODULOS.length),
+    ArrayUnique(),
+    IsIn(MODULOS, { each: true }),
+  );
 
 // Sem caractere de controle (0x00-0x1F e 0x7F): nome vai para tela e e-mail.
 const SemControle = () =>
@@ -41,6 +56,9 @@ export class CriarUsuarioDto {
 
   @IsIn(['ADMIN', 'ANALISTA'])
   papel!: 'ADMIN' | 'ANALISTA';
+
+  @ModulosDoUsuario()
+  modulos?: Modulo[];
 }
 
 // So desativar (ativo: false). Reativar nao existe nesta fatia.
@@ -52,4 +70,7 @@ export class AlterarUsuarioDto {
   @ValidateIf((_, valor) => valor !== undefined)
   @IsIn([false])
   ativo?: false;
+
+  @ModulosDoUsuario()
+  modulos?: Modulo[];
 }

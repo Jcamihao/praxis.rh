@@ -122,8 +122,12 @@ export class AuthService implements OnModuleInit {
           },
         });
         if (!usuario) return null;
-        // Modulos ligados do escritorio do token (so ativos), para o front esconder o que nao contratou.
-        const modulos = await this.modulos.ativos(tx, escritorioId);
+        // Modulos efetivos do usuario (contratados do escritorio e restricao do usuario), para o menu.
+        const modulos = await this.modulos.ativosDoUsuario(tx, {
+          escritorioId,
+          usuarioId: usuario.id,
+          papel: usuario.papel,
+        });
         return { ...usuario, modulos };
       },
       { usuarioId },

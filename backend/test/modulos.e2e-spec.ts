@@ -11,7 +11,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AuditoriaService } from '../src/auditoria/auditoria.service';
-import { Papeis } from '../src/auth/papeis';
+import { Papeis, QualquerAutenticado } from '../src/auth/papeis';
 import { configurarApp, OPCOES_APP } from '../src/configurar-app';
 import { Modulo, ModulosService } from '../src/modulos/modulos.service';
 import { RequerModulo } from '../src/modulos/requer-modulo';
@@ -29,6 +29,7 @@ import {
 // Integracao com Postgres real (papel praxis_rh_app, sujeito a RLS). Rotas de teste so aqui.
 @Controller('teste-modulos')
 class TesteModulosController {
+  @QualquerAutenticado()
   @RequerModulo('ADMISSAO')
   @Get('admissao')
   admissao() {
@@ -48,11 +49,13 @@ class TesteModulosController {
 @RequerModulo('ADMISSAO')
 @Controller('teste-modulos-classe')
 class TesteModulosClasseController {
+  @QualquerAutenticado()
   @Get('a')
   a() {
     return { ok: true };
   }
 
+  @QualquerAutenticado()
   @Get('b')
   b() {
     return { ok: true };

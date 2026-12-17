@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { type ConviteEmitido, gravarConvite } from '../convite/grava-convite';
 import { inicioDaJanela } from '../convite/limite-convite';
+import { type Modulo, ModulosService } from '../modulos/modulos.service';
 import { atorEhAdminAtivo } from './ator-admin';
 import { passouDoLimiteDeCriacao } from './limite-criacao';
 import { senhaInutilizavel } from './senha-inutilizavel';
@@ -17,6 +18,8 @@ export type DadosNovoUsuario = {
   nome: string;
   email: string;
   papel: Papel;
+  // Vazio = sem restricao. So vale para ANALISTA.
+  modulos: readonly Modulo[];
 };
 export type UsuarioCriado = ConviteEmitido & { usuarioId: string };
 
@@ -24,10 +27,11 @@ export type UsuarioCriado = ConviteEmitido & { usuarioId: string };
 export async function criarUsuarioPendente(
   tx: Tx,
   auditoria: AuditoriaService,
+  modulos: ModulosService,
   dados: DadosNovoUsuario,
   agora: Date,
 ): Promise<UsuarioCriado> {
-  const { escritorioId, adminId, nome, email, papel } = dados;
+  const { escritorioId, adminId, nome, email, papel, modulos: pedidos } = dados;
   await travarUsuarios(tx, escritorioId);
   if (!(await atorEhAdminAtivo(tx, escritorioId, adminId))) {
     throw new ForbiddenException('sem permissao');
@@ -55,6 +59,14 @@ export async function criarUsuarioPendente(
     },
     select: { id: true },
   });
+  if (papel === 'ANALISTA' && pedidos.length > 0) {
+    await modulos.definirDoUsuario(
+      tx,
+      { escritorioId, usuarioId: adminId },
+      usuarioId,
+      pedidos,
+    );
+  }
   const convite = await gravarConvite(
     tx,
     { escritorioId, usuarioId, emitidoPor: adminId },
