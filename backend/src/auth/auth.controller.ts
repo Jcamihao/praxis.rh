@@ -31,6 +31,7 @@ import {
 } from './jwt-auth.guard';
 import { SessaoService } from './sessao.service';
 import { TetoHash } from './teto-hash';
+import { QualquerAutenticado } from './papeis';
 
 class LoginDto {
   @IsString()
@@ -89,6 +90,7 @@ export class AuthController {
     definirCookies(res, tokens);
   }
 
+  @QualquerAutenticado()
   @Post('sair')
   @HttpCode(204)
   async sair(
@@ -100,6 +102,7 @@ export class AuthController {
     limparCookies(res);
   }
 
+  @QualquerAutenticado()
   @Post('sair-de-todos')
   @HttpCode(204)
   async sairDeTodos(
@@ -111,6 +114,7 @@ export class AuthController {
     limparCookies(res);
   }
 
+  @QualquerAutenticado()
   @Get('eu')
   eu(@UsuarioAtual() usuario: UsuarioAutenticado) {
     return this.auth.eu(usuario);

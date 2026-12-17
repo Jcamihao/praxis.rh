@@ -45,14 +45,14 @@ function montar(
     headers: cookie === undefined ? {} : { cookie },
   };
   const reflector = new Reflector();
-  jest
-    .spyOn(reflector, 'getAllAndOverride')
-    .mockImplementation((chave: unknown) =>
-      chave === 'publica' ? publica : undefined,
-    );
+  class Controller {}
+  function handler() {
+    return undefined;
+  }
+  if (publica) Reflect.defineMetadata('publica', true, handler);
   const ctx = {
-    getHandler: () => undefined,
-    getClass: () => undefined,
+    getHandler: () => handler,
+    getClass: () => Controller,
     switchToHttp: () => ({ getRequest: () => req, getResponse: () => ({}) }),
   } as unknown as ExecutionContext;
   const guard = new JwtAuthGuard(
