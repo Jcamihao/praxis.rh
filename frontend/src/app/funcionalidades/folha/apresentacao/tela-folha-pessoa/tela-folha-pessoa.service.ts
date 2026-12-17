@@ -12,11 +12,13 @@ import {
 import type { ConvencaoFolha } from '../../dominio/convencao-folha';
 import { reais } from '../../dominio/folha';
 import {
+  FALTANDO_MESTRE_INFORMACAO,
   FORMULARIO_FOLHA_VAZIO,
   formularioDoMestre,
   montarGravacao,
   type CampoTextoFolhaPessoa,
   type DependenteFolha,
+  type FaltandoMestre,
   type FormularioFolhaPessoa,
   type MestreFolha,
   type TipoPensao,
@@ -60,8 +62,17 @@ export class TelaFolhaPessoaService {
   readonly preencherDoZeroAberto = signal(false);
   /** Verdadeiro logo após o mestre ser gerado nesta sessão: as seções que vieram da admissão levam o selo. */
   readonly veioDaAdmissao = signal(false);
+  /** O que o recibo de geração marcou como pendente (A2 "Falta preencher"). Só nesta sessão: o GET não devolve faltando. */
+  readonly faltando = signal<FaltandoMestre[]>([]);
 
   readonly semMestre = computed(() => this.mestre() === null);
+  readonly linhasFaltando = computed(() =>
+    this.faltando()
+      .map((codigo) => FALTANDO_MESTRE_INFORMACAO[codigo])
+      .filter((item): item is { rotulo: string; dica: string } =>
+        Boolean(item),
+      ),
+  );
   readonly historico = computed<LinhaSalario[]>(() =>
     [...(this.mestre()?.salarios ?? [])].reverse().map((s) => ({
       valor: reais(s.valorCentavos),
@@ -87,6 +98,7 @@ export class TelaFolhaPessoaService {
     this.empresaClienteId = empresaClienteId;
     this.carregando.set(true);
     this.erro.set(null);
+    this.faltando.set([]);
     try {
       const [mestre, convencoes] = await Promise.all([
         this.obterMestre.executar(vinculoId),
@@ -140,8 +152,9 @@ export class TelaFolhaPessoaService {
     }
     this.gerando.set(true);
     try {
-      const mestre = await this.gerarMestre.executar(this.vinculoId, cbo);
-      this.receber(mestre);
+      const gerado = await this.gerarMestre.executar(this.vinculoId, cbo);
+      this.receber(gerado);
+      this.faltando.set(gerado.faltando ?? []);
       this.veioDaAdmissao.set(true);
       this.pedindoCbo.set(false);
     } catch (falha) {
@@ -178,6 +191,7 @@ export class TelaFolhaPessoaService {
         resultado.valor,
       );
       this.receber(recibo);
+      this.faltando.set([]);
       this.aviso.set('Folha da pessoa salva.');
     } catch (falha) {
       this.registrarFalha(falha, 'Não foi possível salvar a folha da pessoa.');

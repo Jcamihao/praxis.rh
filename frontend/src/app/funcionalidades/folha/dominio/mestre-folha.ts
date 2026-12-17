@@ -66,6 +66,20 @@ export type MestreFolha = {
   dependentes: DependenteFolha[];
 };
 
+export type MestreGerado = MestreFolha & { faltando: FaltandoMestre[] };
+
+export type FaltandoMestre = 'salario' | 'banco' | 'dependentes';
+
+/** Rótulos do A2 "Falta preencher": só salário é obrigatório (design conn A2). */
+export const FALTANDO_MESTRE_INFORMACAO: Record<
+  FaltandoMestre,
+  { rotulo: string; dica: string }
+> = {
+  salario: { rotulo: 'Salário', dica: 'Obrigatório' },
+  banco: { rotulo: 'Dados bancários', dica: 'Só para consulta' },
+  dependentes: { rotulo: 'Dependentes', dica: 'Confira IRRF e salário-família' },
+};
+
 type ParametrosCalculo = Pick<
   CorpoGravarMestre,
   | 'minutosMensais'

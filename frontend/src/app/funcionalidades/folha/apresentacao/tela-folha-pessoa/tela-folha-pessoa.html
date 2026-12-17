@@ -187,6 +187,51 @@
           salário.
         </p>
       }
+      @if (servico.linhasFaltando().length) {
+        <div
+          style="
+            flex-basis: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 16px;
+            border: 1px solid #dededa;
+            border-radius: 12px;
+          "
+        >
+          <h3
+            style="
+              margin: 0;
+              font-family: 'Red Hat Display', sans-serif;
+              font-weight: 900;
+              font-size: 20px;
+              letter-spacing: -0.03em;
+            "
+          >
+            Falta preencher
+          </h3>
+          <p style="margin: 0; font-size: 14px; color: #55555a">
+            Só o salário é obrigatório para o mestre ficar completo.
+          </p>
+          <ul style="margin: 0; padding: 0; list-style: none">
+            @for (item of servico.linhasFaltando(); track item.rotulo) {
+              <li
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  gap: 16px;
+                  padding: 8px 0;
+                  border-top: 1px solid #dededa;
+                  font-size: 15px;
+                "
+              >
+                <span style="font-weight: 700">{{ item.rotulo }}</span>
+                <span style="color: #55555a">{{ item.dica }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
       <label
         style="
           display: flex;
