@@ -1,0 +1,51 @@
+<prax-dialogo-modal
+  [titulo]="'Alterar acesso de ' + usuario().nome"
+  [bloqueado]="ocupado()"
+  (fechar)="fechar.emit()"
+>
+  <form (submit)="enviar($event)" novalidate>
+    <label class="campo">
+      Papel
+      <select name="papel" [value]="papel()" (change)="escolherPapel($event)">
+        <option value="ANALISTA">Analista</option>
+        <option value="ADMIN">Administrador</option>
+      </select>
+    </label>
+
+    @if (mostrarModulos()) {
+      <fieldset class="grupo-modulos">
+        <legend>Módulos</legend>
+        @if (modulosContratados().length) {
+          @for (modulo of modulosContratados(); track modulo) {
+            <label>
+              <input
+                type="checkbox"
+                [checked]="marcados().includes(modulo)"
+                (change)="alternarModulo(modulo, $event)"
+              />
+              {{ rotuloModulo(modulo) }}
+            </label>
+          }
+        } @else {
+          <p class="texto">Nenhum módulo contratado.</p>
+        }
+        <p class="texto">
+          Nenhum marcado = acesso a todos os módulos do escritório.
+        </p>
+      </fieldset>
+    }
+
+    @if (erro(); as texto) {
+      <p class="aviso" role="alert">{{ texto }}</p>
+    }
+
+    <div class="acoes">
+      <button type="button" class="secundario" (click)="fechar.emit()">
+        Cancelar
+      </button>
+      <button type="submit" class="primario" [disabled]="ocupado()">
+        {{ ocupado() ? 'Salvando…' : 'Salvar' }}
+      </button>
+    </div>
+  </form>
+</prax-dialogo-modal>
