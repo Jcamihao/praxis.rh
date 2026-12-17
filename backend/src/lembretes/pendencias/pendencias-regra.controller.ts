@@ -35,7 +35,7 @@ export class PendenciasRegraController {
     @Query() consulta: ListarPendenciasDto,
   ) {
     const estado: EstadoPendencia = consulta.estado ?? 'SUGERIDA';
-    return this.pendencias.listar(usuario.escritorioId, estado);
+    return this.pendencias.listar(usuario, estado);
   }
 
   @Post(':id/aceitar')
@@ -45,10 +45,7 @@ export class PendenciasRegraController {
     @UsuarioAtual() usuario: UsuarioAutenticado,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.pendencias.aceitar(
-      { escritorioId: usuario.escritorioId, usuarioId: usuario.usuarioId },
-      id,
-    );
+    return this.pendencias.aceitar(usuario, id);
   }
 
   @Post(':id/dispensar')
@@ -58,9 +55,6 @@ export class PendenciasRegraController {
     @UsuarioAtual() usuario: UsuarioAutenticado,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.pendencias.dispensar(
-      { escritorioId: usuario.escritorioId, usuarioId: usuario.usuarioId },
-      id,
-    );
+    return this.pendencias.dispensar(usuario, id);
   }
 }

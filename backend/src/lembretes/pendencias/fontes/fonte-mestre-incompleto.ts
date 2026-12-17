@@ -17,6 +17,7 @@ const DIAS_APOS_ADMISSAO = 5;
 @Injectable()
 export class FonteMestreIncompleto implements FontePendencia {
   readonly origem = 'FOLHA_MESTRE_INCOMPLETO' as const;
+  readonly modulo = 'FOLHA' as const;
 
   constructor(
     private readonly tenant: TenantPrismaService,

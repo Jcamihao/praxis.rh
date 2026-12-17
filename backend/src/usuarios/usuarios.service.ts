@@ -9,6 +9,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { ConviteReenvioService } from '../convite/convite-reenvio.service';
+import { ModulosService } from '../modulos/modulos.service';
 import type { ResultadoEnvio } from '../convite/enviar-convite';
 import { RELOGIO, type Relogio } from '../pessoas/relogio';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
@@ -41,12 +42,18 @@ export class UsuariosService {
     private readonly tenant: TenantPrismaService,
     private readonly auditoria: AuditoriaService,
     private readonly envio: ConviteReenvioService,
+    private readonly modulos: ModulosService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
   ) {}
 
   listar(escritorioId: string): Promise<UsuarioResposta[]> {
-    return this.tenant.run(escritorioId, (tx) =>
-      listarUsuarios(tx, escritorioId, this.relogio()),
+    return this.tenant.run(escritorioId, async (tx) =>
+      listarUsuarios(
+        tx,
+        escritorioId,
+        this.relogio(),
+        await this.modulos.restritosPorUsuario(tx, escritorioId),
+      ),
     );
   }
 
@@ -62,7 +69,8 @@ export class UsuariosService {
           criarUsuarioPendente(
             tx,
             this.auditoria,
-            { escritorioId, adminId, ...dto },
+            this.modulos,
+            { escritorioId, adminId, ...dto, modulos: dto.modulos ?? [] },
             this.relogio(),
           ),
         { usuarioId: adminId },
@@ -83,8 +91,12 @@ export class UsuariosService {
     alvoId: string,
     pedido: PedidoAlteracao,
   ): Promise<UsuarioResposta> {
-    if (pedido.papel === undefined && pedido.ativo === undefined) {
-      throw new BadRequestException('informe papel ou ativo');
+    if (
+      pedido.papel === undefined &&
+      pedido.ativo === undefined &&
+      pedido.modulos === undefined
+    ) {
+      throw new BadRequestException('informe papel, ativo ou modulos');
     }
     const resultado = await this.tenant.run(
       escritorioId,
@@ -92,6 +104,7 @@ export class UsuariosService {
         alterarUsuario(
           tx,
           this.auditoria,
+          this.modulos,
           { escritorioId, atorId, alvoId, pedido },
           this.relogio(),
         ),

@@ -37,7 +37,7 @@ export class ModuloGuard implements CanActivate {
     if (!user) throw this.recusa();
     const ligado = await this.tenant.run(
       user.escritorioId,
-      (tx) => this.modulos.estaAtivo(tx, user.escritorioId, modulo),
+      (tx) => this.modulos.estaAtivoParaUsuario(tx, user, modulo),
       { usuarioId: user.usuarioId },
     );
     if (!ligado) throw this.recusa();

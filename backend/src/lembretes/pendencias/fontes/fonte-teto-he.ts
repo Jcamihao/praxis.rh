@@ -29,6 +29,7 @@ function prazoDaCompetencia(competencia: Competencia, hoje: string): string {
 @Injectable()
 export class FonteTetoHe implements FontePendencia {
   readonly origem = 'FOLHA_TETO_HE' as const;
+  readonly modulo = 'FOLHA' as const;
 
   constructor(
     private readonly tenant: TenantPrismaService,

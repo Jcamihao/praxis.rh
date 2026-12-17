@@ -51,10 +51,16 @@ export class InicioService {
     const { ligados, obrigacoes } = await this.tenant.run(
       escritorioId,
       async (tx) => {
+        // Modulos efetivos DO USUARIO: sem FOLHA liberada para ele, folha e custo ficam null.
+        const efetivos = await this.modulos.ativosDoUsuario(tx, {
+          escritorioId,
+          usuarioId,
+          papel,
+        });
         const ligados = {
-          ponto: await this.modulos.estaAtivo(tx, escritorioId, 'PONTO'),
-          ferias: await this.modulos.estaAtivo(tx, escritorioId, 'FERIAS'),
-          folha: await this.modulos.estaAtivo(tx, escritorioId, 'FOLHA'),
+          ponto: efetivos.includes('PONTO'),
+          ferias: efetivos.includes('FERIAS'),
+          folha: efetivos.includes('FOLHA'),
         };
         const obrigacoes = ligados.folha
           ? await obrigacoesDoMesDoEscritorio(tx, escritorioId, data)
