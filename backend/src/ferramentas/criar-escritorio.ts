@@ -6,7 +6,11 @@ import { CUSTO_BCRYPT } from '../auth/auth.service';
 import { validarSenha } from '../auth/politica-senha';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { EMAIL_FORMATO, normalizarEmail } from '../comum/validacao';
+import { enviarConvite, type ResultadoEnvio } from '../convite/enviar-convite';
+import { criarTransporteDoEnv } from './transporte-do-env';
+import { linkDoConvite } from '../convite/link-convite';
 import { type ConviteEmitido, gravarConvite } from '../convite/grava-convite';
+import type { TransporteEmail } from '../mensageria/transporte';
 import {
   EXTRAS,
   type Extra,
@@ -29,12 +33,25 @@ export type EntradaComConvite = Omit<
 export type EscritorioCriado = { escritorioId: string; usuarioId: string };
 export type EscritorioComConvite = EscritorioCriado &
   ConviteEmitido & { modulos: readonly Modulo[] };
+export type ResultadoCriacao = EscritorioComConvite & {
+  envio?: ResultadoEnvio;
+};
 
 // Erro de uso (argumento ou variavel faltando). A mensagem cita so o NOME, nunca um valor.
 export class ErroDeUso extends Error {}
 
+// Sem a base do app o link do e-mail ficaria relativo (inutil): recusa antes de gravar qualquer coisa.
+export function exigirUrlAppParaEnviar(env: NodeJS.ProcessEnv): string {
+  const urlApp = env.PRAXIS_RH_URL_APP;
+  if (!urlApp) {
+    throw new ErroDeUso('PRAXIS_RH_URL_APP ausente (necessaria para --enviar)');
+  }
+  return urlApp;
+}
+
 const USO =
-  'uso: npm run escritorio:criar -- --nome "<nome>" --email "<email>" --nome-admin "<nome>" [--extras "FOLHA,DP"]';
+  'uso: npm run escritorio:criar -- --nome "<nome>" --email "<email>" --nome-admin "<nome>" [--extras "FOLHA,DP"] [--enviar]';
+const FLAG_ENVIAR = '--enviar';
 const CAMPOS = {
   '--nome': 'nome',
   '--email': 'email',
@@ -44,6 +61,16 @@ const CAMPOS = {
 
 const isExtra = (valor: string): valor is Extra =>
   (EXTRAS as readonly string[]).includes(valor);
+
+// --enviar e flag sem valor: sai antes do parse de pares campo/valor.
+export function lerOpcoesCriar(argv: string[]): {
+  entrada: ReturnType<typeof lerArgumentos>;
+  enviar: boolean;
+} {
+  const enviar = argv.includes(FLAG_ENVIAR);
+  const entrada = lerArgumentos(argv.filter((a) => a !== FLAG_ENVIAR));
+  return { entrada, enviar };
+}
 
 // Lista separada por virgula, sem duplicata. Vazio = nenhum extra. Nunca ecoa o valor digitado.
 export function lerExtras(texto: string | undefined): Extra[] {
@@ -202,36 +229,46 @@ async function gravarNovoEscritorio(
 
 // Le os argumentos e DATABASE_URL_OWNER, cria o escritorio com convite e devolve tudo.
 // Nenhuma senha: o admin define a propria senha ao aceitar o convite.
+// Envio depois do commit: falha de e-mail nao desfaz a conta. Sem --enviar, nada e enviado.
 export async function executar(
   argv: string[],
   env: NodeJS.ProcessEnv,
-): Promise<EscritorioComConvite> {
-  const entrada = lerArgumentos(argv);
+  transporte: TransporteEmail = criarTransporteDoEnv(env),
+): Promise<ResultadoCriacao> {
+  const { entrada, enviar } = lerOpcoesCriar(argv);
   const url = env.DATABASE_URL_OWNER;
   if (!url) {
     throw new ErroDeUso('DATABASE_URL_OWNER ausente (papel praxis_rh_owner)');
   }
+  const urlApp = enviar ? exigirUrlAppParaEnviar(env) : '';
   const prisma = new PrismaClient({ datasources: { db: { url } } });
+  let criado: EscritorioComConvite;
   try {
-    return await criarEscritorioComConvite(entrada, prisma);
+    criado = await criarEscritorioComConvite(entrada, prisma);
   } finally {
     await prisma.$disconnect();
   }
+  if (!enviar) return criado;
+  const envio = await enviarConvite(transporte, {
+    destinatario: normalizarEmail(entrada.email),
+    nome: entrada.nomeAdmin,
+    token: criado.token,
+    urlApp,
+  });
+  return { ...criado, envio };
 }
 
-// Link do convite: PRAXIS_RH_URL_APP quando existe; senao so o caminho. O token aparece so aqui, uma vez.
-const linkDoConvite = (token: string, urlApp: string | undefined): string =>
-  `${(urlApp ?? '').replace(/\/+$/, '')}/convite/${token}`;
-
+// O token aparece so aqui, uma vez: o link e impresso para o operador (o e-mail e opcional).
 export const formatarSaida = (
-  criado: EscritorioComConvite,
+  criado: ResultadoCriacao,
   urlApp?: string,
 ): string =>
   [
     `escritorioId=${criado.escritorioId} usuarioId=${criado.usuarioId}`,
     `modulos=${criado.modulos.join(',')}`,
-    `convite=${linkDoConvite(criado.token, urlApp)}`,
+    `convite=${linkDoConvite(criado.token, urlApp ?? '')}`,
     `expira em ${criado.expiraEm.toISOString()}`,
+    ...(criado.envio ? [`email=${criado.envio}`] : []),
   ].join('\n');
 
 // Mensagem segura para o terminal: nunca o erro bruto do Prisma (ele pode trazer valores).

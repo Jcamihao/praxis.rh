@@ -24,6 +24,7 @@
     "chave:gerar": "node scripts/gerar-chave.mjs",
     "escritorio:criar": "node dist/ferramentas/criar-escritorio.js",
     "escritorio:modulo": "node dist/ferramentas/modulo-escritorio.js",
+    "escritorio:convite": "node dist/ferramentas/reenviar-convite.js",
     "armazenamento:limpar-orfaos": "node dist/ferramentas/limpar-orfaos.js"
   },
   "dependencies": {
