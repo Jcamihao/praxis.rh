@@ -18,6 +18,10 @@ model Escritorio {
   id                        String                    @id @default(uuid())
   nome                      String
   criadoEm                  DateTime                  @default(now())
+  // Teste de 14 dias: nulo = sem teste. Vencido = login, sessao e API respondem 402 (ver src/teste).
+  testeAte                  DateTime?                 @db.Timestamptz
+  // Dedupe do aviso diario de teste encerrado ao ADMIN. Zerado quando o teste muda.
+  testeAvisadoEm            DateTime?                 @db.Timestamptz
   usuarios                  Usuario[]
   auditorias                Auditoria[]
   arquivos                  Arquivo[]

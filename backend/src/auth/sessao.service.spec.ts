@@ -38,6 +38,9 @@ function montar(linha: Record<string, unknown> | null) {
         .fn()
         .mockResolvedValue({ ativo: true, papel: 'ANALISTA' }),
     },
+    escritorio: {
+      findUnique: jest.fn().mockResolvedValue({ testeAte: null }),
+    },
   };
   const tenant = {
     runRefresh: jest.fn((_h: string, fn: (t: unknown, a: unknown) => unknown) =>

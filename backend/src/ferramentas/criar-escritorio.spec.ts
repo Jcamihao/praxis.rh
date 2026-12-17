@@ -66,6 +66,26 @@ describe('lerArgumentos', () => {
     ).toEqual(['FOLHA', 'DP']);
   });
 
+  it('--teste-dias le o numero de dias', () => {
+    expect(lerArgumentos([...ARGS, '--teste-dias', '14']).testeDias).toBe(14);
+  });
+
+  it('sem --teste-dias nao ha testeDias', () => {
+    expect(lerArgumentos(ARGS)).not.toHaveProperty('testeDias');
+  });
+
+  it('--teste-dias com --extras: erro de uso (teste so no Essencial)', () => {
+    expect(() =>
+      lerArgumentos([...ARGS, '--extras', 'FOLHA', '--teste-dias', '14']),
+    ).toThrow('teste so vale para o Essencial: remova --extras');
+  });
+
+  it('--teste-dias invalido: erro de uso', () => {
+    expect(() => lerArgumentos([...ARGS, '--teste-dias', '0'])).toThrow(
+      'dias do teste invalido: use 1 a 365',
+    );
+  });
+
   it('--extras vazio = nenhum extra', () => {
     expect(lerArgumentos([...ARGS, '--extras', '']).extras).toEqual([]);
   });
@@ -136,7 +156,11 @@ describe('criarEscritorio (teste e seed, com senha)', () => {
     const { prisma, tx } = prismaFalso();
     const criado = await criarEscritorio(entrada, prisma);
     expect(tx.escritorio.create).toHaveBeenCalledWith({
-      data: { id: criado.escritorioId, nome: 'Escritorio Teste' },
+      data: {
+        id: criado.escritorioId,
+        nome: 'Escritorio Teste',
+        testeAte: null,
+      },
     });
     const usuario = tx.usuario.create.mock.calls[0][0].data;
     expect(usuario).toMatchObject({
@@ -264,6 +288,7 @@ describe('criarEscritorioComConvite (terminal sem senha)', () => {
       escritorioId: 'e1',
       usuarioId: 'u1',
       modulos: ['PESSOAS', 'ADMISSAO', 'FERIAS', 'PONTO'] as const,
+      testeAte: null,
       token: 'tok-de-teste-com-vinte-chars',
       conviteId: 'c1',
       expiraEm: new Date('2026-12-19T12:00:00.000Z'),
@@ -283,11 +308,31 @@ describe('criarEscritorioComConvite (terminal sem senha)', () => {
       escritorioId: 'e1',
       usuarioId: 'u1',
       modulos: [] as const,
+      testeAte: null,
       token: 'tok',
       conviteId: 'c1',
       expiraEm: new Date('2026-12-19T12:00:00.000Z'),
     };
     expect(formatarSaida(criado)).toContain('convite=/convite/tok\n');
+  });
+
+  it('com testeDias: grava testeAte = agora + dias na mesma transacao da criacao', async () => {
+    const { prisma, tx } = prismaFalso();
+    const antes = Date.now();
+    const criado = await criarEscritorioComConvite(
+      { ...entrada, testeDias: 14 },
+      prisma,
+    );
+    const esperado = 14 * 24 * 60 * 60 * 1000;
+    expect(criado.testeAte).not.toBeNull();
+    expect(criado.testeAte!.getTime()).toBeGreaterThanOrEqual(antes + esperado);
+    expect(tx.escritorio.create).toHaveBeenCalledWith({
+      data: {
+        id: criado.escritorioId,
+        nome: 'Escritorio Teste',
+        testeAte: criado.testeAte,
+      },
+    });
   });
 
   it('com extras: liga Starter e extras na mesma transacao', async () => {
