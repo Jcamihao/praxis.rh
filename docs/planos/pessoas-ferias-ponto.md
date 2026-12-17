@@ -1,0 +1,13 @@
+# Pessoas, Férias e Ponto
+
+Índice: [PLANOS.md](../PLANOS.md). Estado em 2026-12-17.
+
+Detalhe: `docs/CONTRATO-PESSOAS.md`, `CONTRATO-FERIAS.md`, `CONTRATO-PEDIDOS-AUSENCIA.md`, `CONTRATO-PONTO.md`, `CONTRATO-INDICADORES*.md`, `CONTRATO-PAINEL-INICIO.md`, `CONTRATO-R3-BUSCA.md`.
+
+**Pronto (produção):** pessoas e vínculos (inclui aviso prévio, conector 8a), busca e painel; férias e ausências (lançamento, pedidos, saldos, calendário, resumo); ponto (registro manual interno, banco de horas gerencial, jornada, feriados, pendências; **não é REP**); indicadores e painel de Início.
+
+**Pronto na develop:** Perfil 360 (conector 15; `GET /pessoas/:id/panorama`) com tela (vínculos, documentos, perfil fiscal e panorama, etapa 3 do front); registro por exceção, caminho C da pesquisa 671 (`GET/PUT /ponto/excecao/:empresaId`, só ADMIN, gate de 20 ativos, espelho do mês), só backend; Ponto com a visão "como a folha vê" e reflexo de ausências (etapa 4 do front).
+
+**Aberto:** ponto batido pelo colaborador (caminhos A/B da pesquisa 671), **bloqueado até validação jurídica** da Portaria MTP 671/2021. Texto conferido em 2026-12-16 (`docs/pesquisas/2026-12-16-portaria-671-2021-ponto-colaborador.md`): REP-P completo (INPI, atestado técnico, certificado ICP-Brasil A1 por estabelecimento, livro-razão imutável) e REP-A (condicionado a CCT vigente) seguem sendo produto novo; a escolha, e se a Praxis assume o Atestado do art. 89, é do dono com o advogado. Portal do colaborador (ver [usuarios-e-acesso.md](usuarios-e-acesso.md) e [backlog-produto.md](backlog-produto.md)).
+
+**Decisão do dono em aberto:** saldo do Ponto refletir o aviso prévio.
