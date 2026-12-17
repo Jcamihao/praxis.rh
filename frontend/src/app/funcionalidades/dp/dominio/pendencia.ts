@@ -23,6 +23,12 @@ export const ESTADOS_PENDENCIA = [
 export type EstadoPendencia = (typeof ESTADOS_PENDENCIA)[number];
 
 /** Lembrete sugerido pelo motor de pendências. Vem de GET /lembretes/sugeridos. */
+/** Resposta de GET /lembretes/sugeridos: `{ itens, total, ilegiveis }`; `ilegiveis` conta linhas com título ilegível que saem da lista. */
+export type ListaSugerida = {
+  itens: PendenciaDto[];
+  ilegiveis: number;
+};
+
 export type PendenciaDto = {
   id: string;
   origem: OrigemPendencia;

@@ -8,6 +8,7 @@ import {
 } from '../../../dp/aplicacao/pendencias-dp.use-cases';
 import type {
   EstadoPendencia,
+  ListaSugerida,
   PendenciaDto,
 } from '../../../dp/dominio/pendencia';
 import { SugeridosDpService } from './sugeridos-dp.service';
@@ -28,7 +29,8 @@ const pendencia = (extra: Partial<PendenciaDto>): PendenciaDto => ({
 });
 
 describe('SugeridosDpService', () => {
-  const listar = vi.fn<(e: EstadoPendencia) => Promise<PendenciaDto[]>>();
+  const listar =
+    vi.fn<(e: EstadoPendencia) => Promise<ListaSugerida>>();
   const aceitar = vi.fn();
   const dispensar = vi.fn();
   const carregarPessoas = vi.fn();
@@ -38,7 +40,7 @@ describe('SugeridosDpService', () => {
     vi.resetAllMocks();
     porEstado = { SUGERIDA: [pendencia({})] };
     listar.mockImplementation((estado) =>
-      Promise.resolve(porEstado[estado] ?? []),
+      Promise.resolve({ itens: porEstado[estado] ?? [], ilegiveis: 0 }),
     );
     carregarPessoas.mockResolvedValue({
       porVinculo: new Map([
@@ -93,6 +95,31 @@ describe('SugeridosDpService', () => {
     carregarPessoas.mockRejectedValue(new Error('x'));
     const servico = await iniciar();
     expect(servico.sugeridas()[0].quem).toBeNull();
+  });
+
+  it('soma os ilegíveis dos estados e avisa discreto (um ou vários)', async () => {
+    listar.mockImplementation((estado) =>
+      Promise.resolve({
+        itens: [],
+        ilegiveis: estado === 'SUGERIDA' ? 1 : 0,
+      }),
+    );
+    const servico = await iniciar();
+    expect(servico.avisoIlegiveis()).toBe(
+      '1 sugestão chegou ilegível e ficou fora da lista.',
+    );
+
+    listar.mockImplementation((estado) =>
+      Promise.resolve({
+        itens: [],
+        ilegiveis: estado === 'SUGERIDA' ? 2 : 1,
+      }),
+    );
+    const outro = TestBed.inject(SugeridosDpService);
+    await outro.iniciar();
+    expect(outro.avisoIlegiveis()).toBe(
+      '5 sugestões chegaram ilegíveis e ficaram fora da lista.',
+    );
   });
 
   it('prazo passado vira "Era até" e decididas ficam recolhidas até pedir', async () => {

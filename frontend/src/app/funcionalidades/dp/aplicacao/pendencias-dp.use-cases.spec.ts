@@ -18,7 +18,7 @@ describe('casos de uso de pendências do DP', () => {
   });
 
   it('listar repassa o estado', async () => {
-    repositorio.listar.mockResolvedValue([]);
+    repositorio.listar.mockResolvedValue({ itens: [], ilegiveis: 0 });
     await TestBed.inject(ListarPendenciasDpUseCase).executar('SUGERIDA');
     expect(repositorio.listar).toHaveBeenCalledWith('SUGERIDA');
   });

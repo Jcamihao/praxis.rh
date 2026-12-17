@@ -68,6 +68,17 @@ export class SugeridosDpService {
   readonly falha = signal<FalhaSugerido | null>(null);
   readonly ocupado = signal<string | null>(null);
   readonly mostrarDecididas = signal(false);
+  /** Linhas com título ilegível que o servidor deixou fora da lista (U12a). */
+  readonly ilegiveis = signal(0);
+
+  /** Aviso discreto sobre as sugestões ilegíveis; null quando não houve nenhuma. */
+  readonly avisoIlegiveis = computed(() => {
+    const n = this.ilegiveis();
+    if (n <= 0) return null;
+    return n === 1
+      ? '1 sugestão chegou ilegível e ficou fora da lista.'
+      : `${n} sugestões chegaram ilegíveis e ficaram fora da lista.`;
+  });
 
   private readonly itens = signal<PendenciaDto[]>([]);
   private readonly pessoas = signal<MapaPessoasDoDp | null>(null);
@@ -101,7 +112,8 @@ export class SugeridosDpService {
       const listas = await Promise.all(
         ESTADOS_PENDENCIA.map((estado) => this.listar.executar(estado)),
       );
-      this.itens.set(listas.flat());
+      this.itens.set(listas.flatMap((lista) => lista.itens));
+      this.ilegiveis.set(listas.reduce((soma, l) => soma + l.ilegiveis, 0));
       void this.carregarNomes();
     } catch (falha) {
       this.erro.set(mensagemDeErro(falha, FALHA_CARREGAR));
