@@ -34,6 +34,7 @@ import {
 const SEM_CACHE = () => Header('Cache-Control', 'no-store');
 
 @RequerModulo('ADMISSAO')
+@Papeis('ADMIN', 'ANALISTA')
 @Controller('admissoes')
 export class AdmissoesController {
   constructor(

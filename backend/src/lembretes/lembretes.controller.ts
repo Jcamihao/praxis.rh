@@ -26,6 +26,7 @@ const SEM_CACHE = () => Header('Cache-Control', 'no-store');
 
 // Sem @RequerModulo: lembrete vale para qualquer escritorio. Papel: ADMIN e ANALISTA (so autenticado).
 // Declarado antes de ':id' para 'resumo' nao cair no ParseUUIDPipe.
+@Papeis('ADMIN', 'ANALISTA')
 @Controller('lembretes')
 export class LembretesController {
   constructor(private readonly lembretes: LembretesService) {}
