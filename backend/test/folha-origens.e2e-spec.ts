@@ -27,7 +27,12 @@ type Verba = {
   origens: Origem[];
 };
 type Holerite = { verbas: Verba[] };
-type LinhaLista = { id: string; vinculoId: string };
+type VerbaLista = {
+  codigo: string;
+  evento: string;
+  origens: Origem[];
+};
+type LinhaLista = { id: string; vinculoId: string; verbas: VerbaLista[] };
 
 const modulos = new ModulosService(new AuditoriaService());
 const caminho = '/folha/competencias';
@@ -291,6 +296,27 @@ it('holerite do vinculo 2: so a ferias dele; nenhuma origem de HE', async () => 
       id: feriasVinculo2,
     })),
   );
+});
+
+it('GET linhas traz as mesmas origens do holerite; verba sem origem vem vazia', async () => {
+  const lista = await ler(`${caminho}/${competenciaId}/linhas`, admin).expect(
+    200,
+  );
+  const linhas = (lista.body as { linhas: LinhaLista[] }).linhas;
+  const linha = linhas.find((l) => l.id === linhaVinculo1)!;
+  const holerite = (await holeriteDa(linhaVinculo1, admin).expect(200))
+    .body as Holerite;
+  const noHolerite = (codigo: string) =>
+    holerite.verbas.find((v) => v.codigo === codigo)?.origens;
+  const naLista = (codigo: string) =>
+    linha.verbas.find((v) => v.codigo === codigo)?.origens;
+  expect(naLista('HE50')).toEqual(noHolerite('HE50'));
+  expect(naLista('HE50')).toEqual([
+    { tipo: 'PONTO_DIA', vinculoId: vinculo1, dia: '2026-03-02' },
+  ]);
+  expect(naLista('FERIAS')).toEqual(noHolerite('FERIAS'));
+  expect(naLista('SALARIO_BASE')).toEqual([]);
+  expect(noHolerite('SAL_BASE')).toEqual([]);
 });
 
 it('linha gravada antes da migration (origens NULL) devolve origens vazias, sem erro', async () => {
