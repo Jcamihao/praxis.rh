@@ -1,4 +1,5 @@
 import { formatarDataIso } from '../../../compartilhado/data-iso';
+import type { ContagemVencimento } from './documentos-vencendo';
 
 export const TAMANHO_NOME_PESSOA = 120;
 export const TAMANHO_CARGO_VINCULO = 120;
@@ -46,6 +47,8 @@ export type DetalhePessoa = DadosPessoais & {
   id: string;
   vinculos: VinculoPessoa[];
   admissoes: AdmissaoDaPessoa[];
+  /** Contagem de documentos que vencem; ausente em respostas antigas (a tela não mostra nada). */
+  documentosVencimento?: ContagemVencimento;
 };
 
 export type NovoVinculo = {

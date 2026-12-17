@@ -107,4 +107,46 @@ describe('SecaoSugeridosDp', () => {
     );
     expect(botoes).toEqual(['Conferir a lista']);
   });
+
+  it('renderiza as origens novas da folha com o botão de cada uma', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: PessoasDoDp,
+          useValue: { carregar: () => Promise.reject(new Error('x')) },
+        },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(SecaoSugeridosDp);
+    fixture.detectChanges();
+    const lista: PendenciaDto[] = [
+      { ...sugerida, id: 'a', origem: 'FOLHA_ATRASADA', vinculoId: null },
+      { ...sugerida, id: 'b', origem: 'OBRIGACAO_VENCENDO', vinculoId: null },
+      { ...sugerida, id: 'c', origem: 'OBRIGACAO_VENCENDO', vinculoId: 'v9' },
+      { ...sugerida, id: 'd', origem: 'FOLHA_TETO_HE' },
+      { ...sugerida, id: 'e', origem: 'FOLHA_MESTRE_INCOMPLETO' },
+    ];
+    for (const p of http.match((r) => r.url === '/lembretes/sugeridos'))
+      p.flush(p.request.params.get('estado') === 'SUGERIDA' ? lista : []);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const links = [...el.querySelectorAll('a.acao-linha')].map((a) => [
+      a.textContent?.trim(),
+      a.getAttribute('href'),
+    ]);
+    expect(links).toEqual([
+      ['Ver competência', '/folha'],
+      ['Ver folha', '/folha'],
+      ['Ver ausência', '/ausencias'],
+      ['Conferir na folha', '/pessoas/p1'],
+      ['Abrir mestre', '/pessoas/p1'],
+    ]);
+    expect(el.textContent).toContain('Obrigação vencendo');
+    expect(el.textContent).toContain('Mestre de folha incompleto');
+  });
 });

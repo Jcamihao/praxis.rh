@@ -10,11 +10,14 @@ import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 import { Toast } from '../../../../compartilhado/toast/toast';
 import { Viewport } from '../../../../compartilhado/viewport';
 import { SecaoChegadas } from './secao-chegadas/secao-chegadas';
+import { SecaoCusto } from './secao-custo/secao-custo';
+import { SecaoFolhaEmpresas } from './secao-folha-empresas/secao-folha-empresas';
+import { SecaoObrigacoes } from './secao-obrigacoes/secao-obrigacoes';
 import { SecaoPedidos } from './secao-pedidos/secao-pedidos';
 import { SecaoPendencias } from './secao-pendencias/secao-pendencias';
 import { TelaInicioService } from './tela-inicio.service';
 
-/** Início (design "Início"): frases do dia, chegadas, pedidos e ponto pendente. */
+/** Início (design "Início"): frases do dia, chegadas, pedidos, ponto pendente e os conectores 04 a 06. */
 @Component({
   selector: 'prax-tela-inicio',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,6 +25,9 @@ import { TelaInicioService } from './tela-inicio.service';
     AvisoErro,
     RouterLink,
     SecaoChegadas,
+    SecaoCusto,
+    SecaoFolhaEmpresas,
+    SecaoObrigacoes,
     SecaoPedidos,
     SecaoPendencias,
     Toast,

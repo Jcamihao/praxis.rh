@@ -38,7 +38,8 @@ import {
 } from '../../dominio/formulario-pessoa';
 
 export type OpcaoGestor = { vinculoId: string; nome: string };
-export type Aba = 'dados' | 'vinculos' | 'admissoes' | 'folha' | 'saude';
+export type Aba =
+  'dados' | 'vinculos' | 'admissoes' | 'folha' | 'panorama' | 'saude';
 
 /** Dados em edição, já como o usuário vê (máscara, dd/mm/aaaa). */
 export type RascunhoDados = DadosForm;

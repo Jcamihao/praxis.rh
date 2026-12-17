@@ -1,0 +1,128 @@
+.estado {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.linha-do-tempo {
+  position: relative;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.evento {
+  position: relative;
+  padding: 0 0 22px 28px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 14px;
+    bottom: 0;
+    width: 2px;
+    background: var(--prax-preto);
+  }
+
+  &:last-child::before {
+    display: none;
+  }
+
+  .ponto {
+    position: absolute;
+    left: 0;
+    top: 6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--prax-preto);
+  }
+
+  &.atual .ponto {
+    background: var(--prax-azul);
+    box-shadow: 0 0 0 2px var(--prax-preto);
+  }
+
+  .titulo {
+    margin: 0;
+    font-family: var(--prax-fonte-titulo);
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: -0.03em;
+  }
+
+  .subtitulo {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: var(--prax-cinza);
+  }
+}
+
+.vazio {
+  margin: 0;
+  color: var(--prax-cinza);
+}
+
+.cartao-data {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 24px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+.rotulo-data {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.entrada {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+
+  input {
+    width: 180px;
+    height: 52px;
+    padding: 0 16px;
+    border: 1px solid var(--prax-apoio-3);
+    border-radius: var(--prax-raio-cartao);
+    font: inherit;
+    font-size: 16px;
+  }
+
+  .contorno {
+    height: 52px;
+    padding: 0 20px;
+    border: 1px solid var(--prax-apoio-3);
+    border-radius: var(--prax-raio-pill);
+    background: transparent;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+}
+
+.resultado {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .linha {
+    display: grid;
+    grid-template-columns: minmax(100px, 160px) 1fr;
+    gap: 12px;
+  }
+
+  dt {
+    font-weight: 700;
+  }
+
+  dd {
+    margin: 0;
+  }
+}

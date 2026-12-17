@@ -1,4 +1,5 @@
 import {
+  Injector,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -22,6 +23,16 @@ import { GerarNovoLinkUseCase } from '../../aplicacao/gerar-novo-link.use-case';
 import { MarcarIlegivelUseCase } from '../../aplicacao/marcar-ilegivel.use-case';
 import { MontarMensagemLink } from '../../aplicacao/montar-mensagem-link';
 import { ObterAdmissaoUseCase } from '../../aplicacao/obter-admissao.use-case';
+import { DefinirValidadeDocumentoUseCase } from '../../aplicacao/definir-validade-documento.use-case';
+import {
+  podeEditarValidade,
+  rotuloValidade,
+  textoBotaoValidade,
+  validadeParaEnvio,
+} from '../../dominio/validade-documento';
+import { mascararData, isoParaBr } from '../../../../compartilhado/data-br';
+import { mensagemDeErro } from '../../../../compartilhado/mensagem-erro';
+import { traduzirMensagemServidor } from '../../../../compartilhado/mensagem-servidor';
 import {
   valorOuPendente,
   type AdmissaoDetalhe,
@@ -77,6 +88,8 @@ export class TelaDetalheAdmissao {
   private readonly exportar = inject(ExportarAdmissaoUseCase);
   private readonly montarMensagem = inject(MontarMensagemLink);
   private readonly download = inject(ServicoDownload);
+  /** Caso de uso da validade é resolvido na hora de salvar: a tela não depende dele para abrir. */
+  private readonly injetor = inject(Injector);
 
   private readonly admissaoId = this.rota.snapshot.paramMap.get('id') ?? '';
   private temporizador: ReturnType<typeof setInterval> | null = null;
@@ -96,6 +109,16 @@ export class TelaDetalheAdmissao {
     const chave = this.chaveFalha();
     return chave ? (this.esperas()[chave] ?? 0) : 0;
   });
+  /** Validade em edição: uma por vez, com o texto como o usuário digita (dd/mm/aaaa). */
+  protected readonly validadeEmEdicao = signal<{
+    id: string;
+    texto: string;
+  } | null>(null);
+  protected readonly erroValidade = signal<{
+    id: string;
+    texto: string;
+  } | null>(null);
+  protected readonly salvandoValidade = signal(false);
   protected readonly dialogoExportacao = signal(false);
   protected readonly dialogoCancelamento = signal(false);
   protected readonly mensagemNovoLink = signal<string | null>(null);
@@ -112,6 +135,10 @@ export class TelaDetalheAdmissao {
   protected readonly rotuloStatus = rotuloStatus;
   protected readonly rotuloStatusDocumento = rotuloStatusDocumento;
   protected readonly rotuloTipo = rotuloTipo;
+  protected readonly rotuloValidade = rotuloValidade;
+  protected readonly podeEditarValidade = podeEditarValidade;
+  protected readonly textoBotaoValidade = textoBotaoValidade;
+  protected readonly mascararData = mascararData;
   protected readonly valorOuPendente = valorOuPendente;
   protected readonly acoesDe = acoesPermitidas;
   protected readonly podeAprovar = podeAprovar;
@@ -254,6 +281,79 @@ export class TelaDetalheAdmissao {
     if (!mensagem) return;
     await navigator.clipboard?.writeText(mensagem);
     this.linkCopiado.set(true);
+  }
+
+  protected abrirValidade(documento: DocumentoAdmissao): void {
+    this.erroValidade.set(null);
+    this.validadeEmEdicao.set({
+      id: documento.id,
+      texto: documento.validade ? isoParaBr(documento.validade) : '',
+    });
+  }
+
+  protected cancelarValidade(): void {
+    this.validadeEmEdicao.set(null);
+    this.erroValidade.set(null);
+  }
+
+  protected digitarValidade(evento: Event): void {
+    const campo = evento.target as HTMLInputElement;
+    const mascarado = mascararData(campo.value);
+    campo.value = mascarado;
+    const edicao = this.validadeEmEdicao();
+    if (edicao) this.validadeEmEdicao.set({ ...edicao, texto: mascarado });
+  }
+
+  protected enviarValidade(evento: Event, documento: DocumentoAdmissao): void {
+    evento.preventDefault();
+    void this.salvarValidade(documento);
+  }
+
+  /** Grava a validade e atualiza só o documento na tela (sem recarregar a admissão inteira). */
+  private async salvarValidade(documento: DocumentoAdmissao): Promise<void> {
+    const edicao = this.validadeEmEdicao();
+    if (!edicao || edicao.id !== documento.id || this.salvandoValidade())
+      return;
+    const envio = validadeParaEnvio(edicao.texto);
+    if (envio.invalida) {
+      this.erroValidade.set({
+        id: documento.id,
+        texto: 'Data inválida. Use dd/mm/aaaa.',
+      });
+      return;
+    }
+    this.salvandoValidade.set(true);
+    this.erroValidade.set(null);
+    try {
+      const recibo = await this.injetor
+        .get(DefinirValidadeDocumentoUseCase)
+        .executar(this.admissaoId, documento.id, envio.valor);
+      this.admissao.update((atual) =>
+        atual
+          ? {
+              ...atual,
+              documentos: atual.documentos.map((d) =>
+                d.id === documento.id ? { ...d, validade: recibo.validade } : d,
+              ),
+            }
+          : atual,
+      );
+      this.validadeEmEdicao.set(null);
+      this.aviso.set('Validade salva.');
+    } catch (falha) {
+      const mensagem = (falha as Partial<ErroApi> | null)?.mensagem ?? '';
+      this.erroValidade.set({
+        id: documento.id,
+        texto:
+          traduzirMensagemServidor(mensagem)?.frase ??
+          mensagemDeErro(
+            falha,
+            'Não deu para salvar a validade. Tente de novo.',
+          ),
+      });
+    } finally {
+      this.salvandoValidade.set(false);
+    }
   }
 
   protected metaDocumento(documento: DocumentoAdmissao): string {

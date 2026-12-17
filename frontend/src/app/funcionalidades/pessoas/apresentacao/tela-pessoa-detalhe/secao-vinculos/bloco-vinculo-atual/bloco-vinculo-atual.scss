@@ -1,0 +1,75 @@
+.atual {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 8px 24px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+.linhas {
+  margin: 0;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) 1fr;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--prax-apoio-3);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  dt {
+    font-weight: 700;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 500;
+
+    &.numero {
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+.faixa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-apoio-1);
+  font-size: 14px;
+}
+
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 16px;
+}
+
+.acao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: transparent;
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--prax-preto);
+  }
+}

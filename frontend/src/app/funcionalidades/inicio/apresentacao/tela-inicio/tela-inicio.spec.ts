@@ -334,4 +334,82 @@ describe('TelaInicio', () => {
       '1 para revisar',
     );
   });
+
+  const folhaComDados = {
+    empresas: [
+      {
+        empresaClienteId: 'e1',
+        nome: 'Padaria Trigo Bom Ltda.',
+        ano: 2026,
+        mes: 11,
+        estado: 'CONSOLIDADA' as const,
+        prazo: '2026-12-07',
+        atrasada: true,
+      },
+    ],
+    truncado: false,
+  };
+  const custoAdmin = {
+    competencia: { ano: 2026, mes: 11 },
+    empresasNaCompetencia: 5,
+    empresasComFolha: 3,
+    heCentavos: 481237,
+    absenteismoBps: 235,
+    rotatividade12mBps: null,
+  };
+  const titulos = (elemento: HTMLElement) =>
+    [...elemento.querySelectorAll('h2')].map((h) => h.textContent?.trim());
+
+  it('ADMIN com FOLHA ligada: seções 04, 05 e 06 na ordem do design', async () => {
+    executar.mockResolvedValue({
+      ...inicioVazio,
+      folha: folhaComDados,
+      obrigacoes: [
+        {
+          codigo: 'DCTFWEB',
+          rotulo: 'Entrega da DCTFWeb',
+          venceEm: '2026-12-15',
+        },
+      ],
+      custo: custoAdmin,
+    });
+    const elemento = await montar();
+    expect(titulos(elemento)).toEqual([
+      'Chegadas.',
+      'Pedidos.',
+      'Ponto.',
+      'Folha por empresa.',
+      'Obrigações do mês.',
+      'Custo.',
+    ]);
+    expect(elemento.textContent).toContain('Parcial: só 3 de 5 empresas');
+  });
+
+  it('ANALISTA (custo null): sem a seção 06, com as 04 e 05', async () => {
+    executar.mockResolvedValue({
+      ...inicioVazio,
+      folha: folhaComDados,
+      obrigacoes: [],
+      custo: null,
+    });
+    const elemento = await montar();
+    expect(titulos(elemento)).toContain('Folha por empresa.');
+    expect(titulos(elemento)).toContain('Obrigações do mês.');
+    expect(titulos(elemento)).not.toContain('Custo.');
+    expect(elemento.textContent).not.toContain('Só administradores veem.');
+  });
+
+  it('FOLHA desligada (campos nulos): nenhuma seção 04 a 06 e nenhum erro', async () => {
+    executar.mockResolvedValue({
+      ...inicioVazio,
+      folha: null,
+      obrigacoes: null,
+      custo: null,
+    });
+    const elemento = await montar();
+    expect(titulos(elemento)).not.toContain('Folha por empresa.');
+    expect(titulos(elemento)).not.toContain('Obrigações do mês.');
+    expect(titulos(elemento)).not.toContain('Custo.');
+    expect(elemento.querySelector('prax-aviso-erro')).toBeNull();
+  });
 });

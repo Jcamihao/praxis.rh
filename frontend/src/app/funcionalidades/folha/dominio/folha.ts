@@ -1,3 +1,5 @@
+import type { OrigemVerba } from './origens';
+
 export const ESTADOS_COMPETENCIA = [
   'ABERTA',
   'CONSOLIDADA',
@@ -32,6 +34,8 @@ export type VerbaFolha = {
   valor: number;
   base: number | null;
   tratamento: TratamentoVerba;
+  /** "De onde vem" da verba. Ausente até a leitura de linhas selecionar as origens no backend. */
+  origens?: readonly OrigemVerba[] | null;
 };
 
 export type LinhaFolha = {

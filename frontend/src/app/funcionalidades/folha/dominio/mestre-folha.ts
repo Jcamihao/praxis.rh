@@ -9,6 +9,7 @@ import {
   textoDeCentavos,
   type Resultado,
 } from './leitura-campos';
+import { partesDoTeto, tetoDasPartes } from './teto-he';
 
 export type TipoPensao = 'nao' | 'PERCENTUAL' | 'FIXO';
 
@@ -52,6 +53,8 @@ export type MestreFolha = {
   noturnoDas: string;
   noturnoAte: string;
   limiteHeMensalMinutos: number | null;
+  tetoHeMensalMinutos: number | null;
+  usaBancoDeHoras: boolean;
   insalubridadeBps: number | null;
   periculosidadeBps: number | null;
   pencao: PencaoFolha | null;
@@ -73,6 +76,8 @@ type ParametrosCalculo = Pick<
   | 'noturnoDas'
   | 'noturnoAte'
   | 'limiteHeMensalMinutos'
+  | 'tetoHeMensalMinutos'
+  | 'usaBancoDeHoras'
   | 'insalubridadeBps'
   | 'periculosidadeBps'
 >;
@@ -88,6 +93,8 @@ export type CorpoGravarMestre = {
   noturnoDas: string;
   noturnoAte: string;
   limiteHeMensalMinutos: number | null;
+  tetoHeMensalMinutos: number | null;
+  usaBancoDeHoras: boolean;
   insalubridadeBps: number | null;
   periculosidadeBps: number | null;
   pencao: PencaoFolha | null;
@@ -98,7 +105,7 @@ export type CorpoGravarMestre = {
   salario?: { valorCentavos: number; desde: string };
 };
 
-/** Tudo em texto, como a pessoa digita. Salário e data do novo valor são opcionais. */
+/** Tudo em texto, como a pessoa digita, salvo o banco de horas (liga/desliga). Salário e data do novo valor são opcionais. */
 export type FormularioFolhaPessoa = {
   cbo: string;
   sindicato: string;
@@ -110,6 +117,9 @@ export type FormularioFolhaPessoa = {
   noturnoDas: string;
   noturnoAte: string;
   limiteHe: string;
+  tetoHoras: string;
+  tetoMinutos: string;
+  usaBancoDeHoras: boolean;
   insalubridade: string;
   periculosidade: string;
   pensao: TipoPensao;
@@ -126,7 +136,7 @@ export type FormularioFolhaPessoa = {
 
 export type CampoTextoFolhaPessoa = Exclude<
   keyof FormularioFolhaPessoa,
-  'pensao'
+  'pensao' | 'usaBancoDeHoras'
 >;
 
 export const FORMULARIO_FOLHA_VAZIO: FormularioFolhaPessoa = {
@@ -140,6 +150,9 @@ export const FORMULARIO_FOLHA_VAZIO: FormularioFolhaPessoa = {
   noturnoDas: '22:00',
   noturnoAte: '05:00',
   limiteHe: '2640',
+  tetoHoras: '',
+  tetoMinutos: '',
+  usaBancoDeHoras: false,
   insalubridade: '',
   periculosidade: '',
   pensao: 'nao',
@@ -166,6 +179,8 @@ export function formularioDoMestre(mestre: MestreFolha): FormularioFolhaPessoa {
     noturnoDas: mestre.noturnoDas,
     noturnoAte: mestre.noturnoAte,
     limiteHe: textoOpcional(mestre.limiteHeMensalMinutos, String),
+    ...tetoDoMestre(mestre.tetoHeMensalMinutos),
+    usaBancoDeHoras: mestre.usaBancoDeHoras,
     insalubridade: textoOpcional(mestre.insalubridadeBps, percentualDoBps),
     periculosidade: textoOpcional(mestre.periculosidadeBps, percentualDoBps),
     ...pensaoDoMestre(mestre.pencao),
@@ -211,6 +226,13 @@ function textoOpcional<T>(valor: T | null, formata: (v: T) => string): string {
   return valor === null ? '' : formata(valor);
 }
 
+function tetoDoMestre(
+  minutos: number | null,
+): Pick<FormularioFolhaPessoa, 'tetoHoras' | 'tetoMinutos'> {
+  const partes = partesDoTeto(minutos);
+  return { tetoHoras: partes.horas, tetoMinutos: partes.minutos };
+}
+
 function pensaoDoMestre(
   pencao: PencaoFolha | null,
 ): Pick<FormularioFolhaPessoa, 'pensao' | 'pensaoValor'> {
@@ -231,6 +253,7 @@ function lerParametros(f: FormularioFolhaPessoa): Resultado<ParametrosCalculo> {
   const noturno = bpsDoPercentual(f.noturno);
   const horaNoturna = inteiroDoTexto(f.horaNoturna);
   const limite = textoParaOpcional(f.limiteHe, inteiroDoTexto);
+  const teto = tetoDasPartes({ horas: f.tetoHoras, minutos: f.tetoMinutos });
   const insalubridade = textoParaOpcional(f.insalubridade, (t) =>
     bpsDoPercentual(t, 10_000),
   );
@@ -249,6 +272,7 @@ function lerParametros(f: FormularioFolhaPessoa): Resultado<ParametrosCalculo> {
   ) {
     return falha('Confira os parâmetros de cálculo.');
   }
+  if (!teto.ok) return teto;
   return ok({
     minutosMensais: minutos,
     adicionalHe50Bps: he50,
@@ -258,6 +282,8 @@ function lerParametros(f: FormularioFolhaPessoa): Resultado<ParametrosCalculo> {
     noturnoDas: f.noturnoDas.trim(),
     noturnoAte: f.noturnoAte.trim(),
     limiteHeMensalMinutos: limite,
+    tetoHeMensalMinutos: teto.valor,
+    usaBancoDeHoras: f.usaBancoDeHoras,
     insalubridadeBps: insalubridade,
     periculosidadeBps: periculosidade,
   });
