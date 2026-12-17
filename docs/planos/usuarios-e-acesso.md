@@ -3,11 +3,11 @@
 Detalhe: plano aprovado `docs/superpowers/plans/2026-12-11-contas-usuarios-primeiro-acesso.md` e spec `docs/superpowers/specs/2026-12-15-usuarios-e-backlog-design.md` (decisões, matriz, críticas aceitas).
 
 ## Estado
-Existem só ADMIN e ANALISTA. Não há rota de usuário (só o CLI `criar-escritorio`), reset de senha nem ligação usuário-vínculo. **Nada implementado.**
+Existem só ADMIN e ANALISTA. Não há rota de usuário pelo ADMIN, reset de senha nem ligação usuário-vínculo. **Pronto na develop (local, sem push):** fatia 1a (convite por link de 72 h, `POST /publico/convite/aceitar`, `escritorio:criar` sem senha) e fatia 1b (Starter Pack = PESSOAS+ADMISSAO+FERIAS+PONTO na criação, `--extras FOLHA,DP`, comando `escritorio:modulo` para ligar e desligar módulo). Falta: e-mail do convite e reenvio, usuários pelo ADMIN, módulos por usuário, padrão negar, telas e teste de 14 dias.
 
 ## Aberto (ordem sugerida; item de segurança, sempre com revisor)
-1. Conta pelo terminal e teste de 14 dias (plano de 11/12, etapas 1 e 5).
-2. **Convite por link de uso único** (decisão de 2026-12-15, substitui a senha descartável do plano de 11/12; ajustar as etapas 2 e 3 desse plano).
+1. ~~Conta pelo terminal~~ (pronto, fatias 1a e 1b); falta o **teste de 14 dias** (etapa 5 do plano de 11/12).
+2. ~~Convite por link de uso único~~: pronto o convite e o aceite; falta o **e-mail do convite com reenvio** (fatia 2).
 3. Usuários pelo ADMIN: listar, criar, desativar, trocar papel; nunca desativar ou rebaixar o último ADMIN; auditoria; identidade sempre do token.
 4. **Módulos por usuário** (`UsuarioModulo`) e **padrão negar** (rota sem `@Papeis` = nega).
 5. Telas de usuários e de confirmação.
