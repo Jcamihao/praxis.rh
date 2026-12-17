@@ -25,13 +25,16 @@ const convencoes = [
   { id: 'c2', nome: 'Panificação SP 2026/2027' },
 ];
 
-const perfil = (papel: Perfil['papel']): Perfil => ({
+const perfil = (
+  papel: Perfil['papel'],
+  modulos: string[] = ['ADMISSAO', 'FOLHA'],
+): Perfil => ({
   id: 'u1',
   nome: 'Ana',
   email: 'ana@exemplo.com',
   papel,
   escritorio: { id: 'x1', nome: 'Escritório' },
-  modulos: ['ADMISSAO'],
+  modulos,
 });
 
 describe('TelaPerfilFiscalEmpresa', () => {
@@ -60,8 +63,8 @@ describe('TelaPerfilFiscalEmpresa', () => {
     });
   });
 
-  const montar = async (papel: Perfil['papel']) => {
-    TestBed.inject(SessaoStore).definir(perfil(papel));
+  const montar = async (papel: Perfil['papel'], modulos?: string[]) => {
+    TestBed.inject(SessaoStore).definir(perfil(papel, modulos));
     const fixture = TestBed.createComponent(TelaPerfilFiscalEmpresa);
     const elemento = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
@@ -180,5 +183,23 @@ describe('TelaPerfilFiscalEmpresa', () => {
     );
     expect(tela.botao('Salvar perfil fiscal')).toBeUndefined();
     expect((tela.campo('fap') as HTMLInputElement).readOnly).toBe(true);
+  });
+
+  it('não pede convenções e abre a tela com a Folha desligada', async () => {
+    obter.mockResolvedValue(empresa(null));
+    listar.mockRejectedValue({ status: 403 });
+    const tela = await montar('ADMIN', ['ADMISSAO']);
+    expect(listar).not.toHaveBeenCalled();
+    expect(tela.elemento.querySelector('form.campos')).not.toBeNull();
+    expect(tela.elemento.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('trata falha ao listar convenções como lista vazia', async () => {
+    obter.mockResolvedValue(empresa({ regimeTributario: 'SIMPLES' }));
+    listar.mockRejectedValue({ status: 403 });
+    const tela = await montar('ADMIN');
+    expect(listar).toHaveBeenCalledWith('e1');
+    expect(tela.elemento.querySelector('form.campos')).not.toBeNull();
+    expect(tela.elemento.querySelector('[role="alert"]')).toBeNull();
   });
 });
