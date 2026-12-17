@@ -6,7 +6,6 @@ import type {
   FeriadoPonto,
   JornadaPonto,
   MarcacaoGravada,
-  MarcacaoPonto,
   MesPonto,
   PendenciaPonto,
   PontoHoje,

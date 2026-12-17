@@ -215,9 +215,7 @@ export class TelaPontoService {
       this.ajustados.set(ajustados);
       this.ajustePendente.set(null);
       await this.atualizar();
-      this.mostrarAviso(
-        avisoAjusteTardio(recibo) ?? 'Registro ajustado.',
-      );
+      this.mostrarAviso(avisoAjusteTardio(recibo) ?? 'Registro ajustado.');
     } catch (falha) {
       this.erroAjuste.set(
         mensagemDeFalha(falha, 'Não deu para salvar o ajuste. Tente de novo.'),

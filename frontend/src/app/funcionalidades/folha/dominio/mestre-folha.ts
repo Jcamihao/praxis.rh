@@ -77,7 +77,10 @@ export const FALTANDO_MESTRE_INFORMACAO: Record<
 > = {
   salario: { rotulo: 'Salário', dica: 'Obrigatório' },
   banco: { rotulo: 'Dados bancários', dica: 'Só para consulta' },
-  dependentes: { rotulo: 'Dependentes', dica: 'Confira IRRF e salário-família' },
+  dependentes: {
+    rotulo: 'Dependentes',
+    dica: 'Confira IRRF e salário-família',
+  },
 };
 
 type ParametrosCalculo = Pick<

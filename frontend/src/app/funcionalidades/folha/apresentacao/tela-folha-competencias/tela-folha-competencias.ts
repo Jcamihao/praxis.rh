@@ -60,9 +60,8 @@ export class TelaFolhaCompetencias {
   });
 
   constructor() {
-    const preferida = inject(ActivatedRoute).snapshot.queryParamMap.get(
-      'empresaClienteId',
-    );
+    const preferida =
+      inject(ActivatedRoute).snapshot.queryParamMap.get('empresaClienteId');
     void this.servico.iniciar(preferida);
   }
 

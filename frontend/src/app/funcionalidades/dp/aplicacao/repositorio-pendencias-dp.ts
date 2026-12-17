@@ -1,7 +1,6 @@
 import type {
   EstadoPendencia,
   ListaSugerida,
-  PendenciaDto,
   ReciboAceitePendencia,
   ReciboDispensaPendencia,
 } from '../dominio/pendencia';

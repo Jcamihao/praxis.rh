@@ -54,10 +54,7 @@ export class RepositorioPontoHttp extends RepositorioPonto {
     );
   }
 
-  desfazerMarcacao(
-    vinculoId: string,
-    dia: string,
-  ): Promise<ExclusaoMarcacao> {
+  desfazerMarcacao(vinculoId: string, dia: string): Promise<ExclusaoMarcacao> {
     return firstValueFrom(
       this.http.delete<ExclusaoMarcacao>(`/ponto/${vinculoId}/${dia}`),
     );

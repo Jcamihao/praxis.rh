@@ -29,8 +29,7 @@ const pendencia = (extra: Partial<PendenciaDto>): PendenciaDto => ({
 });
 
 describe('SugeridosDpService', () => {
-  const listar =
-    vi.fn<(e: EstadoPendencia) => Promise<ListaSugerida>>();
+  const listar = vi.fn<(e: EstadoPendencia) => Promise<ListaSugerida>>();
   const aceitar = vi.fn();
   const dispensar = vi.fn();
   const carregarPessoas = vi.fn();

@@ -243,7 +243,10 @@ describe('TelaDetalheAdmissao: validade do documento', () => {
   );
 
   it('400 fora do mapa mostra a mensagem do contrato, não a frase genérica', async () => {
-    definir.mockRejectedValue({ status: 400, mensagem: 'validade obrigatoria' });
+    definir.mockRejectedValue({
+      status: 400,
+      mensagem: 'validade obrigatoria',
+    });
     const { el, estabilizar, botao } = await montar([documento()]);
     botao('Alterar validade')!.click();
     await estabilizar();
