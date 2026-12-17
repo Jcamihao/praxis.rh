@@ -14,11 +14,17 @@ import {
 import { LINKS_FORMULARIOS } from '../../../../nucleo/formularios/token-links-formularios';
 import {
   observarLarguraDesktop,
+  observarRedimensionamento,
   observarRolagem,
   observarSecaoAtiva,
   observarTeclaEsc,
   type Desinscrever,
 } from './observadores-navbar';
+
+interface Pilula {
+  readonly x: number;
+  readonly largura: number;
+}
 
 interface LinkSecao {
   readonly id: string;
@@ -39,6 +45,7 @@ interface LinkSecao {
 })
 export class Navbar {
   private readonly documento = inject(DOCUMENT);
+  private readonly anfitriao = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly botaoMenu =
     viewChild.required<ElementRef<HTMLButtonElement>>('botaoMenu');
 
@@ -54,6 +61,10 @@ export class Navbar {
   protected readonly menuAberto = signal(false);
   protected readonly rolou = signal(false);
   protected readonly secaoAtiva = signal<string | null>(null);
+  protected readonly pilula = signal<Pilula | null>(null);
+  protected readonly pilulaVisivel = signal(false);
+  protected readonly pilulaDeslizando = signal(false);
+  protected readonly trocas = signal(0);
   protected readonly rotuloMenu = computed(() =>
     this.menuAberto() ? 'Fechar menu' : 'Abrir menu',
   );
@@ -76,6 +87,34 @@ export class Navbar {
     }
   }
 
+  protected ativarSecao(id: string | null): void {
+    if (id === this.secaoAtiva()) {
+      return;
+    }
+    const veioDeSecao = this.secaoAtiva() !== null;
+    this.secaoAtiva.set(id);
+    this.pilulaVisivel.set(id !== null);
+    if (id === null) {
+      return;
+    }
+    this.pilulaDeslizando.set(veioDeSecao);
+    this.trocas.update((n) => n + 1);
+    this.posicionarPilula();
+  }
+
+  private posicionarPilula(): void {
+    const id = this.secaoAtiva();
+    if (id === null) {
+      return;
+    }
+    const link = this.anfitriao.nativeElement.querySelector<HTMLElement>(
+      `.nav-links a[href="#${id}"]`,
+    );
+    if (link) {
+      this.pilula.set({ x: link.offsetLeft, largura: link.offsetWidth });
+    }
+  }
+
   private fecharMenuDevolvendoFoco(): void {
     if (!this.menuAberto()) {
       return;
@@ -94,8 +133,12 @@ export class Navbar {
       observarSecaoAtiva(
         this.documento,
         this.links.map((link) => link.id),
-        (id) => this.secaoAtiva.set(id),
+        (id) => this.ativarSecao(id),
       ),
+      observarRedimensionamento(janela, () => {
+        this.pilulaDeslizando.set(false);
+        this.posicionarPilula();
+      }),
       observarLarguraDesktop(janela, () => this.menuAberto.set(false)),
       observarTeclaEsc(this.documento, () => this.fecharMenuDevolvendoFoco()),
     ];

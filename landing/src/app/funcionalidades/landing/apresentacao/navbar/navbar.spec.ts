@@ -93,6 +93,41 @@ describe('Navbar', () => {
     expect(document.activeElement).toBe(botao);
   });
 
+  it('seção ativa é null e pílula oculta no topo', () => {
+    const pilula = raiz.querySelector('.nav-pilula') as HTMLElement;
+    expect(
+      raiz.querySelectorAll('.nav-links a[aria-current="true"]').length,
+    ).toBe(0);
+    expect(pilula.classList.contains('is-visivel')).toBe(false);
+  });
+
+  it('pílula recebe posição e classes ao trocar de seção e some ao voltar ao topo', () => {
+    const fixture = TestBed.createComponent(Navbar);
+    const navbar = fixture.componentInstance as unknown as {
+      ativarSecao(id: string | null): void;
+    };
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const pilula = el.querySelector('.nav-pilula') as HTMLElement;
+    navbar.ativarSecao('modulos');
+    fixture.detectChanges();
+    expect(pilula.classList.contains('is-visivel')).toBe(true);
+    expect(pilula.classList.contains('is-deslizando')).toBe(false);
+    expect(pilula.style.getPropertyValue('--pilula-w')).toBe('0px');
+    navbar.ativarSecao('perguntas');
+    fixture.detectChanges();
+    expect(pilula.classList.contains('is-deslizando')).toBe(true);
+    expect(
+      el.querySelector('.nav-links a[aria-current="true"]')?.textContent,
+    ).toBe('Perguntas');
+    navbar.ativarSecao(null);
+    fixture.detectChanges();
+    expect(pilula.classList.contains('is-visivel')).toBe(false);
+    expect(
+      el.querySelectorAll('.nav-links a[aria-current="true"]').length,
+    ).toBe(0);
+  });
+
   it('marca a seção ativa ao rolar', () => {
     const instancia = TestBed.createComponent(Navbar);
     const navbar = instancia.componentInstance as unknown as {
