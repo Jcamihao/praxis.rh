@@ -5,8 +5,21 @@
       >{{ empresasNaCompetencia() }} de {{ empresasTotal() }} empresas</span
     >
   </header>
-  <p class="valor">{{ valor() }}</p>
-  <p class="rotulo">{{ rotuloValor() }}</p>
+  <div class="indicadores">
+    <div class="celula">
+      <p class="valor">{{ valor() }}</p>
+      <p class="rotulo">{{ rotuloValor() }}</p>
+    </div>
+    @for (indicador of indicadores(); track indicador.rotulo) {
+      <div class="celula">
+        <p class="valor">{{ indicador.valor }}</p>
+        <p class="rotulo">{{ indicador.rotulo }}</p>
+      </div>
+    }
+  </div>
+  @if (notaSemDados()) {
+    <p class="sem-dados">{{ notaSemDados() }}</p>
+  }
   @if (parcial()) {
     <p class="faixa-parcial">
       <prax-icone nome="triangle-alert" />{{ avisoParcial() }}

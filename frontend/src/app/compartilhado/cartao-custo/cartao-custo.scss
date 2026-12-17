@@ -19,6 +19,16 @@ header {
   font-weight: 700;
 }
 
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 16px 24px;
+}
+
+.celula {
+  min-width: 0;
+}
+
 .valor {
   margin: 12px 0 0;
   font-family: var(--prax-fonte-titulo);
@@ -26,10 +36,17 @@ header {
   font-weight: 900;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .rotulo {
   margin: 4px 0 0;
+  color: var(--prax-texto-2);
+  font-size: 14px;
+}
+
+.sem-dados {
+  margin: 12px 0 0;
   color: var(--prax-texto-2);
   font-size: 14px;
 }

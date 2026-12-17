@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { Icone, type NomeIcone } from '../icone/icone';
 
 export type TomPilulaDp =
-  'amarelo' | 'rosa' | 'azul' | 'periwinkle' | 'cinza' | 'branco';
+  'amarelo' | 'rosa' | 'azul' | 'periwinkle' | 'oliva' | 'cinza' | 'branco';
 export type FormaPilulaDp = 'cheio' | 'anel' | 'quadrado' | 'vazado' | 'traco';
 
 /** Pílula de status do DP: rótulo sempre escrito; a forma do ponto (ou o ícone) reforça o sentido (nunca só cor). */

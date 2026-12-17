@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { Icone } from '../icone/icone';
 
-/** Cartão preto de custo: competência, "N de M empresas", número grande e faixa amarela no estado parcial. Sem regra de negócio. */
+/** Um indicador extra do cartão: rótulo e valor já formatado ("—" quando não há dado). */
+export type IndicadorCusto = { rotulo: string; valor: string };
+
+/** Cartão preto de custo: competência, "N de M empresas", número grande, indicadores extras e faixa amarela no estado parcial. Sem regra de negócio. */
 @Component({
   selector: 'prax-cartao-custo',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -16,6 +19,10 @@ export class CartaoCusto {
   /** Valor já formatado, ex.: "R$ 4.812,37". */
   readonly valor = input.required<string>();
   readonly rotuloValor = input('Horas extras do mês');
+  /** Indicadores extras, ao lado do valor principal. */
+  readonly indicadores = input<IndicadorCusto[]>([]);
+  /** Nota quando nenhum indicador tem dado; vazia não mostra nada. */
+  readonly notaSemDados = input('');
   readonly parcial = input(false);
   readonly avisoParcial = input('');
 }
