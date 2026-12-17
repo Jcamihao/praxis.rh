@@ -24,7 +24,7 @@ describe('renderizarEmail', () => {
     expect(html).toContain('alt="praxis.rh"');
     expect(html).toContain('width="600" height="106"');
     expect(html).toContain('Equipe Praxis');
-    expect(html).toContain('contato@praxishq.com.br');
+    expect(html).toContain('tech.praxis.hq@gmail.com');
     expect(html).toContain('Você recebeu este e-mail');
     expect(html).not.toContain('<script');
   });
@@ -83,7 +83,7 @@ describe('renderizarEmail', () => {
         'Segundo',
         'Abrir: https://rh.praxishq.com.br/x?a=1&b=2',
         'Vale até amanhã.',
-        'Equipe Praxis\npraxishq.com.br · contato@praxishq.com.br',
+        'Equipe Praxis\npraxishq.com.br · tech.praxis.hq@gmail.com',
       ].join('\n\n') + '\n',
     );
   });
