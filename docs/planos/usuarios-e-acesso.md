@@ -1,19 +1,15 @@
-# Usuários, papéis e acesso
+# Usuários e acesso
 
-Detalhe: plano aprovado `docs/superpowers/plans/2026-12-11-contas-usuarios-primeiro-acesso.md` e spec `docs/superpowers/specs/2026-12-15-usuarios-e-backlog-design.md` (decisões, matriz, críticas aceitas).
+Índice: [PLANOS.md](../PLANOS.md). Estado em 2026-12-17.
 
-## Estado
-Existem só ADMIN e ANALISTA. Não há rota de usuário pelo ADMIN, reset de senha nem ligação usuário-vínculo. **Pronto na develop (local, sem push):** fatia 1a (convite por link de 72 h, `POST /publico/convite/aceitar`, `escritorio:criar` sem senha) e fatia 1b (Starter Pack = PESSOAS+ADMISSAO+FERIAS+PONTO na criação, `--extras FOLHA,DP`, comando `escritorio:modulo` para ligar e desligar módulo). e fatia 2 (e-mail direto do convite, `POST /convites/:usuarioId/reenviar`, `escritorio:criar --enviar`, `escritorio:convite`). Fatia 3a pronta (`GET/POST /usuarios`, `PATCH /usuarios/:id`, estados PENDENTE/DESATIVADO, último ADMIN protegido). Falta: módulos por usuário, padrão negar, telas e teste de 14 dias.
+Detalhe: plano `docs/superpowers/plans/2026-12-11-contas-usuarios-primeiro-acesso.md` e spec `docs/superpowers/specs/2026-12-15-usuarios-e-backlog-design.md` (decisões, matriz, críticas). Matriz aprovada: ADMIN = estrutura e configuração (usuários, criar empresas e editar modelo, configuração e histórico de lembretes, mensageria, `avisar-vencidos`) mais tudo do ANALISTA; ANALISTA = operação do DP (pessoas, admissões, férias, ponto, folha, leitura de empresas, lembretes pessoais).
 
-## Aberto (ordem sugerida; item de segurança, sempre com revisor)
-1. ~~Conta pelo terminal~~ (pronto, fatias 1a e 1b); falta o **teste de 14 dias** (etapa 5 do plano de 11/12).
-2. ~~Convite por link de uso único~~: pronto o convite e o aceite; e-mail do convite e reenvio prontos (fatia 2, limite de 3 por hora por usuário).
-3. Usuários pelo ADMIN: listar, criar, desativar, trocar papel; nunca desativar ou rebaixar o último ADMIN; auditoria; identidade sempre do token.
-4. **Módulos por usuário** (`UsuarioModulo`) e **padrão negar** (rota sem `@Papeis` = nega).
-5. Telas de usuários e de confirmação.
-5b. **Reativar usuário desativado** (decisão do dono, 2026-12-17: entra numa fatia futura): hoje o e-mail é único no sistema e o desativado não volta; reativar deve emitir convite novo (nova senha), não reaproveitar a senha antiga, e auditar.
-5c. Dividir a fatia 3 em 3a (usuários pelo ADMIN e estados pendente/desativado), 3b (módulos por usuário) e 3c (padrão negar e matriz de rotas).
-6. **GESTOR** (vê a equipe completa pela cadeia `gestorVinculoId`, com Perfil 360, sem salário, banco e saúde) e **COLABORADOR** (`Usuario.vinculoId` único; portal "Meu RH", rotas `/meu/*`) na fase 2.
+**Pronto na develop:** fatia 1a (convite por link de 72 h, `POST /publico/convite/aceitar`, `escritorio:criar` sem senha); 1b (Starter Pack PESSOAS+ADMISSAO+FERIAS+PONTO, `--extras FOLHA,DP`, `escritorio:modulo`); 2 (e-mail direto do convite, reenvio limitado a 3 por hora); 3a (`GET/POST /usuarios`, `PATCH /usuarios/:id`, estados PENDENTE/DESATIVADO, último ADMIN protegido); 3b (módulos por usuário: `UsuarioModulo`, ADMIN nunca restrito, `/auth/eu`, início e pendências pelo módulo efetivo); 3c (padrão negar, `@QualquerAutenticado`, matriz de 160 rotas).
 
-## Matriz ADMIN x ANALISTA (aprovada)
-ADMIN = estrutura e configuração (usuários, criar empresas e editar modelo, configuração e histórico de lembretes, mensageria, `avisar-vencidos`). ANALISTA = operação do DP (pessoas, admissões, férias, ponto, folha, leitura de empresas). Ver a tabela completa na spec.
+**Pronto na develop (2026-12-17):** fatia 4, telas de usuários (`/usuarios`, só ADMIN: listar, novo usuário com módulos, alterar papel e módulos, desativar, reenviar convite) e de aceitar convite (`/convite/:token`, fora da moldura; o token sai da URL e fica só na memória). Só front. Revisão sonnet: 40 mutantes (6 sobreviveram e ganharam teste), 71 testes verdes, `ng build` ok, ESLint e prettier limpos. **NÃO verificado:** telas no navegador; contra o backend real (mensagens 409 e 429); foco e `aria-live` com leitor de tela; outros fusos.
+
+**Pronto na develop (2026-12-17), fatia 5 (backend):** teste de 14 dias do Essencial. `Escritorio.testeAte` e `testeAvisadoEm` (migration `20261227100000_teste_ate`; policy `teste_vencido_lookup`, só SELECT com o GUC do job). Conta vencida responde 402 `TESTE_ENCERRADO` no guard, no login (só com a senha certa) e na renovação; conta sem `testeAte` nunca é bloqueada; rotas públicas (candidato, aceitar convite) ficam fora (limite aceito). Terminal: `escritorio:criar --teste-dias N` (sem `--extras`), `escritorio:teste --escritorio <uuid> (--dias N | --limpar)` e `escritorio:testes-vencidos` (aviso diário ao ADMIN, com controle contra repetição; link da pesquisa por `PRAXIS_RH_URL_PESQUISA_TESTE`, só https). Dados guardados 30 dias (só política, sem rotina de apagar). Revisão sonnet: 22 mutantes (20 mortos, 1 equivalente, 1 aceito). **NÃO verificado:** envio real pelo Resend; cron diário na VPS ainda não configurado; outros fusos. **Aberto:** front da fatia 5 (etapa B: tela de "teste encerrado" e mensagem no login); reativar usuário desativado (decisão do dono 2026-12-17: fatia futura; emitir convite novo, nunca reaproveitar a senha, auditar); GESTOR (vê a equipe pela cadeia `gestorVinculoId` com Perfil 360, sem salário, banco e saúde) e COLABORADOR (`Usuario.vinculoId` único; portal "Meu RH", rotas `/meu/*`), fase 2; papel "contador externo" (leitura), fase 3.
+
+**Riscos aceitos da 3b:** lembrete aceito de pendência DP é visível a ANALISTA sem DP; PATCH `{modulos}` em alvo ADMIN audita mesmo sem linhas; usos de `estaAtivo` na regra do escritório (painel de pessoas, ponto-leitura FERIAS, bloqueio-saúde DP, conferência, visão da folha) são candidatos a mudar.
+
+**NÃO verificado:** concorrência real entre PATCH de módulos e desligar módulo; envio real de convite pelo Resend.

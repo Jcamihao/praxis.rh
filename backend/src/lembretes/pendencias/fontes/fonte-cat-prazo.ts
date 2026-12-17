@@ -15,6 +15,7 @@ const LIMITE_CATS = 200;
 @Injectable()
 export class FonteCatPrazo implements FontePendencia {
   readonly origem = 'CAT_PRAZO' as const;
+  readonly modulo = 'DP' as const;
 
   constructor(
     private readonly tenant: TenantPrismaService,

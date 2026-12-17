@@ -75,6 +75,15 @@
       <prax-secao-pedidos numero="02" />
       <prax-secao-pendencias numero="03" />
     }
+    @if (dados.folha; as folha) {
+      <prax-secao-folha-empresas numero="04" [folha]="folha" />
+    }
+    @if (dados.obrigacoes; as obrigacoes) {
+      <prax-secao-obrigacoes numero="05" [obrigacoes]="obrigacoes" />
+    }
+    @if (dados.custo; as custo) {
+      <prax-secao-custo numero="06" [custo]="custo" />
+    }
   </div>
 } @else if (servico.erro(); as mensagem) {
   <div class="erro">

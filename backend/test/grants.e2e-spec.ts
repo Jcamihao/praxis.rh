@@ -412,3 +412,13 @@ describe('grants do papel praxis_rh_app (item 18: PendenciaRegra)', () => {
     ).toBe(false);
   });
 });
+
+describe('grants do papel praxis_rh_app (fatia 3b: UsuarioModulo)', () => {
+  it('SELECT, INSERT e DELETE; UPDATE negado na tabela e em nenhuma coluna', async () => {
+    expect(await temPrivilegioDeTabela('UsuarioModulo', 'SELECT')).toBe(true);
+    expect(await temPrivilegioDeTabela('UsuarioModulo', 'INSERT')).toBe(true);
+    expect(await temPrivilegioDeTabela('UsuarioModulo', 'DELETE')).toBe(true);
+    expect(await temPrivilegioDeTabela('UsuarioModulo', 'UPDATE')).toBe(false);
+    expect(await colunasComUpdate('UsuarioModulo')).toEqual([]);
+  });
+});

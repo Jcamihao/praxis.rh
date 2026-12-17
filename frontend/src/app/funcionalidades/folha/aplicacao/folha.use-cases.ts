@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import type { Holerite } from '../dominio/holerite';
+import type { ResumoConsolidacao } from '../dominio/consolidacao';
 import type {
   Competencia,
   NovoAdiantamento,
@@ -57,7 +58,7 @@ export class AbrirCompetenciaUseCase {
 export class ConsolidarCompetenciaUseCase {
   private readonly repositorio = inject(RepositorioFolha);
 
-  executar(competenciaId: string): Promise<unknown> {
+  executar(competenciaId: string): Promise<ResumoConsolidacao> {
     return this.repositorio.consolidar(competenciaId);
   }
 }

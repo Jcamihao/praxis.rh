@@ -3,11 +3,13 @@ import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { RequerModulo } from '../modulos/requer-modulo';
 import { ResumoAusenciasDto, SaldosAusenciasDto } from './dto';
 import { ResumoAusenciasService } from './resumo-ausencias.service';
+import { Papeis } from '../auth/papeis';
 
 const SEM_CACHE = () => Header('Cache-Control', 'no-store');
 
 // Modulo FERIAS. Papel: ADMIN e ANALISTA.
 @RequerModulo('FERIAS')
+@Papeis('ADMIN', 'ANALISTA')
 @Controller('ausencias')
 export class ResumoAusenciasController {
   constructor(private readonly resumo: ResumoAusenciasService) {}

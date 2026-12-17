@@ -50,6 +50,7 @@ describe('TelaFolhaCompetenciasService', () => {
           useValue: {
             executar: async () => [
               { id: 'e1', nome: 'Padaria', cnpj: '', criadoEm: '' },
+              { id: 'e2', nome: 'Acme', cnpj: '', criadoEm: '' },
             ],
           },
         },
@@ -69,6 +70,16 @@ describe('TelaFolhaCompetenciasService', () => {
     expect(servico.meses()).toHaveLength(12);
     expect(servico.fechadas()).toBe(1);
     expect(servico.calculadas()).toBe(1);
+  });
+
+  it('abre com a empresa da consulta (link "Folha por empresa")', async () => {
+    await servico.iniciar('e2');
+    expect(servico.empresaId()).toBe('e2');
+  });
+
+  it('empresa da consulta inexistente cai na primeira', async () => {
+    await servico.iniciar('zz');
+    expect(servico.empresaId()).toBe('e1');
   });
 
   it('mês sem competência cria a competência e recarrega a lista', async () => {

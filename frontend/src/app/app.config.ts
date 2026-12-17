@@ -16,6 +16,8 @@ import { RepositorioAdmissoesHttp } from './funcionalidades/admissoes/infra/repo
 import { RepositorioPessoasHttp } from './funcionalidades/admissoes/infra/repositorio-pessoas.http';
 import { RepositorioEmpresas } from './funcionalidades/empresas/aplicacao/repositorio-empresas';
 import { RepositorioEmpresasHttp } from './funcionalidades/empresas/infra/repositorio-empresas.http';
+import { RepositorioPerfilFiscal } from './funcionalidades/empresas/aplicacao/repositorio-perfil-fiscal';
+import { RepositorioPerfilFiscalHttp } from './funcionalidades/empresas/infra/repositorio-perfil-fiscal.http';
 import { RepositorioCandidato } from './funcionalidades/candidato/aplicacao/repositorio-candidato';
 import { RepositorioCandidatoHttp } from './funcionalidades/candidato/infra/repositorio-candidato.http';
 import { RepositorioSessao } from './funcionalidades/auth/aplicacao/repositorio-sessao';
@@ -30,6 +32,14 @@ import { RepositorioPonto } from './funcionalidades/ponto/aplicacao/repositorio-
 import { RepositorioPontoHttp } from './funcionalidades/ponto/infra/repositorio-ponto.http';
 import { RepositorioCadastroPessoas } from './funcionalidades/pessoas/aplicacao/repositorio-cadastro-pessoas';
 import { RepositorioCadastroPessoasHttp } from './funcionalidades/pessoas/infra/repositorio-cadastro-pessoas.http';
+import { RepositorioVinculos } from './funcionalidades/pessoas/aplicacao/repositorio-vinculos';
+import { RepositorioVinculosHttp } from './funcionalidades/pessoas/infra/repositorio-vinculos.http';
+import { RepositorioDocumentosVencendo } from './funcionalidades/pessoas/aplicacao/repositorio-documentos-vencendo';
+import { RepositorioDocumentosVencendoHttp } from './funcionalidades/pessoas/infra/repositorio-documentos-vencendo.http';
+import { RepositorioPanorama } from './funcionalidades/pessoas/aplicacao/repositorio-panorama';
+import { RepositorioPanoramaHttp } from './funcionalidades/pessoas/infra/repositorio-panorama.http';
+import { RepositorioValidadeDocumento } from './funcionalidades/admissoes/aplicacao/repositorio-validade-documento';
+import { RepositorioValidadeDocumentoHttp } from './funcionalidades/admissoes/infra/repositorio-validade-documento.http';
 import { RepositorioFolha } from './funcionalidades/folha/aplicacao/repositorio-folha';
 import { RepositorioFolhaHttp } from './funcionalidades/folha/infra/repositorio-folha.http';
 import { RepositorioMestreFolha } from './funcionalidades/folha/aplicacao/repositorio-mestre-folha';
@@ -46,6 +56,10 @@ import { RepositorioExportacaoFolha } from './funcionalidades/folha/aplicacao/re
 import { RepositorioExportacaoFolhaHttp } from './funcionalidades/folha/infra/repositorio-exportacao-folha.http';
 import { RepositorioLembretes } from './funcionalidades/lembretes/aplicacao/repositorio-lembretes';
 import { RepositorioLembretesHttp } from './funcionalidades/lembretes/infra/repositorio-lembretes.http';
+import { RepositorioUsuarios } from './funcionalidades/usuarios/aplicacao/repositorio-usuarios';
+import { RepositorioUsuariosHttp } from './funcionalidades/usuarios/infra/repositorio-usuarios.http';
+import { RepositorioConvite } from './funcionalidades/convite/aplicacao/repositorio-convite';
+import { RepositorioConviteHttp } from './funcionalidades/convite/infra/repositorio-convite.http';
 
 // A ordem importa: erro é o mais externo (normaliza por último), sessão vê o
 // 401 cru antes da normalização e o CSRF roda em cada tentativa (inclusive a
@@ -68,6 +82,7 @@ export const appConfig: ApplicationConfig = {
     { provide: RepositorioAdmissoes, useClass: RepositorioAdmissoesHttp },
     { provide: RepositorioPessoas, useClass: RepositorioPessoasHttp },
     { provide: RepositorioEmpresas, useClass: RepositorioEmpresasHttp },
+    { provide: RepositorioPerfilFiscal, useClass: RepositorioPerfilFiscalHttp },
     { provide: RepositorioCandidato, useClass: RepositorioCandidatoHttp },
     { provide: RepositorioInicio, useClass: RepositorioInicioHttp },
     {
@@ -77,6 +92,8 @@ export const appConfig: ApplicationConfig = {
     { provide: RepositorioAusencias, useClass: RepositorioAusenciasHttp },
     { provide: RepositorioPonto, useClass: RepositorioPontoHttp },
     { provide: RepositorioLembretes, useClass: RepositorioLembretesHttp },
+    { provide: RepositorioUsuarios, useClass: RepositorioUsuariosHttp },
+    { provide: RepositorioConvite, useClass: RepositorioConviteHttp },
     { provide: RepositorioFolha, useClass: RepositorioFolhaHttp },
     { provide: RepositorioMestreFolha, useClass: RepositorioMestreFolhaHttp },
     {
@@ -96,6 +113,16 @@ export const appConfig: ApplicationConfig = {
     {
       provide: RepositorioCadastroPessoas,
       useClass: RepositorioCadastroPessoasHttp,
+    },
+    { provide: RepositorioVinculos, useClass: RepositorioVinculosHttp },
+    {
+      provide: RepositorioDocumentosVencendo,
+      useClass: RepositorioDocumentosVencendoHttp,
+    },
+    { provide: RepositorioPanorama, useClass: RepositorioPanoramaHttp },
+    {
+      provide: RepositorioValidadeDocumento,
+      useClass: RepositorioValidadeDocumentoHttp,
     },
   ],
 };

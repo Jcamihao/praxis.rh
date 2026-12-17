@@ -1,0 +1,110 @@
+<prax-secao-editorial
+  idTitulo="titulo-panorama"
+  numero=""
+  titulo="Panorama"
+  [resumo]="
+    servico.dataBr()
+      ? 'Só leitura, em ' + servico.dataBr() + '. Um cartão por vínculo.'
+      : ''
+  "
+>
+  @if (servico.erro(); as texto) {
+    <div class="estado">
+      <prax-aviso-erro [texto]="texto" />
+      <button type="button" class="contorno" (click)="recarregar()">
+        Tentar de novo
+      </button>
+    </div>
+  } @else if (servico.carregando()) {
+    <prax-esqueleto-lista rotulo="Carregando o panorama" />
+  } @else {
+    <div class="cartoes">
+      @for (cartao of servico.cartoes(); track cartao.vinculoId) {
+        <div class="cartao">
+          <div class="cabeca">
+            <p class="empresa">{{ cartao.empresa }}</p>
+            <p class="funcao">{{ cartao.funcao }}</p>
+          </div>
+          <div class="blocos">
+            @if (cartao.ponto; as ponto) {
+              <div class="bloco">
+                <p class="titulo-bloco"><prax-icone nome="ponto" />Ponto</p>
+                <div class="linha">
+                  <span>Saldo do banco</span>
+                  <span class="numero">{{ ponto.saldo }}</span>
+                </div>
+                <div class="linha">
+                  <span>Pendências</span>
+                  <span class="valor">
+                    <span class="numero">{{ ponto.pendencias }}</span>
+                    @if (ponto.pendencias > 0) {
+                      <prax-pilula-dp
+                        rotulo="Pendente"
+                        [tom]="'amarelo'"
+                        [forma]="'anel'"
+                      />
+                    }
+                  </span>
+                </div>
+              </div>
+            }
+            @if (cartao.ferias; as ferias) {
+              <div class="bloco">
+                <p class="titulo-bloco">
+                  <prax-icone nome="ausencias" />Férias
+                </p>
+                <div class="linha">
+                  <span>Em férias</span>
+                  <span class="numero">{{ ferias.emFerias }}</span>
+                </div>
+                <div class="linha">
+                  <span>Saldo</span>
+                  <span class="numero">{{ ferias.saldo }}</span>
+                </div>
+                <div class="linha">
+                  <span>Pedidos pendentes</span>
+                  <span class="valor">
+                    <span class="numero">{{ ferias.pedidos }}</span>
+                    @if (ferias.pedidos > 0) {
+                      <prax-pilula-dp
+                        rotulo="Pendente"
+                        [tom]="'amarelo'"
+                        [forma]="'anel'"
+                      />
+                    }
+                  </span>
+                </div>
+              </div>
+            }
+            @if (cartao.afastamentos; as afastamentos) {
+              <div class="bloco">
+                <p class="titulo-bloco">
+                  <prax-icone nome="shield-alert" />Afastamentos
+                </p>
+                <div class="linha">
+                  <span>Em aberto</span>
+                  <span class="valor">
+                    <span class="numero">{{ afastamentos.abertos }}</span>
+                    @if (afastamentos.abertos > 0) {
+                      <prax-pilula-dp
+                        rotulo="Aberto"
+                        [tom]="'amarelo'"
+                        [forma]="'anel'"
+                      />
+                    }
+                  </span>
+                </div>
+                @if (afastamentos.desde; as desde) {
+                  <div class="linha">
+                    <span>Desde</span>
+                    <span class="numero">{{ desde }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</prax-secao-editorial>

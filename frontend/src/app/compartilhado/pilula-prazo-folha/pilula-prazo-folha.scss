@@ -1,0 +1,22 @@
+:host {
+  display: inline-flex;
+}
+
+.atrasada {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 2px solid var(--prax-preto);
+  border-radius: var(--prax-raio-xs);
+  color: var(--prax-preto);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+prax-icone {
+  font-size: 13.6px;
+}

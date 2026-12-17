@@ -1,0 +1,25 @@
+:host {
+  display: block;
+}
+
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 6px 12px;
+  border: 1px solid var(--prax-apoio-3);
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-branco);
+  color: var(--prax-preto);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}

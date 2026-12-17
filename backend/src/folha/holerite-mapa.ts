@@ -5,7 +5,7 @@ import type {
   VerbaHolerite,
 } from './pdf/holerite-tipos';
 import { rotuloDaVerba } from './holerite-rotulos';
-import type { OrigemVerba } from './regras/origens-verba';
+import { lerOrigens } from './regras/origens-verba';
 
 // origens: JSON da linha gravada. Ausente ou NULL (linha antiga) vira lista vazia.
 export type VerbaLinha = {
@@ -80,10 +80,6 @@ function paraVerbaHolerite(
     valor: verba.valor,
     origens: lerOrigens(verba.origens),
   };
-}
-
-function lerOrigens(valor: unknown): OrigemVerba[] {
-  return Array.isArray(valor) ? (valor as OrigemVerba[]) : [];
 }
 
 function compararCodigos(a: string, b: string): number {

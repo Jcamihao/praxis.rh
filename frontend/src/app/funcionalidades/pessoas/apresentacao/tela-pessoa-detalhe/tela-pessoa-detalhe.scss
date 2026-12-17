@@ -60,6 +60,16 @@
   }
 }
 
+.contadores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: #c9c9cc;
+}
+
 .subtitulo {
   margin: 0;
   max-width: 640px;

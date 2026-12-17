@@ -7,7 +7,7 @@ import bcrypt from 'bcrypt';
 import request from 'supertest';
 import { RELOGIO } from '../src/pessoas/relogio';
 import { AppModule } from '../src/app.module';
-import { Papeis } from '../src/auth/papeis';
+import { Papeis, QualquerAutenticado } from '../src/auth/papeis';
 import {
   UsuarioAtual,
   type UsuarioAutenticado,
@@ -38,6 +38,7 @@ class TesteController {
     return { ok: true };
   }
 
+  @QualquerAutenticado()
   @Get('qualquer')
   qualquer(@UsuarioAtual() usuario: UsuarioAutenticado) {
     return { ok: true, papel: usuario.papel };

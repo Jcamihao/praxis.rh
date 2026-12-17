@@ -9,6 +9,12 @@ import {
   ObterPessoaUseCase,
 } from '../../aplicacao/cadastro-pessoas.use-cases';
 import { CarregarPainelPessoasUseCase } from '../../aplicacao/carregar-painel-pessoas.use-case';
+import {
+  EstabilidadeVinculoUseCase,
+  ExcecoesVinculoUseCase,
+  HistoricoVinculoUseCase,
+  ValoresNaDataUseCase,
+} from '../../aplicacao/vinculos-pessoa.use-cases';
 import type { DetalhePessoa, VinculoPessoa } from '../../dominio/cadastro';
 import { TelaPessoaDetalheService } from './tela-pessoa-detalhe.service';
 
@@ -55,6 +61,13 @@ export const casos = {
     >(),
   painel:
     vi.fn<(f: unknown) => Promise<{ areas: unknown[]; contadores: unknown }>>(),
+  historico: vi.fn<(id: string) => Promise<unknown[]>>(),
+  estabilidade:
+    vi.fn<
+      (id: string) => Promise<{ emEstabilidade: boolean; janelas: unknown[] }>
+    >(),
+  excecoes: vi.fn<(id: string) => Promise<unknown[]>>(),
+  naData: vi.fn<(id: string, data: string) => Promise<unknown>>(),
 };
 
 export function configurarTela(): void {
@@ -64,6 +77,15 @@ export function configurarTela(): void {
     total: 1,
   });
   casos.painel.mockResolvedValue({ areas: [], contadores: {} });
+  casos.historico.mockResolvedValue([]);
+  casos.estabilidade.mockResolvedValue({ emEstabilidade: false, janelas: [] });
+  casos.excecoes.mockResolvedValue([]);
+  casos.naData.mockResolvedValue({
+    data: '2026-03-07',
+    cargo: 'Vendedora',
+    area: null,
+    gestorVinculoId: null,
+  });
   TestBed.configureTestingModule({
     providers: [
       TelaPessoaDetalheService,
@@ -85,6 +107,22 @@ export function configurarTela(): void {
       {
         provide: CarregarPainelPessoasUseCase,
         useValue: { executar: casos.painel },
+      },
+      {
+        provide: HistoricoVinculoUseCase,
+        useValue: { executar: casos.historico },
+      },
+      {
+        provide: EstabilidadeVinculoUseCase,
+        useValue: { executar: casos.estabilidade },
+      },
+      {
+        provide: ExcecoesVinculoUseCase,
+        useValue: { executar: casos.excecoes },
+      },
+      {
+        provide: ValoresNaDataUseCase,
+        useValue: { executar: casos.naData },
       },
     ],
   });

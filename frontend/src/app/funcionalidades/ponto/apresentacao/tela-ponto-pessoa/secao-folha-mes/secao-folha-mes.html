@@ -1,0 +1,81 @@
+@if (servico.comFolha) {
+  <prax-secao-editorial
+    idTitulo="titulo-folha-mes"
+    numero="02"
+    titulo="Como a folha vê este mês"
+    resumo="Leitura do que a folha recebeu do ponto."
+  >
+    <div class="corpo-folha">
+      <div class="escolha-mes">
+        <span class="rotulo">Mês</span>
+        <prax-chips-escolha
+          rotulo="Mês da leitura"
+          [opcoes]="servico.opcoesMes()"
+          [valor]="servico.mes()"
+          (mudou)="servico.escolherMes($event)"
+        />
+      </div>
+
+      @if (servico.carregando()) {
+        <prax-esqueleto-lista rotulo="Carregando a leitura da folha" />
+      } @else if (servico.erro(); as texto) {
+        <section class="estado">
+          <prax-aviso-erro [texto]="texto" />
+          <button type="button" class="contorno" (click)="servico.atualizar()">
+            Tentar de novo
+          </button>
+        </section>
+      } @else if (servico.semLeitura()) {
+        <p class="frase">A folha ainda não leu este mês.</p>
+      } @else if (servico.leitura()) {
+        <p class="nota">
+          <prax-icone nome="info" />É uma leitura. Nada aqui muda a folha.
+        </p>
+
+        @if (servico.ajusteTardio()) {
+          <p class="aviso-tardio">
+            <prax-icone nome="historico" />Ajuste registrado como tardio em
+            {{ mesComBarra(servico.mes()) }}. A folha fechada não muda; acerte
+            por estorno.
+          </p>
+        }
+
+        <div class="cartao">
+          <table class="tabela">
+            <caption class="sr-only">
+              Indicadores do mês no ponto e na folha
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Indicador</th>
+                <th scope="col" class="direita">No ponto</th>
+                <th scope="col" class="direita">Na folha</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (linha of servico.linhas(); track linha.indicador) {
+                <tr>
+                  <th scope="row">{{ linha.indicador }}</th>
+                  <td class="direita">{{ linha.noPonto }}</td>
+                  <td class="direita">{{ linha.naFolha }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (servico.diasComHe().length) {
+          <div class="dias-he">
+            <p class="rotulo">Dias com HE</p>
+            <prax-chips-dia rotulo="Dias com HE" [dias]="servico.diasComHe()" />
+          </div>
+        }
+
+        <p class="janela">
+          <prax-icone nome="settings" />{{ servico.textoParametros() }}
+        </p>
+        <prax-selo-regra-validacao [longo]="true" />
+      }
+    </div>
+  </prax-secao-editorial>
+}

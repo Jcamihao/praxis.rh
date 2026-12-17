@@ -54,8 +54,30 @@ export function destinoDaPendencia(
     case 'AUSENCIA_EM_FERIAS':
       return { rotulo: 'Ver ausências', rota: '/ausencias', consulta: null };
     case 'FOLHA_MESTRE_INCOMPLETO':
-      // A tela do mestre de folha e o projeto das telas do dono (fora do 16b): sem
-      // destino ate la, a caixa mostra so o rotulo de origem.
-      return null;
+      // Abre a Pessoa (a aba Folha tem o mestre). Sem pessoa, sem destino.
+      return pendencia.pessoaId
+        ? {
+            rotulo: 'Abrir mestre',
+            rota: `/pessoas/${pendencia.pessoaId}`,
+            consulta: null,
+          }
+        : null;
+    case 'FOLHA_ATRASADA':
+      // O servidor nao manda o id da competencia: leva a lista da Folha.
+      return { rotulo: 'Ver competência', rota: '/folha', consulta: null };
+    case 'OBRIGACAO_VENCENDO':
+      // Aviso de ferias traz vinculo (vai a ausencia); FGTS e demais, so empresa (vai a Folha).
+      return pendencia.vinculoId
+        ? { rotulo: 'Ver ausência', rota: '/ausencias', consulta: null }
+        : { rotulo: 'Ver folha', rota: '/folha', consulta: null };
+    case 'FOLHA_TETO_HE':
+      // Sem id da competencia no servidor: leva a Pessoa (aba Folha) para conferir.
+      return pendencia.pessoaId
+        ? {
+            rotulo: 'Conferir na folha',
+            rota: `/pessoas/${pendencia.pessoaId}`,
+            consulta: null,
+          }
+        : null;
   }
 }

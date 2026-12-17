@@ -52,8 +52,8 @@ describe('RepositorioPontoHttp', () => {
     const d = repositorio.desfazerMarcacao('v1', '2026-12-04');
     const reqD = http.expectOne('/ponto/v1/2026-12-04');
     expect(reqD.request.method).toBe('DELETE');
-    reqD.flush(null);
-    await d;
+    reqD.flush({ tardia: '2026-11' });
+    await expect(d).resolves.toEqual({ tardia: '2026-11' });
   });
 
   it('lê hoje, pendências e banco nas rotas fixas', async () => {

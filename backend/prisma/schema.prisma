@@ -18,12 +18,17 @@ model Escritorio {
   id                        String                    @id @default(uuid())
   nome                      String
   criadoEm                  DateTime                  @default(now())
+  // Teste de 14 dias: nulo = sem teste. Vencido = login, sessao e API respondem 402 (ver src/teste).
+  testeAte                  DateTime?                 @db.Timestamptz
+  // Dedupe do aviso diario de teste encerrado ao ADMIN. Zerado quando o teste muda.
+  testeAvisadoEm            DateTime?                 @db.Timestamptz
   usuarios                  Usuario[]
   auditorias                Auditoria[]
   arquivos                  Arquivo[]
   sessoes                   Sessao[]
   convitesUsuario           ConviteUsuario[]
   modulos                   ModuloEscritorio[]
+  usuarioModulos            UsuarioModulo[]
   empresas                  EmpresaCliente[]
   modelos                   ModeloDocumentos[]
   itensModelo               ItemModelo[]
@@ -83,6 +88,7 @@ model Usuario {
   // Alvo de FK composta para tabelas filhas (sessao, etc.): garante o mesmo escritorio.
   auditorias                  Auditoria[]
   sessoes                     Sessao[]
+  modulosRestritos            UsuarioModulo[]
   convites                    ConviteUsuario[]
   admissoesCriadas            Admissao[]               @relation("AdmissaoCriadaPor")
   admissoesExportadas         Admissao[]               @relation("AdmissaoExportadaPor")
@@ -202,6 +208,19 @@ model ModuloEscritorio {
   ativo        Boolean    @default(false)
 
   @@id([escritorioId, modulo])
+}
+
+// Modulo liberado a um usuario ANALISTA (fatia 3b). Sem linhas = todos os modulos contratados; com linhas = so esses.
+model UsuarioModulo {
+  usuarioId    String
+  usuario      Usuario    @relation(fields: [usuarioId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  escritorioId String
+  escritorio   Escritorio @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  modulo       String
+  criadoEm     DateTime   @default(now())
+
+  @@id([usuarioId, modulo])
+  @@index([escritorioId, usuarioId])
 }
 
 // Empresa-cliente do escritorio (R1, Task 2). CNPJ so digitos, unico por escritorio.

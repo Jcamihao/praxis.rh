@@ -67,6 +67,10 @@
           (mudarMes)="servico.mudarMes($event)"
           (ajustar)="servico.abrirAjusteDeBatidas($event)"
         />
+        <prax-secao-folha-mes
+          [vinculoId]="servico.vinculoId()"
+          [mesInicial]="servico.mes()"
+        />
       }
       @case ('banco') {
         <prax-aba-banco

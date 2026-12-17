@@ -21,12 +21,14 @@ import {
   ListarAusenciasDto,
 } from './dto';
 import { modoDoCalendario } from './regras';
+import { Papeis } from '../auth/papeis';
 
 // Ausencia tem observacao de saude: toda resposta e nao cacheada.
 const SEM_CACHE = () => Header('Cache-Control', 'no-store');
 
 // Modulo FERIAS para todas as rotas. Papel: ADMIN e ANALISTA. 'calendario' vem antes de ':id'.
 @RequerModulo('FERIAS')
+@Papeis('ADMIN', 'ANALISTA')
 @Controller('ausencias')
 export class AusenciasController {
   constructor(private readonly ausencias: AusenciasService) {}

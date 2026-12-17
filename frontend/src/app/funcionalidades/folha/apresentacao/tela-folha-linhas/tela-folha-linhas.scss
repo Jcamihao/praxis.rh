@@ -377,3 +377,12 @@ button:disabled {
 .tentar-novamente {
   @include botoes.botao-tentar-novamente;
 }
+
+.verba-bloco {
+  display: flex;
+  flex-direction: column;
+}
+
+.origens {
+  padding: 0 0 8px 40px;
+}

@@ -19,6 +19,7 @@ export const PENDENCIA_DOCUMENTO_DIAS = 30;
 @Injectable()
 export class FonteDocumentosVencendo implements FontePendencia {
   readonly origem = 'DOCUMENTO_VENCENDO' as const;
+  readonly modulo = 'PESSOAS' as const;
 
   constructor(
     private readonly tenant: TenantPrismaService,

@@ -9,6 +9,8 @@ import { EMAIL_FORMATO, normalizarEmail } from '../comum/validacao';
 import { enviarConvite, type ResultadoEnvio } from '../convite/enviar-convite';
 import { criarTransporteDoEnv } from './transporte-do-env';
 import { linkDoConvite } from '../convite/link-convite';
+import { calcularTesteAte } from '../teste/teste-encerrado';
+import { lerDiasDoTeste } from './dias-do-teste';
 import { senhaInutilizavel } from '../usuarios/senha-inutilizavel';
 import { type ConviteEmitido, gravarConvite } from '../convite/grava-convite';
 import type { TransporteEmail } from '../mensageria/transporte';
@@ -30,10 +32,10 @@ export type EntradaEscritorio = {
 export type EntradaComConvite = Omit<
   EntradaEscritorio,
   'senha' | 'escritorioId'
-> & { extras?: readonly Extra[] };
+> & { extras?: readonly Extra[]; testeDias?: number };
 export type EscritorioCriado = { escritorioId: string; usuarioId: string };
 export type EscritorioComConvite = EscritorioCriado &
-  ConviteEmitido & { modulos: readonly Modulo[] };
+  ConviteEmitido & { modulos: readonly Modulo[]; testeAte: Date | null };
 export type ResultadoCriacao = EscritorioComConvite & {
   envio?: ResultadoEnvio;
 };
@@ -51,13 +53,14 @@ export function exigirUrlAppParaEnviar(env: NodeJS.ProcessEnv): string {
 }
 
 const USO =
-  'uso: npm run escritorio:criar -- --nome "<nome>" --email "<email>" --nome-admin "<nome>" [--extras "FOLHA,DP"] [--enviar]';
+  'uso: npm run escritorio:criar -- --nome "<nome>" --email "<email>" --nome-admin "<nome>" [--extras "FOLHA,DP"] [--teste-dias N] [--enviar]';
 const FLAG_ENVIAR = '--enviar';
 const CAMPOS = {
   '--nome': 'nome',
   '--email': 'email',
   '--nome-admin': 'nomeAdmin',
   '--extras': 'extras',
+  '--teste-dias': 'testeDias',
 } as const;
 
 const isExtra = (valor: string): valor is Extra =>
@@ -93,9 +96,13 @@ export const modulosDaCriacao = (extras: readonly Extra[]): Modulo[] => [
 const auditoria = new AuditoriaService();
 
 // Argumentos so com os tres campos. Senha nunca passa por aqui (ficaria no historico do shell).
-export function lerArgumentos(
-  argv: string[],
-): Omit<EntradaEscritorio, 'senha' | 'escritorioId'> & { extras: Extra[] } {
+export function lerArgumentos(argv: string[]): Omit<
+  EntradaEscritorio,
+  'senha' | 'escritorioId'
+> & {
+  extras: Extra[];
+  testeDias?: number;
+} {
   const valores = new Map<string, string>();
   for (let i = 0; i < argv.length; i += 2) {
     const campo = CAMPOS[argv[i] as keyof typeof CAMPOS];
@@ -109,7 +116,19 @@ export function lerArgumentos(
   const email = valores.get('email');
   const nomeAdmin = valores.get('nomeAdmin');
   if (!nome || !email || !nomeAdmin) throw new ErroDeUso(USO);
-  return { nome, email, nomeAdmin, extras: lerExtras(valores.get('extras')) };
+  const extras = lerExtras(valores.get('extras'));
+  const testeTexto = valores.get('testeDias');
+  if (testeTexto === undefined) return { nome, email, nomeAdmin, extras };
+  if (extras.length > 0) {
+    throw new ErroDeUso('teste so vale para o Essencial: remova --extras');
+  }
+  return {
+    nome,
+    email,
+    nomeAdmin,
+    extras,
+    testeDias: lerDiasDoTeste(testeTexto),
+  };
 }
 
 // Usos: teste e seed (com senha definida pelo chamador). O terminal de producao usa criarEscritorioComConvite.
@@ -133,6 +152,7 @@ export async function criarEscritorio(
       senhaHash,
       ativo: true,
       modulos: MODULOS_NA_CRIACAO,
+      testeAte: null,
     }),
   );
   return { escritorioId, usuarioId };
@@ -149,6 +169,11 @@ export async function criarEscritorioComConvite(
   const escritorioId = randomUUID();
   const usuarioId = randomUUID();
   const modulos = modulosDaCriacao(entrada.extras ?? []);
+  const agora = new Date();
+  const testeAte =
+    entrada.testeDias === undefined
+      ? null
+      : calcularTesteAte(agora, entrada.testeDias);
   return prisma.$transaction(async (tx) => {
     await gravarNovoEscritorio(tx, {
       escritorioId,
@@ -159,13 +184,10 @@ export async function criarEscritorioComConvite(
       senhaHash,
       ativo: false,
       modulos,
+      testeAte,
     });
-    const convite = await gravarConvite(
-      tx,
-      { escritorioId, usuarioId },
-      new Date(),
-    );
-    return { escritorioId, usuarioId, modulos, ...convite };
+    const convite = await gravarConvite(tx, { escritorioId, usuarioId }, agora);
+    return { escritorioId, usuarioId, modulos, testeAte, ...convite };
   });
 }
 
@@ -187,6 +209,7 @@ type DadosNovos = {
   senhaHash: string;
   ativo: boolean;
   modulos: readonly Modulo[];
+  testeAte: Date | null;
 };
 
 async function gravarNovoEscritorio(
@@ -195,7 +218,9 @@ async function gravarNovoEscritorio(
 ): Promise<void> {
   const { escritorioId, usuarioId } = dados;
   await tx.$queryRaw`SELECT set_config('app.current_escritorio_id', ${escritorioId}, true)`;
-  await tx.escritorio.create({ data: { id: escritorioId, nome: dados.nome } });
+  await tx.escritorio.create({
+    data: { id: escritorioId, nome: dados.nome, testeAte: dados.testeAte },
+  });
   await tx.usuario.create({
     data: {
       id: usuarioId,
@@ -262,6 +287,7 @@ export const formatarSaida = (
   [
     `escritorioId=${criado.escritorioId} usuarioId=${criado.usuarioId}`,
     `modulos=${criado.modulos.join(',')}`,
+    ...(criado.testeAte ? [`teste ate ${criado.testeAte.toISOString()}`] : []),
     `convite=${linkDoConvite(criado.token, urlApp ?? '')}`,
     `expira em ${criado.expiraEm.toISOString()}`,
     ...(criado.envio ? [`email=${criado.envio}`] : []),

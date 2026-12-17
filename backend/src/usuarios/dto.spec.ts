@@ -95,3 +95,48 @@ describe('AlterarUsuarioDto', () => {
     ).toContain('nome');
   });
 });
+
+describe('modulos do usuario no DTO', () => {
+  it('aceita ausente, lista vazia e lista valida', async () => {
+    expect(await propriedadesComErro({ ...base })).toEqual([]);
+    expect(await propriedadesComErro({ ...base, modulos: [] })).toEqual([]);
+    expect(
+      await propriedadesComErro({ ...base, modulos: ['FOLHA', 'PONTO'] }),
+    ).toEqual([]);
+  });
+
+  it('rejeita null, modulo desconhecido, duplicata e mais de 6 itens', async () => {
+    expect(await propriedadesComErro({ ...base, modulos: null })).toEqual([
+      'modulos',
+    ]);
+    expect(await propriedadesComErro({ ...base, modulos: ['XPTO'] })).toEqual([
+      'modulos',
+    ]);
+    expect(
+      await propriedadesComErro({ ...base, modulos: ['FOLHA', 'FOLHA'] }),
+    ).toEqual(['modulos']);
+    expect(
+      await propriedadesComErro({
+        ...base,
+        modulos: [
+          'PESSOAS',
+          'ADMISSAO',
+          'FERIAS',
+          'PONTO',
+          'FOLHA',
+          'DP',
+          'PESSOAS',
+        ],
+      }),
+    ).toEqual(['modulos']);
+  });
+
+  it('PATCH aceita modulos sozinho', async () => {
+    expect(
+      await propriedadesComErro({ modulos: ['PONTO'] }, AlterarUsuarioDto),
+    ).toEqual([]);
+    expect(
+      await propriedadesComErro({ modulos: null }, AlterarUsuarioDto),
+    ).toEqual(['modulos']);
+  });
+});

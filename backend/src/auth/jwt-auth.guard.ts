@@ -10,7 +10,10 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { isUUID } from 'class-validator';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
+import { testeEncerrado } from '../teste/teste-encerrado';
+import { TesteEncerradoException } from '../teste/teste-encerrado.exception';
 import { COOKIE_ACESSO, lerCookie } from './cookies';
+import { modoDeAcesso, PUBLICA } from './modo-de-acesso';
 
 export type UsuarioAutenticado = {
   usuarioId: string;
@@ -26,7 +29,7 @@ type Req = {
 };
 
 // Guard GLOBAL (APP_GUARD): toda rota exige JWT, salvo as marcadas com @Publica().
-const PUBLICA = 'publica';
+export { PUBLICA };
 export const Publica = () => SetMetadata(PUBLICA, true);
 
 export const UsuarioAtual = createParamDecorator(
@@ -45,11 +48,7 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
-    const publica = this.reflector.getAllAndOverride<boolean>(PUBLICA, [
-      ctx.getHandler(),
-      ctx.getClass(),
-    ]);
-    if (publica) return true;
+    if (modoDeAcesso(this.reflector, ctx).tipo === 'PUBLICA') return true;
     const req = ctx.switchToHttp().getRequest<Req>();
     const token = lerCookie(req.headers.cookie, COOKIE_ACESSO);
     if (!token) throw new UnauthorizedException();
@@ -89,16 +88,24 @@ export class JwtAuthGuard implements CanActivate {
         if (!sessao || sessao.revogadaEm || sessao.expiraEm <= new Date()) {
           return null;
         }
-        return usuario;
+        const escritorio = await tx.escritorio.findFirst({
+          where: { id: escritorioId },
+          select: { testeAte: true },
+        });
+        if (!escritorio) return null;
+        return { usuario, testeAte: escritorio.testeAte };
       },
       { usuarioId },
     );
     // Desativado, sumido, de outro escritorio, sessao revogada ou vencida = mesmo 401.
     if (!ok) throw new UnauthorizedException();
+    // Teste encerrado: 402 so depois de a identidade estar valida (nao revela o estado a quem nao tem sessao).
+    if (testeEncerrado(ok.testeAte, new Date()))
+      throw new TesteEncerradoException();
     req.user = {
-      usuarioId: ok.id,
-      escritorioId: ok.escritorioId,
-      papel: ok.papel,
+      usuarioId: ok.usuario.id,
+      escritorioId: ok.usuario.escritorioId,
+      papel: ok.usuario.papel,
       sessaoId,
     };
     return true;

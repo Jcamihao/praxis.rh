@@ -224,3 +224,17 @@
 .tentar-novamente {
   @include botoes.botao-tentar-novamente;
 }
+
+.verba-bloco {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #ededea;
+}
+
+.verba-bloco .verba {
+  border-top: 0;
+}
+
+.origens {
+  padding: 0 0 10px 56px;
+}

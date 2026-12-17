@@ -15,6 +15,15 @@
         </li>
       }
     </ul>
+    <span
+      class="nav-pilula"
+      aria-hidden="true"
+      [class.is-visivel]="pilulaVisivel()"
+      [class.is-deslizando]="pilulaDeslizando()"
+      [class.troca-par]="trocas() % 2 === 0"
+      [style.--pilula-x.px]="pilula()?.x ?? 0"
+      [style.--pilula-w.px]="pilula()?.largura ?? 0"
+    ></span>
   </nav>
 
   <a class="nav-login" href="/login">Entrar</a>

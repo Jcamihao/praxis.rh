@@ -116,10 +116,11 @@ export class PendenciasRegraRepositorio {
     tx: Tx,
     escritorioId: string,
     estado: EstadoPendencia,
+    origens: readonly OrigemPendencia[],
     limite: number,
   ): Promise<LinhaPendencia[]> {
     return tx.pendenciaRegra.findMany({
-      where: { escritorioId, estado },
+      where: { escritorioId, estado, origem: { in: [...origens] } },
       orderBy: [{ venceEm: 'asc' }, { id: 'asc' }],
       take: limite,
       select: SELECAO,
@@ -130,8 +131,11 @@ export class PendenciasRegraRepositorio {
     tx: Tx,
     escritorioId: string,
     estado: EstadoPendencia,
+    origens: readonly OrigemPendencia[],
   ): Promise<number> {
-    return tx.pendenciaRegra.count({ where: { escritorioId, estado } });
+    return tx.pendenciaRegra.count({
+      where: { escritorioId, estado, origem: { in: [...origens] } },
+    });
   }
 
   // Trava a linha para a decisao: escritor concorrente espera o COMMIT e ve o estado novo.
@@ -147,9 +151,10 @@ export class PendenciasRegraRepositorio {
     tx: Tx,
     escritorioId: string,
     id: string,
+    origens: readonly OrigemPendencia[],
   ): Promise<LinhaPendencia | null> {
     return tx.pendenciaRegra.findFirst({
-      where: { id, escritorioId },
+      where: { id, escritorioId, origem: { in: [...origens] } },
       select: SELECAO,
     }) as Promise<LinhaPendencia | null>;
   }

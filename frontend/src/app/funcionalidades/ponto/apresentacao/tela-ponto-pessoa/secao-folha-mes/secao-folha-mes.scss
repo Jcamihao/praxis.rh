@@ -1,0 +1,117 @@
+:host {
+  display: block;
+  line-height: normal;
+}
+
+.corpo-folha {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.escolha-mes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  .rotulo {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--prax-cinza);
+  }
+}
+
+.nota,
+.aviso-tardio,
+.janela {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--prax-cinza);
+}
+
+.aviso-tardio {
+  color: var(--prax-preto);
+}
+
+.frase {
+  margin: 0;
+  font-size: 16px;
+  color: var(--prax-cinza);
+}
+
+.cartao {
+  overflow-x: auto;
+  border-radius: var(--prax-raio-cartao);
+  background: var(--prax-branco);
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--prax-apoio-2);
+    text-align: left;
+  }
+
+  thead th {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--prax-cinza);
+    background: var(--prax-apoio-1);
+  }
+
+  tbody th {
+    font-weight: 700;
+  }
+
+  .direita {
+    text-align: right;
+  }
+}
+
+.dias-he {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .rotulo {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.contorno {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--prax-preto);
+  border-radius: var(--prax-raio-pill);
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

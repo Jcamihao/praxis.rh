@@ -32,7 +32,7 @@ Objetivo: reproduzir **exatamente** a landing estática entregue pelo design (`l
 5. SEO (metadados, JSON-LD, sitemap, robots, cabeçalhos), build final e revisão.
 
 ## Pendências do dono (vêm da referência)
-Endereço do serviço de formulários (Formspree ou outro, nunca segredo no repositório), ferramenta de agenda para os botões de demonstração, e-mail de contato definitivo (provisório: contato@praxishq.com.br), hospedagem do site (Cloudflare Pages, Netlify ou a própria VPS).
+Endereço do serviço de formulários (Formspree ou outro, nunca segredo no repositório), ferramenta de agenda para os botões de demonstração, e-mail de contato definitivo (definido pelo dono em 2026-12-17: tech.praxis.hq@gmail.com), hospedagem do site (Cloudflare Pages, Netlify ou a própria VPS).
 
 ## Não verificado
 Nada foi implementado. A referência foi lida (estrutura, README e configuração), não renderizada nem medida ainda.

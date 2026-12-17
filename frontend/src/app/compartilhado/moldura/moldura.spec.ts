@@ -311,6 +311,7 @@ describe('Moldura', () => {
     expect(itens).toEqual([
       'Admissões',
       'Lembretes',
+      'Usuários',
       'Configurações',
       'Empresas e modelos',
       'Sair',
@@ -318,6 +319,16 @@ describe('Moldura', () => {
     ]);
     expect(painel.querySelector('#menu-conta')?.textContent).not.toMatch(
       /Área do candidato|Sem acesso|Login/,
+    );
+  });
+
+  it('Usuários aparece no menu da conta só para administrador', () => {
+    const fixture = montar({ ...base, papel: 'ANALISTA' });
+    const painel = fixture.nativeElement as HTMLElement;
+    (painel.querySelector('.perfil') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(painel.querySelector('#menu-conta')?.textContent).not.toContain(
+      'Usuários',
     );
   });
 

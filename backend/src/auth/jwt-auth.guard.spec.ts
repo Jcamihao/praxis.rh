@@ -4,6 +4,7 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { COOKIE_ACESSO } from './cookies';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { TesteEncerradoException } from '../teste/teste-encerrado.exception';
 import { opcoesJwt } from './jwt.config';
 
 const SEGREDO = 'segredo-jwt-de-teste-unitario-Xk9Lm2Qp7Rt4Vw8Z';
@@ -34,10 +35,16 @@ function montar(
     revogadaEm: null,
     expiraEm: new Date(Date.now() + 3600_000),
   },
+  testeAte: Date | null = null,
 ) {
   const findFirst = jest.fn().mockResolvedValue(linha);
   const sessaoFindFirst = jest.fn().mockResolvedValue(sessao);
-  const tx = { usuario: { findFirst }, sessao: { findFirst: sessaoFindFirst } };
+  const escritorioFindFirst = jest.fn().mockResolvedValue({ testeAte });
+  const tx = {
+    usuario: { findFirst },
+    sessao: { findFirst: sessaoFindFirst },
+    escritorio: { findFirst: escritorioFindFirst },
+  };
   const tenant = {
     run: jest.fn((_esc: string, fn: (t: typeof tx) => unknown) => fn(tx)),
   };
@@ -45,14 +52,14 @@ function montar(
     headers: cookie === undefined ? {} : { cookie },
   };
   const reflector = new Reflector();
-  jest
-    .spyOn(reflector, 'getAllAndOverride')
-    .mockImplementation((chave: unknown) =>
-      chave === 'publica' ? publica : undefined,
-    );
+  class Controller {}
+  function handler() {
+    return undefined;
+  }
+  if (publica) Reflect.defineMetadata('publica', true, handler);
   const ctx = {
-    getHandler: () => undefined,
-    getClass: () => undefined,
+    getHandler: () => handler,
+    getClass: () => Controller,
     switchToHttp: () => ({ getRequest: () => req, getResponse: () => ({}) }),
   } as unknown as ExecutionContext;
   const guard = new JwtAuthGuard(
@@ -60,7 +67,15 @@ function montar(
     new JwtService(opcoesJwt(env)),
     tenant as never,
   );
-  return { guard, ctx, req, tenant, findFirst, sessaoFindFirst };
+  return {
+    guard,
+    ctx,
+    req,
+    tenant,
+    findFirst,
+    sessaoFindFirst,
+    escritorioFindFirst,
+  };
 }
 
 function tokenDe(payload: object) {
@@ -233,5 +248,49 @@ describe('JwtAuthGuard', () => {
       papel: 'ADMIN',
       sessaoId: SESSAO,
     });
+  });
+  it('teste encerrado (testeAte no passado) com sessao valida: 402 com codigo TESTE_ENCERRADO', async () => {
+    const { guard, ctx, req } = montar(
+      valido(),
+      cookieCom(tokenValido()),
+      false,
+      undefined,
+      new Date(Date.now() - 1000),
+    );
+    const erro: unknown = await guard.canActivate(ctx).catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(TesteEncerradoException);
+    expect((erro as TesteEncerradoException).getStatus()).toBe(402);
+    expect((erro as TesteEncerradoException).getResponse()).toMatchObject({
+      statusCode: 402,
+      message: 'teste encerrado',
+      codigo: 'TESTE_ENCERRADO',
+    });
+    expect(req.user).toBeUndefined();
+  });
+
+  it('teste encerrado com usuario invalido: continua 401 (identidade antes do teste)', async () => {
+    const { guard, ctx } = montar(
+      null,
+      cookieCom(tokenValido()),
+      false,
+      undefined,
+      new Date(Date.now() - 1000),
+    );
+    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
+  it('teste ainda no prazo (testeAte no futuro) ou sem teste (null): passa', async () => {
+    const futuro = montar(
+      valido(),
+      cookieCom(tokenValido()),
+      false,
+      undefined,
+      new Date(Date.now() + 3600_000),
+    );
+    await expect(futuro.guard.canActivate(futuro.ctx)).resolves.toBe(true);
+    const semTeste = montar(valido(), cookieCom(tokenValido()));
+    await expect(semTeste.guard.canActivate(semTeste.ctx)).resolves.toBe(true);
   });
 });

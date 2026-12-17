@@ -20,6 +20,7 @@ import { VinculosService } from './vinculos.service';
 const SEM_CACHE = () => Header('Cache-Control', 'no-store');
 
 @RequerModulo('PESSOAS')
+@Papeis('ADMIN', 'ANALISTA')
 @Controller('vinculos')
 export class VinculosController {
   constructor(

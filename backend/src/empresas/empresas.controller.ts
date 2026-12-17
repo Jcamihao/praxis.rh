@@ -18,6 +18,7 @@ import { PerfilContabilDto } from './perfil-contabil.dto';
 import { PerfilContabilService } from './perfil-contabil.service';
 
 @RequerModulo('ADMISSAO')
+@Papeis('ADMIN', 'ANALISTA')
 @Controller('empresas')
 export class EmpresasController {
   constructor(

@@ -5,10 +5,7 @@
       >Dados para folha</strong
     >
   </p>
-  <p class="ajuda">
-    Tudo aqui é opcional. Você pode preencher agora ou depois por este mesmo
-    link.
-  </p>
+  <p class="ajuda">Tudo aqui é opcional. Você pode preencher depois.</p>
 
   <fieldset class="bloco" [disabled]="enviando()">
     <legend>PIS/NIT</legend>
@@ -56,6 +53,7 @@
 
   <fieldset class="bloco" formGroupName="banco" [disabled]="enviando()">
     <legend>Conta bancária para pagamento</legend>
+    <p class="ajuda">Preencha os quatro campos ou deixe todos em branco.</p>
     <prax-dica-sensivel>Dado sensível</prax-dica-sensivel>
     <div class="campo">
       <label for="banco-banco">Banco (3 dígitos)</label>
@@ -127,6 +125,7 @@
 
   <fieldset class="bloco" formArrayName="dependentes" [disabled]="enviando()">
     <legend>Dependentes</legend>
+    <p class="ajuda">Até {{ limiteDeDependentes() }}.</p>
     <prax-dica-sensivel>Dado sensível</prax-dica-sensivel>
     @for (
       linha of form.controls.dependentes.controls;
@@ -242,6 +241,8 @@
       <p class="limite">Máximo de {{ limiteDeDependentes() }} dependentes.</p>
     }
   </fieldset>
+
+  <p class="ajuda">Usamos estes dados só para a folha de pagamento.</p>
 
   @if (mensagem(); as texto) {
     <prax-aviso-erro [texto]="texto" />

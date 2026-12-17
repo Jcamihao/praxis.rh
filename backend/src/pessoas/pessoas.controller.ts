@@ -38,6 +38,7 @@ const SEM_CACHE = () => Header('Cache-Control', 'no-store');
 
 // Fixas (GET sem id, POST buscar) antes das dinamicas (:id). Nenhuma rota fixa colide com ':id'.
 @RequerModulo('PESSOAS')
+@Papeis('ADMIN', 'ANALISTA')
 @Controller('pessoas')
 export class PessoasController {
   constructor(

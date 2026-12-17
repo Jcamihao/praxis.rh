@@ -1,0 +1,21 @@
+<prax-secao-painel
+  idTitulo="titulo-custo"
+  [numero]="numero()"
+  titulo="Custo"
+  resumo="Só administradores veem."
+  [comLinha]="viewport.celular()"
+>
+  <prax-cartao-custo
+    [competencia]="visao().competencia"
+    [empresasNaCompetencia]="visao().empresasComFolha"
+    [empresasTotal]="visao().empresasNaCompetencia"
+    [valor]="visao().valor"
+    [indicadores]="visao().indicadores"
+    [notaSemDados]="visao().notaSemDados"
+    [parcial]="visao().parcial"
+    [avisoParcial]="visao().avisoParcial"
+  />
+  <p class="nota">
+    Indicador sem dado mostra "—". Absenteísmo e rotatividade em porcentagem.
+  </p>
+</prax-secao-painel>

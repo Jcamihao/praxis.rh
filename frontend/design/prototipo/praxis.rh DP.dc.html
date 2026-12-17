@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>praxis.rh · DP</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;900&amp;family=Red+Hat+Text:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;color:#0B0B0C;font-family:'Red Hat Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+/* DP */
+.px-src-dp{margin:0;font-family:'Red Hat Text',sans-serif;color:#0B0B0C;-webkit-font-smoothing:antialiased}
+.px-src-dp a{color:#0B0B0C;text-underline-offset:3px}
+.px-src-dp a:hover{color:#55555A}
+.px-src-dp button:focus-visible,.px-src-dp input:focus-visible,.px-src-dp select:focus-visible,.px-src-dp textarea:focus-visible{outline:3px solid #0B0B0C;outline-offset:2px}
+.px-src-dp input::placeholder,.px-src-dp textarea::placeholder{color:#8A8A8F}
+</style>
+<script>
+customElements.get('px-i')||customElements.define('px-i',class extends HTMLElement{static get observedAttributes(){return['n','s']}connectedCallback(){this.r()}attributeChangedCallback(){this.r()}r(){if(!this.shadowRoot){this.attachShadow({mode:'open'}).innerHTML='<style></style><span></span>';this.setAttribute('aria-hidden','true')}var n=this.getAttribute('n')||'circle',s=(this.getAttribute('s')||18)+'px',u='url(https://unpkg.com/lucide-static@0.460.0/icons/'+n+'.svg) center/contain no-repeat';this.shadowRoot.querySelector('style').textContent=':host{display:inline-block;flex:none;width:'+s+';height:'+s+';vertical-align:middle}span{display:block;width:100%;height:100%;background:currentColor;-webkit-mask:'+u+';mask:'+u+'}'}});
+</script>
+</helmet>
+<div>
+<sc-if value="{{ on.dp }}" hint-placeholder-val="{{ false }}"><div class="px-src-dp" style="min-height:100vh;background:transparent">
+
+<div style="min-height:100vh;background:{{ dp.pageBg }};padding:{{ dp.outerPad }};box-sizing:border-box">
+<div data-screen-label="DP" style="position:relative;margin:0 auto;width:{{ dp.fw }};max-width:100%;height:{{ dp.fh }};border-radius:{{ dp.fr }};overflow:{{ dp.fo }};background:#F4F4F2;box-shadow:{{ dp.fsh }};display:flex;flex-direction:column">
+<div style="flex:1;min-height:0;overflow-y:{{ dp.scrollY }};scrollbar-width:none">
+
+<div style="background:#0B0B0C;color:#FFFFFF">
+  <sc-if value="{{ dp.desk }}" hint-placeholder-val="{{ true }}">
+  <header style="max-width:1360px;margin:0 auto;padding:18px 40px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;position:relative">
+    <span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:32px;letter-spacing:-0.045em;line-height:1">praxis<i style="display:inline-block;width:.2em;height:.2em;border-radius:50%;background:#38B6FF;margin:0 .04em"></i>rh</span>
+    <nav aria-label="Principal" style="display:flex;gap:4px;padding:4px;border-radius:999px;background:#1A1A1C;position:relative;flex-wrap:wrap">
+      <sc-for list="{{ dp.nav }}" as="it" hint-placeholder-count="6">
+        <div style="position:relative">
+          <button onClick="{{ it.go }}" aria-current="{{ it.cur }}" aria-expanded="{{ it.exp }}" style="display:flex;align-items:center;gap:7px;border:0;cursor:pointer;padding:10px 16px;border-radius:999px;font-family:inherit;font-size:14px;font-weight:500;white-space:nowrap;background:{{ it.bg }};color:{{ it.fg }}"><px-i n="{{ it.icon }}" s="16"></px-i>{{ it.l }}<sc-if value="{{ it.menu }}"><px-i n="chevron-down" s="14"></px-i></sc-if></button>
+          <sc-if value="{{ it.open }}">
+            <div role="menu" style="position:absolute;top:calc(100% + 10px);left:0;z-index:20;background:#FFFFFF;color:#0B0B0C;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.22);padding:8px;min-width:250px;display:flex;flex-direction:column">
+              <span style="padding:8px 12px 6px;font-size:12px;font-weight:700;color:#55555A">{{ it.l }}</span>
+              <sc-for list="{{ it.items }}" as="m" hint-placeholder-count="6">
+                <button role="menuitem" onClick="{{ m.go }}" style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:{{ m.bg }};cursor:pointer;font-family:inherit;font-size:15px;font-weight:500;color:#0B0B0C;text-align:left"><px-i n="{{ m.icon }}" s="18"></px-i><span style="flex:1">{{ m.l }}</span><sc-if value="{{ m.admin }}"><span style="font-size:12px;font-weight:700;color:#55555A">Admin</span></sc-if></button>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </nav>
+    <div style="display:flex;align-items:center;gap:14px">
+      <span style="position:relative;width:48px;height:48px;border-radius:50%;background:#1A1A1C;display:grid;place-items:center"><px-i n="bell" s="20"></px-i><i style="position:absolute;top:11px;right:12px;width:9px;height:9px;border-radius:50%;background:#38B6FF"></i></span>
+      <span style="display:flex;align-items:center;gap:10px"><span style="width:48px;height:48px;border-radius:50%;background:#C3D2F0;color:#0B0B0C;display:grid;place-items:center;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:17px">MA</span><span style="display:flex;flex-direction:column;line-height:1.25"><b style="font-size:16px">Marina Alves</b><span style="font-size:14px;color:#A0A0A5">{{ dp.perfilNome }}</span></span></span>
+    </div>
+  </header>
+  </sc-if>
+  <sc-if value="{{ dp.mob }}" hint-placeholder-val="{{ false }}">
+  <header style="padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:26px;letter-spacing:-0.045em;line-height:1">praxis<i style="display:inline-block;width:.2em;height:.2em;border-radius:50%;background:#38B6FF;margin:0 .04em"></i>rh</span>
+    <span style="display:flex;align-items:center;gap:10px"><span style="position:relative;width:44px;height:44px;border-radius:50%;background:#1A1A1C;display:grid;place-items:center"><px-i n="bell" s="19"></px-i><i style="position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:50%;background:#38B6FF"></i></span><span style="width:40px;height:40px;border-radius:50%;background:#C3D2F0;color:#0B0B0C;display:grid;place-items:center;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:15px">MA</span></span>
+  </header>
+  </sc-if>
+
+  <div style="max-width:1360px;margin:0 auto;padding:{{ dp.heroPad }};box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+    <sc-if value="{{ dp.hero.back }}"><button onClick="{{ dp.hero.backGo }}" style="align-self:flex-start;display:flex;align-items:center;gap:6px;border:0;background:transparent;padding:0;min-height:44px;cursor:pointer;color:#A0A0A5;font-family:inherit;font-size:14px;font-weight:500"><px-i n="arrow-left" s="16"></px-i>{{ dp.hero.back }}</button></sc-if>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
+      <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+        <h1 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:{{ dp.heroFs }};line-height:.92;letter-spacing:-0.05em;text-wrap:pretty">{{ dp.hero.title }}<span style="color:#38B6FF">.</span></h1>
+        <span style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:16px;line-height:1.45;color:#C9C9CC">{{ dp.hero.sub }}<sc-if value="{{ dp.hero.health }}"><span style="display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:#2A2A2D;color:#FFFFFF;font-size:12px;font-weight:700"><px-i n="lock" s="12"></px-i>Dado de saúde</span></sc-if></span>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <sc-for list="{{ dp.hero.acts }}" as="b" hint-placeholder-count="1">
+          <sc-if value="{{ b.btn }}"><button onClick="{{ b.go }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:{{ b.bg }};color:{{ b.fg }};box-shadow:{{ b.bd }};font-family:inherit;font-size:15px;font-weight:{{ b.fw }};cursor:pointer;white-space:nowrap"><sc-if value="{{ b.icon }}"><px-i n="{{ b.icon }}" s="17"></px-i></sc-if>{{ b.l }}</button></sc-if>
+          <sc-if value="{{ b.reason }}"><span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:#C9C9CC"><px-i n="lock" s="14"></px-i>{{ b.reason }}</span></sc-if>
+        </sc-for>
+      </div>
+    </div>
+    <sc-if value="{{ dp.hasStats }}">
+      <div style="display:flex;gap:16px 40px;flex-wrap:wrap;border-top:1px solid #2A2A2D;padding:18px 0 4px">
+        <sc-for list="{{ dp.hero.stats }}" as="s" hint-placeholder-count="5"><div style="display:flex;align-items:baseline;gap:10px"><span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:{{ dp.statFs }};line-height:1;letter-spacing:-0.045em;font-variant-numeric:tabular-nums;color:{{ s.c }}">{{ s.v }}</span><span style="font-size:15px;font-weight:500;color:#C9C9CC">{{ s.l }}</span></div></sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ dp.hasTabs }}">
+      <div role="tablist" aria-label="Filtro" style="display:flex;gap:28px;overflow-x:auto;scrollbar-width:none;border-top:1px solid #2A2A2D">
+        <sc-for list="{{ dp.hero.tabs }}" as="t" hint-placeholder-count="3"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.go }}" style="flex:none;border:0;background:transparent;cursor:pointer;padding:16px 0 4px;min-height:44px;font-family:'Red Hat Display',sans-serif;font-weight:700;font-size:19px;white-space:nowrap;color:{{ t.fg }};box-shadow:inset 0 3px 0 {{ t.bar }}">{{ t.l }}<sc-if value="{{ t.n }}"><span style="font-family:'Red Hat Text',sans-serif;font-size:13px;font-weight:500;margin-left:6px">{{ t.n }}</span></sc-if></button></sc-for>
+      </div>
+    </sc-if>
+    <div style="height:{{ dp.heroTail }}"></div>
+  </div>
+</div>
+
+<main style="max-width:1360px;margin:0 auto;padding:{{ dp.bodyPad }};box-sizing:border-box;display:flex;flex-direction:column;gap:0">
+
+<sc-if value="{{ dp.isLoading }}">
+  <div aria-busy="true" aria-label="Carregando" style="display:flex;flex-direction:column;gap:0">
+    <sc-for list="{{ dp.skel }}" as="k" hint-placeholder-count="3">
+      <div style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 32px;border-top:1px solid #DEDEDA">
+        <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:10px"><i style="display:block;width:28px;height:12px;border-radius:6px;background:#E6E6E2"></i><i style="display:block;width:150px;height:30px;border-radius:6px;background:#E6E6E2"></i></div>
+        <div style="flex:1 1 480px;display:flex;flex-direction:column;gap:12px"><i style="display:block;height:56px;border-radius:20px;background:#FFFFFF"></i><i style="display:block;height:56px;border-radius:20px;background:#FFFFFF"></i><i style="display:block;width:60%;height:14px;border-radius:6px;background:#E6E6E2"></i></div>
+      </div>
+    </sc-for>
+  </div>
+</sc-if>
+
+<sc-if value="{{ dp.isError }}">
+  <section role="alert" style="background:#FFFFFF;border-radius:20px;padding:{{ dp.cardPad }};display:flex;flex-direction:column;align-items:flex-start;gap:18px;margin-top:8px">
+    <div style="display:flex;gap:12px;align-items:center;background:#F7CDEA;box-shadow:inset 0 0 0 2px #0B0B0C;border-radius:16px;padding:12px 16px;font-size:15px;font-weight:700"><px-i n="circle-alert" s="18"></px-i>{{ dp.errT.d }}</div>
+    <span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:{{ dp.bigFs }};line-height:1.05;letter-spacing:-0.045em;max-width:640px">{{ dp.errT.t }}</span>
+    <button onClick="{{ dp.retry }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer"><px-i n="rotate-ccw" s="17"></px-i>Tentar de novo</button>
+  </section>
+</sc-if>
+
+<sc-if value="{{ dp.isDenied }}">
+  <section style="background:#FFFFFF;border-radius:20px;padding:{{ dp.cardPad }};display:flex;flex-direction:column;align-items:flex-start;gap:16px;margin-top:8px">
+    <span style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:#0B0B0C;color:#FFFFFF;font-size:13px;font-weight:700"><px-i n="lock" s="14"></px-i>Só administradores</span>
+    <span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:{{ dp.bigFs }};line-height:1.05;letter-spacing:-0.045em;max-width:640px">{{ dp.deniedT }}</span>
+    <span style="font-size:16px;line-height:1.5;color:#55555A;max-width:560px">Peça a um administrador da conta se precisar consultar.</span>
+  </section>
+</sc-if>
+
+<sc-if value="{{ dp.showBody }}">
+<sc-for list="{{ dp.sections }}" as="sec" hint-placeholder-count="3">
+  <section style="display:flex;flex-wrap:wrap;gap:16px 48px;padding:20px 0 36px;border-top:{{ sec.bt }}">
+    <div style="flex:0 0 220px;display:flex;flex-direction:column;gap:8px">
+      <span style="font-size:14px;font-weight:500;color:#55555A;font-variant-numeric:tabular-nums">{{ sec.n }}</span>
+      <h2 style="margin:0;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:{{ dp.secFs }};line-height:1;letter-spacing:-0.045em">{{ sec.t }}<span style="color:#38B6FF">.</span></h2>
+      <sc-if value="{{ sec.d }}"><span style="font-size:14px;line-height:1.45;color:#55555A">{{ sec.d }}</span></sc-if>
+      <sc-if value="{{ sec.health }}"><span style="align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:#EDEDEA;font-size:12px;font-weight:700"><px-i n="lock" s="12"></px-i>Dado de saúde</span></sc-if>
+    </div>
+    <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:14px">
+      <sc-for list="{{ sec.blocks }}" as="bk" hint-placeholder-count="2">
+
+        <sc-if value="{{ bk.isChips }}">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px">
+            <sc-if value="{{ bk.label }}"><span style="font-size:14px;font-weight:700">{{ bk.label }}</span></sc-if>
+            <div role="group" aria-label="{{ bk.label }}" style="display:flex;flex-wrap:wrap;gap:6px">
+              <sc-for list="{{ bk.chips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.go }}" aria-pressed="{{ c.on }}" style="min-height:40px;padding:0 16px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;background:{{ c.bg }};color:{{ c.fg }};box-shadow:{{ c.bd }}">{{ c.l }}</button></sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isSwitch }}">
+          <button role="switch" aria-checked="{{ bk.on }}" onClick="{{ bk.go }}" style="align-self:flex-start;display:flex;align-items:center;gap:12px;min-height:44px;border:0;background:transparent;cursor:pointer;font-family:inherit;font-size:15px;font-weight:700;padding:0"><span style="position:relative;width:44px;height:26px;border-radius:999px;background:{{ bk.track }};flex:none"><i style="position:absolute;top:3px;left:{{ bk.knob }};width:20px;height:20px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.25)"></i></span>{{ bk.l }}<span style="font-weight:500;color:#55555A">{{ bk.st }}</span></button>
+        </sc-if>
+
+        <sc-if value="{{ bk.isNote }}">
+          <span style="display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.45;color:#55555A"><px-i n="info" s="14"></px-i>{{ bk.t }}</span>
+        </sc-if>
+
+        <sc-if value="{{ bk.isNotice }}">
+          <div role="{{ bk.role }}" style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:{{ bk.bg }};color:{{ bk.fg }};box-shadow:{{ bk.bd }};font-size:15px;font-weight:{{ bk.fw }};line-height:1.45"><px-i n="{{ bk.icon }}" s="18"></px-i><span style="display:flex;flex-direction:column;gap:4px">{{ bk.t }}<sc-if value="{{ bk.d }}"><span style="font-weight:500">{{ bk.d }}</span></sc-if></span></div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isEmpty }}">
+          <div style="background:#FFFFFF;border-radius:20px;padding:22px 24px;display:flex;flex-direction:column;align-items:flex-start;gap:12px"><span style="font-family:'Red Hat Display',sans-serif;font-weight:700;font-size:20px;line-height:1.25">{{ bk.t }}</span><sc-if value="{{ bk.a }}"><button onClick="{{ bk.go }}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer"><px-i n="plus" s="16"></px-i>{{ bk.a }}</button></sc-if></div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isRows }}">
+          <div style="display:flex;flex-direction:column">
+            <sc-for list="{{ bk.rows }}" as="r" hint-placeholder-count="3">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:16px 0;border-top:1px solid #DEDEDA">
+                <sc-if value="{{ r.ini }}"><span style="flex:none;width:44px;height:44px;border-radius:50%;background:{{ r.av }};display:grid;place-items:center;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:15px">{{ r.ini }}</span></sc-if>
+                <div style="flex:1 1 170px;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-family:'Red Hat Display',sans-serif;font-weight:700;font-size:20px;line-height:1.2;letter-spacing:-0.02em">{{ r.t }}</span><span style="font-size:14px;color:#55555A">{{ r.s }}</span></div>
+                <sc-for list="{{ r.cols }}" as="c" hint-placeholder-count="2"><div style="flex:0 0 {{ bk.cw }};min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:500;color:#55555A">{{ c.l }}</span><span style="font-size:15px;font-weight:500;font-variant-numeric:tabular-nums">{{ c.v }}</span><sc-if value="{{ c.sub }}"><span style="font-size:13px;color:#55555A;font-variant-numeric:tabular-nums">{{ c.sub }}</span></sc-if></div></sc-for>
+                <div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;flex:0 0 {{ bk.pw }};max-width:100%">
+                  <sc-for list="{{ r.pills }}" as="p" hint-placeholder-count="1"><span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:6px;background:{{ p.bg }};box-shadow:{{ p.bd }};font-size:13px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums"><sc-if value="{{ p.icon }}"><px-i n="{{ p.icon }}" s="14"></px-i></sc-if><sc-if value="{{ p.dot }}"><i style="width:9px;height:9px;box-sizing:border-box;border-radius:{{ p.dr }};background:{{ p.dbg }};border:{{ p.dbd }}"></i></sc-if>{{ p.l }}</span></sc-for>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;flex:0 0 {{ bk.aw }};max-width:100%">
+                  <sc-for list="{{ r.acts }}" as="b" hint-placeholder-count="1">
+                    <sc-if value="{{ b.btn }}"><button onClick="{{ b.go }}" style="display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 16px;border-radius:999px;border:0;background:{{ b.bg }};color:{{ b.fg }};box-shadow:{{ b.bd }};font-family:inherit;font-size:14px;font-weight:{{ b.fw }};cursor:pointer;white-space:nowrap"><sc-if value="{{ b.icon }}"><px-i n="{{ b.icon }}" s="16"></px-i></sc-if>{{ b.l }}</button></sc-if>
+                    <sc-if value="{{ b.reason }}"><span style="display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:13px;font-weight:500;color:#55555A"><px-i n="lock" s="14"></px-i>{{ b.reason }}</span></sc-if>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isKv }}">
+          <div style="background:#FFFFFF;border-radius:20px;padding:8px 22px">
+            <sc-for list="{{ bk.items }}" as="it" hint-placeholder-count="4"><div style="display:flex;flex-wrap:wrap;gap:4px 20px;padding:14px 0;border-top:{{ it.bt }};font-size:15px;line-height:1.45"><span style="flex:0 0 200px;font-weight:700">{{ it.k }}</span><span style="flex:1 1 220px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-variant-numeric:tabular-nums">{{ it.v }}<sc-if value="{{ it.p }}"><span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:6px;background:{{ it.p.bg }};box-shadow:{{ it.p.bd }};font-size:13px;font-weight:700"><sc-if value="{{ it.p.dot }}"><i style="width:9px;height:9px;box-sizing:border-box;border-radius:{{ it.p.dr }};background:{{ it.p.dbg }};border:{{ it.p.dbd }}"></i></sc-if>{{ it.p.l }}</span></sc-if></span></div></sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isBtns }}">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+            <sc-for list="{{ bk.btns }}" as="b" hint-placeholder-count="2">
+              <sc-if value="{{ b.btn }}"><button onClick="{{ b.go }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:{{ b.bg }};color:{{ b.fg }};box-shadow:{{ b.bd }};font-family:inherit;font-size:15px;font-weight:{{ b.fw }};cursor:pointer;white-space:nowrap"><sc-if value="{{ b.icon }}"><px-i n="{{ b.icon }}" s="17"></px-i></sc-if>{{ b.l }}</button></sc-if>
+              <sc-if value="{{ b.reason }}"><span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:#55555A"><px-i n="lock" s="14"></px-i>{{ b.reason }}</span></sc-if>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isTimeline }}">
+          <ol style="list-style:none;margin:0;padding:6px 0 0;display:flex;flex-direction:column">
+            <sc-for list="{{ bk.items }}" as="it" hint-placeholder-count="2"><li style="display:grid;grid-template-columns:22px minmax(0,1fr);gap:14px"><span style="display:flex;flex-direction:column;align-items:center"><i style="width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:{{ it.dbg }};border:2px solid #0B0B0C;margin-top:4px"></i><i style="flex:1;width:2px;background:{{ it.line }};min-height:28px"></i></span><span style="display:flex;flex-direction:column;gap:2px;padding-bottom:20px"><b style="font-family:'Red Hat Display',sans-serif;font-size:19px;font-variant-numeric:tabular-nums">{{ it.t }}</b><span style="font-size:14px;color:#55555A">{{ it.s }}</span></span></li></sc-for>
+          </ol>
+        </sc-if>
+
+        <sc-if value="{{ bk.isSig }}">
+          <div style="background:#FFFFFF;border-radius:20px;padding:22px 24px;display:flex;flex-direction:column;align-items:flex-start;gap:14px">
+            <span style="display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:{{ bk.seal.bg }};box-shadow:{{ bk.seal.bd }};font-size:14px;font-weight:700"><px-i n="{{ bk.seal.icon }}" s="16"></px-i>{{ bk.seal.l }}</span>
+            <sc-if value="{{ bk.line }}"><span style="font-family:'Red Hat Display',sans-serif;font-weight:700;font-size:20px;line-height:1.3;font-variant-numeric:tabular-nums">{{ bk.line }}</span></sc-if>
+            <sc-if value="{{ bk.warn }}"><div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#F7CDEA;box-shadow:inset 0 0 0 2px #0B0B0C;font-size:15px;font-weight:700;line-height:1.45;align-self:stretch"><px-i n="circle-alert" s="18"></px-i><span style="display:flex;flex-direction:column;gap:4px">{{ bk.warn }}<sc-if value="{{ bk.warnD }}"><span style="font-weight:500">{{ bk.warnD }}</span></sc-if></span></div></sc-if>
+            <sc-if value="{{ bk.canSign }}"><button onClick="{{ bk.sign }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer"><px-i n="pen-line" s="17"></px-i>{{ bk.signL }}</button></sc-if>
+            <sc-if value="{{ bk.reason }}"><span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:#55555A"><px-i n="lock" s="14"></px-i>{{ bk.reason }}</span></sc-if>
+            <span style="font-size:13px;line-height:1.45;color:#55555A">Assinatura eletrônica simples, feita pelo próprio usuário (Lei 14.063/2020).</span>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isProgress }}">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:28px;letter-spacing:-0.04em;font-variant-numeric:tabular-nums">{{ bk.n }} de {{ bk.total }}</span><span style="font-size:14px;color:#55555A">{{ bk.cap }}</span></div>
+            <div role="progressbar" aria-valuemin="0" aria-valuemax="{{ bk.total }}" aria-valuenow="{{ bk.n }}" aria-label="Passos concluídos" style="height:10px;border-radius:999px;background:#DEDEDA;overflow:hidden"><i style="display:block;height:100%;width:{{ bk.pct }};background:#0B0B0C;border-radius:999px"></i></div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isSteps }}">
+          <div style="background:#FFFFFF;border-radius:20px;padding:6px 22px">
+            <sc-for list="{{ bk.items }}" as="st" hint-placeholder-count="5">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:16px 0;border-top:{{ st.bt }}">
+                <span style="flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:{{ st.cbg }};color:{{ st.cfg }};box-shadow:{{ st.cbd }}"><sc-if value="{{ st.done }}"><px-i n="check" s="16"></px-i></sc-if></span>
+                <div style="flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:700">{{ st.t }}</span><span style="font-size:14px;color:#55555A;font-variant-numeric:tabular-nums">{{ st.prazo }} · {{ st.resp }}</span></div>
+                <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:6px;background:{{ st.p.bg }};box-shadow:{{ st.p.bd }};font-size:13px;font-weight:700"><i style="width:9px;height:9px;box-sizing:border-box;border-radius:{{ st.p.dr }};background:{{ st.p.dbg }};border:{{ st.p.dbd }}"></i>{{ st.p.l }}</span>
+                <sc-if value="{{ st.canAct }}"><button onClick="{{ st.go }}" style="height:44px;padding:0 16px;border-radius:999px;border:0;background:{{ st.abg }};color:{{ st.afg }};box-shadow:{{ st.abd }};font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap">{{ st.al }}</button></sc-if>
+                <sc-if value="{{ st.reason }}"><span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:#55555A"><px-i n="lock" s="14"></px-i>{{ st.reason }}</span></sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isCards }}">
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">
+            <sc-for list="{{ bk.cards }}" as="cd" hint-placeholder-count="3">
+              <div style="background:#FFFFFF;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:14px">
+                <div style="display:flex;gap:12px;align-items:center"><span style="flex:none;width:44px;height:44px;border-radius:50%;background:{{ cd.av }};display:grid;place-items:center;font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:15px">{{ cd.ini }}</span><span style="display:flex;flex-direction:column;min-width:0"><b style="font-family:'Red Hat Display',sans-serif;font-size:20px;letter-spacing:-0.02em">{{ cd.t }}</b><span style="font-size:13px;color:#55555A">{{ cd.s }}</span></span></div>
+                <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:700;font-variant-numeric:tabular-nums">{{ cd.n }} de 5 passos</span><div role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="{{ cd.n }}" aria-label="Passos concluídos" style="height:8px;border-radius:999px;background:#DEDEDA;overflow:hidden"><i style="display:block;height:100%;width:{{ cd.pct }};background:#0B0B0C"></i></div></div>
+                <div style="display:flex;flex-direction:column">
+                  <sc-for list="{{ cd.next }}" as="x" hint-placeholder-count="2"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:10px 0;border-top:1px solid #EDEDEA;font-size:14px"><span style="display:flex;flex-direction:column"><b>{{ x.t }}</b><span style="color:#55555A;font-variant-numeric:tabular-nums">{{ x.prazo }}</span></span><span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:6px;background:{{ x.p.bg }};box-shadow:{{ x.p.bd }};font-size:13px;font-weight:700"><i style="width:9px;height:9px;box-sizing:border-box;border-radius:{{ x.p.dr }};background:{{ x.p.dbg }};border:{{ x.p.dbd }}"></i>{{ x.p.l }}</span></div></sc-for>
+                  <sc-if value="{{ cd.allDone }}"><span style="padding:10px 0;border-top:1px solid #EDEDEA;font-size:14px;color:#55555A">Todos os passos feitos.</span></sc-if>
+                </div>
+                <button onClick="{{ cd.go }}" style="align-self:flex-start;height:44px;padding:0 16px;border-radius:999px;border:0;background:transparent;box-shadow:inset 0 0 0 1px #C9C9C5;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Ver checklist</button>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isReminders }}">
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px">
+            <sc-for list="{{ bk.cards }}" as="rm" hint-placeholder-count="4">
+              <article style="background:#FFFFFF;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px;opacity:{{ rm.op }}">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><span style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#55555A"><px-i n="{{ rm.icon }}" s="16"></px-i>{{ rm.kind }}</span><span style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:6px;background:{{ rm.p.bg }};box-shadow:{{ rm.p.bd }};font-size:13px;font-weight:700"><i style="width:9px;height:9px;box-sizing:border-box;border-radius:{{ rm.p.dr }};background:{{ rm.p.dbg }};border:{{ rm.p.dbd }}"></i>{{ rm.p.l }}</span></div>
+                <span style="font-family:'Red Hat Display',sans-serif;font-weight:700;font-size:20px;line-height:1.25;letter-spacing:-0.02em">{{ rm.who }}</span>
+                <span style="font-size:15px;line-height:1.45">{{ rm.what }}</span>
+                <span style="display:flex;align-items:center;gap:6px;font-size:14px;color:#55555A;font-variant-numeric:tabular-nums"><px-i n="calendar" s="14"></px-i>{{ rm.when }}</span>
+                <sc-if value="{{ rm.hasActs }}">
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:4px">
+                    <button onClick="{{ rm.open }}" style="height:44px;padding:0 16px;border-radius:999px;border:0;background:#38B6FF;color:#0B0B0C;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer">{{ rm.openL }}</button>
+                    <sc-if value="{{ rm.canAccept }}"><button onClick="{{ rm.accept }}" style="height:44px;padding:0 16px;border-radius:999px;border:0;background:transparent;box-shadow:inset 0 0 0 1px #C9C9C5;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Aceitar</button></sc-if>
+                    <sc-if value="{{ rm.canDismiss }}"><button onClick="{{ rm.dismiss }}" style="height:44px;padding:0 16px;border-radius:999px;border:0;background:transparent;box-shadow:inset 0 0 0 1px #C9C9C5;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Dispensar</button></sc-if>
+                  </div>
+                </sc-if>
+              </article>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isTable }}">
+          <div role="table" aria-label="{{ bk.label }}" style="background:#FFFFFF;border-radius:20px;overflow:hidden">
+            <div role="row" style="display:grid;grid-template-columns:{{ bk.cols }};gap:12px;padding:12px 20px;background:#EDEDEA"><sc-for list="{{ bk.head }}" as="h" hint-placeholder-count="2"><span role="columnheader" style="font-size:13px;font-weight:700;color:#55555A">{{ h.l }}</span></sc-for></div>
+            <sc-for list="{{ bk.rows }}" as="tr" hint-placeholder-count="2"><div role="row" style="display:grid;grid-template-columns:{{ bk.cols }};gap:12px;padding:16px 20px;border-top:1px solid #DEDEDA;font-size:15px"><sc-for list="{{ tr.cells }}" as="td" hint-placeholder-count="2"><span role="cell" style="font-weight:{{ td.fw }};font-variant-numeric:tabular-nums;min-width:0">{{ td.v }}</span></sc-for></div></sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isFile }}">
+          <div style="background:#FFFFFF;border-radius:20px;padding:18px 22px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px">
+            <span style="flex:none;width:44px;height:44px;border-radius:12px;background:#EDEDEA;display:grid;place-items:center"><px-i n="file-text" s="20"></px-i></span>
+            <span style="flex:1 1 200px;display:flex;flex-direction:column"><b style="font-size:15px">{{ bk.name }}</b><span style="font-size:13px;color:#55555A">{{ bk.meta }}</span></span>
+            <button onClick="{{ bk.dl }}" style="display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 16px;border-radius:999px;border:0;background:transparent;box-shadow:inset 0 0 0 1px #C9C9C5;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer"><px-i n="download" s="16"></px-i>Baixar anexo</button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isGhost }}">
+          <div style="border:1.5px dashed #C9C9C5;border-radius:20px;padding:22px 24px;display:flex;flex-direction:column;gap:6px;color:#55555A"><b style="color:#0B0B0C;font-size:15px">{{ bk.t }}</b><span style="font-size:14px;line-height:1.45">{{ bk.d }}</span></div>
+        </sc-if>
+
+        <sc-if value="{{ bk.isList }}">
+          <div style="display:flex;flex-direction:column">
+            <sc-for list="{{ bk.items }}" as="it" hint-placeholder-count="4"><div style="display:flex;flex-wrap:wrap;gap:4px 20px;padding:12px 0;border-top:1px solid #DEDEDA;font-size:15px;line-height:1.45"><b style="flex:0 0 220px">{{ it.k }}</b><span style="flex:1 1 280px;color:#55555A">{{ it.v }}</span></div></sc-for>
+          </div>
+        </sc-if>
+
+      </sc-for>
+    </div>
+  </section>
+</sc-for>
+</sc-if>
+
+</main>
+</div>
+
+<sc-if value="{{ dp.mob }}" hint-placeholder-val="{{ false }}">
+  <nav aria-label="Principal" style="position:absolute;left:0;right:0;bottom:0;z-index:30;background:#FFFFFF;border-top:1px solid #E2E2DE;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px 22px">
+    <sc-for list="{{ dp.tabs }}" as="t" hint-placeholder-count="5"><button onClick="{{ t.go }}" aria-current="{{ t.cur }}" style="border:0;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;padding-top:4px;font-family:inherit;font-size:11px;font-weight:700;color:{{ t.fg }}"><px-i n="{{ t.icon }}" s="22"></px-i>{{ t.l }}<i style="width:5px;height:5px;border-radius:50%;background:{{ t.dot }}"></i></button></sc-for>
+  </nav>
+  <sc-if value="{{ dp.sheet }}">
+    <div style="position:absolute;inset:0;z-index:40;background:rgba(11,11,12,.5);display:flex;align-items:flex-end" onClick="{{ dp.closeSheet }}">
+      <div role="dialog" aria-label="Mais" onClick="{{ dp.stop }}" style="width:100%;max-height:82%;overflow-y:auto;background:#FFFFFF;border-radius:24px 24px 0 0;padding:12px 20px 28px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+        <i style="align-self:center;width:40px;height:4px;border-radius:2px;background:#C9C9C5;margin-bottom:8px"></i>
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:28px;letter-spacing:-0.045em">Mais<span style="color:#38B6FF">.</span></span><button onClick="{{ dp.closeSheet }}" aria-label="Fechar" style="width:44px;height:44px;border-radius:50%;border:0;background:#F4F4F2;display:grid;place-items:center;cursor:pointer"><px-i n="x" s="18"></px-i></button></div>
+        <sc-for list="{{ dp.sheetGroups }}" as="g" hint-placeholder-count="4">
+          <span style="font-size:12px;font-weight:700;color:#55555A;padding:14px 0 4px">{{ g.t }}</span>
+          <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="3"><button onClick="{{ it.go }}" style="display:flex;align-items:center;gap:12px;min-height:48px;border:0;border-top:1px solid #EDEDEA;background:{{ it.bg }};cursor:pointer;font-family:inherit;font-size:16px;font-weight:500;color:#0B0B0C;text-align:left;padding:0 4px"><px-i n="{{ it.icon }}" s="20"></px-i><span style="flex:1">{{ it.l }}</span><sc-if value="{{ it.admin }}"><span style="font-size:12px;font-weight:700;color:#55555A">Admin</span></sc-if></button></sc-for>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+</sc-if>
+
+<sc-if value="{{ dp.hasModal }}">
+  <div style="position:{{ dp.mPos }};inset:0;z-index:50;background:rgba(11,11,12,.5);display:flex;align-items:{{ dp.mAlign }};justify-content:center" onClick="{{ dp.closeModal }}">
+    <div role="dialog" aria-modal="true" aria-label="{{ dp.md.title }}" onClick="{{ dp.stop }}" style="width:{{ dp.mW }};max-height:88%;overflow-y:auto;background:#FFFFFF;border-radius:{{ dp.mR }};padding:26px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px"><span style="font-family:'Red Hat Display',sans-serif;font-weight:900;font-size:32px;line-height:1;letter-spacing:-0.045em">{{ dp.md.title }}<span style="color:#38B6FF">.</span></span><button onClick="{{ dp.closeModal }}" aria-label="Fechar" style="flex:none;width:44px;height:44px;border-radius:50%;border:0;background:#F4F4F2;display:grid;place-items:center;cursor:pointer"><px-i n="x" s="18"></px-i></button></div>
+      <sc-if value="{{ dp.md.intro }}"><span style="font-size:15px;line-height:1.5">{{ dp.md.intro }}</span></sc-if>
+      <sc-for list="{{ dp.md.notices }}" as="nt" hint-placeholder-count="1"><div role="{{ nt.role }}" style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:{{ nt.bg }};color:{{ nt.fg }};box-shadow:{{ nt.bd }};font-size:15px;font-weight:{{ nt.fw }};line-height:1.45"><px-i n="{{ nt.icon }}" s="18"></px-i><span style="display:flex;flex-direction:column;gap:4px">{{ nt.t }}<sc-if value="{{ nt.d }}"><span style="font-weight:500">{{ nt.d }}</span></sc-if></span></div></sc-for>
+      <sc-if value="{{ dp.md.summary }}"><div style="background:#F4F4F2;border-radius:16px;padding:6px 18px"><sc-for list="{{ dp.md.summary }}" as="r" hint-placeholder-count="4"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;padding:12px 0;border-top:{{ r.bt }};font-size:15px;font-variant-numeric:tabular-nums"><span style="font-weight:500;color:#55555A">{{ r.k }}</span><b>{{ r.v }}</b></div></sc-for></div></sc-if>
+      <sc-for list="{{ dp.md.fields }}" as="f" hint-placeholder-count="3">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <label for="{{ f.id }}" style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;font-weight:700"><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">{{ f.l }}<sc-if value="{{ f.opt }}"><span style="font-weight:500;color:#55555A">(opcional)</span></sc-if><sc-if value="{{ f.health }}"><span style="display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:#EDEDEA;font-size:12px;font-weight:700"><px-i n="lock" s="12"></px-i>Dado de saúde</span></sc-if></span><sc-if value="{{ f.max }}"><span style="font-weight:500;color:#55555A;font-variant-numeric:tabular-nums">{{ f.len }}/{{ f.max }}</span></sc-if></label>
+          <sc-if value="{{ f.isText }}"><input id="{{ f.id }}" value="{{ f.val }}" onChange="{{ f.set }}" placeholder="{{ f.ph }}" inputMode="{{ f.im }}" maxLength="{{ f.maxLen }}" aria-invalid="{{ f.bad }}" style="height:52px;border-radius:12px;border:{{ f.bd }};padding:0 16px;font-family:inherit;font-size:16px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums;background:#FFFFFF"></sc-if>
+          <sc-if value="{{ f.isArea }}"><textarea id="{{ f.id }}" value="{{ f.val }}" onChange="{{ f.set }}" maxLength="{{ f.maxLen }}" rows="3" aria-invalid="{{ f.bad }}" style="padding:14px 16px;border-radius:12px;border:{{ f.bd }};background:#FFFFFF;font-family:inherit;font-size:16px;line-height:1.5;box-sizing:border-box;width:100%;resize:vertical"></textarea></sc-if>
+          <sc-if value="{{ f.isSelect }}"><select id="{{ f.id }}" value="{{ f.val }}" onChange="{{ f.set }}" aria-invalid="{{ f.bad }}" style="height:52px;border-radius:12px;border:{{ f.bd }};padding:0 12px;font-family:inherit;font-size:16px;background:#FFFFFF"><sc-for list="{{ f.opts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select></sc-if>
+          <sc-if value="{{ f.isRadio }}"><div role="radiogroup" aria-label="{{ f.l }}" style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{ f.opts }}" as="o" hint-placeholder-count="3"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.go }}" style="min-height:44px;padding:0 16px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:15px;font-weight:700;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.bd }}">{{ o.l }}</button></sc-for></div></sc-if>
+          <sc-if value="{{ f.isFiles }}"><div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;color:#55555A">Simulação: escolha um arquivo de exemplo.</span><sc-for list="{{ f.opts }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.go }}" style="display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;border-radius:12px;border:0;cursor:pointer;font-family:inherit;font-size:15px;text-align:left;background:{{ o.bg }};box-shadow:{{ o.bd }}"><px-i n="file" s="18"></px-i><span style="flex:1;font-weight:700">{{ o.l }}</span><span style="color:#55555A;font-variant-numeric:tabular-nums">{{ o.size }}</span></button></sc-for></div></sc-if>
+          <sc-if value="{{ f.hint }}"><span style="display:flex;align-items:flex-start;gap:6px;font-size:13px;color:#55555A;line-height:1.45"><px-i n="{{ f.hintIcon }}" s="14"></px-i>{{ f.hint }}</span></sc-if>
+          <sc-if value="{{ f.err }}"><span role="alert" style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700"><px-i n="circle-alert" s="15"></px-i>{{ f.err }}</span></sc-if>
+        </div>
+      </sc-for>
+      <sc-if value="{{ dp.md.err }}"><div role="alert" style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#F7CDEA;box-shadow:inset 0 0 0 2px #0B0B0C;font-size:15px;font-weight:700;line-height:1.45"><px-i n="circle-alert" s="18"></px-i><span style="display:flex;flex-direction:column;gap:4px">{{ dp.md.err }}<sc-if value="{{ dp.md.errD }}"><span style="font-weight:500">{{ dp.md.errD }}</span></sc-if></span></div></sc-if>
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+        <sc-for list="{{ dp.md.btns }}" as="b" hint-placeholder-count="2"><button onClick="{{ b.go }}" style="display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:0;background:{{ b.bg }};color:{{ b.fg }};box-shadow:{{ b.bd }};font-family:inherit;font-size:15px;font-weight:{{ b.fw }};cursor:pointer;white-space:nowrap">{{ b.l }}</button></sc-for>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{ dp.hasToast }}"><div role="status" style="position:{{ dp.mPos }};left:50%;bottom:{{ dp.toastB }};transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:999px;background:#0B0B0C;color:#FFFFFF;font-size:14px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.18)"><i style="width:8px;height:8px;border-radius:50%;background:#38B6FF"></i>{{ dp.toast }}</div></sc-if>
+</div>
+</div>
+
+<div aria-label="Controles de revisão" style="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:100;width:max-content;max-width:calc(100% - 24px);background:#0B0B0C;color:#FFFFFF;border-radius:20px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 12px 32px rgba(0,0,0,.3);font-family:'Red Hat Text',sans-serif">
+  <div style="display:flex;gap:4px;overflow-x:auto;scrollbar-width:none"><sc-for list="{{ dp.scrChips }}" as="c" hint-placeholder-count="12"><button onClick="{{ c.go }}" style="flex:none;border:0;cursor:pointer;padding:7px 11px;border-radius:999px;font-family:inherit;font-size:12px;font-weight:700;background:{{ c.bg }};color:{{ c.fg }}">{{ c.l }}</button></sc-for></div>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12px;color:#A0A0A5">
+    <sc-for list="{{ dp.ctl }}" as="g" hint-placeholder-count="4"><span style="display:flex;gap:4px;align-items:center">{{ g.l }}<sc-for list="{{ g.chips }}" as="c" hint-placeholder-count="2"><button onClick="{{ c.go }}" style="border:0;cursor:pointer;padding:6px 10px;border-radius:999px;font-family:inherit;font-size:12px;font-weight:700;background:{{ c.bg }};color:{{ c.fg }}">{{ c.l }}</button></sc-for></span></sc-for>
+  </div>
+</div>
+
+</div></sc-if>
+<div aria-label="Controles de revisão" style="position:fixed;left:14px;bottom:14px;z-index:200;font-family:'Red Hat Text',sans-serif">
+  <sc-if value="{{ pk.open }}" hint-placeholder-val="{{ false }}">
+    <div role="menu" style="position:absolute;left:0;bottom:calc(100% + 8px);width:340px;max-height:70vh;overflow:auto;background:#FFFFFF;color:#0B0B0C;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.22);padding:8px;display:flex;flex-direction:column">
+      <span style="padding:8px 12px 6px;font-size:12px;font-weight:700;color:#55555A">Telas deste arquivo</span>
+      <sc-for list="{{ pk.items }}" as="it" hint-placeholder-count="6">
+        <button role="menuitem" onClick="{{ it.go }}" aria-current="{{ it.cur }}" style="display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:44px;justify-content:center;padding:6px 12px;border:0;border-radius:10px;background:{{ it.bg }};cursor:pointer;font-family:inherit;text-align:left;color:#0B0B0C"><span style="font-size:14px;font-weight:700">{{ it.label }}</span><span style="font-size:12px;color:#55555A">{{ it.origem }}</span></button>
+      </sc-for>
+    </div>
+  </sc-if>
+  <button onClick="{{ pk.toggle }}" aria-expanded="{{ pk.exp }}" style="display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:0;border-radius:999px;background:#0B0B0C;color:#FFFFFF;box-shadow:0 8px 24px rgba(0,0,0,.25);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer"><px-i n="layers" s="16"></px-i>{{ pk.cur }}<px-i n="chevron-up" s="14"></px-i></button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+/* praxis.rh · DP: reúne num arquivo só as telas deste item do menu.
+   Cada bloco abaixo é a lógica original de um arquivo antigo, isolada na própria função.
+   Abra uma tela com ?tela=<id>&perfil=admin|analista (ids na lista ITEMS). */
+const ITEMS = [{"id": "dp-painel", "src": "dp", "tela": "painel", "label": "DP1 Painel de saúde", "origem": "DP"}, {"id": "dp-afast", "src": "dp", "tela": "afast", "label": "DP2 Afastamentos", "origem": "DP"}, {"id": "dp-afastDet", "src": "dp", "tela": "afastDet", "label": "DP2 Detalhe do afastamento", "origem": "DP"}, {"id": "dp-aso", "src": "dp", "tela": "aso", "label": "DP3 ASO", "origem": "DP"}, {"id": "dp-asoDet", "src": "dp", "tela": "asoDet", "label": "DP3 Detalhe do ASO", "origem": "DP"}, {"id": "dp-cat", "src": "dp", "tela": "cat", "label": "DP4 CAT", "origem": "DP"}, {"id": "dp-check", "src": "dp", "tela": "check", "label": "DP5 Checklists", "origem": "DP"}, {"id": "dp-pgr", "src": "dp", "tela": "pgr", "label": "DP6 PGR", "origem": "DP"}, {"id": "dp-pgrDet", "src": "dp", "tela": "pgrDet", "label": "DP6 Detalhe do PGR", "origem": "DP"}, {"id": "dp-per", "src": "dp", "tela": "per", "label": "DP8 Periodicidade", "origem": "DP"}, {"id": "dp-notas", "src": "dp", "tela": "notas", "label": "Notas do DP", "origem": "DP"}];
+let __SEARCH = '';
+const __LOC = { get search() { return __SEARCH; }, get href() { return window.location.href; }, get pathname() { return window.location.pathname; } };
+const SRC = {};
+/* ===== DP ===== */
+SRC.dp = (function (location) {
+const __K = list => list.filter(x => ["painel", "afast", "afastDet", "aso", "asoDet", "cat", "check", "pgr", "pgrDet", "per", "notas"].includes(x[0]));
+const HOJE = '11/12/2026';
+const PEOPLE = {
+  'Bruno Carvalho': ['BC', '#A9BFEA', 'Dev back-end', 'Acme Pessoas Ltda'],
+  'Camila Duarte': ['CD', '#C3D2F0', 'Executiva de contas', 'Acme Pessoas Ltda'],
+  'Diego Martins': ['DM', '#F7CDEA', 'Dev front-end', 'Acme Pessoas Ltda'],
+  'Felipe Souza': ['FS', '#EDD47A', 'Executivo de contas', 'Acme Pessoas Ltda'],
+  'Henrique Alves': ['HA', '#A9BFEA', 'Tech lead', 'Acme Pessoas Ltda'],
+  'Isabela Rocha': ['IR', '#AEBB7F', 'Analista de marketing', 'Acme Pessoas Ltda'],
+  'Larissa Costa': ['LC', '#AEBB7F', 'Pré-vendas', 'Acme Pessoas Ltda'],
+  'Marcos Teixeira': ['MT', '#F4D56A', 'Auxiliar de padeiro', 'Padaria Trigo Bom Ltda.'],
+  'Otávio Lima': ['OL', '#EDD47A', 'Estoquista', 'Padaria Trigo Bom Ltda.'],
+  'Patrícia Nunes': ['PN', '#C3D2F0', 'Analista financeiro', 'Acme Pessoas Ltda'],
+};
+const PNAMES = Object.keys(PEOPLE);
+const who = n => { const p = PEOPLE[n]; return { t: n, ini: p[0], av: p[1], s: p[2] + ' · ' + p[3] }; };
+
+const SCR = [['painel','DP1 Painel'],['afast','DP2 Afastamentos'],['afastDet','DP2 Detalhe'],['aso','DP3 ASO'],['asoDet','DP3 Detalhe'],['cat','DP4 CAT'],['check','DP5 Checklists'],['admissao','DP5 Admissão'],['pgr','DP6 PGR'],['pgrDet','DP6 Detalhe'],['lemb','DP7 Lembretes'],['per','DP8 Periodicidade'],['pessoa','Pessoa · Saúde'],['notas','Notas']];
+const DPSCR = ['painel','afast','afastDet','aso','asoDet','cat','check','pgr','pgrDet','lemb','per'];
+const DPMENU = [['painel','Painel de saúde','layout-dashboard'],['afast','Afastamentos','calendar-off'],['aso','ASO','file-check'],['cat','CAT','file-warning'],['pgr','PGR','shield',true],['check','Checklists','list-checks'],['per','Periodicidade','repeat']];
+const VALIDA = 'Prazos calculados por regras ainda em validação.';
+const AJUDA = 'Não escreva diagnóstico, CID nem nome de doença. Descreva só o necessário.';
+const CLIN = /\b(cid|diagn[oó]stic|doen[cç]a|depress|ansiedade|c[aâ]ncer|covid|gripe|fratura|h[eé]rnia|lombalgia)/i;
+
+const md = v => { const d = (v || '').replace(/\D/g, '').slice(0, 8); return d.length > 4 ? d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; };
+const mdh = v => { const d = (v || '').replace(/\D/g, '').slice(0, 12); const a = md(d.slice(0, 8)); if (d.length <= 8) return a; const h = d.slice(8); return a + ' ' + (h.length > 2 ? h.slice(0, 2) + ':' + h.slice(2) : h); };
+const pd = s => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s || ''); if (!m) return null; const d = new Date(+m[3], +m[2] - 1, +m[1]); return d.getMonth() === +m[2] - 1 && d.getDate() === +m[1] ? d : null; };
+const pdh = s => { const m = /^(\d{2}\/\d{2}\/\d{4}) (\d{2}):(\d{2})$/.exec(s || ''); return m && pd(m[1]) && +m[2] < 24 && +m[3] < 60; };
+
+// pílulas: forma do ponto carrega o sentido (nunca só cor)
+const DOT = { fill: ['50%', '#0B0B0C', '0'], ring: ['50%', 'transparent', '1.5px solid #0B0B0C'], sq: ['2px', '#0B0B0C', '0'], sqo: ['2px', 'transparent', '2px solid #0B0B0C'], dash: ['1px', '#8A8A8F', '0'] };
+const P = (l, bg, shape) => { const d = DOT[shape || 'fill']; return { l, bg, bd: bg === '#FFFFFF' ? 'inset 0 0 0 1px #C9C9C5' : 'none', dot: true, dr: d[0], dbg: d[1], dbd: d[2] }; };
+const PILL = {
+  perto: l => P(l, '#F4D56A', 'fill'), vencido: l => P(l, '#F7CDEA', 'sqo'), ok: l => P(l, '#C3D2F0', 'fill'),
+  Aberto: P('Aberto', '#F4D56A', 'ring'), Fechado: P('Fechado', '#A9BFEA', 'sq'),
+  Apto: P('Apto', '#C3D2F0', 'fill'), Inapto: P('Inapto', '#F7CDEA', 'sqo'),
+  'Em aberto': P('Em aberto', '#F4D56A', 'ring'), Enviada: P('Enviada', '#C3D2F0', 'fill'),
+  Pendente: P('Pendente', '#F4D56A', 'ring'), Feito: P('Feito', '#C3D2F0', 'fill'), Atrasado: P('Atrasado', '#F7CDEA', 'sqo'),
+  Sugerida: P('Sugerida', '#F4D56A', 'ring'), Aceita: P('Aceita', '#C3D2F0', 'fill'), Dispensada: P('Dispensada', '#EDEDEA', 'dash'), Resolvida: P('Resolvida', '#A9BFEA', 'sq'),
+};
+const GRAU = { 1: '#EDEDEA', 2: '#C3D2F0', 3: '#F4D56A', 4: '#F7CDEA' };
+const grau = n => P('Grau ' + n, GRAU[n], 'fill');
+const urg = dias => dias < 0 ? PILL.vencido('Vencido há ' + (-dias) + (dias === -1 ? ' dia' : ' dias')) : dias <= 7 ? PILL.perto('Faltam ' + dias + (dias === 1 ? ' dia' : ' dias')) : PILL.ok('Faltam ' + dias + ' dias');
+const vence = dias => dias < 0 ? PILL.vencido('Vencido') : dias <= 7 ? PILL.perto('Vence em ' + dias + (dias === 1 ? ' dia' : ' dias')) : PILL.ok('Vence em ' + dias + ' dias');
+const SEAL = {
+  ok: { icon: 'badge-check', l: 'Assinado', bg: '#C3D2F0', bd: 'none' },
+  none: { icon: 'pen-line', l: 'Sem assinatura', bg: '#FFFFFF', bd: 'inset 0 0 0 1px #C9C9C5' },
+  alt: { icon: 'file-warning', l: 'Alterado depois de assinar', bg: '#F7CDEA', bd: 'none' },
+  inv: { icon: 'shield-alert', l: 'Selo não conferido', bg: '#F7CDEA', bd: 'none' },
+  corr: { icon: 'history', l: 'Corrigido', bg: '#EDEDEA', bd: 'none' },
+};
+const seal = k => ({ ...SEAL[k], dot: false });
+
+const B = (l, kind, go, icon) => ({ btn: true, l, go, icon: icon || '', ...({
+  primary: { bg: '#38B6FF', fg: '#0B0B0C', bd: 'none', fw: '700' },
+  secondary: { bg: 'transparent', fg: '#0B0B0C', bd: 'inset 0 0 0 1px #C9C9C5', fw: '500' },
+  dark: { bg: '#0B0B0C', fg: '#FFFFFF', bd: 'none', fw: '700' },
+  heroSec: { bg: 'transparent', fg: '#FFFFFF', bd: 'inset 0 0 0 1px #55555A', fw: '500' },
+}[kind]) });
+const R = reason => ({ btn: false, reason });
+const chipStyle = on => ({ bg: on ? '#0B0B0C' : '#FFFFFF', fg: on ? '#FFFFFF' : '#0B0B0C', bd: on ? 'none' : 'inset 0 0 0 1px #C9C9C5' });
+const ctlChip = on => ({ bg: on ? '#FFFFFF' : 'transparent', fg: on ? '#0B0B0C' : '#C9C9CC' });
+
+// blocos
+const note = t => ({ isNote: true, t });
+const valida = () => note(VALIDA);
+const notice = (kind, t, d) => ({ isNotice: true, t, d: d || '', ...({
+  info: { bg: '#FFFFFF', fg: '#0B0B0C', bd: 'inset 0 0 0 1px #DEDEDA', fw: '500', icon: 'info', role: 'note' },
+  err: { bg: '#F7CDEA', fg: '#0B0B0C', bd: 'inset 0 0 0 2px #0B0B0C', fw: '700', icon: 'circle-alert', role: 'alert' },
+  dark: { bg: '#0B0B0C', fg: '#FFFFFF', bd: 'none', fw: '700', icon: 'shield-alert', role: 'note' },
+}[kind]) });
+const empty = (t, a, go) => ({ isEmpty: true, t, a: a || '', go });
+const rows = list => {
+  const rs = list.map(r => ({ ini: '', cols: [], pills: [], acts: [], ...r }));
+  const pw = Math.max(0, ...rs.flatMap(r => r.pills.map(p => p.l.length * 7.4 + 40)));
+  const aw = Math.max(0, ...rs.map(r => r.acts.reduce((a, b) => a + (b.btn ? b.l.length * 7.6 + 40 + (b.icon ? 22 : 0) : b.reason.length * 6.6 + 24) + 8, 0)));
+  const cw = Math.max(0, ...rs.flatMap(r => r.cols.map(c => Math.max(c.v.length, (c.sub || '').length * 0.9, c.l.length) * 8.2)));
+  return { isRows: true, rows: rs, pw: pw ? Math.min(320, Math.ceil(pw)) + 'px' : '0px', aw: aw ? Math.ceil(aw) + 'px' : '0px', cw: Math.min(125, Math.max(100, Math.ceil(cw))) + 'px' };
+};
+const kv = items => ({ isKv: true, items: items.map((it, i) => ({ p: null, ...it, bt: i ? '1px solid #EDEDEA' : '0' })) });
+const btns = list => ({ isBtns: true, btns: list });
+const sec = (n, t, d, blocks, extra) => ({ n, t, d: d || '', health: false, blocks, emptyBlocks: null, ...(extra || {}) });
+
+class Component extends DCLogic {
+  state = (() => {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    const tela = q && q.get('tela');
+    return {
+      scr: SCR.some(x => x[0] === tela) ? tela : 'painel', perfil: q && q.get('perfil') === 'analista' ? 'analista' : 'admin',
+      dev: 'desk', est: 'ok', sig: 'none', dpOn: true, folhaOn: true,
+      modal: null, mctx: {}, f: {}, ferr: {}, merr: '', merrD: '', raced: false,
+      toast: '', navOpen: null, sheet: false,
+      win: 30, aTab: 'todos', aPes: 'Todas', asoTipo: 'Todos', asoWin: 0, catTab: 'aberto', soAtras: false,
+      steps: { aso: false, contrato: false, cbo: false, benef: false, gestor: true },
+      rem: ['Resolvida', 'Sugerida', 'Sugerida', 'Sugerida', 'Sugerida', 'Aceita', 'Sugerida', 'Dispensada'],
+      catSent: {}, afFim: '18/12/2026', afEnc: false, prorr: [], anexo: true, novos: [], ovr: [{ e: 'Padaria Trigo Bom Ltda.', r: 'Periódico exposto', d: '01/09/2026' }],
+    };
+  })();
+
+  t(m) { this.setState({ toast: m }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: '' }), 2400); }
+  go(scr, extra) { this.setState({ scr, navOpen: null, sheet: false, modal: null, est: 'ok', ...(extra || {}) }); }
+  open(modal, f, mctx) { this.setState({ modal, f: f || {}, ferr: {}, merr: '', merrD: '', mctx: mctx || {}, raced: false }); }
+  close() { this.setState({ modal: null }); }
+  componentWillUnmount() { clearTimeout(this._t); }
+
+  renderVals() {
+    const s = this.state, mob = s.dev === 'mob', admin = s.perfil === 'admin', ok = s.est === 'ok';
+    const go = (k, x) => () => this.go(k, x);
+    const isDp = DPSCR.includes(s.scr);
+    const off = isDp && !s.dpOn;
+    const sigKey = s.sig === 'race' ? 'none' : s.sig;
+
+    // ---------- dados derivados ----------
+    const STEPS = [
+      ['aso', 'ASO admissional', '10/12', 'Analista', 'analista', 'no dia da conclusão'],
+      ['contrato', 'Contrato assinado', '14/12', 'Administrador', 'admin', '+2 dias úteis'],
+      ['cbo', 'Cadastro CBO/sindicato', '15/12', 'Analista', 'analista', '+3 dias úteis'],
+      ['benef', 'Benefícios', '17/12', 'Administrador', 'admin', '+5 dias úteis'],
+      ['gestor', 'Comunicação ao gestor', '10/12', 'Analista', 'analista', 'no dia da conclusão'],
+    ];
+    const late = d => +d.split('/')[1] * 100 + +d.split('/')[0] < 1211;
+    const stepSt = ([k, , d]) => s.steps[k] ? 'Feito' : late(d) ? 'Atrasado' : 'Pendente';
+    const doneN = STEPS.filter(x => s.steps[x[0]]).length;
+    const lateN = STEPS.filter(x => stepSt(x) === 'Atrasado').length;
+    const stepItems = STEPS.map((x, i) => {
+      const [k, t, d, resp, role] = x, st = stepSt(x), done = st === 'Feito';
+      const canAct = admin || role === 'analista';
+      return { t, prazo: 'até ' + d, resp, p: PILL[st], done, bt: i ? '1px solid #EDEDEA' : '0',
+        cbg: done ? '#0B0B0C' : '#FFFFFF', cfg: '#FFFFFF', cbd: done ? 'none' : 'inset 0 0 0 1.5px #C9C9C5',
+        canAct, reason: canAct ? '' : 'Só administradores marcam este passo.',
+        al: done ? 'Desfazer' : 'Marcar como feito', abg: done ? 'transparent' : '#0B0B0C', afg: done ? '#0B0B0C' : '#FFFFFF', abd: done ? 'inset 0 0 0 1px #C9C9C5' : 'none',
+        go: () => { this.setState({ steps: { ...s.steps, [k]: !done } }); this.t(done ? 'Passo desfeito.' : 'Passo marcado como feito.'); } };
+    });
+
+    const ASOS = [
+      ['Felipe Souza', 'Periódico', '16/12/2025', '16/12/2026', 5, 'Apto', 'sig', true],
+      ['Henrique Alves', 'Periódico', '23/12/2025', '23/12/2026', 12, 'Apto', 'none'],
+      ['Bruno Carvalho', 'Periódico', '31/12/2025', '31/12/2026', 20, 'Apto', 'ok'],
+      ['Marcos Teixeira', 'Periódico', '08/07/2026', '08/01/2027', 28, 'Apto', 'none'],
+      ['Camila Duarte', 'Admissional', '02/03/2026', '02/03/2027', 81, 'Apto', 'alt'],
+      ['Isabela Rocha', 'Mudança de risco', '15/08/2026', '15/08/2027', 247, 'Inapto', 'none'],
+      ['Diego Martins', 'Retorno ao trabalho', '06/10/2026', '06/10/2027', 299, 'Apto', 'inv'],
+      ['Camila Duarte', 'Admissional', '01/03/2026', '', null, 'Apto', 'corr'],
+      ...s.novos.map(n => [n.p, n.tipo, n.data, '', null, n.res, 'none']),
+    ];
+    const asoRow = ([n, tipo, data, val, dias, res, sg, det]) => ({ ...who(n),
+      cols: [{ l: 'Tipo', v: tipo }, { l: 'Realizado', v: data }, { l: 'Validade', v: val || '—', sub: dias == null ? (sg === 'corr' ? 'Substituído por correção' : '') : 'vence em ' + dias + ' dias' }],
+      pills: [PILL[res], seal(sg === 'sig' ? sigKey : sg)],
+      acts: det ? [B('Ver', 'secondary', go('asoDet'))] : [] });
+
+    const AF = [
+      ['Bruno Carvalho', 'Acidente de trabalho', '01/12/2026', s.afEnc ? s.afFim : s.afFim, !s.afEnc, urg(5), 'Concessão em 5 dias', true],
+      ['Isabela Rocha', 'Auxílio-doença', '05/12/2026', '', true, urg(9), 'Concessão em 9 dias'],
+      ['Camila Duarte', 'Outra', '03/11/2026', '05/11/2026', false],
+      ['Larissa Costa', 'Maternidade', '10/06/2026', '07/10/2026', false],
+    ];
+    const afRows = AF.filter(a => (s.aTab === 'todos' || (s.aTab === 'abertos') === a[4]) && (s.aPes === 'Todas' || s.aPes === a[0]))
+      .map(([n, esp, ini, fim, aberto, up, upl, det]) => ({ ...who(n), cols: [{ l: 'Espécie', v: esp }, { l: 'Início', v: ini }, { l: 'Fim', v: fim || 'em aberto' }],
+        pills: [aberto ? PILL.Aberto : PILL.Fechado, ...(aberto && up ? [{ ...up, l: 'Prazo de ' + upl.toLowerCase() }] : [])],
+        acts: det ? [B('Ver', 'secondary', go('afastDet'))] : [] }));
+
+    const CATS = [
+      ['Felipe Souza', 'Trajeto', '11/12/2026 08:40', '14/12/2026', 3, 'f'],
+      ['Marcos Teixeira', 'Trabalho', '04/12/2026 16:20', '07/12/2026', -4, 'm'],
+      ['Bruno Carvalho', 'Trabalho', '01/12/2026 09:15', '02/12/2026', null, 'b'],
+    ];
+    const catSent = k => k === 'b' || !!s.catSent[k];
+    const catRow = ([n, tipo, quando, ate, dias, k]) => { const sent = catSent(k); return { ...who(n),
+      cols: [{ l: 'Tipo', v: tipo }, { l: 'Ocorrência', v: quando }, { l: sent ? 'Enviada' : 'Prazo', v: sent ? (k === 'b' ? 'em 02/12/2026' : 'em ' + HOJE) : 'Envie até ' + ate }],
+      pills: sent ? [PILL.Enviada] : [urg(dias), PILL['Em aberto']],
+      acts: sent ? [] : [B('Marcar como enviada', 'secondary', () => this.open('enviada', {}, { k, n }))] }; };
+    const catOpen = CATS.filter(c => !catSent(c[5])).length;
+
+    const win = s.win;
+    const VENC = [['Felipe Souza', 'Periódico', '16/12/2026', 5, true], ['Henrique Alves', 'Periódico', '23/12/2026', 12], ['Bruno Carvalho', 'Periódico', '31/12/2026', 20], ['Marcos Teixeira', 'Periódico', '08/01/2027', 28]];
+    const PRAZOS = [
+      ['Felipe Souza', 'Prazo da CAT', '14/12/2026', 3, 'cat'],
+      ['Bruno Carvalho', 'Concessão acima de 15 dias', '16/12/2026', 5, 'afastDet'],
+      ['Bruno Carvalho', 'Fim do afastamento', s.afFim, 7, 'afastDet'],
+      ['Isabela Rocha', 'Concessão acima de 15 dias', '20/12/2026', 9, 'afast'],
+    ];
+
+    const sigBlock = (kind) => {
+      const k = kind === 'pgr' && s.sig === 'corr' ? 'none' : sigKey;
+      const signL = kind === 'pgr' && k === 'alt' ? 'Assinar de novo' : 'Assinar';
+      const base = { isSig: true, seal: SEAL[k], line: '', warn: '', warnD: '', canSign: false, reason: '', signL, sign: () => this.open('assinar', {}, { kind }) };
+      if (k === 'ok') return { ...base, line: 'Assinado por Marina Alves em ' + (kind === 'pgr' ? '21/10/2026 09:30' : '17/12/2025 10:42'), seal: { ...SEAL.ok, l: 'Conteúdo íntegro' } };
+      if (k === 'alt') { const b = { ...base, line: 'Assinado por Marina Alves em ' + (kind === 'pgr' ? '21/10/2026 09:30' : '17/12/2025 10:42'), warn: 'O conteúdo mudou depois da assinatura.', warnD: kind === 'pgr' ? 'A assinatura deixou de valer. Você pode assinar de novo.' : 'A assinatura deixou de valer.' };
+        return kind === 'pgr' ? (admin ? { ...b, canSign: true } : { ...b, reason: 'Só administradores assinam.' }) : b; }
+      if (k === 'inv') return { ...base, line: 'Assinado por Marina Alves em 17/12/2025 10:42', warn: 'Não foi possível conferir o selo desta assinatura.' };
+      if (k === 'corr') return { ...base, line: 'Este registro foi corrigido e ficou guardado.', reason: 'ASO corrigido não pode ser assinado.' };
+      return admin ? { ...base, line: 'Ainda sem assinatura.', canSign: true } : { ...base, line: 'Ainda sem assinatura.', reason: 'Só administradores assinam.' };
+    };
+
+    const REMS = [
+      ['Documento vencendo', 'file-clock', 'Henrique Alves', 'A CNH cadastrada na pasta vence em breve.', 'Até 18/12/2026', 'Ver pessoa', 'pessoa'],
+      ['Atestados somam mais de 15 dias em 60', 'calendar-range', 'Isabela Rocha', 'As ausências com atestado somam 17 dias nos últimos 60.', 'Desde 12/10/2026', 'Ver afastamentos', 'afast'],
+      ['Prazo de afastamento perto', 'timer', 'Bruno Carvalho', 'Prazo de concessão acima de 15 dias.', 'Até 16/12/2026', 'Ver afastamento', 'afastDet'],
+      ['Passo do checklist vencido', 'list-checks', 'Patrícia Nunes', 'O passo ASO admissional passou do prazo.', 'Era até 10/12/2026', 'Ver checklist', 'admissao'],
+      ['ASO vencendo', 'file-check', 'Felipe Souza', 'O ASO periódico vence em 5 dias.', 'Até 16/12/2026', 'Ver ASO', 'asoDet'],
+      ['ASO de retorno pendente', 'file-plus', 'Camila Duarte', 'Voltou ao trabalho e ainda não tem ASO de retorno.', 'Desde 06/11/2026', 'Registrar ASO', 'novoAso'],
+      ['Prazo da CAT perto', 'file-warning', 'Felipe Souza', 'A CAT ainda não foi marcada como enviada.', 'Até 14/12/2026', 'Ver CAT', 'cat'],
+      ['Ausência dentro de férias', 'calendar-x', 'Diego Martins', 'Há uma ausência registrada dentro das férias de 09/12 a 18/12.', '15/12/2026', 'Ver ausências', 'toastAus'],
+    ];
+    const remCards = REMS.map(([kind, icon, w, what, when, openL, dest], i) => { const st = s.rem[i];
+      const setSt = v => () => { const r = s.rem.slice(); r[i] = v; this.setState({ rem: r }); this.t(v === 'Aceita' ? 'Lembrete aceito.' : 'Lembrete dispensado.'); };
+      return { kind, icon, who: w, what, when, p: PILL[st], op: '1', hasActs: st !== 'Resolvida', openL,
+        open: dest === 'novoAso' ? () => this.open('aso', { p: w, tipo: 'Retorno ao trabalho', data: '', res: 'Apto', em: '', obs: '' }) : dest === 'toastAus' ? () => this.t('Ausências fica nas telas já aprovadas.') : go(dest),
+        canAccept: st === 'Sugerida' || st === 'Dispensada', canDismiss: st === 'Sugerida' || st === 'Aceita', accept: setSt('Aceita'), dismiss: setSt('Dispensada') }; });
+
+    const chips = (label, opts, cur, set) => ({ isChips: true, label, chips: opts.map(([v, l]) => ({ l, on: cur === v, ...chipStyle(cur === v), go: () => this.setState(set(v)) })) });
+    const novoAso = () => this.open('aso', { p: 'Otávio Lima', tipo: 'Admissional', data: '', res: 'Apto', em: '', obs: '' });
+
+    // ---------- telas ----------
+    const SC = {};
+    SC.painel = {
+      hero: { title: 'Saúde ocupacional', sub: 'ASO, afastamentos e CAT de todas as empresas.', stats: [
+        { v: '4', l: 'ASO vencendo em 30 dias' }, { v: '1', l: 'ASO vencendo em 7 dias', accent: true }, { v: '2', l: 'Ativos sem ASO' }, { v: '2', l: 'Afastamentos abertos' }, { v: String(catOpen), l: 'CAT em aberto' }] },
+      zero: true,
+      sections: [
+        sec('01', 'Ativos sem ASO', 'Pessoas ativas que nunca tiveram ASO.', [rows(['Otávio Lima', 'Larissa Costa'].map(n => ({ ...who(n), acts: [B('Registrar ASO', 'primary', () => this.open('aso', { p: n, tipo: 'Admissional', data: '', res: 'Apto', em: '', obs: '' }), 'plus')] })))],
+          { emptyBlocks: [empty('Todos os ativos têm ASO.')] }),
+        sec('02', 'ASO vencendo', 'Validade dentro da janela escolhida.', [
+          chips('Janela', [[30, '30 dias'], [15, '15 dias'], [7, '7 dias']], win, v => ({ win: v })),
+          ...(VENC.filter(v => v[3] <= win).length ? [rows(VENC.filter(v => v[3] <= win).map(([n, tipo, d, dias, det]) => ({ ...who(n), cols: [{ l: 'Tipo', v: tipo }, { l: 'Vencimento', v: d }], pills: [vence(dias)], acts: det ? [B('Ver', 'secondary', go('asoDet'))] : [] })))] : [empty('Nenhum ASO vencendo nesta janela.')]),
+          valida()],
+          { emptyBlocks: [chips('Janela', [[30, '30 dias'], [15, '15 dias'], [7, '7 dias']], win, v => ({ win: v })), empty('Nenhum ASO vencendo nesta janela.')] }),
+        sec('03', 'Prazos', 'Afastamentos e CAT, do mais próximo ao mais distante.', [
+          rows(PRAZOS.map(([n, nome, d, dias, dest]) => ({ ...who(n), s: nome, cols: [{ l: 'Data', v: d }], pills: [urg(dias)], acts: [B('Ver', 'secondary', go(dest))] }))), valida()],
+          { emptyBlocks: [empty('Nenhum prazo nos próximos dias.')] }),
+      ] };
+
+    const afCounts = { todos: AF.length, abertos: AF.filter(a => a[4]).length, fechados: AF.filter(a => !a[4]).length };
+    SC.afast = {
+      hero: { title: 'Afastamentos', sub: 'Períodos fora do trabalho, prorrogações e prazos.', acts: [B('Novo afastamento', 'primary', () => this.open('afast', { p: 'Bruno Carvalho', esp: 'Auxílio-doença', ini: '', fim: '', obs: '', aus: '' }), 'plus')],
+        tabs: [['todos', 'Todos'], ['abertos', 'Abertos'], ['fechados', 'Fechados']].map(([k, l]) => ({ l, n: String(afCounts[k]), on: s.aTab === k, go: () => this.setState({ aTab: k }) })) },
+      sections: [sec('01', 'Afastamentos', 'Filtre por pessoa. Um afastamento sem fim fica em aberto.', [
+        chips('Pessoa', [['Todas', 'Todas'], ...['Bruno Carvalho', 'Camila Duarte', 'Isabela Rocha', 'Larissa Costa'].map(n => [n, n])], s.aPes, v => ({ aPes: v })),
+        afRows.length ? rows(afRows) : empty('Nenhum afastamento neste filtro.'), valida()], { health: true,
+        emptyBlocks: [empty('Nenhum afastamento registrado.', 'Novo afastamento', () => this.open('afast', { p: 'Bruno Carvalho', esp: 'Auxílio-doença', ini: '', fim: '', obs: '', aus: '' }))] })] };
+
+    const enc = s.afEnc;
+    SC.afastDet = {
+      hero: { back: 'Afastamentos', backGo: go('afast'), title: 'Bruno Carvalho', sub: 'Acidente de trabalho · 01/12/2026 a ' + s.afFim, health: true },
+      errT: 'Vínculo não encontrado.',
+      sections: [
+        sec('01', 'Período', enc ? 'Afastamento encerrado.' : 'Encerre quando a pessoa voltar, ou registre a prorrogação.', [
+          kv([{ k: 'Pessoa e vínculo', v: 'Dev back-end · Acme Pessoas Ltda' }, { k: 'Espécie', v: 'Acidente de trabalho' }, { k: 'Início', v: '01/12/2026' }, { k: 'Fim', v: s.afFim }, { k: 'Situação', v: '', p: enc ? PILL.Fechado : PILL.Aberto }, { k: 'Ausência ligada', v: '01/12/2026 a 08/12/2026' }, { k: 'Observação', v: 'Retorno combinado com o gestor.' }]),
+          enc ? note('Afastamento encerrado. Para mudar o período, registre um novo afastamento.') : btns([B('Registrar prorrogação', 'primary', () => this.open('prorr', { ini: '19/12/2026', fim: '' }), 'calendar-plus'), B('Encerrar afastamento', 'secondary', () => this.open('encerrar', { fim: '' }))])], { health: true }),
+        sec('02', 'Prorrogações', 'Uma linha por período registrado.', [{ isTimeline: true, items: [
+          { t: '01/12/2026 a 08/12/2026', s: 'Período inicial · registrado em 01/12/2026 por Marina Alves' },
+          { t: '09/12/2026 a 18/12/2026', s: 'Prorrogação · registrada em 08/12/2026 por Marina Alves' },
+          ...s.prorr.map(p => ({ t: p.ini + ' a ' + p.fim, s: 'Prorrogação · registrada em ' + HOJE + ' por Marina Alves' })),
+        ].map((it, i, a) => ({ ...it, dbg: i === a.length - 1 ? '#38B6FF' : '#0B0B0C', line: i === a.length - 1 ? 'transparent' : '#0B0B0C' })) }]),
+        sec('03', 'Prazos', 'O próximo prazo deste afastamento.', [
+          rows([{ t: 'Concessão acima de 15 dias', s: 'Calculado a partir do dia 16 da ocorrência.', cols: [{ l: 'Data', v: '16/12/2026' }], pills: [urg(5)] }]), valida()]),
+        sec('04', 'CAT ligadas', '', [rows([{ t: 'CAT de acidente de trabalho', s: 'Ocorrência em 01/12/2026 09:15', pills: [PILL.Enviada], acts: [B('Ver CAT', 'secondary', go('cat', { catTab: 'enviada' }))] }])]),
+      ] };
+
+    const asoList = ASOS.filter(a => (s.asoTipo === 'Todos' || a[1] === s.asoTipo) && (!s.asoWin || (a[4] != null && a[4] <= s.asoWin)));
+    SC.aso = {
+      hero: { title: 'ASO', sub: 'Atestados de saúde ocupacional, validade e assinatura.', acts: [B('Registrar ASO', 'primary', novoAso, 'plus')] },
+      sections: [sec('01', 'Atestados', 'Corrigir um ASO cria um registro novo. O anterior fica guardado.', [
+        chips('Tipo', ['Todos', 'Admissional', 'Periódico', 'Retorno ao trabalho', 'Mudança de risco', 'Demissional'].map(x => [x, x]), s.asoTipo, v => ({ asoTipo: v })),
+        chips('Vence em', [[0, 'Todas'], [30, '30 dias'], [15, '15 dias'], [7, '7 dias']], s.asoWin, v => ({ asoWin: v })),
+        asoList.length ? rows(asoList.map(asoRow)) : empty('Nenhum ASO neste filtro.'), valida()], { health: true,
+        emptyBlocks: [empty('Nenhum ASO registrado.', 'Registrar ASO', novoAso)] })] };
+
+    const asoDetActs = s.sig === 'corr' ? [R('Este registro já foi corrigido.')] : [B('Corrigir ASO', 'heroSec', () => this.open('aso', { p: 'Felipe Souza', tipo: 'Periódico', data: '16/12/2025', res: 'Apto', em: 'Dra. Paula Menezes · CRM-SP 123456', obs: 'Sem restrição para a função.' }, { corr: true }), 'history')];
+    SC.asoDet = {
+      hero: { back: 'ASO', backGo: go('aso'), title: 'Felipe Souza', sub: 'ASO periódico · realizado em 16/12/2025', acts: asoDetActs },
+      errT: 'ASO não encontrado.',
+      sections: [
+        sec('01', 'Resultado', '', [kv([{ k: 'Tipo', v: 'Periódico' }, { k: 'Realizado em', v: '16/12/2025' }, { k: 'Validade', v: '16/12/2026', p: vence(5) }, { k: 'Resultado', v: '', p: PILL.Apto }, { k: 'Emissor', v: 'Dra. Paula Menezes · CRM-SP 123456' }, { k: 'Observação', v: 'Sem restrição para a função.' }]), valida()], { health: true }),
+        sec('02', 'Anexo', 'PDF ou imagem, até 5 MB.', [
+          ...(s.anexo ? [{ isFile: true, name: 'aso-periodico-felipe.pdf', meta: 'PDF · 412 KB · anexado em 17/12/2025', dl: () => this.t('Anexo baixado.') }] : [empty('Nenhum anexo.')]),
+          btns([B(s.anexo ? 'Trocar anexo' : 'Anexar arquivo', 'secondary', () => this.open('anexo', { file: '' }), 'paperclip')])]),
+        sec('03', 'Assinatura', 'Estado conferido pelo servidor.', [sigBlock('aso')]),
+      ] };
+
+    SC.cat = {
+      hero: { title: 'CAT', sub: 'Comunicações de acidente de trabalho e prazo de envio.', acts: [B('Registrar CAT', 'primary', () => this.open('cat', { p: 'Felipe Souza', dh: '', tipo: 'Trabalho', nat: '', af: '' }), 'plus')],
+        tabs: [['aberto', 'Em aberto', catOpen], ['enviada', 'Enviadas', CATS.length - catOpen]].map(([k, l, n]) => ({ l, n: String(n), on: s.catTab === k, go: () => this.setState({ catTab: k }) })) },
+      sections: [sec('01', 'Comunicações', 'O praxis.rh registra a CAT. O envio ao governo é feito por você, fora do sistema.', [
+        ...(CATS.filter(c => (s.catTab === 'enviada') === catSent(c[5])).length ? [rows(CATS.filter(c => (s.catTab === 'enviada') === catSent(c[5])).map(catRow))] : [empty(s.catTab === 'enviada' ? 'Nenhuma CAT enviada.' : 'Nenhuma CAT em aberto.')]),
+        valida()], { emptyBlocks: [empty('Nenhuma CAT registrada.', 'Registrar CAT', () => this.open('cat', { p: 'Felipe Souza', dh: '', tipo: 'Trabalho', nat: '', af: '' }))] })] };
+
+    const pending = STEPS.filter(x => !s.steps[x[0]]).sort((a, b) => a[2].localeCompare(b[2])).slice(0, 2).map(x => ({ t: x[1], prazo: 'até ' + x[2], p: PILL[stepSt(x)] }));
+    const CARDS = [
+      { ...who('Patrícia Nunes'), s: 'Concluída em 10/12/2026', n: doneN, next: pending, late: lateN > 0 },
+      { ...who('Otávio Lima'), s: 'Concluída em 01/12/2026', n: 4, next: [{ t: 'Benefícios', prazo: 'até 08/12', p: PILL.Atrasado }], late: true },
+      { ...who('Larissa Costa'), s: 'Concluída em 18/11/2026', n: 5, next: [], late: false },
+    ].map(c => ({ ...c, pct: (c.n / 5 * 100) + '%', allDone: c.n === 5, go: go('admissao') }));
+    const shownCards = s.soAtras ? CARDS.filter(c => c.late) : CARDS;
+    SC.check = {
+      hero: { title: 'Checklists', sub: 'Passos depois da admissão, com prazo e responsável.', stats: [{ v: '3', l: 'admissões com checklist' }, { v: String(CARDS.filter(c => c.late).length), l: 'com passo atrasado', accent: true }] },
+      zero: true,
+      sections: [sec('01', 'Admissões', 'Os passos pendentes mais próximos de cada pessoa.', [
+        { isSwitch: true, l: 'Só atrasados', on: s.soAtras, st: s.soAtras ? 'Ligado' : 'Desligado', track: s.soAtras ? '#0B0B0C' : '#C9C9C5', knob: s.soAtras ? '21px' : '3px', go: () => this.setState({ soAtras: !s.soAtras }) },
+        shownCards.length ? { isCards: true, cards: shownCards } : empty('Nenhum passo atrasado.')],
+        { emptyBlocks: [empty('Nenhuma admissão com checklist ainda.')] })] };
+
+    SC.admissao = {
+      hero: { back: 'Admissões', backGo: () => this.t('Admissões fica nas telas já aprovadas.'), title: 'Patrícia Nunes', sub: 'Analista financeiro · Acme Pessoas Ltda · início em 14/12/2026' },
+      sections: [
+        sec('01', 'Detalhe', 'Telas já aprovadas.', [{ isGhost: true, t: 'Seções existentes do detalhe da admissão', d: 'Candidato, documentos e histórico continuam como estão. Este estudo mostra só onde entra o cartão novo.' }]),
+        sec('02', 'Checklist de admissão', 'Criado quando a admissão foi concluída, em 10/12/2026.', [
+          { isProgress: true, n: doneN, total: 5, pct: (doneN / 5 * 100) + '%', cap: lateN ? lateN + (lateN === 1 ? ' passo atrasado' : ' passos atrasados') : 'Nenhum atrasado' },
+          { isSteps: true, items: stepItems },
+          note('Prazos em dias úteis, contando feriados nacionais e os dias não úteis da conta.')],
+          { emptyBlocks: [empty('O checklist aparece quando a admissão é concluída.')] }),
+      ] };
+
+    const pgrSeal = s.sig === 'corr' ? 'none' : sigKey;
+    SC.pgr = {
+      denied: !admin, deniedT: 'Só administradores veem o PGR.',
+      hero: { title: 'PGR', sub: 'Programa de Gerenciamento de Riscos, por empresa e cargo.', acts: admin ? [B('Novo PGR', 'primary', () => this.open('pgr', { e: 'Acme Pessoas Ltda', c: 'Todos os cargos', g: '1', ag: '' }), 'plus')] : [] },
+      sections: [sec('01', 'Programas', 'Cargo em branco vale para todos os cargos da empresa.', [rows([
+        { t: 'Acme Pessoas Ltda', s: 'Todos os cargos', cols: [{ l: 'Atualizado em', v: '03/11/2026' }], pills: [grau(2), seal('ok')] },
+        { t: 'Padaria Trigo Bom Ltda.', s: 'Auxiliar de padeiro', cols: [{ l: 'Atualizado em', v: '20/10/2026' }], pills: [grau(3), seal(pgrSeal)], acts: [B('Ver', 'secondary', go('pgrDet'))] },
+        { t: 'Padaria Trigo Bom Ltda.', s: 'Todos os cargos', cols: [{ l: 'Atualizado em', v: '20/10/2026' }], pills: [grau(2), seal('none')] },
+      ])], { health: true, emptyBlocks: [empty('Nenhum PGR cadastrado.', 'Novo PGR', () => this.open('pgr', { e: 'Acme Pessoas Ltda', c: 'Todos os cargos', g: '1', ag: '' }))] })] };
+    SC.pgrDet = {
+      denied: !admin, deniedT: 'Só administradores veem o PGR.',
+      hero: { back: 'PGR', backGo: go('pgr'), title: 'PGR', sub: 'Padaria Trigo Bom Ltda. · Auxiliar de padeiro', health: true, acts: [B('Editar PGR', 'heroSec', () => this.open('pgr', { e: 'Padaria Trigo Bom Ltda.', c: 'Auxiliar de padeiro', g: '3', ag: 'Calor do forno e ruído das batedeiras.' }, { edit: true }), 'pencil')] },
+      errT: 'PGR não encontrado.',
+      sections: [
+        sec('01', 'Riscos', '', [kv([{ k: 'Empresa', v: 'Padaria Trigo Bom Ltda.' }, { k: 'Cargo', v: 'Auxiliar de padeiro' }, { k: 'Grau de risco', v: '', p: grau(3) }, { k: 'Agentes', v: 'Calor do forno e ruído das batedeiras.' }, { k: 'Atualizado em', v: '20/10/2026 por Marina Alves' }])], { health: true }),
+        sec('02', 'Assinatura', 'Estado conferido pelo servidor.', [sigBlock('pgr')]),
+      ] };
+
+    SC.lemb = {
+      hero: { title: 'Lembretes', sub: 'Pendências do DP, junto dos lembretes que você já tem.' },
+      sections: [sec('01', 'Do DP', 'Cada cartão leva à tela onde a pendência se resolve.', [{ isReminders: true, cards: remCards }], { emptyBlocks: [empty('Nenhuma pendência do DP.')] })] };
+
+    SC.per = {
+      hero: { title: 'Periodicidade', sub: 'Validade do ASO periódico, por regra e por empresa.' },
+      sections: [
+        sec('01', 'Regras da conta', 'Valem para todas as empresas, salvo alteração abaixo.', [{ isTable: true, label: 'Regras da conta', cols: 'minmax(0,2fr) minmax(0,1fr)', head: [{ l: 'Regra' }, { l: 'Validade' }], rows: [['Periódico padrão', '12 meses'], ['Periódico exposto', '6 meses']].map(r => ({ cells: [{ v: r[0], fw: '700' }, { v: r[1], fw: '500' }] })) }, valida()]),
+        sec('02', 'Alterações por empresa', 'Qual regra vale para cada empresa.', [
+          notice('info', 'Uma alteração não se apaga nem se edita.', 'Ela vale a partir da data informada, sem mudar ASOs antigos.'),
+          s.ovr.length ? rows(s.ovr.map(o => ({ t: o.e, s: o.r, cols: [{ l: 'Vigente desde', v: o.d }] }))) : empty('Nenhuma alteração por empresa.'),
+          btns([admin ? B('Nova alteração', 'primary', () => this.open('ovr', { e: 'Padaria Trigo Bom Ltda.', r: 'Periódico exposto', d: '' }), 'plus') : R('Só administradores alteram.')])],
+          { emptyBlocks: [notice('info', 'Uma alteração não se apaga nem se edita.', 'Ela vale a partir da data informada, sem mudar ASOs antigos.'), empty('Nenhuma alteração por empresa.'), btns([admin ? B('Nova alteração', 'primary', () => this.open('ovr', { e: 'Padaria Trigo Bom Ltda.', r: 'Periódico exposto', d: '' }), 'plus') : R('Só administradores alteram.')])] }),
+      ] };
+
+    const pTabs = [['Dados'], ['Vínculos'], ['Admissões ligadas'], ...(s.folhaOn ? [['Folha']] : []), ...(s.dpOn ? [['Saúde e afastamentos', true]] : [])];
+    SC.pessoa = {
+      hero: { back: 'Pessoas', backGo: () => this.t('Pessoas fica nas telas já aprovadas.'), title: 'Bruno Carvalho', sub: 'Dev back-end · Acme Pessoas Ltda',
+        tabs: pTabs.map(([l, on]) => ({ l, n: '', on: !!on, go: () => on ? null : this.t('Aba já aprovada, sem mudança.') })) },
+      off: !s.dpOn,
+      sections: [
+        sec('01', 'Afastamentos', 'Do vínculo atual.', [rows([{ t: 'Acidente de trabalho', s: '01/12/2026 a ' + s.afFim, pills: [enc ? PILL.Fechado : PILL.Aberto], acts: [B('Ver', 'secondary', go('afastDet'))] }])], { health: true, emptyBlocks: [empty('Nenhum afastamento.')] }),
+        sec('02', 'ASO', 'Do vínculo atual.', [rows([{ t: 'Periódico', s: 'Realizado em 31/12/2025 · validade 31/12/2026', pills: [PILL.Apto, seal('ok')], acts: [B('Ver', 'secondary', go('aso'))] }]), btns([B('Registrar ASO', 'secondary', () => this.open('aso', { p: 'Bruno Carvalho', tipo: 'Retorno ao trabalho', data: '', res: 'Apto', em: '', obs: '' }), 'plus')])], { health: true, emptyBlocks: [empty('Nenhum ASO.')] }),
+        sec('03', 'CAT ligadas', '', [rows([{ t: 'Trabalho', s: 'Ocorrência em 01/12/2026 09:15', pills: [PILL.Enviada], acts: [B('Ver', 'secondary', go('cat', { catTab: 'enviada' }))] }])], { emptyBlocks: [empty('Nenhuma CAT.')] }),
+      ] };
+
+    const L = (k, v) => ({ k, v });
+    SC.notas = {
+      hero: { title: 'Notas', sub: 'Componentes novos e textos desta rodada.' },
+      sections: [
+        sec('01', 'Componentes novos propostos', 'O mínimo. Tudo o mais reaproveita o guia.', [{ isList: true, items: [
+          L('Selo de assinatura', '4 estados (Assinado e íntegro, Sem assinatura, Alterado depois de assinar, Selo não conferido) e Corrigido para ASO. Sempre ícone mais texto. Variante da pílula de status, para caber em linhas de lista.'),
+          L('Bloco de assinatura', 'Cartão com selo, linha de quem assinou, aviso rosa quando o servidor acusa problema e a ação Assinar ou o motivo. O mesmo bloco serve ao ASO e ao PGR. Leva o modal de conferência.'),
+          L('Pílula de urgência de prazo', 'Perto (amarelo, ponto cheio), vencido (rosa, quadrado vazado), ok (azul, ponto cheio). Texto sempre diz os dias. Reaproveita a pílula pastel existente.'),
+          L('Barra de progresso e linha de passo', 'Não havia progresso "n de total" nem linha com prazo, responsável, pílula e ação. Usada no cartão do Detalhe da admissão e na tela Checklists.'),
+          L('Rótulo "Dado de saúde"', 'Variante da dica sensível (cadeado mais texto) em etiqueta de raio 6. Fica no título da seção ou do campo, nunca em notificação, e-mail, título de aba ou busca.'),
+          L('Campo de data e hora', 'dd/mm/aaaa hh:mm com máscara, no estilo do campo de data. Só a CAT usa.'),
+          L('Seletor de janela', 'Reaproveita os chips de escolha (30, 15 e 7 dias). Não é peça nova: só o uso.'),
+          L('Cartão de checklist', 'Pessoa, progresso e os dois passos pendentes mais próximos. Combina avatar, barra e linha de passo; não cria estilo novo.'),
+        ] }]),
+        sec('02', 'Onde o DP entra', 'Telas existentes, sem redesenho.', [{ isList: true, items: [
+          L('Moldura', 'Grupo "DP" na pílula, depois de Folha, só com o módulo ligado. Menu: Painel de saúde, Afastamentos, ASO, CAT, PGR (só administrador), Checklists, Periodicidade. No celular, o mesmo grupo na folha "Mais".'),
+          L('Pessoa detalhe', 'Aba "Saúde e afastamentos" ao lado de Dados, Vínculos, Admissões ligadas e Folha.'),
+          L('Início e Lembretes', 'Recebem os 8 tipos de pendência do DP como lembretes (DP7).'),
+          L('Detalhe da admissão', 'Cartão "Checklist de admissão" depois das seções existentes (DP5).'),
+          L('Papéis', 'Analista não vê PGR no menu; ao abrir por link, vê o estado "Só administradores". Assinar e criar alteração de periodicidade mostram o motivo em vez de botão desabilitado.'),
+        ] }]),
+        sec('03', 'Erros reais', 'Voltam do servidor; o texto não muda.', [{ isList: true, items: [
+          ['Afastamento', 'Afastamento sobreposto. · Fim anterior ao início. · Afastamento aberto: feche para prorrogar. · Prorrogação começa antes do fim atual. · Prorrogação não avança o fim. · Afastamento já encerrado. · Afastamento em andamento. · Vínculo não encontrado. · Observação com conteúdo clínico.'],
+          ['Entre módulos', 'Vínculo tem afastamento em andamento. · Período já coberto por afastamento.'],
+          ['ASO', 'ASO não encontrado. · ASO corrigido não pode ser assinado. · Arquivo acima de 5 MB. · Arquivo vazio. · Tipo de arquivo não aceito. · Anexo não encontrado.'],
+          ['Assinatura', 'Conteúdo mudou desde a leitura. · Conteúdo já assinado. · O conteúdo mudou depois da assinatura. · Não foi possível conferir o selo desta assinatura.'],
+          ['CAT', 'CAT já enviada. · CAT não encontrada. · Natureza com conteúdo clínico.'],
+          ['Checklist', 'Passo já concluído. · Passo não está concluído. · Passo não encontrado.'],
+          ['PGR', 'PGR não encontrado. · Agentes com conteúdo clínico.'],
+          ['Periodicidade', 'Override já existente.'],
+        ].map(([k, v]) => L(k, v)) }]),
+        sec('04', 'Textos a revisar', 'Provisórios; ficam em um só lugar para trocar.', [{ isList: true, items: [
+          L('Aviso fixo de prazos', '"Prazos calculados por regras ainda em validação."'),
+          L('Conflito com férias', '"Este período cruza as férias de Diego Martins (09/12/2026 a 18/12/2026)." / "Ajuste as férias em Ausências antes de registrar o afastamento."'),
+          L('Módulo desligado', '"O DP não está ligado nesta conta." / "Fale com a gente para ligar o módulo."'),
+          L('Vazios de lista', '"Nenhum afastamento registrado." · "Nenhum ASO registrado." · "Nenhuma CAT registrada." · "Nenhum PGR cadastrado." · "Nenhuma admissão com checklist ainda." · "Nenhuma pendência do DP." · "Nenhuma alteração por empresa." · "O checklist aparece quando a admissão é concluída."'),
+          L('Vazios de filtro', '"Nenhum afastamento neste filtro." · "Nenhum ASO neste filtro." · "Nenhuma CAT em aberto." · "Nenhuma CAT enviada." · "Nenhum passo atrasado."'),
+          L('Subtítulos e descrições', 'Todas as linhas cinza sob títulos de tela e de seção.'),
+          L('Lembretes (DP7)', 'As frases de "o que" de cada cartão.'),
+          L('Sem permissão', '"Só administradores veem o PGR." · "Peça a um administrador da conta se precisar consultar."'),
+        ] }]),
+        sec('05', 'Textos do pedido', 'Usados como vieram.', [{ isList: true, items: [
+          L('Indicadores', '"ASO vencendo em 30 dias" · "ASO vencendo em 7 dias" · "Ativos sem ASO" · "Afastamentos abertos" · "CAT em aberto"'),
+          L('Vazios do painel', '"Nenhum ASO vencendo nesta janela." · "Todos os ativos têm ASO." · "Nenhum prazo nos próximos dias."'),
+          L('Ajuda nos campos', '"Não escreva diagnóstico, CID nem nome de doença. Descreva só o necessário."'),
+          L('Prazos de afastamento', '"Concessão acima de 15 dias" · "Concessão até 15 dias" · "Soma de 60 dias" · "Nova doença dentro do prazo" · "Fim do afastamento"; cálculo: dia 16 da ocorrência, dia 15 do mês seguinte ou primeiro dia do evento.'),
+          L('ASO', '"O registro anterior fica guardado e marcado como corrigido." · "Assinado por Nome em dd/mm/aaaa hh:mm" · "Conteúdo íntegro" · "Ainda sem assinatura." · "Ao assinar, você confirma que conferiu este conteúdo. Se ele mudar depois, a assinatura deixa de valer." · "Só administradores assinam."'),
+          L('CAT', '"Envie até dd/mm/aaaa" · "Isto só registra que você já enviou a CAT. O praxis.rh não envia a CAT ao governo."'),
+          L('PGR', '"Todos os cargos" · "Se este PGR já foi assinado, editar invalida a assinatura. Você poderá assinar de novo."'),
+          L('Periodicidade', '"Periódico padrão" · "Periódico exposto" · "vale a partir da data informada, sem mudar ASOs antigos"'),
+          L('Checklist', '"ASO admissional" · "Contrato assinado" · "Cadastro CBO/sindicato" · "Benefícios" · "Comunicação ao gestor" · "Marcar como feito" · "Desfazer" · "Só atrasados"'),
+          L('Lembretes', '"Documento vencendo" · "Atestados somam mais de 15 dias em 60" · "Prazo de afastamento perto" · "Passo do checklist vencido" · "ASO vencendo" · "ASO de retorno pendente" · "Prazo da CAT perto" · "Ausência dentro de férias" · Sugerida, Aceita, Dispensada, Resolvida'),
+        ] }]),
+      ] };
+
+    // ---------- tela atual ----------
+    const cur = SC[s.scr];
+    const denied = !!cur.denied && s.est !== 'load';
+    const showOff = (off || (s.scr === 'pessoa' && cur.off)) && !denied;
+    const hero = { back: '', acts: [], stats: [], tabs: [], health: false, ...cur.hero };
+    if (denied || showOff || s.est === 'err') { hero.acts = []; }
+    if (s.est === 'err' && cur.errT) { hero.title = hero.back; hero.sub = ''; hero.health = false; }
+    hero.stats = (s.est === 'empty' && cur.zero ? hero.stats.map(x => ({ ...x, v: '0' })) : hero.stats).map(x => ({ ...x, c: x.accent && x.v !== '0' ? '#38B6FF' : '#FFFFFF' }));
+    hero.tabs = hero.tabs.map(t => ({ ...t, fg: t.on ? '#FFFFFF' : '#8A8A8F', bar: t.on ? '#38B6FF' : 'transparent' }));
+    let sections = cur.sections;
+    if (s.est === 'empty') sections = sections.map(x => ({ ...x, blocks: x.emptyBlocks || x.blocks }));
+    if (showOff) sections = [sec('', 'DP desligado', '', [notice('info', 'O DP não está ligado nesta conta.', 'Fale com a gente para ligar o módulo.')])];
+    sections = sections.map((x, i) => ({ ...x, bt: i ? '1px solid #DEDEDA' : '0' }));
+
+    // ---------- moldura ----------
+    const grp = (k, l, icon, items) => ({ k, l, icon, items });
+    const GROUPS = [
+      grp('inicio', 'Início', 'house'),
+      grp('adm', 'Admissões', 'clipboard-list', [['admissao', 'Detalhe da admissão', 'file-text']]),
+      grp('cad', 'Cadastros', 'users', [['pessoa', 'Pessoa · Saúde e afastamentos', 'id-card']]),
+      grp('tempo', 'Tempo', 'clock'),
+      ...(s.folhaOn ? [grp('folha', 'Folha', 'wallet')] : []),
+      ...(s.dpOn ? [grp('dp', 'DP', 'clipboard-check', DPMENU.filter(m => admin || !m[3]))] : []),
+      grp('lem', 'Lembretes', 'bell-ring', [['lemb', 'Lembretes', 'bell-ring']]),
+    ];
+    const groupOf = k => isDp && k !== 'lemb' ? 'dp' : k === 'lemb' ? 'lem' : k === 'pessoa' ? 'cad' : k === 'admissao' ? 'adm' : '';
+    const nav = GROUPS.map(g => { const on = groupOf(s.scr) === g.k, menu = g.k === 'dp' || g.k === 'adm' || g.k === 'cad' || g.k === 'tempo' || g.k === 'folha';
+      return { l: g.l, icon: g.icon, menu, cur: on ? 'page' : undefined, exp: menu ? String(s.navOpen === g.k) : undefined, open: s.navOpen === g.k && !!g.items,
+        bg: on ? '#FFFFFF' : 'transparent', fg: on ? '#0B0B0C' : '#C9C9CC',
+        items: (g.items || []).map(([k, l, icon, adm]) => ({ l, icon, admin: !!adm, bg: s.scr === k ? '#F4F4F2' : 'transparent', go: go(k) })),
+        go: () => g.k === 'lem' ? this.go('lemb') : g.items ? this.setState({ navOpen: s.navOpen === g.k ? null : g.k }) : this.t(g.l + ' fica nas telas já aprovadas.') }; });
+    const tabAct = s.sheet || (isDp && s.scr !== 'lemb') || s.scr === 'admissao' || s.scr === 'notas' || s.scr === 'lemb' ? 'mais' : s.scr === 'pessoa' ? 'pessoas' : 'inicio';
+    const tabs = [['inicio', 'Início', 'house'], ['pessoas', 'Pessoas', 'users'], ['ponto', 'Ponto', 'clock'], ['aus', 'Ausências', 'calendar'], ['mais', 'Mais', 'ellipsis']].map(([k, l, icon]) => ({ l, icon, cur: k === tabAct ? 'page' : undefined, fg: k === tabAct ? '#0B0B0C' : '#8A8A8F', dot: k === tabAct ? '#38B6FF' : 'transparent',
+      go: () => k === 'mais' ? this.setState({ sheet: true }) : k === 'pessoas' ? this.go('pessoa') : this.t(l + ' fica nas telas já aprovadas.') }));
+    const SI = (l, icon, k, adm) => ({ l, icon, admin: !!adm, bg: s.scr === k ? '#F4F4F2' : 'transparent', go: k ? go(k) : () => this.t(l + ' fica nas telas já aprovadas.') });
+    const sheetGroups = [
+      { t: 'Admissões', items: [SI('Visão geral', 'layout-dashboard'), SI('Todas as admissões', 'clipboard-list')] },
+      { t: 'Cadastros', items: [SI('Empresas', 'building-2')] },
+      { t: 'Tempo', items: [SI('Jornada', 'timer'), SI('Banco de horas', 'scale'), SI('Feriados', 'calendar-x')] },
+      ...(s.folhaOn ? [{ t: 'Folha', items: [SI('Competências', 'calendar-range')] }] : []),
+      ...(s.dpOn ? [{ t: 'DP', items: DPMENU.filter(m => admin || !m[3]).map(([k, l, icon, adm]) => SI(l, icon, k, adm)) }] : []),
+      { t: 'Avisos', items: [SI('Lembretes', 'bell-ring', 'lemb')] },
+    ];
+
+    // ---------- modais ----------
+    const F = s.f, E = s.ferr;
+    const setF = (k, mask) => ev => this.setState({ f: { ...F, [k]: mask ? mask(ev.target.value) : ev.target.value }, ferr: { ...E, [k]: '' }, merr: '' });
+    const pick = (k, v) => () => this.setState({ f: { ...F, [k]: v }, ferr: { ...E, [k]: '' }, merr: '' });
+    const fld = (id, l, kind, x) => { const err = E[id] || ''; const val = F[id] == null ? '' : F[id];
+      const base = { id: 'f-' + id, l, opt: false, health: false, max: 0, len: String(val).length, maxLen: 500, val, set: setF(id, x && x.mask), ph: '', im: 'text', hint: '', hintIcon: 'lock', err, bad: !!err, bd: err ? '2px solid #0B0B0C' : '1.5px solid #D6D6D2',
+        isText: kind === 'text', isArea: kind === 'area', isSelect: kind === 'select', isRadio: kind === 'radio', isFiles: kind === 'files', opts: [], ...(x || {}) };
+      if (base.max) base.maxLen = base.max;
+      if (kind === 'radio') base.opts = (x.opts || []).map(o => ({ l: o, on: val === o, ...chipStyle(val === o), go: pick(id, o) }));
+      if (kind === 'select') base.opts = (x.opts || []).map(o => typeof o === 'string' ? { v: o, l: o } : o);
+      return base; };
+    const pessoaOpts = PNAMES.map(n => ({ v: n, l: n + ' · ' + PEOPLE[n][2] + ' · ' + PEOPLE[n][3] }));
+    const dateX = { mask: md, ph: 'dd/mm/aaaa', im: 'numeric', maxLen: 10 };
+    const health = { health: true, hint: AJUDA, hintIcon: 'lock' };
+    const err = (k, m) => ({ [k]: m });
+    let md_ = null;
+    const cancel = B('Cancelar', 'secondary', () => this.close());
+    if (s.modal === 'afast') {
+      const conflict = F.p === 'Diego Martins';
+      md_ = { title: 'Novo afastamento', notices: conflict ? [notice('err', 'Este período cruza as férias de Diego Martins (09/12/2026 a 18/12/2026).', 'Ajuste as férias em Ausências antes de registrar o afastamento.')] : [],
+        fields: [fld('p', 'Pessoa e vínculo', 'select', { opts: pessoaOpts }), fld('esp', 'Espécie', 'radio', { opts: ['Auxílio-doença', 'Acidente de trabalho', 'Maternidade', 'Outra'], health: true }),
+          fld('ini', 'Início', 'text', dateX), fld('fim', 'Fim', 'text', { ...dateX, opt: true, hint: 'Sem fim, o afastamento fica em aberto.', hintIcon: 'info' }),
+          fld('obs', 'Observação', 'area', { opt: true, max: 300, ...health }),
+          fld('aus', 'Ausência já registrada', 'select', { opt: true, opts: [{ v: '', l: 'Nenhuma' }, { v: 'a1', l: 'Ausência de 15/12/2026 a 16/12/2026' }] })],
+        btns: [cancel, B('Registrar afastamento', 'primary', () => {
+          const a = pd(F.ini), b = F.fim ? pd(F.fim) : null; const e = {};
+          if (!a) e.ini = 'Informe a data de início.'; if (F.fim && !b) e.fim = 'Data inválida. Use dd/mm/aaaa.'; else if (a && b && b < a) e.fim = 'Fim anterior ao início.';
+          if (CLIN.test(F.obs || '')) e.obs = 'Observação com conteúdo clínico.';
+          if (Object.keys(e).length) return this.setState({ ferr: e });
+          if (F.p === 'Bruno Carvalho' || F.p === 'Isabela Rocha') return this.setState({ merr: 'Afastamento sobreposto.', merrD: F.p + ' já tem um afastamento aberto neste período.' });
+          this.close(); this.t('Afastamento registrado.'); })] };
+    } else if (s.modal === 'encerrar') {
+      md_ = { title: 'Encerrar afastamento', intro: 'Informe o último dia do afastamento.', fields: [fld('fim', 'Data de fim', 'text', dateX)],
+        btns: [cancel, B('Encerrar afastamento', 'dark', () => { const b = pd(F.fim); if (!b) return this.setState({ ferr: err('fim', 'Data inválida. Use dd/mm/aaaa.') }); if (b < new Date(2026, 11, 1)) return this.setState({ ferr: err('fim', 'Fim anterior ao início.') });
+          this.setState({ modal: null, afEnc: true, afFim: F.fim }); this.t('Afastamento encerrado.'); })] };
+    } else if (s.modal === 'prorr') {
+      md_ = { title: 'Registrar prorrogação', intro: 'O fim atual é ' + s.afFim + '. A prorrogação começa depois dele.', fields: [fld('ini', 'Novo início', 'text', dateX), fld('fim', 'Novo fim', 'text', dateX)],
+        btns: [cancel, B('Registrar prorrogação', 'primary', () => { const a = pd(F.ini), b = pd(F.fim), atual = pd(s.afFim); const e = {};
+          if (!a) e.ini = 'Data inválida. Use dd/mm/aaaa.'; if (!b) e.fim = 'Data inválida. Use dd/mm/aaaa.';
+          if (Object.keys(e).length) return this.setState({ ferr: e });
+          if (b < a) return this.setState({ ferr: err('fim', 'Fim anterior ao início.') });
+          if (a <= atual) return this.setState({ merr: 'Prorrogação começa antes do fim atual.', merrD: '' });
+          if (b <= atual) return this.setState({ merr: 'Prorrogação não avança o fim.', merrD: '' });
+          this.setState({ modal: null, prorr: [...s.prorr, { ini: F.ini, fim: F.fim }], afFim: F.fim }); this.t('Prorrogação registrada.'); })] };
+    } else if (s.modal === 'aso') {
+      const corr = !!s.mctx.corr;
+      md_ = { title: corr ? 'Corrigir ASO' : 'Registrar ASO', notices: corr ? [notice('info', 'O registro anterior fica guardado e marcado como corrigido.')] : [],
+        fields: [fld('p', 'Pessoa e vínculo', 'select', { opts: pessoaOpts }), fld('tipo', 'Tipo', 'radio', { opts: ['Admissional', 'Periódico', 'Retorno ao trabalho', 'Mudança de risco', 'Demissional'] }),
+          fld('data', 'Data de realização', 'text', dateX), fld('res', 'Resultado', 'radio', { opts: ['Apto', 'Inapto'], health: true }),
+          fld('em', 'Emissor', 'text', { max: 120, health: true, ph: 'Nome do médico e CRM', hint: 'Nome do médico e CRM, como estão no atestado.', hintIcon: 'info' }),
+          fld('obs', 'Observação', 'area', { opt: true, max: 300, ...health })],
+        btns: [cancel, B(corr ? 'Salvar correção' : 'Registrar ASO', 'primary', () => { const e = {};
+          if (!pd(F.data)) e.data = 'Data inválida. Use dd/mm/aaaa.'; if (!(F.em || '').trim()) e.em = 'Informe o emissor.'; if (CLIN.test(F.obs || '')) e.obs = 'Observação com conteúdo clínico.';
+          if (Object.keys(e).length) return this.setState({ ferr: e });
+          if (corr) { this.setState({ modal: null, sig: 'corr' }); this.t('ASO corrigido. O anterior ficou guardado.'); }
+          else { this.setState({ modal: null, novos: [...s.novos, { p: F.p, tipo: F.tipo, data: F.data, res: F.res }] }); this.t('ASO registrado.'); } })] };
+    } else if (s.modal === 'anexo') {
+      const FILES = [['aso-periodico-felipe.pdf', '412 KB', ''], ['scan-aso.pdf', '7,8 MB', 'Arquivo acima de 5 MB.'], ['aso.pdf', '0 KB', 'Arquivo vazio.'], ['aso.docx', '96 KB', 'Tipo de arquivo não aceito.']];
+      md_ = { title: 'Anexar arquivo', intro: 'PDF ou imagem, até 5 MB. O novo anexo substitui o atual.',
+        fields: [{ ...fld('file', 'Arquivo', 'files'), opts: FILES.map(([n, size, er]) => ({ l: n, size, ...chipStyle(false), bg: F.file === n ? '#F4F4F2' : '#FFFFFF', bd: F.file === n ? 'inset 0 0 0 2px #0B0B0C' : 'inset 0 0 0 1px #C9C9C5', go: () => this.setState({ f: { file: n }, merr: er, merrD: '' }) })) }],
+        btns: [cancel, B('Salvar anexo', 'primary', () => { if (!F.file) return this.setState({ merr: 'Escolha um arquivo.' }); if (s.merr) return; this.setState({ modal: null, anexo: true }); this.t('Anexo salvo.'); })] };
+    } else if (s.modal === 'assinar') {
+      const pgr = s.mctx.kind === 'pgr';
+      const raced = s.raced;
+      const sum = pgr ? [['Empresa', 'Padaria Trigo Bom Ltda.'], ['Cargo', 'Auxiliar de padeiro'], ['Grau de risco', 'Grau 3'], ['Agentes', raced ? 'Calor do forno, ruído das batedeiras e farinha em suspensão.' : 'Calor do forno e ruído das batedeiras.']]
+        : [['Pessoa', 'Felipe Souza'], ['Tipo', 'Periódico'], ['Data', '16/12/2025'], ['Resultado', 'Apto'], ['Emissor', raced ? 'Dra. Paula Menezes · CRM-SP 123457' : 'Dra. Paula Menezes · CRM-SP 123456']];
+      md_ = { title: pgr ? 'Assinar PGR' : 'Assinar ASO', intro: 'Ao assinar, você confirma que conferiu este conteúdo. Se ele mudar depois, a assinatura deixa de valer.',
+        summary: sum.map(([k, v], i) => ({ k, v, bt: i ? '1px solid #DEDEDA' : '0' })), fields: [],
+        btns: [cancel, B(raced ? 'Assinar versão atual' : 'Assinar', 'primary', () => {
+          if (s.sig === 'race' && !raced) return this.setState({ raced: true, merr: 'Conteúdo mudou desde a leitura.', merrD: 'O resumo acima foi atualizado. Confira antes de assinar.' });
+          this.setState({ modal: null, sig: 'ok' }); this.t(pgr ? 'PGR assinado.' : 'ASO assinado.'); })] };
+    } else if (s.modal === 'cat') {
+      md_ = { title: 'Registrar CAT', notices: [notice('info', VALIDA)],
+        fields: [fld('p', 'Pessoa e vínculo', 'select', { opts: pessoaOpts }), fld('dh', 'Data e hora da ocorrência', 'text', { mask: mdh, ph: 'dd/mm/aaaa hh:mm', im: 'numeric', maxLen: 16 }),
+          fld('tipo', 'Tipo', 'radio', { opts: ['Trabalho', 'Trajeto', 'Doença ocupacional'] }), fld('nat', 'Natureza', 'text', { max: 120, ...health }),
+          fld('af', 'Afastamento ligado', 'select', { opt: true, opts: [{ v: '', l: 'Nenhum' }, { v: 'b', l: 'Bruno Carvalho · 01/12/2026 a ' + s.afFim }, { v: 'i', l: 'Isabela Rocha · desde 05/12/2026' }] })],
+        btns: [cancel, B('Registrar CAT', 'primary', () => { const e = {};
+          if (!pdh(F.dh)) e.dh = 'Data e hora inválidas. Use dd/mm/aaaa hh:mm.'; if (!(F.nat || '').trim()) e.nat = 'Informe a natureza.'; else if (CLIN.test(F.nat)) e.nat = 'Natureza com conteúdo clínico.';
+          if (Object.keys(e).length) return this.setState({ ferr: e }); this.close(); this.t('CAT registrada.'); })] };
+    } else if (s.modal === 'enviada') {
+      md_ = { title: 'Marcar como enviada', intro: 'Isto só registra que você já enviou a CAT. O praxis.rh não envia a CAT ao governo.', summary: [{ k: 'Pessoa', v: s.mctx.n, bt: '0' }, { k: 'Data do registro', v: HOJE, bt: '1px solid #DEDEDA' }], fields: [],
+        btns: [cancel, B('Marcar como enviada', 'dark', () => { this.setState({ modal: null, catSent: { ...s.catSent, [s.mctx.k]: true } }); this.t('CAT marcada como enviada.'); })] };
+    } else if (s.modal === 'pgr') {
+      const edit = !!s.mctx.edit;
+      md_ = { title: edit ? 'Editar PGR' : 'Novo PGR', notices: edit ? [notice('info', 'Se este PGR já foi assinado, editar invalida a assinatura. Você poderá assinar de novo.')] : [],
+        fields: [fld('e', 'Empresa-cliente', 'select', { opts: ['Acme Pessoas Ltda', 'Padaria Trigo Bom Ltda.'] }), fld('c', 'Cargo', 'select', { opt: true, opts: ['Todos os cargos', 'Auxiliar de padeiro', 'Confeiteiro', 'Atendente', 'Estoquista'] }),
+          fld('g', 'Grau de risco', 'radio', { opts: ['1', '2', '3', '4'], health: true }), fld('ag', 'Agentes', 'area', { max: 300, ...health })],
+        btns: [cancel, B('Salvar PGR', 'primary', () => { if (!(F.ag || '').trim()) return this.setState({ ferr: err('ag', 'Informe os agentes.') }); if (CLIN.test(F.ag)) return this.setState({ ferr: err('ag', 'Agentes com conteúdo clínico.') });
+          this.setState({ modal: null, sig: edit && (s.sig === 'ok' || s.sig === 'inv') ? 'alt' : s.sig }); this.t('PGR salvo.'); })] };
+      md_.fields[2].opts = md_.fields[2].opts.map(o => ({ ...o, l: 'Grau ' + o.l }));
+    } else if (s.modal === 'ovr') {
+      md_ = { title: 'Nova alteração', notices: [notice('info', 'Uma alteração não se apaga nem se edita.', 'Ela vale a partir da data informada, sem mudar ASOs antigos.')],
+        fields: [fld('e', 'Empresa', 'select', { opts: ['Acme Pessoas Ltda', 'Padaria Trigo Bom Ltda.'] }), fld('r', 'Regra', 'radio', { opts: ['Periódico padrão', 'Periódico exposto'] }), fld('d', 'Vale a partir de', 'text', dateX)],
+        btns: [cancel, B('Registrar alteração', 'primary', () => { if (!pd(F.d)) return this.setState({ ferr: err('d', 'Data inválida. Use dd/mm/aaaa.') });
+          if (s.ovr.some(o => o.e === F.e && o.r === F.r)) return this.setState({ merr: 'Override já existente.', merrD: 'Esta empresa já usa esta regra.' });
+          this.setState({ modal: null, ovr: [...s.ovr, { e: F.e, r: F.r, d: F.d }] }); this.t('Alteração registrada.'); })] };
+    }
+    if (md_) md_ = { intro: '', notices: [], summary: null, fields: [], ...md_, err: s.merr, errD: s.merrD };
+
+    // ---------- estado de erro ----------
+    const errT = { t: cur.errT || 'Não foi possível carregar esta página.', d: cur.errT ? 'Confira o link ou volte para a lista.' : 'A conexão falhou ou o servidor não respondeu.' };
+    const ctl = [
+      { l: 'Tela', chips: [['desk', 'Desktop'], ['mob', 'Celular']].map(([k, l]) => ({ l, ...ctlChip(s.dev === k), go: () => this.setState({ dev: k, sheet: false, navOpen: null }) })) },
+      { l: 'Estado', chips: [['ok', 'Normal'], ['load', 'Carregando'], ['empty', 'Vazio'], ['err', 'Erro']].map(([k, l]) => ({ l, ...ctlChip(s.est === k), go: () => this.setState({ est: k, modal: null }) })) },
+      { l: 'Perfil', chips: [['admin', 'Administrador'], ['analista', 'Analista']].map(([k, l]) => ({ l, ...ctlChip(s.perfil === k), go: () => this.setState({ perfil: k, modal: null, navOpen: null }) })) },
+      ...(s.scr === 'asoDet' || s.scr === 'pgrDet' ? [{ l: 'Assinatura', chips: [['ok', 'Íntegra'], ['none', 'Sem'], ['alt', 'Alterada'], ['inv', 'Selo inválido'], ['race', 'Muda ao assinar'], ...(s.scr === 'asoDet' ? [['corr', 'Corrigido']] : [])].map(([k, l]) => ({ l, ...ctlChip(s.sig === k), go: () => this.setState({ sig: k, modal: null }) })) }] : []),
+      { l: 'Módulos', chips: [['dp', 'DP'], ['folha', 'Folha']].map(([k, l]) => { const on = k === 'dp' ? s.dpOn : s.folhaOn; return { l: l + (on ? ' ligado' : ' desligado'), ...ctlChip(on), go: () => this.setState(k === 'dp' ? { dpOn: !s.dpOn, navOpen: null } : { folhaOn: !s.folhaOn, navOpen: null }) }; }) },
+    ];
+
+    return {
+      desk: !mob, mob, perfilNome: admin ? 'Administrador' : 'Analista',
+      pageBg: mob ? '#E6E6E2' : '#F4F4F2', outerPad: mob ? '24px 16px 170px' : '0 0 170px', fw: mob ? '390px' : '100%', fh: mob ? '844px' : 'auto', fr: mob ? '44px' : '0', fo: mob ? 'hidden' : 'visible',
+      fsh: mob ? '0 0 0 10px #0B0B0C, 0 30px 60px rgba(11,11,12,.2)' : 'none', scrollY: mob ? 'auto' : 'visible',
+      heroPad: mob ? '18px 20px 0' : '28px 40px 0', heroFs: mob ? '44px' : '76px', statFs: mob ? '30px' : '40px', heroTail: hero.tabs.length ? '0px' : (mob ? '14px' : '24px'),
+      bodyPad: mob ? '20px 20px 110px' : '28px 40px 40px', cardPad: mob ? '24px 20px' : '40px', bigFs: mob ? '30px' : '44px', secFs: mob ? '28px' : '34px',
+      nav, tabs, sheet: s.sheet, sheetGroups, closeSheet: () => this.setState({ sheet: false }), stop: ev => ev.stopPropagation(),
+      hero, hasStats: hero.stats.length > 0 && s.est !== 'load' && !denied && !showOff, hasTabs: hero.tabs.length > 0 && !denied && !showOff,
+      isLoading: s.est === 'load', isError: s.est === 'err' && !denied, isDenied: denied && s.est !== 'err', deniedT: cur.deniedT || '', showBody: (s.est === 'ok' || s.est === 'empty') && !denied,
+      skel: [1, 2, 3], errT, retry: () => { this.setState({ est: 'load' }); setTimeout(() => this.setState({ est: 'ok' }), 900); },
+      sections,
+      hasModal: !!md_, md: md_ || { title: '', intro: '', notices: [], summary: null, fields: [], btns: [], err: '', errD: '' },
+      mPos: mob ? 'absolute' : 'fixed', mAlign: mob ? 'flex-end' : 'center', mW: mob ? '100%' : 'min(600px, calc(100% - 32px))', mR: mob ? '24px 24px 0 0' : '24px',
+      closeModal: () => this.close(),
+      hasToast: !!s.toast, toast: s.toast, toastB: mob ? '96px' : '130px',
+      scrChips: __K(SCR).map(([k, l]) => ({ l, ...ctlChip(s.scr === k), go: () => this.go(k) })),
+      ctl,
+    };
+  }
+}
+return Component;
+})(__LOC);
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const q = (typeof window !== 'undefined') ? new URLSearchParams(window.location.search) : null;
+    const t = q && q.get('tela');
+    this.perfil = q && q.get('perfil');
+    const it = ITEMS.find(x => x.id === t) || ITEMS[0];
+    this.state = { cur: it.id, open: false, n: 0 };
+    this.sub = this.make(it);
+  }
+  make(it) {
+    __SEARCH = '?' + (it.tela ? 'tela=' + encodeURIComponent(it.tela) + '&' : '') + (this.perfil ? 'perfil=' + encodeURIComponent(this.perfil) : '');
+    const C = SRC[it.src];
+    const sub = new C(this.props);
+    const self = this;
+    sub.__host = {
+      __setLogicState(u, cb) { const prev = sub.state; const patch = typeof u === 'function' ? u(prev) : u; sub.state = { ...prev, ...patch }; self.bump(cb); },
+      forceUpdate(cb) { self.bump(cb); },
+    };
+    sub.__src = it.src;
+    return sub;
+  }
+  bump(cb) { this.setState(s => ({ n: s.n + 1 }), cb); }
+  pick(id) {
+    const it = ITEMS.find(x => x.id === id); if (!it) return;
+    try { this.sub.componentWillUnmount(); } catch (e) {}
+    this.sub = this.make(it);
+    this.setState({ cur: id, open: false }, () => { try { this.sub.componentDidMount(); } catch (e) { console.error(e); } window.scrollTo(0, 0); });
+  }
+  componentDidMount() { try { this.sub.componentDidMount(); } catch (e) { console.error(e); } }
+  componentDidUpdate(pp) { try { this.sub.componentDidUpdate(pp); } catch (e) { console.error(e); } }
+  componentWillUnmount() { try { this.sub.componentWillUnmount(); } catch (e) {} }
+  renderVals() {
+    const s = this.state, src = this.sub.__src;
+    const on = {}; const v = { on };
+    for (const k of Object.keys(SRC)) { on[k] = k === src; v[k] = {}; }
+    v[src] = this.sub.renderVals();
+    const cur = ITEMS.find(x => x.id === s.cur);
+    v.pk = {
+      open: s.open, exp: String(s.open), cur: cur.label,
+      toggle: () => this.setState({ open: !s.open }),
+      items: ITEMS.map(x => ({ label: x.label, origem: x.origem, cur: x.id === s.cur ? 'true' : undefined, bg: x.id === s.cur ? '#F4F4F2' : 'transparent', go: () => this.pick(x.id) })),
+    };
+    return v;
+  }
+}
+</script>
+</body>
+</html>

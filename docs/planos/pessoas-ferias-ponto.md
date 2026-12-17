@@ -1,17 +1,13 @@
 # Pessoas, Férias e Ponto
 
-Detalhe: `docs/CONTRATO-PESSOAS.md`, `docs/CONTRATO-FERIAS.md`, `docs/CONTRATO-PEDIDOS-AUSENCIA.md`, `docs/CONTRATO-PONTO.md`, `docs/CONTRATO-INDICADORES*.md`, `docs/CONTRATO-PAINEL-INICIO.md`, `docs/CONTRATO-R3-BUSCA.md`.
+Índice: [PLANOS.md](../PLANOS.md). Estado em 2026-12-17.
 
-## Pronto
-- Pessoas e vínculos (inclui aviso prévio, conector 8a), busca e painel.
-- Férias e ausências: lançamento, pedidos (aprovar, recusar, desfazer), saldos, calendário, resumo.
-- Ponto: registro manual interno, banco de horas gerencial, jornada, feriados, pendências. **Não é REP.**
-- Indicadores e painel de Início.
+Detalhe: `docs/CONTRATO-PESSOAS.md`, `CONTRATO-FERIAS.md`, `CONTRATO-PEDIDOS-AUSENCIA.md`, `CONTRATO-PONTO.md`, `CONTRATO-INDICADORES*.md`, `CONTRATO-PAINEL-INICIO.md`, `CONTRATO-R3-BUSCA.md`.
 
-## Pronto na develop (fora de produção)
-- **Perfil 360** (conector 15): backend integrado na develop (`GET /pessoas/:id/panorama`, merge `388bec8`), fora de produção, sem tela.
-- **Registro por exceção** (caminho C da pesquisa 671, merge `d5722cd`): config por empresa (`GET/PUT /ponto/excecao/:empresaId`, só ADMIN) com gate de 20 ativos ao ativar e em toda leitura, declaração do acordo que autoriza obrigatória, espelho do mês (`.../dias?mes=`) com dias rotulados (presumido/feriado/descanso/afastamento/ausência/marcado) e pendências que respeitam a presunção. Backend; sem tela.
+**Pronto (produção):** pessoas e vínculos (inclui aviso prévio, conector 8a), busca e painel; férias e ausências (lançamento, pedidos, saldos, calendário, resumo); ponto (registro manual interno, banco de horas gerencial, jornada, feriados, pendências; **não é REP**); indicadores e painel de Início.
 
-## Aberto
-- Ponto batido pelo colaborador (caminhos A/B da pesquisa 671): **bloqueado até validação jurídica** (Portaria MTP 671/2021). O texto foi conferido em 2026-12-16 (`docs/pesquisas/2026-12-16-portaria-671-2021-ponto-colaborador.md`): o caminho C (registro por exceção, CLT 74 § 4º, até 20 empregados) saiu do papel e está na develop; REP-P completo (INPI/atestado técnico/certificado ICP-Brasil A1 por estabelecimento/livro-razão imutável) e REP-A (condicionado a CCT vigente) seguem sendo produto novo — a escolha, e se a Praxis assume o Atestado do art. 89, é do dono com o advogado, não do código.
-- Portal do colaborador (ver `usuarios-e-acesso.md` e `backlog-produto.md`).
+**Pronto na develop:** Perfil 360 (conector 15; `GET /pessoas/:id/panorama`) com tela (vínculos, documentos, perfil fiscal e panorama, etapa 3 do front); registro por exceção, caminho C da pesquisa 671 (`GET/PUT /ponto/excecao/:empresaId`, só ADMIN, gate de 20 ativos, espelho do mês), só backend — **o front dessa tela ainda não existe e está anotado em [`docs/FRONT-PENDENTE-PESSOAS-FERIAS-PONTO.md`](../FRONT-PENDENTE-PESSOAS-FERIAS-PONTO.md)**; Ponto com a visão "como a folha vê" e reflexo de ausências (etapa 4 do front).
+
+**Aberto:** ponto batido pelo colaborador (caminhos A/B da pesquisa 671), **bloqueado até validação jurídica** da Portaria MTP 671/2021. Texto conferido em 2026-12-16 (`docs/pesquisas/2026-12-16-portaria-671-2021-ponto-colaborador.md`): REP-P completo (INPI, atestado técnico, certificado ICP-Brasil A1 por estabelecimento, livro-razão imutável) e REP-A (condicionado a CCT vigente) seguem sendo produto novo; a escolha, e se a Praxis assume o Atestado do art. 89, é do dono com o advogado. Portal do colaborador (ver [usuarios-e-acesso.md](usuarios-e-acesso.md) e [backlog-produto.md](backlog-produto.md)).
+
+**Decisão do dono em aberto:** saldo do Ponto refletir o aviso prévio.

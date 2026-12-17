@@ -13,7 +13,21 @@ import {
 import { TelaSemAcesso } from './funcionalidades/auth/apresentacao/tela-sem-acesso/tela-sem-acesso';
 import { TelaLogin } from './funcionalidades/auth/apresentacao/tela-login/tela-login';
 
-import { capturarTokenDoLink } from './funcionalidades/candidato/apresentacao/guarda-token';
+import {
+  capturarTokenDoLink,
+  capturarTokenEm,
+} from './funcionalidades/candidato/apresentacao/guarda-token';
+
+const capturarTokenDoConvite = capturarTokenEm('/convite');
+
+const carregarTelaUsuarios = () =>
+  import('./funcionalidades/usuarios/apresentacao/tela-usuarios/tela-usuarios').then(
+    (modulo) => modulo.TelaUsuarios,
+  );
+const carregarTelaConvite = () =>
+  import('./funcionalidades/convite/apresentacao/tela-convite/tela-convite').then(
+    (modulo) => modulo.TelaConvite,
+  );
 
 // Telas novas da etapa 3 carregam sob demanda: o bundle inicial já está perto do orçamento.
 const carregarTelaPonto = () =>
@@ -103,6 +117,13 @@ export const routes: Routes = [
     loadComponent: carregarTelaCandidato,
   },
   { path: 'admissao', loadComponent: carregarTelaCandidato },
+  // Convite também fora da moldura e sem sessão; o token sai da URL do mesmo jeito.
+  {
+    path: 'convite/:token',
+    canActivate: [capturarTokenDoConvite],
+    loadComponent: carregarTelaConvite,
+  },
+  { path: 'convite', loadComponent: carregarTelaConvite },
   {
     path: '',
     component: Moldura,
@@ -213,6 +234,11 @@ export const routes: Routes = [
       },
       // Lembretes não depende de módulo: vale para qualquer escritório.
       { path: 'lembretes', loadComponent: carregarTelaLembretes },
+      {
+        path: 'usuarios',
+        canActivate: [exigeAdmin],
+        loadComponent: carregarTelaUsuarios,
+      },
       { path: 'sem-acesso', component: TelaSemAcesso },
       {
         path: 'empresas',
@@ -220,6 +246,13 @@ export const routes: Routes = [
         children: [
           { path: '', component: TelaListaEmpresas },
           { path: ':id/modelo', component: TelaModeloEmpresa },
+          {
+            path: ':id/perfil-fiscal',
+            loadComponent: () =>
+              import('./funcionalidades/empresas/apresentacao/tela-perfil-fiscal-empresa/tela-perfil-fiscal-empresa').then(
+                (m) => m.TelaPerfilFiscalEmpresa,
+              ),
+          },
         ],
       },
     ],

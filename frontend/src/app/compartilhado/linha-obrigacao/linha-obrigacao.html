@@ -1,0 +1,14 @@
+<div class="texto">
+  <p class="rotulo">{{ rotulo() }}</p>
+  <p class="prazo">Vence em {{ diaVencimento() }}{{ notaAntecipado() }}</p>
+</div>
+<div class="coluna">
+  <span class="cabecalho">Vencimento</span>
+  <span class="data">{{ vencimentoBr() }}</span>
+  @if (diaOriginal()) {
+    <span class="era">era {{ diaOriginal() }}</span>
+  }
+</div>
+<div class="selo">
+  <ng-content />
+</div>

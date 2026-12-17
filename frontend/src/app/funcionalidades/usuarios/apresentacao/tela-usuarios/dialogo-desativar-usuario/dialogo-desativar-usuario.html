@@ -1,0 +1,25 @@
+<prax-dialogo-modal
+  titulo="Desativar usuário"
+  [bloqueado]="ocupado()"
+  (fechar)="fechar.emit()"
+>
+  <p class="texto">
+    {{ nome() }} perde o acesso ao praxis.rh. Esta tela não reativa usuários.
+  </p>
+  @if (erro(); as texto) {
+    <p class="aviso" role="alert">{{ texto }}</p>
+  }
+  <div class="acoes">
+    <button type="button" class="secundario" (click)="fechar.emit()">
+      Voltar
+    </button>
+    <button
+      type="button"
+      class="primario"
+      [disabled]="ocupado()"
+      (click)="confirmar.emit()"
+    >
+      {{ ocupado() ? 'Desativando…' : 'Desativar' }}
+    </button>
+  </div>
+</prax-dialogo-modal>

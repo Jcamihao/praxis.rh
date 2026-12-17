@@ -44,6 +44,7 @@ import {
 import { tratamentoDe } from './regras/verbas';
 import {
   feriasDoVinculo,
+  lerOrigens,
   origensDaVerba,
   type AusenciaDeOrigem,
   type OrigemVerba,
@@ -275,6 +276,7 @@ export class CalculoService {
             valor: true,
             base: true,
             tratamento: true,
+            origens: true,
           },
         },
       },
@@ -283,9 +285,13 @@ export class CalculoService {
     return {
       competenciaId: competencia.id,
       estado: competencia.estado,
-      linhas: gravadas.map(({ vinculo, ...linha }) => ({
+      linhas: gravadas.map(({ vinculo, verbas, ...linha }) => ({
         ...linha,
         avisos: linha.avisos as string[],
+        verbas: verbas.map((verba) => ({
+          ...verba,
+          origens: lerOrigens(verba.origens),
+        })),
         pessoa: {
           nome: this.pessoas.decifrarNome(
             ator.escritorioId,

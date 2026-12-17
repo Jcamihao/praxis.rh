@@ -44,14 +44,25 @@
       >
         Voltar
       </button>
-      <button
-        type="button"
-        class="primario"
-        [disabled]="ocupado()"
-        (click)="confirmar.emit()"
-      >
-        Apagar lembrete
-      </button>
+      @if (virarConcluir()) {
+        <button
+          type="button"
+          class="azul"
+          [disabled]="ocupado()"
+          (click)="concluir.emit()"
+        >
+          Marcar como concluído
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="primario"
+          [disabled]="ocupado()"
+          (click)="confirmar.emit()"
+        >
+          Apagar lembrete
+        </button>
+      }
     </div>
   </prax-dialogo-modal>
 }

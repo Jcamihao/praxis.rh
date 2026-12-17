@@ -2,9 +2,10 @@ import type {
   AjustePonto,
   Batidas,
   BancoEquipe,
+  ExclusaoMarcacao,
   FeriadoPonto,
   JornadaPonto,
-  MarcacaoPonto,
+  MarcacaoGravada,
   MesPonto,
   PendenciaPonto,
   PontoHoje,
@@ -20,8 +21,11 @@ export abstract class RepositorioPonto {
     vinculoId: string,
     dia: string,
     batidas: Batidas & { observacao?: string; ajustada?: boolean },
-  ): Promise<MarcacaoPonto>;
-  abstract desfazerMarcacao(vinculoId: string, dia: string): Promise<void>;
+  ): Promise<MarcacaoGravada>;
+  abstract desfazerMarcacao(
+    vinculoId: string,
+    dia: string,
+  ): Promise<ExclusaoMarcacao>;
   abstract mes(vinculoId: string, mes: string): Promise<MesPonto>;
   abstract jornada(vinculoId: string): Promise<JornadaPonto>;
   abstract salvarJornada(
