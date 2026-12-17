@@ -3,11 +3,11 @@
 Detalhe: plano aprovado `docs/superpowers/plans/2026-12-11-contas-usuarios-primeiro-acesso.md` e spec `docs/superpowers/specs/2026-12-15-usuarios-e-backlog-design.md` (decisões, matriz, críticas aceitas).
 
 ## Estado
-Existem só ADMIN e ANALISTA. Não há rota de usuário pelo ADMIN, reset de senha nem ligação usuário-vínculo. **Pronto na develop (local, sem push):** fatia 1a (convite por link de 72 h, `POST /publico/convite/aceitar`, `escritorio:criar` sem senha) e fatia 1b (Starter Pack = PESSOAS+ADMISSAO+FERIAS+PONTO na criação, `--extras FOLHA,DP`, comando `escritorio:modulo` para ligar e desligar módulo). Falta: e-mail do convite e reenvio, usuários pelo ADMIN, módulos por usuário, padrão negar, telas e teste de 14 dias.
+Existem só ADMIN e ANALISTA. Não há rota de usuário pelo ADMIN, reset de senha nem ligação usuário-vínculo. **Pronto na develop (local, sem push):** fatia 1a (convite por link de 72 h, `POST /publico/convite/aceitar`, `escritorio:criar` sem senha) e fatia 1b (Starter Pack = PESSOAS+ADMISSAO+FERIAS+PONTO na criação, `--extras FOLHA,DP`, comando `escritorio:modulo` para ligar e desligar módulo). e fatia 2 (e-mail direto do convite, `POST /convites/:usuarioId/reenviar`, `escritorio:criar --enviar`, `escritorio:convite`). Falta: usuários pelo ADMIN, módulos por usuário, padrão negar, telas e teste de 14 dias.
 
 ## Aberto (ordem sugerida; item de segurança, sempre com revisor)
 1. ~~Conta pelo terminal~~ (pronto, fatias 1a e 1b); falta o **teste de 14 dias** (etapa 5 do plano de 11/12).
-2. ~~Convite por link de uso único~~: pronto o convite e o aceite; falta o **e-mail do convite com reenvio** (fatia 2).
+2. ~~Convite por link de uso único~~: pronto o convite e o aceite; e-mail do convite e reenvio prontos (fatia 2, limite de 3 por hora por usuário).
 3. Usuários pelo ADMIN: listar, criar, desativar, trocar papel; nunca desativar ou rebaixar o último ADMIN; auditoria; identidade sempre do token.
 4. **Módulos por usuário** (`UsuarioModulo`) e **padrão negar** (rota sem `@Papeis` = nega).
 5. Telas de usuários e de confirmação.
