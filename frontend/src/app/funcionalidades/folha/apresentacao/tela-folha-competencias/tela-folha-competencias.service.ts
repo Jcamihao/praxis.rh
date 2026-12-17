@@ -98,13 +98,15 @@ export class TelaFolhaCompetenciasService {
       ).length,
   );
 
-  async iniciar(): Promise<void> {
+  /** `empresaClienteId` vem da consulta (link "Folha por empresa" do Início); sem ela ou sem match, a primeira empresa. */
+  async iniciar(empresaClienteId?: string | null): Promise<void> {
     this.carregando.set(true);
     this.erro.set(null);
     try {
       const empresas = await this.listarEmpresas.executar();
       this.empresas.set(empresas);
-      this.empresaId.set(empresas[0]?.id ?? null);
+      const alvo = empresas.find((e) => e.id === empresaClienteId);
+      this.empresaId.set(alvo?.id ?? empresas[0]?.id ?? null);
       await this.carregarCompetencias();
     } catch (falha) {
       this.erro.set(

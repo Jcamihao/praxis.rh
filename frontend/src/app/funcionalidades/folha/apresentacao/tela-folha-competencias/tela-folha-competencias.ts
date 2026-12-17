@@ -4,6 +4,7 @@ import {
   computed,
   inject,
 } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { AvisoErro } from '../../../../compartilhado/aviso-erro/aviso-erro';
 import { Icone } from '../../../../compartilhado/icone/icone';
 import { DialogoNovaCompetencia } from './dialogo-nova-competencia/dialogo-nova-competencia';
@@ -59,7 +60,10 @@ export class TelaFolhaCompetencias {
   });
 
   constructor() {
-    void this.servico.iniciar();
+    const preferida = inject(ActivatedRoute).snapshot.queryParamMap.get(
+      'empresaClienteId',
+    );
+    void this.servico.iniciar(preferida);
   }
 
   protected escolherEmpresa(evento: Event): void {

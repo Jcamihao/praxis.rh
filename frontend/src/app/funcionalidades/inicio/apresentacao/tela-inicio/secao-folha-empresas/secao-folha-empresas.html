@@ -32,6 +32,7 @@
             <a
               class="acao"
               routerLink="/folha"
+              [queryParams]="{ empresaClienteId: linha.chave }"
               [attr.aria-label]="'Criar a competência de ' + linha.nome"
               >Criar</a
             >
@@ -39,6 +40,7 @@
             <a
               class="acao"
               routerLink="/folha"
+              [queryParams]="{ empresaClienteId: linha.chave }"
               [attr.aria-label]="'Abrir a folha de ' + linha.nome"
               >Abrir</a
             >
