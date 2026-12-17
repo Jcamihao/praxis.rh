@@ -23,6 +23,7 @@
     "test:scan": "node --test scripts/scan-segredos.test.mjs",
     "chave:gerar": "node scripts/gerar-chave.mjs",
     "escritorio:criar": "node dist/ferramentas/criar-escritorio.js",
+    "escritorio:modulo": "node dist/ferramentas/modulo-escritorio.js",
     "armazenamento:limpar-orfaos": "node dist/ferramentas/limpar-orfaos.js"
   },
   "dependencies": {

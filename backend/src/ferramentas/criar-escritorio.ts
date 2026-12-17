@@ -7,7 +7,12 @@ import { validarSenha } from '../auth/politica-senha';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { EMAIL_FORMATO, normalizarEmail } from '../comum/validacao';
 import { type ConviteEmitido, gravarConvite } from '../convite/grava-convite';
-import { MODULOS_NA_CRIACAO } from '../modulos/modulos.service';
+import {
+  EXTRAS,
+  type Extra,
+  MODULOS_NA_CRIACAO,
+  type Modulo,
+} from '../modulos/modulos.service';
 
 export type EntradaEscritorio = {
   nome: string;
@@ -20,27 +25,49 @@ export type EntradaEscritorio = {
 export type EntradaComConvite = Omit<
   EntradaEscritorio,
   'senha' | 'escritorioId'
->;
+> & { extras?: readonly Extra[] };
 export type EscritorioCriado = { escritorioId: string; usuarioId: string };
-export type EscritorioComConvite = EscritorioCriado & ConviteEmitido;
+export type EscritorioComConvite = EscritorioCriado &
+  ConviteEmitido & { modulos: readonly Modulo[] };
 
 // Erro de uso (argumento ou variavel faltando). A mensagem cita so o NOME, nunca um valor.
 export class ErroDeUso extends Error {}
 
 const USO =
-  'uso: npm run escritorio:criar -- --nome "<nome>" --email "<email>" --nome-admin "<nome>"';
+  'uso: npm run escritorio:criar -- --nome "<nome>" --email "<email>" --nome-admin "<nome>" [--extras "FOLHA,DP"]';
 const CAMPOS = {
   '--nome': 'nome',
   '--email': 'email',
   '--nome-admin': 'nomeAdmin',
+  '--extras': 'extras',
 } as const;
+
+const isExtra = (valor: string): valor is Extra =>
+  (EXTRAS as readonly string[]).includes(valor);
+
+// Lista separada por virgula, sem duplicata. Vazio = nenhum extra. Nunca ecoa o valor digitado.
+export function lerExtras(texto: string | undefined): Extra[] {
+  if (texto === undefined || texto.trim() === '') return [];
+  const extras: Extra[] = [];
+  for (const item of texto.split(',').map((p) => p.trim().toUpperCase())) {
+    if (!isExtra(item)) throw new ErroDeUso('extra invalido: use FOLHA ou DP');
+    if (!extras.includes(item)) extras.push(item);
+  }
+  return extras;
+}
+
+// Starter Pack sempre, mais os extras pedidos (sem duplicata: o Starter nunca repete).
+export const modulosDaCriacao = (extras: readonly Extra[]): Modulo[] => [
+  ...MODULOS_NA_CRIACAO,
+  ...extras,
+];
 
 const auditoria = new AuditoriaService();
 
 // Argumentos so com os tres campos. Senha nunca passa por aqui (ficaria no historico do shell).
 export function lerArgumentos(
   argv: string[],
-): Omit<EntradaEscritorio, 'senha' | 'escritorioId'> {
+): Omit<EntradaEscritorio, 'senha' | 'escritorioId'> & { extras: Extra[] } {
   const valores = new Map<string, string>();
   for (let i = 0; i < argv.length; i += 2) {
     const campo = CAMPOS[argv[i] as keyof typeof CAMPOS];
@@ -54,7 +81,7 @@ export function lerArgumentos(
   const email = valores.get('email');
   const nomeAdmin = valores.get('nomeAdmin');
   if (!nome || !email || !nomeAdmin) throw new ErroDeUso(USO);
-  return { nome, email, nomeAdmin };
+  return { nome, email, nomeAdmin, extras: lerExtras(valores.get('extras')) };
 }
 
 // Usos: teste e seed (com senha definida pelo chamador). O terminal de producao usa criarEscritorioComConvite.
@@ -77,6 +104,7 @@ export async function criarEscritorio(
       email,
       senhaHash,
       ativo: true,
+      modulos: MODULOS_NA_CRIACAO,
     }),
   );
   return { escritorioId, usuarioId };
@@ -92,6 +120,7 @@ export async function criarEscritorioComConvite(
   const senhaHash = await senhaInutilizavel();
   const escritorioId = randomUUID();
   const usuarioId = randomUUID();
+  const modulos = modulosDaCriacao(entrada.extras ?? []);
   return prisma.$transaction(async (tx) => {
     await gravarNovoEscritorio(tx, {
       escritorioId,
@@ -101,13 +130,14 @@ export async function criarEscritorioComConvite(
       email,
       senhaHash,
       ativo: false,
+      modulos,
     });
     const convite = await gravarConvite(
       tx,
       { escritorioId, usuarioId },
       new Date(),
     );
-    return { escritorioId, usuarioId, ...convite };
+    return { escritorioId, usuarioId, modulos, ...convite };
   });
 }
 
@@ -133,6 +163,7 @@ type DadosNovos = {
   email: string;
   senhaHash: string;
   ativo: boolean;
+  modulos: readonly Modulo[];
 };
 
 async function gravarNovoEscritorio(
@@ -154,7 +185,7 @@ async function gravarNovoEscritorio(
     },
   });
   await tx.moduloEscritorio.createMany({
-    data: MODULOS_NA_CRIACAO.map((modulo) => ({
+    data: dados.modulos.map((modulo) => ({
       escritorioId,
       modulo,
       ativo: true,
@@ -198,6 +229,7 @@ export const formatarSaida = (
 ): string =>
   [
     `escritorioId=${criado.escritorioId} usuarioId=${criado.usuarioId}`,
+    `modulos=${criado.modulos.join(',')}`,
     `convite=${linkDoConvite(criado.token, urlApp)}`,
     `expira em ${criado.expiraEm.toISOString()}`,
   ].join('\n');

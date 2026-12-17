@@ -9,6 +9,8 @@ import {
   executar,
   formatarSaida,
   lerArgumentos,
+  lerExtras,
+  modulosDaCriacao,
 } from './criar-escritorio';
 
 const SENHA = 'cavalo-azul-7-mesa';
@@ -53,7 +55,50 @@ describe('lerArgumentos', () => {
       nome: 'Escritorio Teste',
       email: 'Ana@Escritorio.com ',
       nomeAdmin: 'Ana Teste',
+      extras: [],
     });
+  });
+
+  it('le --extras opcional, em maiusculas, sem duplicata', () => {
+    expect(
+      lerArgumentos([...ARGS, '--extras', 'folha,DP,FOLHA']).extras,
+    ).toEqual(['FOLHA', 'DP']);
+  });
+
+  it('--extras vazio = nenhum extra', () => {
+    expect(lerArgumentos([...ARGS, '--extras', '']).extras).toEqual([]);
+  });
+
+  it('extra invalido, inclusive modulo do Starter: erro sem ecoar o valor', () => {
+    const erro = (() => {
+      try {
+        lerArgumentos([...ARGS, '--extras', 'PONTO,segredo-x']);
+      } catch (e) {
+        return e;
+      }
+      return undefined;
+    })();
+    expect(erro).toBeInstanceOf(ErroDeUso);
+    expect(descreverErro(erro)).toBe('extra invalido: use FOLHA ou DP');
+    expect(descreverErro(erro)).not.toContain('segredo-x');
+    expect(() => lerExtras('PONTO')).toThrow(ErroDeUso);
+  });
+
+  it('modulos da criacao: Starter Pack mais os extras pedidos', () => {
+    expect(modulosDaCriacao([])).toEqual([
+      'PESSOAS',
+      'ADMISSAO',
+      'FERIAS',
+      'PONTO',
+    ]);
+    expect(modulosDaCriacao(['FOLHA', 'DP'])).toEqual([
+      'PESSOAS',
+      'ADMISSAO',
+      'FERIAS',
+      'PONTO',
+      'FOLHA',
+      'DP',
+    ]);
   });
 
   it('recusa campo faltando e flag desconhecida, inclusive --senha', () => {
@@ -103,10 +148,11 @@ describe('criarEscritorio (teste e seed, com senha)', () => {
     expect(usuario.senhaHash).not.toBe(SENHA);
     expect(await bcrypt.compare(SENHA, usuario.senhaHash as string)).toBe(true);
     expect(tx.moduloEscritorio.createMany).toHaveBeenCalledWith({
-      data: [
-        { escritorioId: criado.escritorioId, modulo: 'PESSOAS', ativo: true },
-        { escritorioId: criado.escritorioId, modulo: 'ADMISSAO', ativo: true },
-      ],
+      data: ['PESSOAS', 'ADMISSAO', 'FERIAS', 'PONTO'].map((modulo) => ({
+        escritorioId: criado.escritorioId,
+        modulo,
+        ativo: true,
+      })),
     });
     expect(tx.auditoria.create).toHaveBeenCalledTimes(1);
     expect(tx.auditoria.create).toHaveBeenCalledWith({
@@ -216,12 +262,14 @@ describe('criarEscritorioComConvite (terminal sem senha)', () => {
     const criado = {
       escritorioId: 'e1',
       usuarioId: 'u1',
+      modulos: ['PESSOAS', 'ADMISSAO', 'FERIAS', 'PONTO'] as const,
       token: 'tok-de-teste-com-vinte-chars',
       expiraEm: new Date('2026-12-19T12:00:00.000Z'),
     };
     const saida = formatarSaida(criado, 'https://app.exemplo.test/');
     expect(saida).toBe(
       'escritorioId=e1 usuarioId=u1\n' +
+        'modulos=PESSOAS,ADMISSAO,FERIAS,PONTO\n' +
         'convite=https://app.exemplo.test/convite/tok-de-teste-com-vinte-chars\n' +
         'expira em 2026-12-19T12:00:00.000Z',
     );
@@ -232,10 +280,34 @@ describe('criarEscritorioComConvite (terminal sem senha)', () => {
     const criado = {
       escritorioId: 'e1',
       usuarioId: 'u1',
+      modulos: [] as const,
       token: 'tok',
       expiraEm: new Date('2026-12-19T12:00:00.000Z'),
     };
     expect(formatarSaida(criado)).toContain('convite=/convite/tok\n');
+  });
+
+  it('com extras: liga Starter e extras na mesma transacao', async () => {
+    const { prisma, tx } = prismaFalso();
+    const criado = await criarEscritorioComConvite(
+      { ...entrada, extras: ['FOLHA', 'DP'] },
+      prisma,
+    );
+    expect(criado.modulos).toEqual([
+      'PESSOAS',
+      'ADMISSAO',
+      'FERIAS',
+      'PONTO',
+      'FOLHA',
+      'DP',
+    ]);
+    expect(tx.moduloEscritorio.createMany).toHaveBeenCalledTimes(1);
+    const chamada = (
+      tx.moduloEscritorio.createMany.mock.calls as unknown[][]
+    )[0][0] as {
+      data: { modulo: string }[];
+    };
+    expect(chamada.data.map((d) => d.modulo)).toEqual(criado.modulos);
   });
 
   it('e-mail invalido: erro de uso sem o valor digitado e sem abrir transacao', async () => {

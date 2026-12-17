@@ -1,5 +1,5 @@
 // Orquestra o praxis.rh a partir da raiz. Sem dependencias: so modulos do Node.
-// Comandos: setup, dev, migrate, db-reset, escritorio, semear, docker-up, env.
+// Comandos: setup, dev, migrate, db-reset, escritorio, modulo, semear, docker-up, env.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -118,8 +118,9 @@ async function criarEscritorio(args) {
   const nome = argumentoDe('--nome', args);
   const email = argumentoDe('--email', args);
   const nomeAdmin = argumentoDe('--nome-admin', args);
+  const extras = argumentoDe('--extras', args);
   if (!nome || !email || !nomeAdmin) {
-    falhar('uso: npm run escritorio:criar -- --nome "Escritorio" --email "admin@exemplo.com" --nome-admin "Nome"');
+    falhar('uso: npm run escritorio:criar -- --nome "Escritorio" --email "admin@exemplo.com" --nome-admin "Nome" [--extras "FOLHA,DP"]');
   }
   subirBanco();
   migrar(env);
@@ -127,10 +128,23 @@ async function criarEscritorio(args) {
     dizer('compilando o backend (necessario para o comando)...');
     rodar('npm', ['run', 'build'], { cwd: BACK });
   }
-  rodar('npm', ['run', 'escritorio:criar', '--', '--nome', nome, '--email', email, '--nome-admin', nomeAdmin], {
+  const opcionais = extras === undefined ? [] : ['--extras', extras];
+  rodar('npm', ['run', 'escritorio:criar', '--', '--nome', nome, '--email', email, '--nome-admin', nomeAdmin, ...opcionais], {
     cwd: BACK,
     env,
   });
+}
+
+// Liga ou desliga um modulo de escritorio existente. Sem senha: so o uuid e o modulo.
+async function escritorioModulo(args) {
+  const env = garantirEnv();
+  subirBanco();
+  migrar(env);
+  if (!existsSync(join(BACK, 'dist', 'ferramentas', 'modulo-escritorio.js'))) {
+    dizer('compilando o backend (necessario para o comando)...');
+    rodar('npm', ['run', 'build'], { cwd: BACK });
+  }
+  rodar('npm', ['run', 'escritorio:modulo', '--', ...args], { cwd: BACK, env });
 }
 
 function matarGrupo(filho) {
@@ -224,6 +238,9 @@ switch (comando) {
   case 'escritorio':
     await criarEscritorio(args);
     break;
+  case 'modulo':
+    await escritorioModulo(args);
+    break;
   case 'semear':
     await $semear(args);
     break;
@@ -245,5 +262,5 @@ switch (comando) {
     break;
   }
   default:
-    falhar('comandos: setup, dev, migrate, db-reset, escritorio, semear, docker-up, env');
+    falhar('comandos: setup, dev, migrate, db-reset, escritorio, modulo, semear, docker-up, env');
 }

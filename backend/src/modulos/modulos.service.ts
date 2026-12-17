@@ -14,8 +14,16 @@ export const MODULOS = [
 ] as const;
 export type Modulo = (typeof MODULOS)[number];
 
-// Ligados na criacao do escritorio. FERIAS fica de fora: o escritorio liga pelo ModulosService.
-export const MODULOS_NA_CRIACAO: readonly Modulo[] = ['PESSOAS', 'ADMISSAO'];
+// Starter Pack: ligado na criacao do escritorio, sempre junto (decisao do dono, 2026-12-11).
+export const MODULOS_NA_CRIACAO: readonly Modulo[] = [
+  'PESSOAS',
+  'ADMISSAO',
+  'FERIAS',
+  'PONTO',
+];
+// Extras: assinaturas separadas. So ligam com o Starter Pack ativo (regra no comando de modulo).
+export const EXTRAS = ['FOLHA', 'DP'] as const;
+export type Extra = (typeof EXTRAS)[number];
 
 // Dependencia: ADMISSAO e FERIAS so existem com PESSOAS. Para ligar ou desligar, a checagem vale nos dois sentidos.
 const DEPENDE_DE: Partial<Record<Modulo, Modulo>> = {
@@ -26,13 +34,17 @@ const DEPENDE_DE: Partial<Record<Modulo, Modulo>> = {
   DP: 'PESSOAS',
 };
 
-import { type Ator } from '../comum/ator';
+// Quem muda o modulo. usuarioId null = operacao de linha de comando (sem usuario logado).
+export type AtorDoModulo = { escritorioId: string; usuarioId: string | null };
 type Tx = Prisma.TransactionClient;
 
 // Trava por escritorio: liga e desliga do mesmo escritorio rodam em serie (senao, duas
 // transacoes podem checar a dependencia antes de qualquer uma gravar). Lock de transacao, sem
 // privilegio extra: some no COMMIT/ROLLBACK.
-async function travarEscritorio(tx: Tx, escritorioId: string): Promise<void> {
+export async function travarEscritorio(
+  tx: Tx,
+  escritorioId: string,
+): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${escritorioId}, 0))`;
 }
 
@@ -69,7 +81,7 @@ export class ModulosService {
     return linha?.ativo === true;
   }
 
-  async ligar(tx: Tx, ator: Ator, modulo: Modulo): Promise<void> {
+  async ligar(tx: Tx, ator: AtorDoModulo, modulo: Modulo): Promise<void> {
     validarModulo(modulo);
     await travarEscritorio(tx, ator.escritorioId);
     const dependencia = DEPENDE_DE[modulo];
@@ -82,7 +94,7 @@ export class ModulosService {
     await this.gravar(tx, ator, modulo, true);
   }
 
-  async desligar(tx: Tx, ator: Ator, modulo: Modulo): Promise<void> {
+  async desligar(tx: Tx, ator: AtorDoModulo, modulo: Modulo): Promise<void> {
     validarModulo(modulo);
     await travarEscritorio(tx, ator.escritorioId);
     // Quem depende deste modulo nao pode estar ligado: checa o sentido inverso da ligacao, para todos.
@@ -100,7 +112,12 @@ export class ModulosService {
   }
 
   // Nunca apaga a linha: desligar so muda ativo, o dado do escritorio continua. Upsert = idempotente.
-  private async gravar(tx: Tx, ator: Ator, modulo: Modulo, ativo: boolean) {
+  private async gravar(
+    tx: Tx,
+    ator: AtorDoModulo,
+    modulo: Modulo,
+    ativo: boolean,
+  ) {
     await tx.moduloEscritorio.upsert({
       where: {
         escritorioId_modulo: { escritorioId: ator.escritorioId, modulo },

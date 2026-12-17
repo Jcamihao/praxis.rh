@@ -54,6 +54,19 @@ npm run escritorio:criar -- --nome "Nome do escritorio" --email "admin@exemplo.c
 
 O comando mostra no terminal um link de convite de uso unico (valido por 72 horas). A pagina de aceite ainda nao existe no front (fatia 4): ate la o aceite e por `POST /publico/convite/aceitar` com o corpo `{token, senha}`. Se o e-mail ja existir, nada e criado.
 
+A criacao liga o Starter Pack (PESSOAS, ADMISSAO, FERIAS, PONTO). Os extras FOLHA e DP entram com `--extras "FOLHA,DP"` (ou so um deles) e exigem o Starter ligado.
+
+## Ligar ou desligar modulo
+
+Para escritorio ja existente, um modulo por chamada (sem senha, sem convite):
+
+```
+npm run escritorio:modulo -- --escritorio <uuid> --ligar FOLHA
+npm run escritorio:modulo -- --escritorio <uuid> --desligar FOLHA
+```
+
+Regras: extra so liga com o Starter completo; Starter nao desliga com extra ligado. A mudanca sai na auditoria sem usuario. Usa `DATABASE_URL_OWNER`.
+
 ## Rotas do R1
 
 O contrato completo (corpos, erros, DTOs) esta em `../docs/CONTRATO-R1.md`. Resumo:
