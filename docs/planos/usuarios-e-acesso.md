@@ -11,6 +11,8 @@ Existem só ADMIN e ANALISTA. Não há rota de usuário pelo ADMIN, reset de sen
 3. Usuários pelo ADMIN: listar, criar, desativar, trocar papel; nunca desativar ou rebaixar o último ADMIN; auditoria; identidade sempre do token.
 4. **Módulos por usuário** (`UsuarioModulo`) e **padrão negar** (rota sem `@Papeis` = nega).
 5. Telas de usuários e de confirmação.
+5b. **Reativar usuário desativado** (decisão do dono, 2026-12-17: entra numa fatia futura): hoje o e-mail é único no sistema e o desativado não volta; reativar deve emitir convite novo (nova senha), não reaproveitar a senha antiga, e auditar.
+5c. Dividir a fatia 3 em 3a (usuários pelo ADMIN e estados pendente/desativado), 3b (módulos por usuário) e 3c (padrão negar e matriz de rotas).
 6. **GESTOR** (vê a equipe completa pela cadeia `gestorVinculoId`, com Perfil 360, sem salário, banco e saúde) e **COLABORADOR** (`Usuario.vinculoId` único; portal "Meu RH", rotas `/meu/*`) na fase 2.
 
 ## Matriz ADMIN x ANALISTA (aprovada)
