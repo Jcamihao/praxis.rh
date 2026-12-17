@@ -16,7 +16,7 @@ export type DadosEnvioConvite = {
 };
 
 // Falha de renderizacao cai para o texto puro (o envio nunca some por causa do layout).
-function montarCorpo(
+export function montarCorpo(
   assunto: string,
   corpo: string,
   urlApp: string,

@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import type { Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
+import { exigirTesteAtivo } from '../teste/exigir-teste-ativo';
 import { FORMATO_TOKEN, novoToken, REFRESH_SEGUNDOS, Tokens } from './cookies';
 import type { UsuarioAutenticado } from './jwt-auth.guard';
 
@@ -100,6 +101,8 @@ export class SessaoService {
         select: { ativo: true },
       });
       if (!usuario?.ativo) return null;
+      // Teste encerrado: 402 antes de girar o refresh (a transacao desfaz e a sessao fica como estava).
+      await exigirTesteAtivo(tx, dono.escritorioId);
 
       // Marca a geracao como usada. Se nao marcou (outra tx ganhou), e reuso tambem.
       const marcou = await tx.sessao.updateMany({

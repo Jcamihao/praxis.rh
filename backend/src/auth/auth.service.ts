@@ -13,6 +13,7 @@ import {
   LimiteTentativasService,
 } from '../limite-tentativas/limite-tentativas.guard';
 import { ModulosService } from '../modulos/modulos.service';
+import { exigirTesteAtivo } from '../teste/exigir-teste-ativo';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { SessaoService } from './sessao.service';
 import type { UsuarioAutenticado } from './jwt-auth.guard';
@@ -80,6 +81,7 @@ export class AuthService implements OnModuleInit {
     const tokens = await this.tenant.run(
       usuario.escritorioId,
       async (tx) => {
+        await exigirTesteAtivo(tx, usuario.escritorioId);
         const t = await this.sessao.criar(tx, {
           escritorioId: usuario.escritorioId,
           usuarioId: usuario.id,
