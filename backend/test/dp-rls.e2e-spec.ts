@@ -142,6 +142,7 @@ beforeAll(async () => {
           escritorioId: A,
           empresaClienteId: empresaA,
           templateCodigo: 'ADMISSAO',
+          admissaoId: admissaoA,
           evento: 'ADMISSAO',
           eventoId: admissaoA,
         },

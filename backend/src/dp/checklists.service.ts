@@ -263,9 +263,10 @@ export class ChecklistsService {
     );
   }
 
-  // Instancia as admissoes COMPLETA/EXPORTADA que ainda nao tem checklist. `create` com
-  // `createMany` dos passos na mesma transacao; o unique (escritorio,template,evento,eventoId)
-  // e a rede de seguranca contra sync concorrente (o segundo erro e ignora a linha).
+  // Instancia as admissoes COMPLETA/EXPORTADA que ainda nao tem checklist. Cada admissao e
+  // travada (FOR NO KEY UPDATE) e relida antes do create: sync concorrente serializa e o segundo
+  // ve o que o primeiro gravou. Sem catch de unicidade: erro no Postgres aborta a transacao
+  // (25P02) e qualquer consulta depois dele falharia. A ordem por id evita deadlock entre syncs.
   private async sincronizarAdmissao(
     tx: Tx,
     escritorioId: string,
@@ -278,10 +279,15 @@ export class ChecklistsService {
         checklists: { none: {} },
       },
       select: { id: true, empresaClienteId: true, completaEm: true },
+      orderBy: { id: 'asc' },
       take: LOTE_SINCRONO,
     });
     let criados = 0;
     for (const admissao of semChecklist) {
+      if (!(await this.travarAdmissao(tx, escritorioId, admissao.id))) continue;
+      if (await this.admissaoTemChecklist(tx, escritorioId, admissao.id)) {
+        continue;
+      }
       const parametro = await this.parametroDaEmpresa(
         tx,
         escritorioId,
@@ -296,26 +302,51 @@ export class ChecklistsService {
         },
         parametro,
       );
-      try {
-        await tx.checklist.create({
-          data: {
-            id: randomUUID(),
-            escritorioId,
-            empresaClienteId: admissao.empresaClienteId,
-            templateCodigo: TEMPLATE_ADMISSAO.codigo,
-            admissaoId: admissao.id,
-            evento: 'ADMISSAO',
-            eventoId: admissao.id,
-            passos: { createMany: { data: this.passosParaCriar(passos) } },
-          },
-        });
-        criados += 1;
-      } catch (erro) {
-        if (ehConflitoUnico(erro)) continue;
-        throw erro;
-      }
+      await tx.checklist.create({
+        data: {
+          id: randomUUID(),
+          escritorioId,
+          empresaClienteId: admissao.empresaClienteId,
+          templateCodigo: TEMPLATE_ADMISSAO.codigo,
+          admissaoId: admissao.id,
+          evento: 'ADMISSAO',
+          eventoId: admissao.id,
+          passos: { createMany: { data: this.passosParaCriar(passos) } },
+        },
+      });
+      criados += 1;
     }
     return criados;
+  }
+
+  private async travarAdmissao(
+    tx: Tx,
+    escritorioId: string,
+    admissaoId: string,
+  ): Promise<boolean> {
+    const linhas = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id"
+      FROM "Admissao"
+      WHERE "id" = ${admissaoId} AND "escritorioId" = ${escritorioId}
+      FOR NO KEY UPDATE`;
+    return linhas.length === 1;
+  }
+
+  private async admissaoTemChecklist(
+    tx: Tx,
+    escritorioId: string,
+    admissaoId: string,
+  ): Promise<boolean> {
+    const existente = await tx.checklist.findFirst({
+      where: {
+        escritorioId,
+        templateCodigo: TEMPLATE_ADMISSAO.codigo,
+        evento: 'ADMISSAO',
+        eventoId: admissaoId,
+      },
+      select: { id: true },
+    });
+    return existente !== null;
   }
 
   private passosParaCriar(passos: readonly PassoInstanciado[]) {
@@ -381,11 +412,4 @@ function paraPassoDto(passo: ChecklistPasso, hoje: string): PassoChecklistDto {
     feitoPorId: passo.feitoPorId,
     vencido: passo.feitoEm === null && alvoEm < hoje,
   };
-}
-
-function ehConflitoUnico(erro: unknown): boolean {
-  return (
-    erro instanceof Prisma.PrismaClientKnownRequestError &&
-    erro.code === 'P2002'
-  );
 }
