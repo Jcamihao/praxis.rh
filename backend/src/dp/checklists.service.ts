@@ -12,12 +12,17 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { type Ator } from '../comum/ator';
 import { diaCivil, hojeEmSaoPaulo } from '../comum/datas';
 import { podeMarcarPasso } from './regras/pode-marcar-passo';
+import { diasNaoUteisDoEscritorio } from './dias-nao-uteis';
 import {
   PARAMETRO_NEUTRO,
   TEMPLATE_ADMISSAO,
+  TEMPLATE_DESLIGAMENTO,
   instanciar,
   type ParametroEmpresa,
+  type PassoInstanciado,
 } from './regras/checklist';
+import { inicioMesSeguinte, parametroComEsocial } from './regras/desligamento';
+import { feriadosDoPrazo } from './regras/feriados-nacionais';
 import { RELOGIO, type Relogio } from './relogio';
 
 type Tx = Prisma.TransactionClient;
@@ -37,7 +42,16 @@ export type ChecklistDto = {
   evento: string;
   eventoId: string;
   empresaClienteId: string;
+  admissaoId: string | null;
+  vinculoId: string | null;
   passos: PassoChecklistDto[];
+};
+
+export type EntradaDesligamento = {
+  escritorioId: string;
+  empresaClienteId: string;
+  vinculoId: string;
+  dataFato: string;
 };
 
 const LIMITE_CHECKLISTS = 100;
@@ -59,7 +73,7 @@ export class ChecklistsService {
   async listar(
     tx: Tx,
     ator: Ator,
-    dto: { evento?: 'ADMISSAO' },
+    dto: { evento?: 'ADMISSAO' | 'DESLIGAMENTO' },
   ): Promise<{ itens: ChecklistDto[]; ilegiveis: number }> {
     const sincronizados = await this.sincronizarAdmissao(tx, ator.escritorioId);
     if (sincronizados > 0) {
@@ -91,6 +105,8 @@ export class ChecklistsService {
       evento: linha.evento,
       eventoId: linha.eventoId,
       empresaClienteId: linha.empresaClienteId,
+      admissaoId: linha.admissaoId,
+      vinculoId: linha.vinculoId,
       passos: passos
         .filter((p) => p.checklistId === linha.id)
         .map((p) => {
@@ -177,6 +193,62 @@ export class ChecklistsService {
     };
   }
 
+  // Checklist do desligamento de um vinculo com fato. Idempotente: o unique
+  // (escritorio,template,evento,eventoId) segura a corrida e devolve o checklist existente.
+  // Sem auditoria: e materializacao, como o sync de admissao.
+  async garantirDesligamento(
+    tx: Tx,
+    entrada: EntradaDesligamento,
+  ): Promise<string> {
+    const { escritorioId, empresaClienteId, vinculoId, dataFato } = entrada;
+    const eventoId = `${vinculoId}#${dataFato}`;
+    const parametro = await this.parametroDaEmpresa(
+      tx,
+      escritorioId,
+      empresaClienteId,
+      TEMPLATE_DESLIGAMENTO.codigo,
+    );
+    const feriados = feriadosDoPrazo(
+      dataFato,
+      await diasNaoUteisDoEscritorio(tx, escritorioId, [
+        dataFato,
+        inicioMesSeguinte(dataFato),
+      ]),
+    );
+    const passos = instanciar(
+      { template: TEMPLATE_DESLIGAMENTO, eventoId, dataEvento: dataFato },
+      parametroComEsocial(parametro, dataFato, feriados),
+    );
+    const id = randomUUID();
+    try {
+      await tx.checklist.create({
+        data: {
+          id,
+          escritorioId,
+          empresaClienteId,
+          vinculoId,
+          templateCodigo: TEMPLATE_DESLIGAMENTO.codigo,
+          evento: 'DESLIGAMENTO',
+          eventoId,
+          passos: { createMany: { data: this.passosParaCriar(passos) } },
+        },
+      });
+      return id;
+    } catch (erro) {
+      if (!ehConflitoUnico(erro)) throw erro;
+      const existente = await tx.checklist.findFirstOrThrow({
+        where: {
+          escritorioId,
+          templateCodigo: TEMPLATE_DESLIGAMENTO.codigo,
+          evento: 'DESLIGAMENTO',
+          eventoId,
+        },
+        select: { id: true },
+      });
+      return existente.id;
+    }
+  }
+
   // Instancia as admissoes COMPLETA/EXPORTADA que ainda nao tem checklist. `create` com
   // `createMany` dos passos na mesma transacao; o unique (escritorio,template,evento,eventoId)
   // e a rede de seguranca contra sync concorrente (o segundo erro e ignora a linha).
@@ -200,6 +272,7 @@ export class ChecklistsService {
         tx,
         escritorioId,
         admissao.empresaClienteId,
+        TEMPLATE_ADMISSAO.codigo,
       );
       const passos = instanciar(
         {
@@ -216,45 +289,42 @@ export class ChecklistsService {
             escritorioId,
             empresaClienteId: admissao.empresaClienteId,
             templateCodigo: TEMPLATE_ADMISSAO.codigo,
+            admissaoId: admissao.id,
             evento: 'ADMISSAO',
             eventoId: admissao.id,
-            passos: {
-              createMany: {
-                data: passos.map((p) => ({
-                  id: randomUUID(),
-                  codigo: p.codigo,
-                  titulo: p.titulo,
-                  alvoEm: new Date(`${p.alvoEm}T00:00:00Z`),
-                  papel: p.papel,
-                })),
-              },
-            },
+            passos: { createMany: { data: this.passosParaCriar(passos) } },
           },
         });
         criados += 1;
       } catch (erro) {
-        if (
-          erro instanceof Prisma.PrismaClientKnownRequestError &&
-          erro.code === 'P2002'
-        ) {
-          continue;
-        }
+        if (ehConflitoUnico(erro)) continue;
         throw erro;
       }
     }
     return criados;
   }
 
+  private passosParaCriar(passos: readonly PassoInstanciado[]) {
+    return passos.map((p) => ({
+      id: randomUUID(),
+      codigo: p.codigo,
+      titulo: p.titulo,
+      alvoEm: new Date(`${p.alvoEm}T00:00:00Z`),
+      papel: p.papel,
+    }));
+  }
+
   private async parametroDaEmpresa(
     tx: Tx,
     escritorioId: string,
     empresaClienteId: string,
+    templateCodigo: string,
   ): Promise<ParametroEmpresa> {
     const linha = await tx.checklistParametro.findFirst({
       where: {
         escritorioId,
         empresaClienteId,
-        templateCodigo: TEMPLATE_ADMISSAO.codigo,
+        templateCodigo,
       },
       select: { desativados: true, offsetsDias: true },
     });
@@ -269,3 +339,10 @@ export class ChecklistsService {
 }
 
 const REGRA_CODIGO = /^[A-Z][A-Z0-9_]{1,60}$/;
+
+function ehConflitoUnico(erro: unknown): boolean {
+  return (
+    erro instanceof Prisma.PrismaClientKnownRequestError &&
+    erro.code === 'P2002'
+  );
+}

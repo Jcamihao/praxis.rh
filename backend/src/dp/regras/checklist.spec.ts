@@ -2,6 +2,7 @@ import {
   instanciar,
   PARAMETRO_NEUTRO,
   TEMPLATE_ADMISSAO,
+  TEMPLATE_DESLIGAMENTO,
   type ParametroEmpresa,
 } from './checklist';
 
@@ -125,5 +126,69 @@ describe('instanciar', () => {
     expect(passos.find((p) => p.codigo === 'BENEFICIOS')?.alvoEm).toBe(
       '2027-01-02',
     );
+  });
+});
+
+// Template de desligamento (DP fase 4, bloco H): os quatro passos da spec, contados do FATO
+// (dataDesligamento). O passo do eSocial nasce com o offset-base do template; a instancia do
+// H substitui pelo 7o dia util do mes seguinte (parametroComEsocial), entao aqui so se cobra
+// que o motor o trate como qualquer outro passo.
+describe('TEMPLATE_DESLIGAMENTO', () => {
+  it('sao os 4 passos do design H com os offsets do fato', () => {
+    expect(TEMPLATE_DESLIGAMENTO.codigo).toBe('DESLIGAMENTO');
+    expect(
+      TEMPLATE_DESLIGAMENTO.passos.map((p) => [p.codigo, p.offsetDias]),
+    ).toEqual([
+      ['VERBAS_RESCISORIAS', 10],
+      ['FGTS_LIBERACAO', 10],
+      ['DOCUMENTOS_COMPROVANTES', 10],
+      ['ESOCIAL_S2299', 10],
+    ]);
+  });
+
+  it('nenhum passo nasce sem prazo ou sem papel', () => {
+    for (const passo of TEMPLATE_DESLIGAMENTO.passos) {
+      expect(Number.isInteger(passo.offsetDias)).toBe(true);
+      expect(passo.offsetDias).toBeGreaterThanOrEqual(0);
+      expect(['ADMIN', 'ANALISTA']).toContain(passo.papel);
+      expect(passo.titulo.trim().length).toBeGreaterThan(0);
+      expect(passo.codigo.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it('instancia os 4 passos com alvo = fato + offset', () => {
+    const passos = instanciar(
+      {
+        template: TEMPLATE_DESLIGAMENTO,
+        eventoId: 'vinc-1#2026-12-10',
+        dataEvento: '2026-12-10',
+      },
+      PARAMETRO_NEUTRO,
+    );
+    expect(passos.map((p) => [p.codigo, p.alvoEm])).toEqual([
+      ['VERBAS_RESCISORIAS', '2026-12-20'],
+      ['FGTS_LIBERACAO', '2026-12-20'],
+      ['DOCUMENTOS_COMPROVANTES', '2026-12-20'],
+      ['ESOCIAL_S2299', '2026-12-20'],
+    ]);
+  });
+
+  it('a empresa desliga passo e substitui offset aqui como em admissao', () => {
+    const passos = instanciar(
+      {
+        template: TEMPLATE_DESLIGAMENTO,
+        eventoId: 'vinc-1#2026-12-10',
+        dataEvento: '2026-12-10',
+      },
+      {
+        desativados: ['DOCUMENTOS_COMPROVANTES'],
+        offsetsDias: { VERBAS_RESCISORIAS: 12 },
+      },
+    );
+    expect(passos.map((p) => [p.codigo, p.alvoEm])).toEqual([
+      ['VERBAS_RESCISORIAS', '2026-12-22'],
+      ['FGTS_LIBERACAO', '2026-12-20'],
+      ['ESOCIAL_S2299', '2026-12-20'],
+    ]);
   });
 });
