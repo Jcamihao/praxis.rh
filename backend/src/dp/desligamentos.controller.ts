@@ -7,7 +7,10 @@ import {
   ParseUUIDPipe,
   Put,
   Query,
+  StreamableFile,
+  UseFilters,
 } from '@nestjs/common';
+import { LimiteExcedidoFilter } from '../comum/limite-excedido';
 import { UsuarioAtual, type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { Papeis } from '../auth/papeis';
 import { RequerModulo } from '../modulos/requer-modulo';
@@ -24,6 +27,7 @@ import {
 // de escrita mudam so motivo, pagamento e estado. Dados de DP com no-store.
 //   GET  dp/desligamentos?empresaId=
 //   GET  dp/desligamentos/:vinculoId
+//   GET  dp/desligamentos/:vinculoId/dossie
 //   PUT  dp/desligamentos/:vinculoId/motivo
 //   PUT  dp/desligamentos/:vinculoId/pagamento
 //   PUT  dp/desligamentos/:vinculoId/estado
@@ -60,6 +64,25 @@ export class DesligamentosController {
       (tx) => this.desligamentos.detalhe(tx, ator, vinculoId),
       { usuarioId: ator.usuarioId },
     );
+  }
+
+  @Get(':vinculoId/dossie')
+  @Header('Cache-Control', 'no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @UseFilters(LimiteExcedidoFilter)
+  async dossie(
+    @UsuarioAtual() ator: UsuarioAutenticado,
+    @Param('vinculoId', ParseUUIDPipe) vinculoId: string,
+  ): Promise<StreamableFile> {
+    const { csv, nomeArquivo } = await this.tenant.run(
+      ator.escritorioId,
+      (tx) => this.desligamentos.dossie(tx, ator, vinculoId),
+      { usuarioId: ator.usuarioId },
+    );
+    return new StreamableFile(Buffer.from(csv, 'utf8'), {
+      type: 'text/csv; charset=utf-8',
+      disposition: `attachment; filename="${nomeArquivo}"`,
+    });
   }
 
   @Put(':vinculoId/motivo')

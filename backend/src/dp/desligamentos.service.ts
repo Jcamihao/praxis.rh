@@ -10,9 +10,16 @@ import type { DesligamentoProcesso, Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { diaCivil, hojeEmSaoPaulo } from '../comum/datas';
+import { LimiteExportacao } from '../exportacao/limite-exportacao';
 import { ModulosService } from '../modulos/modulos.service';
 import { diaParaData } from '../ponto/regras/datas-banco';
 import { ChecklistsService } from './checklists.service';
+import {
+  DOSSIE_LINHAS_POR_SECAO,
+  gerarCsvDossie,
+  linhasDoDossie,
+  type DadosDossie,
+} from './regras/dossie';
 import {
   orientacoesDoMotivo,
   prazoPagamento,
@@ -27,12 +34,16 @@ import { travarVinculo } from './vinculo-trava';
 type Tx = Prisma.TransactionClient;
 
 const LIMITE_PAINEL = 200;
+// Uma linha a mais que o teto: a secao sabe que passou do limite e marca TRUNCADO.
+const TETO_CONSULTA = DOSSIE_LINHAS_POR_SECAO + 1;
 const MOTIVO_SO_ADMIN = 'apenas ADMIN reabre';
 const SELECAO_VINCULO = {
   id: true,
   cargo: true,
   dataDesligamento: true,
+  dataAdmissao: true,
   empresaClienteId: true,
+  empresa: { select: { nome: true } },
   admissaoId: true,
   avisoPrevio: { select: { tipo: true, inicio: true, fim: true } },
 } satisfies Prisma.VinculoSelect;
@@ -57,6 +68,7 @@ export class DesligamentosService {
     private readonly auditoria: AuditoriaService,
     private readonly checklists: ChecklistsService,
     private readonly modulos: ModulosService,
+    private readonly limite: LimiteExportacao,
     @Inject(RELOGIO) private readonly relogio: Relogio,
   ) {}
 
@@ -127,6 +139,36 @@ export class DesligamentosService {
         vinculo.admissaoId,
       ),
       rescisao: await this.rescisaoVisivel(tx, ator.escritorioId, vinculoId),
+    };
+  }
+
+  // Dossie de referencia: CSV so com ids, datas, tipos e status. Conta antes de qualquer
+  // leitura; audita a leitura de ASO (quando houver) e a exportacao do desligamento.
+  async dossie(
+    tx: Tx,
+    ator: UsuarioAutenticado,
+    vinculoId: string,
+  ): Promise<{ csv: string; nomeArquivo: string }> {
+    this.limite.contar(ator.usuarioId, 'DOSSIE_DESLIGAMENTO');
+    const sincronizado = await this.garantirProcesso(
+      tx,
+      ator.escritorioId,
+      vinculoId,
+    );
+    const dados = await this.dadosDoDossie(tx, ator.escritorioId, sincronizado);
+    if (dados.asos.length > 0) {
+      await this.auditoria.registrar(tx, ator, 'LEU', 'Aso');
+    }
+    await this.auditoria.registrar(
+      tx,
+      ator,
+      'EXPOROU',
+      'DesligamentoProcesso',
+      vinculoId,
+    );
+    return {
+      csv: gerarCsvDossie(linhasDoDossie(dados)),
+      nomeArquivo: `dossie-${vinculoId}.csv`,
     };
   }
 
@@ -295,6 +337,105 @@ export class DesligamentosService {
     });
   }
 
+  // Leitura do dossie: colunas de conteudo (especie, resultado, observacao, valores) ficam fora
+  // dos selects de proposito. Cada consulta tem teto para a secao nunca crescer sem limite.
+  private async dadosDoDossie(
+    tx: Tx,
+    escritorioId: string,
+    sincronizado: ProcessoSincronizado,
+  ): Promise<DadosDossie> {
+    const { processo, vinculo } = sincronizado;
+    const vinculoId = vinculo.id;
+    const documentos = await this.documentosDoVinculo(
+      tx,
+      escritorioId,
+      vinculo.admissaoId,
+    );
+    const asos = await tx.aso.findMany({
+      where: { escritorioId, vinculoId },
+      orderBy: { realizadaEm: 'asc' },
+      take: TETO_CONSULTA,
+      select: { tipo: true, realizadaEm: true, corrigindoId: true },
+    });
+    const afastamentos = await tx.afastamento.findMany({
+      where: { escritorioId, vinculoId },
+      orderBy: { inicio: 'asc' },
+      take: TETO_CONSULTA,
+      select: { inicio: true, fim: true },
+    });
+    const ausencias = await tx.ausencia.findMany({
+      where: { escritorioId, vinculoId },
+      orderBy: { inicio: 'asc' },
+      take: TETO_CONSULTA,
+      select: { tipo: true, inicio: true, fim: true, situacao: true },
+    });
+    const checklists = await tx.checklist.findMany({
+      where: { escritorioId, OR: filtrosDosChecklists(vinculo) },
+      orderBy: { criadoEm: 'asc' },
+      take: TETO_CONSULTA,
+      select: {
+        evento: true,
+        passos: {
+          orderBy: { alvoEm: 'asc' },
+          take: TETO_CONSULTA,
+          select: { titulo: true, alvoEm: true, feitoEm: true },
+        },
+      },
+    });
+    const consolidacoes = await tx.consolidacaoVinculo.findMany({
+      where: { escritorioId, vinculoId },
+      orderBy: [
+        { competencia: { ano: 'asc' } },
+        { competencia: { mes: 'asc' } },
+      ],
+      take: TETO_CONSULTA,
+      select: {
+        id: true,
+        corrigidoEm: true,
+        competencia: { select: { ano: true, mes: true } },
+      },
+    });
+    return {
+      fato: {
+        dataAdmissao: diaCivil(vinculo.dataAdmissao),
+        cargo: vinculo.cargo,
+        empresa: vinculo.empresa.nome,
+        dataDesligamento: diaCivil(processo.dataFato),
+        motivo: processo.motivo,
+        aviso: avisoDoVinculo(vinculo),
+      },
+      documentos,
+      asos: asos.map((a) => ({
+        tipo: a.tipo,
+        realizadaEm: diaCivil(a.realizadaEm),
+        corrigindoId: a.corrigindoId,
+      })),
+      afastamentos: afastamentos.map((a) => ({
+        inicio: diaCivil(a.inicio),
+        fim: a.fim ? diaCivil(a.fim) : null,
+      })),
+      ausencias: ausencias.map((a) => ({
+        tipo: a.tipo,
+        inicio: diaCivil(a.inicio),
+        fim: diaCivil(a.fim),
+        situacao: a.situacao,
+      })),
+      checklists: checklists.map((c) => ({
+        evento: c.evento,
+        passos: c.passos.map((p) => ({
+          titulo: p.titulo,
+          alvoEm: p.alvoEm ? diaCivil(p.alvoEm) : null,
+          feito: p.feitoEm !== null,
+        })),
+      })),
+      consolidacoes: consolidacoes.map((c) => ({
+        id: c.id,
+        competencia: `${c.competencia.ano}-${String(c.competencia.mes).padStart(2, '0')}`,
+        corrigidoEm: c.corrigidoEm ? diaCivil(c.corrigidoEm) : null,
+      })),
+    };
+  }
+
   private async confereEmpresa(
     tx: Tx,
     escritorioId: string,
@@ -367,6 +508,17 @@ export class DesligamentosService {
 }
 
 export type LinhaPainel = ReturnType<typeof linhaDoPainel>;
+
+// Checklists do desligamento: os do vinculo e os da admissao que o originou (quando houver).
+function filtrosDosChecklists(
+  vinculo: VinculoDoProcesso,
+): Prisma.ChecklistWhereInput[] {
+  const filtros: Prisma.ChecklistWhereInput[] = [{ vinculoId: vinculo.id }];
+  if (vinculo.admissaoId !== null) {
+    filtros.push({ admissaoId: vinculo.admissaoId });
+  }
+  return filtros;
+}
 
 function chaveDoProcesso(escritorioId: string, vinculoId: string) {
   return { escritorioId_vinculoId: { escritorioId, vinculoId } };

@@ -142,6 +142,7 @@ const MATRIZ: Record<string, Classe> = {
   'PUT /dp/calendario/:empresaId/:competencia/:codigo/responsavel': 'AMBOS',
   'GET /dp/desligamentos': 'AMBOS',
   'GET /dp/desligamentos/:vinculoId': 'AMBOS',
+  'GET /dp/desligamentos/:vinculoId/dossie': 'AMBOS',
   'PUT /dp/desligamentos/:vinculoId/motivo': 'AMBOS',
   'PUT /dp/desligamentos/:vinculoId/pagamento': 'AMBOS',
   'PUT /dp/desligamentos/:vinculoId/estado': 'AMBOS',

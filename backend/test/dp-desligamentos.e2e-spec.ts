@@ -465,3 +465,205 @@ describe('motivo, pagamento e estado', () => {
     expect(r.text).not.toContain('SEGREDO-RESC-9X');
   });
 });
+
+describe('fonte DESLIGAMENTO_PRAZO no motor 18', () => {
+  const lista = async (caminho: string) =>
+    corpoDe(await ler(adm, caminho).expect(200)).itens as Record<
+      string,
+      unknown
+    >[];
+  const daFonte = (itens: Record<string, unknown>[], vinculoId: string) =>
+    itens.filter(
+      (i) => i.origem === 'DESLIGAMENTO_PRAZO' && i.vinculoId === vinculoId,
+    );
+
+  it('desligamento que nunca abriu no painel gera SUGERIDA e nao materializa processo', async () => {
+    const vSem = await criarVinculo(empresaD, somar(hoje, -8));
+    const minhas = daFonte(await lista('/lembretes/sugeridos'), vSem);
+    expect(minhas).toHaveLength(1);
+    expect(minhas[0]).toMatchObject({
+      estado: 'SUGERIDA',
+      venceEm: somar(hoje, 2),
+    });
+    expect(await contarProcessos(vSem)).toBe(0);
+    const chaves = await tenant.run(D, (tx) =>
+      tx.pendenciaRegra.findMany({
+        where: {
+          escritorioId: D,
+          origem: 'DESLIGAMENTO_PRAZO',
+          vinculoId: vSem,
+        },
+        select: { chave: true },
+      }),
+    );
+    expect(chaves.map((c) => c.chave)).toEqual([
+      `DESLIG:${vSem}:${somar(hoje, 2)}`,
+    ]);
+  });
+
+  it('pagamento registrado resolve a pendencia na proxima listagem', async () => {
+    const vPago = await criarVinculo(empresaD, somar(hoje, -8));
+    await lista('/lembretes/sugeridos');
+    await put(adm, vPago, 'pagamento', { pagoEm: hoje }).expect(200);
+    const resolvidas = daFonte(
+      await lista('/lembretes/sugeridos?estado=RESOLVIDA'),
+      vPago,
+    );
+    expect(resolvidas).toHaveLength(1);
+    expect(daFonte(await lista('/lembretes/sugeridos'), vPago)).toHaveLength(0);
+  });
+
+  it('vinculo reaberto nao gera pendencia e a que existia resolve', async () => {
+    const vReaberto = await criarVinculo(empresaD, null);
+    expect(daFonte(await lista('/lembretes/sugeridos'), vReaberto)).toEqual([]);
+    const vDepois = await criarVinculo(empresaD, somar(hoje, -8));
+    expect(daFonte(await lista('/lembretes/sugeridos'), vDepois)).toHaveLength(
+      1,
+    );
+    await tenant.run(
+      D,
+      (tx) =>
+        tx.vinculo.update({
+          where: { id: vDepois },
+          data: { dataDesligamento: null },
+        }),
+      D,
+    );
+    expect(daFonte(await lista('/lembretes/sugeridos'), vDepois)).toEqual([]);
+    expect(
+      daFonte(await lista('/lembretes/sugeridos?estado=RESOLVIDA'), vDepois),
+    ).toHaveLength(1);
+  });
+
+  it('desligamento fora da janela de 30 dias nao gera pendencia', async () => {
+    const vAntigo = await criarVinculo(empresaD, somar(hoje, -31));
+    expect(daFonte(await lista('/lembretes/sugeridos'), vAntigo)).toEqual([]);
+  });
+});
+
+describe('dossie de referencia do desligamento', () => {
+  let vDossie: string;
+  let asoOriginal: string;
+  const segredos = [
+    'ESPECIE-SECRETA-9X',
+    'OBS-SECRETA-9X',
+    'OBS-ASO-SECRETA-9X',
+    'RESULTADO-SECRETO-9X',
+    'EMISSOR-SECRETO-9X',
+    'VALOR-SECRETO-9X',
+  ];
+
+  beforeAll(async () => {
+    vDossie = await criarVinculo(empresaD, somar(hoje, -3));
+    asoOriginal = randomUUID();
+    const realizada = new Date(`${somar(hoje, -5)}T00:00:00Z`);
+    await tenant.run(
+      D,
+      async (tx) => {
+        await tx.aso.create({
+          data: {
+            id: asoOriginal,
+            escritorioId: D,
+            empresaClienteId: empresaD,
+            vinculoId: vDossie,
+            tipo: 'DEMISSIONAL',
+            realizadaEm: realizada,
+            resultadoCifrada: 'RESULTADO-SECRETO-9X',
+            emissorCifrada: 'EMISSOR-SECRETO-9X',
+            observacaoCifrada: 'OBS-ASO-SECRETA-9X',
+            criadoPorId: admDId,
+          },
+        });
+        await tx.aso.create({
+          data: {
+            escritorioId: D,
+            empresaClienteId: empresaD,
+            vinculoId: vDossie,
+            tipo: 'DEMISSIONAL',
+            realizadaEm: realizada,
+            resultadoCifrada: 'RESULTADO-2-9X',
+            emissorCifrada: 'EMISSOR-2-9X',
+            corrigindoId: asoOriginal,
+            criadoPorId: admDId,
+          },
+        });
+        await tx.afastamento.create({
+          data: {
+            escritorioId: D,
+            empresaClienteId: empresaD,
+            vinculoId: vDossie,
+            especieCifrada: 'ESPECIE-SECRETA-9X',
+            inicio: new Date(`${somar(hoje, -60)}T00:00:00Z`),
+            criadoPorId: admDId,
+          },
+        });
+        await tx.ausencia.create({
+          data: {
+            escritorioId: D,
+            vinculoId: vDossie,
+            tipo: 'ATESTADO',
+            inicio: new Date(`${somar(hoje, -40)}T00:00:00Z`),
+            fim: new Date(`${somar(hoje, -38)}T00:00:00Z`),
+            situacao: 'REGISTRADA',
+            origem: 'DIRETA',
+            observacao: 'OBS-SECRETA-9X',
+            criadoPorId: admDId,
+          },
+        });
+        const competencia = await tx.competenciaFolha.create({
+          data: {
+            escritorioId: D,
+            empresaClienteId: empresaD,
+            ano: 2026,
+            mes: 11,
+          },
+        });
+        await tx.consolidacaoVinculo.create({
+          data: {
+            escritorioId: D,
+            empresaClienteId: empresaD,
+            competenciaId: competencia.id,
+            vinculoId: vDossie,
+            dados: { vinculoId: vDossie, salario: 'VALOR-SECRETO-9X' },
+            corrigidoEm: new Date(),
+          },
+        });
+      },
+      { usuarioId: admDId },
+    );
+  });
+
+  it('CSV com secoes, ASO corrigenda apontando o original e nenhum conteudo sensivel', async () => {
+    const r = await ler(adm, `/dp/desligamentos/${vDossie}/dossie`).expect(200);
+    expect(r.headers['content-type']).toMatch(/text\/csv/);
+    expect(r.headers['content-disposition']).toContain(`dossie-${vDossie}.csv`);
+    expect(r.text).toContain('secao,data,titulo,detalhe');
+    expect(r.text).toContain(
+      `ASOS,${somar(hoje, -5)},DEMISSIONAL,correcao de ${asoOriginal}`,
+    );
+    expect(r.text).toMatch(/AFASTAMENTOS,\d{4}-\d{2}-\d{2},afastamento,aberto/);
+    expect(r.text).toContain('PONTO,2026-11,');
+    expect(r.text).toContain('FATO,');
+    for (const segredo of segredos) expect(r.text).not.toContain(segredo);
+    expect(r.text).not.toContain('R$');
+  });
+
+  it('cada dossie audita EXPOROU do desligamento e LEU de ASO', async () => {
+    const alvoDossie = `DesligamentoProcesso:${vDossie}`;
+    const expAntes = await trilha('EXPOROU', alvoDossie);
+    const leuAntes = await trilha('LEU', 'Aso');
+    await ler(adm, `/dp/desligamentos/${vDossie}/dossie`).expect(200);
+    expect(await trilha('EXPOROU', alvoDossie)).toBe(expAntes + 1);
+    expect(await trilha('LEU', 'Aso')).toBe(leuAntes + 1);
+  });
+
+  it('teto de 30 dossies por hora por usuario: a 31a sai 429', async () => {
+    for (let i = 0; i < 30; i++) {
+      await ler(ana, `/dp/desligamentos/${vDossie}/dossie`).expect(200);
+    }
+    const recusa = await ler(ana, `/dp/desligamentos/${vDossie}/dossie`).expect(
+      429,
+    );
+    expect(recusa.headers['retry-after']).toBeDefined();
+  });
+});

@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuditoriaModule } from '../auditoria/auditoria.module';
+import { LimiteExportacao } from '../exportacao/limite-exportacao';
+import { LimiteTentativasModule } from '../limite-tentativas/limite-tentativas.module';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
 import { AfastamentosController } from './afastamentos.controller';
 import { AssinaturaService } from './assinatura.service';
@@ -28,7 +30,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
 // do repo. Ver docs/CONTRATO-DP.md e o plano da fase 1 em
 // docs/superpowers/plans/2026-12-10-dp-fase-1.md.
 @Module({
-  imports: [AuditoriaModule, CriptografiaModule],
+  imports: [AuditoriaModule, CriptografiaModule, LimiteTentativasModule],
   controllers: [
     DpController,
     AfastamentosController,
@@ -53,6 +55,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     CalendarioService,
     ConferenciaService,
     DesligamentosService,
+    LimiteExportacao,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
   exports: [AfastamentosService, AsoService],
