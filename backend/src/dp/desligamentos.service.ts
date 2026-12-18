@@ -337,7 +337,7 @@ export class DesligamentosService {
     });
   }
 
-  // Leitura do dossie: colunas de conteudo (especie, resultado, observacao, valores) ficam fora
+  // Leitura do dossie: colunas de conteudo (especie, resultado, observacao, dados) ficam fora
   // dos selects de proposito. Cada consulta tem teto para a secao nunca crescer sem limite.
   private async dadosDoDossie(
     tx: Tx,
@@ -467,7 +467,7 @@ export class DesligamentosService {
     }));
   }
 
-  // Calculo de rescisao so aparece com FOLHA ativa; sem o resultado (dinheiro e da folha).
+  // Calculo de rescisao so aparece com FOLHA ativa; sem o resultado do calculo (fica na FOLHA).
   private async rescisaoVisivel(
     tx: Tx,
     escritorioId: string,

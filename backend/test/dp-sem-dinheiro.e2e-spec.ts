@@ -44,6 +44,17 @@ const TABELAS_DP = [
   'TabelaPrazoAfastamento',
 ];
 
+// Excecao do bloco H (desligamento assistido, spec 2026-12-17; aguarda a confirmacao do dono): o DP registra so a DATA em que o
+// pagamento das verbas foi feito (pagoEm), nunca valor, verba ou meio de pagamento. Vale so para
+// as palavras abaixo, so nestes arquivos e nesta rota; as demais palavras seguem proibidas.
+const PALAVRAS_DE_DATA_DO_PAGAMENTO = ['pagamento', 'pago'];
+const ARQUIVOS_DE_DATA_DO_PAGAMENTO = new Set([
+  'desligamentos.controller.ts',
+  'desligamentos.service.ts',
+  'dto-desligamento.ts',
+]);
+const ROTA_DE_DATA_DO_PAGAMENTO = '/dp/desligamentos/:vinculoId/pagamento';
+
 type RotaDp = { metodo: string; caminho: string };
 
 const NOMES_METODO = new Map<number, string>(
@@ -107,8 +118,13 @@ describe('nenhum caminho do dp leva a dinheiro', () => {
     const MEIOS = /\bpix\b|codigo de barras|código de barras|digicode|qr code/i;
     for (const arquivo of arquivos) {
       const fonte = readFileSync(join(pasta, arquivo), 'utf8');
-      const sujas = PROIBIDAS.filter((palavra) =>
-        new RegExp(`\\b${palavra}`, 'i').test(fonte),
+      const liberadas = ARQUIVOS_DE_DATA_DO_PAGAMENTO.has(arquivo)
+        ? PALAVRAS_DE_DATA_DO_PAGAMENTO
+        : [];
+      const sujas = PROIBIDAS.filter(
+        (palavra) =>
+          !liberadas.includes(palavra) &&
+          new RegExp(`\\b${palavra}`, 'i').test(fonte),
       );
       expect({ arquivo, sujas, meio: MEIOS.test(fonte) }).toEqual({
         arquivo,
@@ -125,8 +141,14 @@ describe('nenhum caminho do dp leva a dinheiro', () => {
       const segmentos = rota.caminho
         .split(/[^a-zA-Z0-9]+/)
         .map((s) => s.toLowerCase());
+      const liberadas =
+        rota.caminho === ROTA_DE_DATA_DO_PAGAMENTO
+          ? PALAVRAS_DE_DATA_DO_PAGAMENTO
+          : [];
       const suja = segmentos.filter((s) =>
-        PROIBIDAS.some((palavra) => s.includes(palavra)),
+        PROIBIDAS.some(
+          (palavra) => !liberadas.includes(palavra) && s.includes(palavra),
+        ),
       );
       expect({ rota: rota.caminho, suja }).toEqual({
         rota: rota.caminho,
