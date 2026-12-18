@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { diaCivil, hojeEmSaoPaulo, somarDias } from '../../../comum/datas';
 import {
   ALERTA_RESCISAO_DIAS,
@@ -31,7 +32,11 @@ export type VinculoComPrazo = {
   empresaClienteId: string;
   dataDesligamento: Date | null;
   pessoa: { nome: string };
-  desligamentoProcesso: { pagoEm: Date | null; estado: string } | null;
+  desligamentoProcesso: {
+    dataFato: Date;
+    pagoEm: Date | null;
+    estado: string;
+  } | null;
 };
 
 export function candidatoDoVinculo(
@@ -39,8 +44,9 @@ export function candidatoDoVinculo(
   hoje: string,
 ): CandidatoPendencia | null {
   if (vinculo.dataDesligamento === null) return null;
-  if (!pagamentoPendente(vinculo.desligamentoProcesso)) return null;
-  const prazo = prazoPagamento(diaCivil(vinculo.dataDesligamento));
+  const dataFato = diaCivil(vinculo.dataDesligamento);
+  if (!pagamentoPendente(vinculo.desligamentoProcesso, dataFato)) return null;
+  const prazo = prazoPagamento(dataFato);
   if (prazo > somarDias(hoje, ALERTA_RESCISAO_DIAS)) return null;
   const situacao = prazo < hoje ? 'venceu' : 'vence em';
   return {
@@ -54,12 +60,15 @@ export function candidatoDoVinculo(
   };
 }
 
-// Sem processo, ou processo ABERTO sem pagamento. CONCLUIDO sem pagoEm viola o invariante do
-// processo: nao gera pendencia.
+// Sem processo, processo ancorado em outra data (fato remarcado: o painel ainda vai resetar o
+// pagamento e o estado) ou processo ABERTO sem pagamento. CONCLUIDO sem pagoEm viola o invariante
+// do processo: nao gera pendencia.
 function pagamentoPendente(
-  processo: { pagoEm: Date | null; estado: string } | null,
+  processo: VinculoComPrazo['desligamentoProcesso'],
+  dataFato: string,
 ): boolean {
   if (processo === null) return true;
+  if (diaCivil(processo.dataFato) !== dataFato) return true;
   return processo.estado === 'ABERTO' && processo.pagoEm === null;
 }
 
@@ -77,32 +86,18 @@ export class FonteDesligamentoPrazo implements FontePendencia {
     const coleta = await this.tenant.run(escritorioId, async (tx) => {
       if (!(await this.modulos.estaAtivo(tx, escritorioId, 'DP'))) return null;
       const hoje = hojeEmSaoPaulo(new Date());
+      const ids = await this.idsComPagamentoPendente(tx, escritorioId, hoje);
       const vinculos = await tx.vinculo.findMany({
-        where: {
-          escritorioId,
-          dataDesligamento: {
-            gte: dia(somarDias(hoje, -JANELA_DESLIGAMENTOS_DIAS)),
-            lte: dia(somarDias(hoje, FATO_MAIS_RECENTE_DIAS)),
-          },
-          // So o que pode virar candidato: o filtro do banco mantem o teto de listagem para
-          // vinculos que realmente pendem (sem isso, 200 vinculos sem pendencia travam a coleta).
-          OR: [
-            { desligamentoProcesso: { is: null } },
-            {
-              desligamentoProcesso: {
-                is: { estado: 'ABERTO', pagoEm: null },
-              },
-            },
-          ],
-        },
-        orderBy: { dataDesligamento: 'asc' },
-        take: LIMITE_VINCULOS + 1,
+        where: { escritorioId, id: { in: ids } },
+        orderBy: [{ dataDesligamento: 'asc' }, { id: 'asc' }],
         select: {
           id: true,
           empresaClienteId: true,
           dataDesligamento: true,
           pessoa: { select: { nome: true } },
-          desligamentoProcesso: { select: { pagoEm: true, estado: true } },
+          desligamentoProcesso: {
+            select: { dataFato: true, pagoEm: true, estado: true },
+          },
         },
       });
       return {
@@ -116,5 +111,32 @@ export class FonteDesligamentoPrazo implements FontePendencia {
       .map((v) => candidatoDoVinculo(v, coleta.hoje))
       .filter((c): c is CandidatoPendencia => c !== null);
     return { candidatos, completa: !coleta.truncado };
+  }
+
+  // So o que pode virar candidato, filtrado no banco (o teto nao pode ser gasto com vinculo sem
+  // pendencia): sem processo, processo ancorado em outra data ou processo ABERTO sem pagamento.
+  // Uma linha a mais que o teto diz se a coleta foi truncada.
+  private async idsComPagamentoPendente(
+    tx: Prisma.TransactionClient,
+    escritorioId: string,
+    hoje: string,
+  ): Promise<string[]> {
+    const de = somarDias(hoje, -JANELA_DESLIGAMENTOS_DIAS);
+    const ate = somarDias(hoje, FATO_MAIS_RECENTE_DIAS);
+    const linhas = await tx.$queryRaw<{ id: string }[]>`
+      SELECT v."id"
+      FROM "Vinculo" v
+      LEFT JOIN "DesligamentoProcesso" p
+        ON p."vinculoId" = v."id" AND p."escritorioId" = v."escritorioId"
+      WHERE v."escritorioId" = ${escritorioId}
+        AND v."dataDesligamento" BETWEEN ${de}::date AND ${ate}::date
+        AND (
+          p."vinculoId" IS NULL
+          OR p."dataFato" <> v."dataDesligamento"
+          OR (p."estado" = 'ABERTO' AND p."pagoEm" IS NULL)
+        )
+      ORDER BY v."dataDesligamento" ASC, v."id" ASC
+      LIMIT ${LIMITE_VINCULOS + 1}`;
+    return linhas.map((l) => l.id);
   }
 }

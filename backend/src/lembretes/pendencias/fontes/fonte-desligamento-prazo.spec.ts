@@ -16,6 +16,7 @@ function fonteCom(
     vinculos?: Vinculo[];
     dpAtivo?: boolean;
     onWhere?: (where: Record<string, unknown>) => void;
+    onRaw?: (valores: unknown[]) => void;
   } = {},
 ) {
   const vinculos = opcoes.vinculos ?? [];
@@ -23,6 +24,10 @@ function fonteCom(
     run: (_id: string, fn: (tx: Record<string, unknown>) => unknown) =>
       Promise.resolve(
         fn({
+          $queryRaw: (_sql: unknown, ...valores: unknown[]) => {
+            opcoes.onRaw?.(valores);
+            return Promise.resolve(vinculos.map((v) => ({ id: v.id })));
+          },
           vinculo: {
             findMany: (args: { where: Record<string, unknown> }) => {
               opcoes.onWhere?.(args.where);
@@ -74,7 +79,11 @@ describe('FonteDesligamentoPrazo', () => {
       vinculos: [
         {
           ...VINCULO,
-          desligamentoProcesso: { pagoEm: dia('2026-12-15'), estado: 'ABERTO' },
+          desligamentoProcesso: {
+            dataFato: dia('2026-12-13'),
+            pagoEm: dia('2026-12-15'),
+            estado: 'ABERTO',
+          },
         },
       ],
     }).coletar('esc1');
@@ -86,7 +95,11 @@ describe('FonteDesligamentoPrazo', () => {
       vinculos: [
         {
           ...VINCULO,
-          desligamentoProcesso: { pagoEm: null, estado: 'CONCLUIDO' },
+          desligamentoProcesso: {
+            dataFato: dia('2026-12-13'),
+            pagoEm: null,
+            estado: 'CONCLUIDO',
+          },
         },
       ],
     }).coletar('esc1');
@@ -98,7 +111,11 @@ describe('FonteDesligamentoPrazo', () => {
       vinculos: [
         {
           ...VINCULO,
-          desligamentoProcesso: { pagoEm: null, estado: 'ABERTO' },
+          desligamentoProcesso: {
+            dataFato: dia('2026-12-13'),
+            pagoEm: null,
+            estado: 'ABERTO',
+          },
         },
       ],
     }).coletar('esc1');
@@ -122,18 +139,31 @@ describe('FonteDesligamentoPrazo', () => {
     expect(coleta.candidatos).toEqual([]);
   });
 
-  it('busca so vinculos com fato na janela de 30 dias e com prazo a ate 7 dias, sem pagamento', async () => {
-    let where: Record<string, unknown> = {};
+  it('filtra no banco: escritorio, janela de 30 dias ate o corte do alerta e teto de 201 linhas', async () => {
+    let valores: unknown[] = [];
     await fonteCom({
-      onWhere: (w) => {
-        where = w;
+      onRaw: (v) => {
+        valores = v;
       },
     }).coletar('esc1');
-    expect(where).toMatchObject({ escritorioId: 'esc1' });
-    expect(where.dataDesligamento).toEqual({
-      gte: dia('2026-11-18'),
-      lte: dia('2026-12-15'),
-    });
+    expect(valores).toEqual(['esc1', '2026-11-18', '2026-12-15', 201]);
+  });
+
+  it('processo pago mas ancorado em outra data (fato remarcado) volta a gerar pendencia', async () => {
+    const coleta = await fonteCom({
+      vinculos: [
+        {
+          ...VINCULO,
+          desligamentoProcesso: {
+            dataFato: dia('2026-12-02'),
+            pagoEm: dia('2026-12-05'),
+            estado: 'CONCLUIDO',
+          },
+        },
+      ],
+    }).coletar('esc1');
+    expect(coleta.candidatos).toHaveLength(1);
+    expect(coleta.candidatos[0].chave).toBe('DESLIG:v1:2026-12-23');
   });
 
   it('vinculo reaberto (sem data de desligamento) nao gera pendencia nenhuma', async () => {
@@ -147,7 +177,7 @@ describe('FonteDesligamentoPrazo', () => {
     let consultou = false;
     const coleta = await fonteCom({
       dpAtivo: false,
-      onWhere: () => {
+      onRaw: () => {
         consultou = true;
       },
     }).coletar('esc1');

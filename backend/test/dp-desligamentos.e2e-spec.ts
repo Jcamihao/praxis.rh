@@ -137,6 +137,34 @@ async function contarChecklists(vinculoId: string): Promise<number> {
   );
 }
 
+// pg_locks e visivel a qualquer papel: lock nao concedido = backend na fila de espera.
+async function esperarBackendNaFilaDeLock(): Promise<void> {
+  for (let tentativa = 0; tentativa < 50; tentativa += 1) {
+    const [{ n }] = await comoOwner(
+      (tx) =>
+        tx.$queryRaw<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM pg_locks
+        WHERE NOT granted AND locktype IN ('transactionid', 'tuple')`,
+    );
+    if (n > 0) return;
+    await new Promise((resolver) => setTimeout(resolver, 100));
+  }
+  throw new Error('nenhum backend entrou na fila de lock');
+}
+
+// Backends na fila de lock que ja seguram RowExclusiveLock em DesligamentoProcesso (INSERT/UPDATE).
+async function esperandoJaGravouProcesso(): Promise<number> {
+  const [{ n }] = await comoOwner(
+    (tx) =>
+      tx.$queryRaw<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM pg_locks gravou
+      WHERE gravou.relation = '"DesligamentoProcesso"'::regclass
+        AND gravou.mode = 'RowExclusiveLock' AND gravou.granted
+        AND gravou.pid IN (SELECT pid FROM pg_locks WHERE NOT granted)`,
+  );
+  return n;
+}
+
 let adm: Sessao;
 let ana: Sessao;
 let admG: Sessao;
@@ -285,6 +313,48 @@ describe('painel e materializacao', () => {
     expect(await contarChecklists(v1)).toBe(1);
   });
 
+  it('vinculo de outro escritorio da 404 em todas as rotas, inclusive o dossie', async () => {
+    const usuarioE = (
+      await criarUsuario(E, {
+        nome: 'Adm E',
+        email: `adm-dsle-${sufixo}@escritorio.com`,
+        papel: 'ADMIN',
+      })
+    ).id;
+    const pessoaE = randomUUID();
+    const vinculoE = randomUUID();
+    await tenant.run(
+      E,
+      async (tx) => {
+        await tx.pessoa.create({
+          data: { id: pessoaE, escritorioId: E, nome: 'Alheio' },
+        });
+        await tx.vinculo.create({
+          data: {
+            id: vinculoE,
+            escritorioId: E,
+            empresaClienteId: empresaE,
+            pessoaId: pessoaE,
+            cargo: 'Operador',
+            dataAdmissao: new Date('2024-02-01T00:00:00Z'),
+            dataDesligamento: new Date(`${somar(hoje, -3)}T00:00:00Z`),
+            criadoPorId: usuarioE,
+          },
+        });
+      },
+      { usuarioId: usuarioE },
+    );
+    await detalhe(adm, vinculoE).expect(404);
+    await ler(adm, `/dp/desligamentos/${vinculoE}/dossie`).expect(404);
+    await put(adm, vinculoE, 'motivo', { motivo: 'JUSTA_CAUSA' }).expect(404);
+    await put(adm, vinculoE, 'pagamento', { pagoEm: hoje }).expect(404);
+    await put(adm, vinculoE, 'estado', { estado: 'CONCLUIDO' }).expect(404);
+    const inexistente = await detalhe(adm, randomUUID()).expect(404);
+    const alheio = await detalhe(adm, vinculoE).expect(404);
+    expect(alheio.body).toEqual(inexistente.body);
+    expect(await contarProcessos(vinculoE)).toBe(0);
+  });
+
   it('vinculo sem desligamento da 404 nas rotas do processo', async () => {
     await detalhe(adm, vSemDesligamento).expect(404);
     await put(adm, vSemDesligamento, 'motivo', {
@@ -312,6 +382,38 @@ describe('painel e materializacao', () => {
     expect(await contarProcessos(vR)).toBe(1);
     expect(await contarChecklists(vR)).toBe(1);
   });
+
+  it('GET espera o lock da linha do vinculo (FOR NO KEY UPDATE) antes de ler ou gravar qualquer coisa', async () => {
+    const vL = await criarVinculo(empresaD, somar(hoje, -5));
+    let soltar!: () => void;
+    let travou!: () => void;
+    const emEspera = new Promise<void>((resolver) => (soltar = resolver));
+    const travado = new Promise<void>((resolver) => (travou = resolver));
+    // Outra transacao (dono do banco) segura a linha do vinculo; o GET precisa esperar.
+    const dono = comoOwner(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Vinculo"
+        WHERE "id" = ${vL} AND "escritorioId" = ${D} FOR NO KEY UPDATE`;
+      travou();
+      await emEspera;
+    }, D);
+    await travado;
+    let respondeu = false;
+    const resposta = detalhe(adm, vL).then((r) => {
+      respondeu = true;
+      return r;
+    });
+    await esperarBackendNaFilaDeLock();
+    await new Promise((resolver) => setTimeout(resolver, 400));
+    expect(respondeu).toBe(false);
+    // Quem espera o lock ainda nao gravou nada (sem RowExclusiveLock em DesligamentoProcesso):
+    // a trava e a primeira coisa que o garantirProcesso faz.
+    expect(await esperandoJaGravouProcesso()).toBe(0);
+    soltar();
+    await dono;
+    expect((await resposta).status).toBe(200);
+    expect(await contarProcessos(vL)).toBe(1);
+    expect(await contarChecklists(vL)).toBe(1);
+  }, 30000);
 
   it('painel trunca em 200 e marca truncado', async () => {
     const pessoas = Array.from({ length: 201 }, () => randomUUID());
@@ -535,10 +637,127 @@ describe('fonte DESLIGAMENTO_PRAZO no motor 18', () => {
     ).toHaveLength(1);
   });
 
+  it('fato remarcado depois do pagamento registrado volta a gerar pendencia (processo ainda ancorado na data velha)', async () => {
+    const vRemarcado = await criarVinculo(empresaD, somar(hoje, -8));
+    await put(adm, vRemarcado, 'pagamento', { pagoEm: hoje }).expect(200);
+    expect(daFonte(await lista('/lembretes/sugeridos'), vRemarcado)).toEqual(
+      [],
+    );
+    await tenant.run(
+      D,
+      (tx) =>
+        tx.vinculo.update({
+          where: { id: vRemarcado },
+          data: {
+            dataDesligamento: new Date(`${somar(hoje, -6)}T00:00:00Z`),
+          },
+        }),
+      { usuarioId: admDId },
+    );
+    const minhas = daFonte(await lista('/lembretes/sugeridos'), vRemarcado);
+    expect(minhas).toHaveLength(1);
+    expect(minhas[0]).toMatchObject({ venceEm: somar(hoje, 4) });
+  });
+
+  it('201 vinculos ja pagos mais antigos nao escondem a pendencia de um vinculo mais novo (filtro no banco)', async () => {
+    const pagos = Array.from({ length: 201 }, () => ({
+      id: randomUUID(),
+      pessoaId: randomUUID(),
+    }));
+    const fatoPago = somar(hoje, -9);
+    await tenant.run(
+      D,
+      async (tx) => {
+        await tx.pessoa.createMany({
+          data: pagos.map((p) => ({
+            id: p.pessoaId,
+            escritorioId: D,
+            nome: `Pago ${p.id.slice(0, 6)}`,
+          })),
+        });
+        await tx.vinculo.createMany({
+          data: pagos.map((p) => ({
+            id: p.id,
+            escritorioId: D,
+            empresaClienteId: empresaT,
+            pessoaId: p.pessoaId,
+            cargo: 'Operador',
+            dataAdmissao: new Date('2024-02-01T00:00:00Z'),
+            dataDesligamento: new Date(`${fatoPago}T00:00:00Z`),
+            criadoPorId: admDId,
+          })),
+        });
+        await tx.desligamentoProcesso.createMany({
+          data: pagos.map((p) => ({
+            escritorioId: D,
+            vinculoId: p.id,
+            dataFato: new Date(`${fatoPago}T00:00:00Z`),
+            pagoEm: new Date(`${hoje}T00:00:00Z`),
+          })),
+        });
+      },
+      { usuarioId: admDId },
+    );
+    const vPendente = await criarVinculo(empresaD, somar(hoje, -5));
+    expect(
+      daFonte(await lista('/lembretes/sugeridos'), vPendente),
+    ).toHaveLength(1);
+  }, 60000);
+
   it('desligamento fora da janela de 30 dias nao gera pendencia', async () => {
     const vAntigo = await criarVinculo(empresaD, somar(hoje, -31));
     expect(daFonte(await lista('/lembretes/sugeridos'), vAntigo)).toEqual([]);
   });
+
+  it('201 vinculos ativos (sem desligamento) nao tornam a coleta incompleta: o pagamento ainda resolve a pendencia', async () => {
+    const ativos = Array.from({ length: 201 }, () => ({
+      id: randomUUID(),
+      pessoaId: randomUUID(),
+    }));
+    await tenant.run(
+      D,
+      async (tx) => {
+        await tx.pessoa.createMany({
+          data: ativos.map((p) => ({
+            id: p.pessoaId,
+            escritorioId: D,
+            nome: `Ativo ${p.id.slice(0, 6)}`,
+          })),
+        });
+        await tx.vinculo.createMany({
+          data: ativos.map((p) => ({
+            id: p.id,
+            escritorioId: D,
+            empresaClienteId: empresaT,
+            pessoaId: p.pessoaId,
+            cargo: 'Operador',
+            dataAdmissao: new Date('2024-02-01T00:00:00Z'),
+            criadoPorId: admDId,
+          })),
+        });
+      },
+      { usuarioId: admDId },
+    );
+    const vP = await criarVinculo(empresaD, somar(hoje, -8));
+    // A lista devolve ate 100 itens e outras fontes reagem aos 201 ativos: confere no banco.
+    const estadoDaPendencia = async () => {
+      await lista('/lembretes/sugeridos');
+      const linhas = await tenant.run(D, (tx) =>
+        tx.pendenciaRegra.findMany({
+          where: {
+            escritorioId: D,
+            origem: 'DESLIGAMENTO_PRAZO',
+            vinculoId: vP,
+          },
+          select: { estado: true },
+        }),
+      );
+      return linhas.map((l) => l.estado);
+    };
+    expect(await estadoDaPendencia()).toEqual(['SUGERIDA']);
+    await put(adm, vP, 'pagamento', { pagoEm: hoje }).expect(200);
+    expect(await estadoDaPendencia()).toEqual(['RESOLVIDA']);
+  }, 60000);
 });
 
 describe('dossie de referencia do desligamento', () => {
@@ -646,6 +865,34 @@ describe('dossie de referencia do desligamento', () => {
     expect(r.text).toContain('FATO,');
     for (const segredo of segredos) expect(r.text).not.toContain(segredo);
     expect(r.text).not.toContain('R$');
+  });
+
+  it('cabecalhos do dossie: attachment seguro, no-store e nosniff', async () => {
+    const r = await ler(adm, `/dp/desligamentos/${vDossie}/dossie`).expect(200);
+    expect(r.headers['content-type']).toBe('text/csv; charset=utf-8');
+    expect(r.headers['content-disposition']).toBe(
+      `attachment; filename="dossie-${vDossie}.csv"`,
+    );
+    expect(r.headers['cache-control']).toBe('no-store');
+    expect(r.headers['x-content-type-options']).toBe('nosniff');
+  });
+
+  it('texto livre que comeca com formula sai neutralizado no CSV', async () => {
+    const vFormula = await criarVinculo(empresaD, somar(hoje, -3));
+    await tenant.run(
+      D,
+      (tx) =>
+        tx.vinculo.update({
+          where: { id: vFormula },
+          data: { cargo: '=HYPERLINK("http://x")' },
+        }),
+      { usuarioId: admDId },
+    );
+    const r = await ler(adm, `/dp/desligamentos/${vFormula}/dossie`).expect(
+      200,
+    );
+    expect(r.text).toContain(',"\'=HYPERLINK(""http://x"")"');
+    expect(r.text).not.toContain(',=HYPERLINK');
   });
 
   it('cada dossie audita EXPOROU do desligamento e LEU de ASO', async () => {
