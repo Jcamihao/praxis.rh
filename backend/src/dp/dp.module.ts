@@ -18,6 +18,8 @@ import { PgrController } from './pgr.controller';
 import { PgrService } from './pgr.service';
 import { CalendarioController } from './calendario.controller';
 import { CalendarioService } from './calendario.service';
+import { DesligamentosController } from './desligamentos.controller';
+import { DesligamentosService } from './desligamentos.service';
 import { ConferenciaController } from './conferencia.controller';
 import { ConferenciaService } from './conferencia.service';
 import { relogioDoSistema, RELOGIO } from './relogio';
@@ -38,6 +40,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     PgrController,
     CalendarioController,
     ConferenciaController,
+    DesligamentosController,
   ],
   providers: [
     AfastamentosService,
@@ -49,6 +52,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     ChecklistsService,
     CalendarioService,
     ConferenciaService,
+    DesligamentosService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
   exports: [AfastamentosService, AsoService],

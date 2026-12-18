@@ -7,7 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import { Prisma, type Checklist, type ChecklistPasso } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { type Ator } from '../comum/ator';
 import { diaCivil, hojeEmSaoPaulo } from '../comum/datas';
@@ -22,6 +22,7 @@ import {
   type PassoInstanciado,
 } from './regras/checklist';
 import { inicioMesSeguinte, parametroComEsocial } from './regras/desligamento';
+import { travarVinculo } from './vinculo-trava';
 import { feriadosDoPrazo } from './regras/feriados-nacionais';
 import { RELOGIO, type Relogio } from './relogio';
 
@@ -100,28 +101,13 @@ export class ChecklistsService {
       orderBy: [{ alvoEm: 'asc' }, { codigo: 'asc' }],
     });
     const hoje = hojeEmSaoPaulo(this.relogio());
-    const itens: ChecklistDto[] = linhas.map((linha) => ({
-      id: linha.id,
-      evento: linha.evento,
-      eventoId: linha.eventoId,
-      empresaClienteId: linha.empresaClienteId,
-      admissaoId: linha.admissaoId,
-      vinculoId: linha.vinculoId,
-      passos: passos
-        .filter((p) => p.checklistId === linha.id)
-        .map((p) => {
-          const alvoEm = diaCivil(p.alvoEm);
-          return {
-            codigo: p.codigo,
-            titulo: p.titulo,
-            alvoEm,
-            papel: p.papel as 'ADMIN' | 'ANALISTA',
-            feitoEm: p.feitoEm ? p.feitoEm.toISOString() : null,
-            feitoPorId: p.feitoPorId,
-            vencido: p.feitoEm === null && alvoEm < hoje,
-          };
-        }),
-    }));
+    const itens = linhas.map((linha) =>
+      paraChecklistDto(
+        linha,
+        passos.filter((p) => p.checklistId === linha.id),
+        hoje,
+      ),
+    );
     if (itens.length > 0) {
       await this.auditoria.registrar(tx, ator, 'LEU', 'Checklist');
     }
@@ -193,15 +179,71 @@ export class ChecklistsService {
     };
   }
 
-  // Checklist do desligamento de um vinculo com fato. Idempotente: o unique
-  // (escritorio,template,evento,eventoId) segura a corrida e devolve o checklist existente.
+  // Checklist do desligamento de um vinculo com fato. Serializa pelo lock da linha do vinculo:
+  // antes de procurar, trava; depois findFirst; so entao create. Sem catch de unicidade: a
+  // corrida nao chega ao banco, e uma transacao abortada nao pode consultar de novo.
   // Sem auditoria: e materializacao, como o sync de admissao.
   async garantirDesligamento(
     tx: Tx,
     entrada: EntradaDesligamento,
   ): Promise<string> {
     const { escritorioId, empresaClienteId, vinculoId, dataFato } = entrada;
+    await travarVinculo(tx, escritorioId, vinculoId);
     const eventoId = `${vinculoId}#${dataFato}`;
+    const existente = await tx.checklist.findFirst({
+      where: {
+        escritorioId,
+        templateCodigo: TEMPLATE_DESLIGAMENTO.codigo,
+        evento: 'DESLIGAMENTO',
+        eventoId,
+      },
+      select: { id: true },
+    });
+    if (existente) return existente.id;
+    const passos = await this.passosDoDesligamento(
+      tx,
+      escritorioId,
+      empresaClienteId,
+      dataFato,
+      eventoId,
+    );
+    const criado = await tx.checklist.create({
+      data: {
+        escritorioId,
+        empresaClienteId,
+        vinculoId,
+        templateCodigo: TEMPLATE_DESLIGAMENTO.codigo,
+        evento: 'DESLIGAMENTO',
+        eventoId,
+        passos: { createMany: { data: this.passosParaCriar(passos) } },
+      },
+      select: { id: true },
+    });
+    return criado.id;
+  }
+
+  async resumoDoChecklist(
+    tx: Tx,
+    escritorioId: string,
+    checklistId: string,
+  ): Promise<ChecklistDto> {
+    const linha = await tx.checklist.findFirstOrThrow({
+      where: { id: checklistId, escritorioId },
+    });
+    const passos = await tx.checklistPasso.findMany({
+      where: { escritorioId, checklistId },
+      orderBy: [{ alvoEm: 'asc' }, { codigo: 'asc' }],
+    });
+    return paraChecklistDto(linha, passos, hojeEmSaoPaulo(this.relogio()));
+  }
+
+  private async passosDoDesligamento(
+    tx: Tx,
+    escritorioId: string,
+    empresaClienteId: string,
+    dataFato: string,
+    eventoId: string,
+  ): Promise<PassoInstanciado[]> {
     const parametro = await this.parametroDaEmpresa(
       tx,
       escritorioId,
@@ -215,38 +257,10 @@ export class ChecklistsService {
         inicioMesSeguinte(dataFato),
       ]),
     );
-    const passos = instanciar(
+    return instanciar(
       { template: TEMPLATE_DESLIGAMENTO, eventoId, dataEvento: dataFato },
       parametroComEsocial(parametro, dataFato, feriados),
     );
-    const id = randomUUID();
-    try {
-      await tx.checklist.create({
-        data: {
-          id,
-          escritorioId,
-          empresaClienteId,
-          vinculoId,
-          templateCodigo: TEMPLATE_DESLIGAMENTO.codigo,
-          evento: 'DESLIGAMENTO',
-          eventoId,
-          passos: { createMany: { data: this.passosParaCriar(passos) } },
-        },
-      });
-      return id;
-    } catch (erro) {
-      if (!ehConflitoUnico(erro)) throw erro;
-      const existente = await tx.checklist.findFirstOrThrow({
-        where: {
-          escritorioId,
-          templateCodigo: TEMPLATE_DESLIGAMENTO.codigo,
-          evento: 'DESLIGAMENTO',
-          eventoId,
-        },
-        select: { id: true },
-      });
-      return existente.id;
-    }
   }
 
   // Instancia as admissoes COMPLETA/EXPORTADA que ainda nao tem checklist. `create` com
@@ -339,6 +353,35 @@ export class ChecklistsService {
 }
 
 const REGRA_CODIGO = /^[A-Z][A-Z0-9_]{1,60}$/;
+
+function paraChecklistDto(
+  linha: Checklist,
+  passos: ChecklistPasso[],
+  hoje: string,
+): ChecklistDto {
+  return {
+    id: linha.id,
+    evento: linha.evento,
+    eventoId: linha.eventoId,
+    empresaClienteId: linha.empresaClienteId,
+    admissaoId: linha.admissaoId,
+    vinculoId: linha.vinculoId,
+    passos: passos.map((p) => paraPassoDto(p, hoje)),
+  };
+}
+
+function paraPassoDto(passo: ChecklistPasso, hoje: string): PassoChecklistDto {
+  const alvoEm = diaCivil(passo.alvoEm);
+  return {
+    codigo: passo.codigo,
+    titulo: passo.titulo,
+    alvoEm,
+    papel: passo.papel as 'ADMIN' | 'ANALISTA',
+    feitoEm: passo.feitoEm ? passo.feitoEm.toISOString() : null,
+    feitoPorId: passo.feitoPorId,
+    vencido: passo.feitoEm === null && alvoEm < hoje,
+  };
+}
 
 function ehConflitoUnico(erro: unknown): boolean {
   return (
