@@ -5,6 +5,8 @@ export type ErroApi = {
   status: number;
   mensagem: string;
   retryAfterSegundos?: number;
+  /** Código de negócio do corpo, quando o servidor manda um (ex.: TESTE_ENCERRADO). */
+  codigo?: string;
 };
 
 /** Mensagens genéricas por estado quando o corpo não traz mensagem útil. */
@@ -24,7 +26,11 @@ export function paraErroApi(erro: unknown): ErroApi {
         'Sem conexão com o servidor. Confira a internet e tente de novo.',
     };
   }
-  const corpo = erro.error as { message?: string | string[] } | null;
+  const corpo = erro.error as {
+    message?: string | string[];
+    codigo?: unknown;
+  } | null;
+  const codigo = typeof corpo?.codigo === 'string' ? corpo.codigo : undefined;
   const doCorpo = Array.isArray(corpo?.message)
     ? corpo.message[0]
     : corpo?.message;
@@ -39,5 +45,6 @@ export function paraErroApi(erro: unknown): ErroApi {
     ...(Number.isFinite(retryAfter) && retryAfter > 0
       ? { retryAfterSegundos: retryAfter }
       : {}),
+    ...(codigo ? { codigo } : {}),
   };
 }

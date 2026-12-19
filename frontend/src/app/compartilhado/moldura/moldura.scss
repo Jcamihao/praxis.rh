@@ -470,3 +470,15 @@
 .topo .menu-conta :focus-visible {
   outline-color: var(--prax-foco);
 }
+
+/* Aviso discreto do teste grátis; nos últimos 3 dias ganha peso e cor de atenção. */
+.aviso-teste {
+  margin: 0 0 12px;
+  color: var(--prax-cinza);
+  font-size: 14px;
+}
+
+.aviso-teste.perto {
+  color: var(--prax-preto);
+  font-weight: 700;
+}

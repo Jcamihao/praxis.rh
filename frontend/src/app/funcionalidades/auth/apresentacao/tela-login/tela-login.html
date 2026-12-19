@@ -4,9 +4,7 @@
       praxis<span class="separador" aria-hidden="true"></span>rh
     </div>
     <h1>
-      Gestão de RH, módulo por módulo<span
-        class="ponto"
-        aria-hidden="true"
+      Gestão de RH, módulo por módulo<span class="ponto" aria-hidden="true"
         >.</span
       >
     </h1>
@@ -77,6 +75,15 @@
             {{ mensagem }}
           </span>
         }
+      }
+
+      @if (testeEncerrado()) {
+        <div class="bloqueio" role="alert">
+          <span>
+            {{ textosTeste.titulo }} {{ textosTeste.dados }}
+            {{ textosTeste.contato }}
+          </span>
+        </div>
       }
 
       @if (bloqueio(); as mensagem) {

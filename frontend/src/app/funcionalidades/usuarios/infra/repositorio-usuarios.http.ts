@@ -34,4 +34,10 @@ export class RepositorioUsuariosHttp extends RepositorioUsuarios {
       this.http.post<ReciboConvite>(`/convites/${id}/reenviar`, null),
     );
   }
+
+  reativar(id: string): Promise<ReciboConvite> {
+    return firstValueFrom(
+      this.http.post<ReciboConvite>(`/usuarios/${id}/reativar`, null),
+    );
+  }
 }

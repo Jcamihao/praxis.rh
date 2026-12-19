@@ -51,6 +51,15 @@ export class DesativarUsuarioUseCase {
 }
 
 @Injectable({ providedIn: 'root' })
+export class ReativarUsuarioUseCase {
+  private readonly repositorio = inject(RepositorioUsuarios);
+
+  executar(id: string): Promise<ReciboConvite> {
+    return this.repositorio.reativar(id);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
 export class ReenviarConviteUseCase {
   private readonly repositorio = inject(RepositorioUsuarios);
 

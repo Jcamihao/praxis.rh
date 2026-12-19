@@ -2,6 +2,7 @@ import { Injectable, NgZone, OnDestroy, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { EntrarUseCase } from '../../aplicacao/entrar.use-case';
 import type { ErroApi } from '../../../../nucleo/http/erro-api';
+import { CODIGO_TESTE_ENCERRADO } from '../../dominio/teste';
 
 /** Estado e fluxo da tela de login: entrar, erro de credencial e bloqueio por excesso de tentativas. */
 @Injectable()
@@ -14,11 +15,13 @@ export class TelaLoginService implements OnDestroy {
   readonly enviando = signal(false);
   readonly erro = signal<string | null>(null);
   readonly bloqueio = signal<string | null>(null);
+  readonly testeEncerrado = signal(false);
 
   async executar(email: string, senha: string): Promise<void> {
     if (this.enviando() || this.bloqueio()) return;
     this.enviando.set(true);
     this.erro.set(null);
+    this.testeEncerrado.set(false);
     try {
       await this.entrar.executar(email, senha);
       await this.router.navigate(['/inicio']);
@@ -39,6 +42,10 @@ export class TelaLoginService implements OnDestroy {
 
   private tratar(falha: unknown): void {
     const erro = falha as Partial<ErroApi>;
+    if (erro?.status === 402 && erro.codigo === CODIGO_TESTE_ENCERRADO) {
+      this.testeEncerrado.set(true);
+      return;
+    }
     if (erro?.status === 429) {
       const espera = erro.retryAfterSegundos;
       this.bloqueio.set(mensagemDeBloqueio(espera));

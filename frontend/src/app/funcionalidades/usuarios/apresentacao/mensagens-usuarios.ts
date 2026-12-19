@@ -14,6 +14,17 @@ export function mensagemDeEscrita(falha: unknown, padrao: string): string {
   return mensagemDeFalha(falha, padrao);
 }
 
+const MENSAGEM_JA_ATIVO = 'Este usuário não está desativado.';
+const MENSAGEM_LIMITE_CONVITES = 'Muitos convites enviados. Tente mais tarde.';
+
+/** Reativar: 409 (não está desativado) e 429 (limite de convites) têm texto próprio; rede cai na conferência. */
+export function mensagemDeReativacao(falha: unknown): string {
+  const status = (falha as Partial<ErroApi> | null)?.status;
+  if (status === 409) return MENSAGEM_JA_ATIVO;
+  if (status === 429) return MENSAGEM_LIMITE_CONVITES;
+  return mensagemDeEscrita(falha, 'Não deu para reativar. Tente de novo.');
+}
+
 export function mensagemDeCarga(falha: unknown): string {
   return mensagemDeErro(
     falha,

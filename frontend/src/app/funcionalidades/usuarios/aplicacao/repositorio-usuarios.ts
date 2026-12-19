@@ -18,4 +18,5 @@ export abstract class RepositorioUsuarios {
   abstract criar(novo: DadosNovoUsuario): Promise<ReciboNovoUsuario>;
   abstract alterar(id: string, alteracao: AlteracaoUsuario): Promise<void>;
   abstract reenviarConvite(id: string): Promise<ReciboConvite>;
+  abstract reativar(id: string): Promise<ReciboConvite>;
 }
