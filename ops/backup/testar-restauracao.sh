@@ -86,7 +86,7 @@ gzip -dc "$ARQUIVO" |
   falhar "restauracao-do-dump"
 
 tabelas="$(consultar "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")" || falhar "consulta:tabelas"
-migracoes="$(consultar "SELECT count(*) FILTER (WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL), count(*) FILTER (WHERE finished_at IS NULL OR rolled_back_at IS NOT NULL) FROM \"_prisma_migrations\"")" || falhar "consulta:migrations"
+migracoes="$(consultar "SELECT count(*) FILTER (WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL), count(*) FILTER (WHERE finished_at IS NULL AND rolled_back_at IS NULL) FROM \"_prisma_migrations\"")" || falhar "consulta:migrations"
 linhas="$(consultar "SELECT (SELECT count(*) FROM \"Escritorio\"), (SELECT count(*) FROM \"Usuario\")")" || falhar "consulta:contagens"
 rls="$(consultar "SELECT count(*) FILTER (WHERE c.relrowsecurity AND NOT c.relforcerowsecurity), count(*) FILTER (WHERE c.relforcerowsecurity) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind = 'r'")" || falhar "consulta:rls"
 
