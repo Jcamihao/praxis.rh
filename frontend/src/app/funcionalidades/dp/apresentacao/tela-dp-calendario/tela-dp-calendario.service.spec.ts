@@ -271,6 +271,7 @@ describe('TelaDpCalendarioService', () => {
   it('gravação que volta depois da troca de empresa é descartada', async () => {
     const gravacao = adiada<LinhaCalendario>();
     definirEstado.mockReturnValue(gravacao.promessa);
+    obter.mockImplementation(async () => painel([linha('DCTFWEB')]));
     const s = servico();
     await s.iniciar();
     const pendente = s.mudarEstado('DCTFWEB', 'CONFERIDO');
@@ -278,7 +279,8 @@ describe('TelaDpCalendarioService', () => {
     await esperar();
     gravacao.resolver(linha('DCTFWEB', { estado: 'CONFERIDO' }));
     await pendente;
-    expect(s.linhas().map((l) => l.codigo)).toEqual(['GPS']);
+    expect(s.empresaId()).toBe('e2');
+    expect(s.linhas()[0]?.estado).toBe('A_FAZER');
   });
 
   it('seletor de responsável grava e guarda o valor salvo', async () => {

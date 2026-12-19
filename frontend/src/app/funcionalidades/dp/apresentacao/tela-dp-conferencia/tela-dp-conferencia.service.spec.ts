@@ -166,6 +166,20 @@ describe('TelaDpConferenciaService', () => {
     expect(s.registrando()).toBe(false);
   });
 
+  it('registro que volta depois da troca de empresa não escreve na tela da nova', async () => {
+    const gravacao = adiada<IndicadorMes>();
+    registrar.mockReturnValue(gravacao.promessa);
+    const s = await servicoNoMes();
+    const pendente = s.registrar();
+    s.escolherEmpresa('e2');
+    await esperar();
+    gravacao.resolver(indicador());
+    await pendente;
+    expect(s.empresaId()).toBe('e2');
+    expect(s.historico()).toEqual([]);
+    expect(s.sucesso()).toBeNull();
+  });
+
   it('clique duplo não envia duas vezes', async () => {
     const pendente = adiada<IndicadorMes>();
     registrar.mockReturnValue(pendente.promessa);
