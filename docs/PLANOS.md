@@ -19,6 +19,8 @@ Planos de execução concluídos foram apagados em 2026-12-16 (R0, R1, R2, MinIO
 | Backlog de produto | Tudo aberto, depende de validação com quem opera DP/RH | [backlog-produto.md](planos/backlog-produto.md) |
 | Plataforma e operação | Mensageria e deploy prontos; abertos itens de operação e segurança | [plataforma-e-operacao.md](planos/plataforma-e-operacao.md) |
 
+**Plano de prontidão comercial (2026-12-19, proposta):** [superpowers/plans/2026-12-19-prontidao-comercial.md](superpowers/plans/2026-12-19-prontidao-comercial.md) (7 frentes: release, operação, front e Design, LGPD, validações, piloto, escala e tutorial).
+
 **Nenhum plano está 100% finalizado.** Os que mais se aproximam são Admissões e a base de Pessoas, Férias e Ponto.
 
 **Plano vigente (2026-12-15):** [planos/plano-2026-12-15-usuarios-perfis-pix-descontos.md](planos/plano-2026-12-15-usuarios-perfis-pix-descontos.md) (decisões do dono; detalhe em `docs/superpowers/specs/2026-12-15-usuarios-e-backlog-design.md`).
