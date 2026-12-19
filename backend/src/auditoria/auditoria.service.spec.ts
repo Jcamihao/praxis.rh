@@ -39,6 +39,7 @@ describe('listas de auditoria', () => {
       'ENVIOU_CONVITE',
       'DESATIVOU_USUARIO',
       'ALTEROU_PAPEL',
+      'ALTEROU_MODULOS_USUARIO',
     ]);
     expect([...RECURSOS]).toEqual([
       'Escritorio',
@@ -83,6 +84,7 @@ describe('listas de auditoria', () => {
       'ObrigacaoCalendario',
       'IndicadorMes',
       'ConviteUsuario',
+      'DesligamentoProcesso',
     ]);
   });
 });

@@ -96,3 +96,20 @@ describe('LimiteExportacao: recurso FOLHA', () => {
     expect(() => limite.contar(USUARIO_A, 'FOLHA')).not.toThrow();
   });
 });
+
+describe('LimiteExportacao: recurso DOSSIE_DESLIGAMENTO', () => {
+  it('tem contador proprio: esgotar a admissao nao bloqueia o dossie', () => {
+    const limite = montar();
+    esgotar(limite, USUARIO_A);
+    expect(() => limite.contar(USUARIO_A, 'DOSSIE_DESLIGAMENTO')).not.toThrow();
+  });
+
+  it('a 31a consulta de dossie na hora lanca LimiteExcedidoException', () => {
+    const limite = montar();
+    for (let i = 0; i < 30; i++)
+      limite.contar(USUARIO_A, 'DOSSIE_DESLIGAMENTO');
+    expect(() => limite.contar(USUARIO_A, 'DOSSIE_DESLIGAMENTO')).toThrow(
+      LimiteExcedidoException,
+    );
+  });
+});

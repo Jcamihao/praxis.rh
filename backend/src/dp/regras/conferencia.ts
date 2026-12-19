@@ -25,6 +25,9 @@ export type CodigoChecagem = (typeof CODIGOS_CHECAGEM)[number];
 export const PRAZO_PAGAMENTO_RESCISAO_DIAS = 10;
 // Alerta uma semana antes do vencimento.
 export const ALERTA_RESCISAO_DIAS = 7;
+// 30 dias cobrem o atrasado (que interessa) sem arrastar historia velha: janela do scorecard
+// do G e da fonte DESLIGAMENTO_PRAZO do H (promovida do service na fase 4 -- fonte unica).
+export const JANELA_DESLIGAMENTOS_DIAS = 30;
 
 export type Checagem = {
   codigo: CodigoChecagem;

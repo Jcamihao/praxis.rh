@@ -12,6 +12,7 @@ import { FonteAtestadoSoma } from './pendencias/fontes/fonte-atestado-soma';
 import { FonteAusenciaFerias } from './pendencias/fontes/fonte-ausencia-ferias';
 import { FonteCatPrazo } from './pendencias/fontes/fonte-cat-prazo';
 import { FonteChecklistVencido } from './pendencias/fontes/fonte-checklist-vencido';
+import { FonteDesligamentoPrazo } from './pendencias/fontes/fonte-desligamento-prazo';
 import { FonteDocumentosVencendo } from './pendencias/fontes/fonte-documentos-vencendo';
 import { FonteFolhaAtrasada } from './pendencias/fontes/fonte-folha-atrasada';
 import { FonteMestreIncompleto } from './pendencias/fontes/fonte-mestre-incompleto';
@@ -52,6 +53,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     FonteFolhaAtrasada,
     FonteObrigacaoVencendo,
     FonteTetoHe,
+    FonteDesligamentoPrazo,
     {
       provide: PENDENCIA_FONTES,
       useFactory: (
@@ -67,6 +69,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
         folhaAtrasada: FonteFolhaAtrasada,
         obrigacaoVencendo: FonteObrigacaoVencendo,
         tetoHe: FonteTetoHe,
+        desligamentoPrazo: FonteDesligamentoPrazo,
       ) => [
         documentos,
         prazo,
@@ -80,6 +83,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
         folhaAtrasada,
         obrigacaoVencendo,
         tetoHe,
+        desligamentoPrazo,
       ],
       inject: [
         FonteDocumentosVencendo,
@@ -94,6 +98,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
         FonteFolhaAtrasada,
         FonteObrigacaoVencendo,
         FonteTetoHe,
+        FonteDesligamentoPrazo,
       ],
     },
     { provide: RELOGIO, useValue: relogioDoSistema },
