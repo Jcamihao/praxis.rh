@@ -21,7 +21,7 @@ Prazos propostos por tipo de dado e desenho técnico da rotina de eliminação. 
 | Fila de e-mail | MensagemEmail (o corpo cifrado de admissão e lembrete traz o link com token) | PROPOSTA: 90 dias após enviado; falhas, 30 dias | Sem rotina | Dono |
 | Logs de aplicação e de contêiner | Saída do Nest e do Docker | PROPOSTA: 30 dias (NAO verificado: estado atual do rodízio de logs) | Rodízio de logs de contêiner ainda não aplicado (OPERACAO.md, seção 9) | Dono |
 | Arquivos CSV e PDF baixados pelo usuário | Fora do sistema (computador do usuário) | Não controlável pelo sistema | O CSV de admissão sai em texto simples (inventario-de-dados.md, seção 5); o backend não grava o arquivo | Dono e cliente |
-| Trilha de auditoria | Auditoria | DECISAO PENDENTE DO DONO (ver seção 4) | Somente-acrescentar por trigger; o app não apaga | Advogado |
+| Trilha de auditoria | Auditoria | DECIDIDO (dono, 2026-12-19): manter por prazo curto e definido pelo advogado, sem texto livre nem dado pessoal além do id (ver seção 4) | Somente-acrescentar por trigger; o app não apaga | Advogado |
 | Cópias de segurança | /root/backups/praxis-rh | Desenho do script: 14 diárias e 8 semanais, cerca de 56 dias (OPERACAO.md, seção 1; ops/backup/backup-diario.sh:15-16) | **Scripts prontos, NÃO instalados na VPS** (OPERACAO.md, linha 5). Há cópias manuais antes de cada release. Cópia fora da VPS pendente | Dono |
 
 ## 2. Desenho técnico da rotina de eliminação (não implementado)
@@ -88,6 +88,6 @@ Antes de codar a rotina: (a) aprovar a tabela da seção 1; (b) decidir a trilha
 ## Decisões pendentes do dono
 
 - DECISAO PENDENTE DO DONO: prazos finais da tabela da seção 1, com advogado e contador.
-- DECISAO PENDENTE DO DONO: trilha de auditoria (seção 4).
+- DECIDIDO (dono, 2026-12-19, "recomendação"): trilha de auditoria (seção 4): manter por prazo curto, definido pelo advogado.
 - DECISAO PENDENTE DO DONO: apagar ou anonimizar (seção 5).
 - DECISAO PENDENTE DO DONO: instalar o backup automático e escolher a cópia fora da VPS e a frequência (OPERACAO.md, seção 8).
