@@ -4,7 +4,9 @@ import type { AddressInfo } from 'node:net';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { AuditoriaService } from '../src/auditoria/auditoria.service';
+import { CriptografiaService } from '../src/criptografia/criptografia.service';
 import { ModulosService } from '../src/modulos/modulos.service';
+import { lerEmailPessoa } from '../src/pessoas/email-pessoa';
 import { apagarEscritorios, comoOwner } from './acesso-owner';
 import {
   criarApp,
@@ -218,7 +220,7 @@ describe('criar admissao com e-mail: link vai para o Resend', () => {
     expect(envio.to).toEqual(['candidata@teste.com']);
     expect(String(envio.text)).toContain(`${URL_APP}/admissao/${token}`);
     expect(String(envio.text)).toContain('Maria Teste');
-    // E-mail normalizado salvo na Pessoa (coluna publica, texto simples como telefone):
+    // E-mail normalizado salvo cifrado na Pessoa: a coluna nunca tem o texto nem '@'.
     const pessoa = await comoOwner(
       (tx) =>
         tx.pessoa.findUnique({
@@ -227,7 +229,11 @@ describe('criar admissao com e-mail: link vai para o Resend', () => {
         }),
       A,
     );
-    expect(pessoa?.email).toBe('candidata@teste.com');
+    expect(pessoa?.email).toMatch(/^v1\./);
+    expect(pessoa?.email).not.toContain('@');
+    expect(
+      lerEmailPessoa(new CriptografiaService(), A, pessoaA, pessoa!.email),
+    ).toBe('candidata@teste.com');
   });
 
   it('sem e-mail: emailLink SEM_EMAIL e nenhum envio', async () => {
@@ -319,6 +325,38 @@ describe('POST /admissoes/:id/lembrar', () => {
     ).expect(201);
     expect(corpo(deNovo)).toEqual({ email: 'JA_ENVIADO_HOJE' });
     expect(recebidas).toHaveLength(antes + 1);
+  });
+
+  it('pessoa legada com e-mail em claro ainda recebe o lembrete', async () => {
+    const s = await sessaoDe(emailAdmA);
+    const { id: admissaoId, token } = await criarAdmissao(s, pessoaSemEmailA);
+    await comoOwner(
+      (tx) =>
+        tx.pessoa.update({
+          where: { id: pessoaSemEmailA },
+          data: { email: 'legado@teste.com' },
+        }),
+      A,
+    );
+    const antes = recebidas.length;
+    const res = await escrever(
+      s,
+      'post',
+      `/admissoes/${admissaoId}/lembrar`,
+      {},
+    ).expect(201);
+    expect(corpo(res)).toEqual({ email: 'ENVIADO' });
+    expect(recebidas).toHaveLength(antes + 1);
+    expect(ultima().to).toEqual(['legado@teste.com']);
+    expect(String(ultima().text)).not.toContain(`/admissao/${token}`);
+    await comoOwner(
+      (tx) =>
+        tx.pessoa.update({
+          where: { id: pessoaSemEmailA },
+          data: { email: null },
+        }),
+      A,
+    );
   });
 
   it('pessoa sem e-mail: SEM_EMAIL sem erro HTTP', async () => {

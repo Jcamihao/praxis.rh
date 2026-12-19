@@ -326,6 +326,48 @@ describe('Folha: mestre por vinculo (HTTP)', () => {
     await ler(admC2, '/folha/convencoes').expect(403);
   });
 
+  it('chave de destino: grava cifrada, volta no GET, 400 sem repetir o valor', async () => {
+    const chave = '52998224725';
+    const bancario = { banco: '001', agencia: '1234', conta: '56789-0' };
+    await enviar('put', ana, rota(), {
+      ...PUT_BASE(),
+      dadosBancarios: { ...bancario, chavePix: { tipo: 'CPF', valor: chave } },
+    }).expect(200);
+
+    const saida = corpoDe(await ler(ana, rota()).expect(200));
+    expect(saida.dadosBancarios).toEqual({
+      ...bancario,
+      chavePix: { tipo: 'CPF', valor: chave },
+    });
+    await tenant.run(A, async (tx) => {
+      const mestre = await tx.mestreFolha.findUnique({
+        where: {
+          vinculoId_escritorioId: { vinculoId: vinculoA, escritorioId: A },
+        },
+      });
+      expect(mestre!.dadosBancarios).toMatch(/^v1\./);
+      expect(mestre!.dadosBancarios).not.toContain(chave);
+    });
+
+    await tenant.run(A, async (tx) => {
+      const trilha = await tx.auditoria.findMany({
+        where: { escritorioId: A },
+        select: { alvo: true, acao: true },
+      });
+      expect(trilha.length).toBeGreaterThan(0);
+      expect(JSON.stringify(trilha)).not.toContain(chave);
+    });
+
+    const recusado = await enviar('put', ana, rota(), {
+      ...PUT_BASE(),
+      dadosBancarios: {
+        ...bancario,
+        chavePix: { tipo: 'CPF', valor: '529.982.247-24' },
+      },
+    }).expect(400);
+    expect(JSON.stringify(recusado.body)).not.toContain('529.982.247-24');
+  });
+
   it('auditoria: CRIOU, ALTEROU e LEU com recurso MestreFolha', async () => {
     await tenant.run(A, async (tx) => {
       const acoes = await tx.auditoria.findMany({
