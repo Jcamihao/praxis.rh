@@ -40,6 +40,7 @@ describe('listas de auditoria', () => {
       'DESATIVOU_USUARIO',
       'ALTEROU_PAPEL',
       'ALTEROU_MODULOS_USUARIO',
+      'REATIVOU_USUARIO',
     ]);
     expect([...RECURSOS]).toEqual([
       'Escritorio',

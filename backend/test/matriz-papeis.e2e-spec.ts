@@ -238,8 +238,10 @@ const MATRIZ: Record<string, Classe> = {
   'POST /convites/:usuarioId/reenviar': 'ADMIN',
   // UsuariosController
   'GET /usuarios': 'ADMIN',
+  'GET /usuarios/responsaveis': 'AMBOS',
   'POST /usuarios': 'ADMIN',
   'PATCH /usuarios/:id': 'ADMIN',
+  'POST /usuarios/:id/reativar': 'ADMIN',
 };
 
 // Controller so deste teste: rota SEM anotacao nenhuma. Prova o fail-closed por HTTP.
