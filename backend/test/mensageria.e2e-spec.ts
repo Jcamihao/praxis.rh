@@ -125,9 +125,11 @@ describe('POST /mensagens/teste com Resend plugado', () => {
     expect(chamada.corpo).toMatchObject({
       from: 'no-reply@praxishq.com.br',
       to: [emailAdmA],
-      subject: 'Teste Praxis.rh',
+      subject: 'Teste de envio: Praxis RH',
     });
-    expect(String(chamada.corpo.text)).toContain('Resend');
+    expect(String(chamada.corpo.text)).toContain(
+      'envio de e-mails do Praxis RH',
+    );
   });
 
   it('GET /mensagens lista metadados mascarados e nunca conteudo', async () => {
