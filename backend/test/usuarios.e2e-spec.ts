@@ -11,6 +11,7 @@ import {
   login,
   ORIGEM_TESTE,
   prisma,
+  SENHA_TESTE,
   tenant,
 } from './auth-fixtures';
 import type { Prisma } from '@prisma/client';
@@ -709,5 +710,372 @@ describe('usuarios pelo ADMIN (fatia 3a)', () => {
         }),
       ),
     ).rejects.toThrow();
+  });
+});
+
+// Envio mais recente para o e-mail (o token so existe no texto do e-mail).
+const ultimoEnvioPara = (email: string) =>
+  transporte.envios.filter((e) => e.para === email).at(-1);
+
+async function usuarioDoBanco(escritorioId: string, id: string) {
+  return comoOwner(
+    (tx) =>
+      tx.usuario.findUnique({
+        where: { id },
+        select: { ativo: true, desativadoEm: true, senhaHash: true },
+      }),
+    escritorioId,
+  );
+}
+
+async function desativadoViaApi(
+  escritorioId: string,
+  sessao: Sessao,
+): Promise<{ id: string; email: string }> {
+  const usuario = await criarUsuario(escritorioId, {
+    nome: 'Desativado',
+    email: dominio(),
+    papel: 'ANALISTA',
+  });
+  const res = await alterar(sessao, usuario.id, { ativo: false });
+  expect(res.status).toBe(200);
+  return { id: usuario.id, email: usuario.email };
+}
+
+describe('GET /usuarios/responsaveis (seletor do Calendario do DP)', () => {
+  it('ADMIN e ANALISTA: 200 so com ATIVOS do escritorio, por nome, corpo {id, nome}, no-store', async () => {
+    const a = await novoEscritorio();
+    const outro = await novoEscritorio();
+    const zeca = await criarUsuario(a.escritorioId, {
+      nome: 'Zeca',
+      email: dominio(),
+      papel: 'ANALISTA',
+    });
+    await criarPendenteViaApi(a.admin, dominio());
+    await desativadoViaApi(a.escritorioId, a.admin);
+    await criarUsuario(outro.escritorioId, {
+      nome: 'Intruso',
+      email: dominio(),
+      papel: 'ADMIN',
+    });
+    const anaSessao = await sessaoDe(zeca.email);
+    for (const sessao of [a.admin, anaSessao]) {
+      const res = await comSessao(
+        request(app.getHttpServer()).get('/usuarios/responsaveis'),
+        sessao,
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.body).toEqual([
+        { id: a.adminId, nome: 'Admin' },
+        { id: zeca.id, nome: 'Zeca' },
+      ]);
+      expect(Object.keys(listaDe(res)[0]).sort()).toEqual(['id', 'nome']);
+      expect(JSON.stringify(res.body)).not.toMatch(/@|senhaHash|papel/);
+    }
+  });
+
+  it('sem sessao: 401', async () => {
+    await request(app.getHttpServer())
+      .get('/usuarios/responsaveis')
+      .expect(401);
+  });
+});
+
+describe('POST /usuarios/:id/reativar', () => {
+  it('ADMIN: 202 {estado: PENDENTE}, sem token; volta a PENDENTE com senha nova e convite novo enviado', async () => {
+    const a = await novoEscritorio();
+    const alvo = await desativadoViaApi(a.escritorioId, a.admin);
+    const antes = await usuarioDoBanco(a.escritorioId, alvo.id);
+    const res = await comSessao(
+      request(app.getHttpServer()).post(`/usuarios/${alvo.id}/reativar`),
+      a.admin,
+    );
+    expect(res.status).toBe(202);
+    expect(res.body).toEqual({ estado: 'PENDENTE' });
+    const token = tokenDoEnvio(ultimoEnvioPara(alvo.email));
+    expect(token.length).toBeGreaterThan(20);
+    expect(JSON.stringify(res.body)).not.toContain(token);
+    const depois = await usuarioDoBanco(a.escritorioId, alvo.id);
+    expect(depois).toMatchObject({ ativo: false, desativadoEm: null });
+    expect(depois?.senhaHash).not.toBe(antes?.senhaHash);
+    const trilha = (await trilhaDo(a.escritorioId)).map((t) => t.acao);
+    expect(trilha).toEqual(
+      expect.arrayContaining([
+        'REATIVOU_USUARIO',
+        'EMITIU_CONVITE',
+        'ENVIOU_CONVITE',
+      ]),
+    );
+    expect(JSON.stringify(await trilhaDo(a.escritorioId))).not.toContain(token);
+  });
+
+  it('a senha antiga nao loga; aceitar o convite novo funciona de ponta a ponta', async () => {
+    const a = await novoEscritorio();
+    const usuario = await criarUsuario(a.escritorioId, {
+      nome: 'Ciclo Completo',
+      email: dominio(),
+      papel: 'ANALISTA',
+    });
+    expect((await alterar(a.admin, usuario.id, { ativo: false })).status).toBe(
+      200,
+    );
+    expect(
+      (
+        await comSessao(
+          request(app.getHttpServer()).post(`/usuarios/${usuario.id}/reativar`),
+          a.admin,
+        )
+      ).status,
+    ).toBe(202);
+    expect((await login(app, usuario.email, SENHA_TESTE)).status).toBe(401);
+    const token = tokenDoEnvio(ultimoEnvioPara(usuario.email));
+    expect((await aceitar(token)).status).toBe(204);
+    expect((await login(app, usuario.email, SENHA_NOVA)).status).toBe(200);
+    expect((await login(app, usuario.email, SENHA_TESTE)).status).toBe(401);
+  });
+
+  it('ATIVO e PENDENTE: 409 com "usuario nao esta desativado"', async () => {
+    const a = await novoEscritorio();
+    const ativo = await criarUsuario(a.escritorioId, {
+      nome: 'Ativo',
+      email: dominio(),
+    });
+    const pendente = await criarPendenteViaApi(a.admin, dominio());
+    for (const id of [ativo.id, pendente.id]) {
+      const res = await comSessao(
+        request(app.getHttpServer()).post(`/usuarios/${id}/reativar`),
+        a.admin,
+      );
+      expect(res.status).toBe(409);
+      expect(corpoDe(res).message).toBe('usuario nao esta desativado');
+    }
+  });
+
+  it('inexistente ou de outro escritorio: 404', async () => {
+    const a = await novoEscritorio();
+    const outro = await novoEscritorio();
+    const doOutro = await desativadoViaApi(outro.escritorioId, outro.admin);
+    for (const id of [randomUUID(), doOutro.id]) {
+      const res = await comSessao(
+        request(app.getHttpServer()).post(`/usuarios/${id}/reativar`),
+        a.admin,
+      );
+      expect(res.status).toBe(404);
+    }
+  });
+
+  it('ANALISTA: 403', async () => {
+    const a = await novoEscritorio();
+    const alvo = await desativadoViaApi(a.escritorioId, a.admin);
+    const ana = await criarUsuario(a.escritorioId, {
+      nome: 'Analista',
+      email: dominio(),
+      papel: 'ANALISTA',
+    });
+    const res = await comSessao(
+      request(app.getHttpServer()).post(`/usuarios/${alvo.id}/reativar`),
+      await sessaoDe(ana.email),
+    );
+    expect(res.status).toBe(403);
+  });
+
+  it('limite de convites por hora vale: a 4a reativacao na hora da 429 e nada muda no usuario', async () => {
+    const a = await novoEscritorio();
+    const alvo = await desativadoViaApi(a.escritorioId, a.admin);
+    for (let i = 0; i < 3; i++) {
+      const ok = await comSessao(
+        request(app.getHttpServer()).post(`/usuarios/${alvo.id}/reativar`),
+        a.admin,
+      );
+      expect(ok.status).toBe(202);
+      expect((await alterar(a.admin, alvo.id, { ativo: false })).status).toBe(
+        200,
+      );
+    }
+    const antes = await usuarioDoBanco(a.escritorioId, alvo.id);
+    const res = await comSessao(
+      request(app.getHttpServer()).post(`/usuarios/${alvo.id}/reativar`),
+      a.admin,
+    );
+    expect(res.status).toBe(429);
+    expect(await usuarioDoBanco(a.escritorioId, alvo.id)).toEqual(antes);
+  });
+
+  it('sessao antiga do alvo (mesmo que sobrevivente) fica revogada apos reativar', async () => {
+    const a = await novoEscritorio();
+    const alvo = await desativadoViaApi(a.escritorioId, a.admin);
+    const sessaoId = randomUUID();
+    await comoOwner(
+      (tx) =>
+        tx.sessao.create({
+          data: {
+            id: sessaoId,
+            escritorioId: a.escritorioId,
+            usuarioId: alvo.id,
+            familia: randomUUID(),
+            hashRefresh: randomUUID().replace(/-/g, '').repeat(2),
+            expiraEm: new Date(Date.now() + 3_600_000),
+          },
+        }),
+      a.escritorioId,
+    );
+    expect(
+      (
+        await comSessao(
+          request(app.getHttpServer()).post(`/usuarios/${alvo.id}/reativar`),
+          a.admin,
+        )
+      ).status,
+    ).toBe(202);
+    const sessao = await comoOwner(
+      (tx) => tx.sessao.findUnique({ where: { id: sessaoId } }),
+      a.escritorioId,
+    );
+    expect(sessao?.revogadaEm).not.toBeNull();
+  });
+
+  it('duas reativacoes simultaneas: uma 202, outra 409; um unico convite vigente e um unico e-mail', async () => {
+    const a = await novoEscritorio();
+    const alvo = await desativadoViaApi(a.escritorioId, a.admin);
+    const enviosAntes = transporte.envios.filter((e) => e.para === alvo.email);
+    const [r1, r2] = await Promise.all(
+      [1, 2].map(() =>
+        comSessao(
+          request(app.getHttpServer()).post(`/usuarios/${alvo.id}/reativar`),
+          a.admin,
+        ),
+      ),
+    );
+    expect([r1.status, r2.status].sort()).toEqual([202, 409]);
+    const vigentes = await comoOwner(
+      (tx) =>
+        tx.conviteUsuario.count({
+          where: { usuarioId: alvo.id, usadoEm: null, revogadoEm: null },
+        }),
+      a.escritorioId,
+    );
+    expect(vigentes).toBe(1);
+    expect(
+      transporte.envios.filter((e) => e.para === alvo.email).length -
+        enviosAntes.length,
+    ).toBe(1);
+  });
+
+  it('convite vigente esquecido de um DESATIVADO e revogado na reativacao', async () => {
+    const a = await novoEscritorio();
+    const alvo = await desativadoViaApi(a.escritorioId, a.admin);
+    const conviteId = randomUUID();
+    await comoOwner(
+      (tx) =>
+        tx.conviteUsuario.create({
+          data: {
+            id: conviteId,
+            escritorioId: a.escritorioId,
+            usuarioId: alvo.id,
+            hashToken: randomUUID().replace(/-/g, '').repeat(2),
+            expiraEm: new Date(Date.now() + 3_600_000),
+            criadoEm: new Date(Date.now() - 2 * 3_600_000),
+          },
+        }),
+      a.escritorioId,
+    );
+    await comSessao(
+      request(app.getHttpServer()).post(`/usuarios/${alvo.id}/reativar`),
+      a.admin,
+    );
+    const velho = await comoOwner(
+      (tx) => tx.conviteUsuario.findUnique({ where: { id: conviteId } }),
+      a.escritorioId,
+    );
+    expect(velho?.revogadoEm).not.toBeNull();
+  });
+
+  it('espera a trava de usuarios e decide depois: ator rebaixado durante a espera leva 403 e nada muda', async () => {
+    const a = await novoEscritorio();
+    const alvo = await desativadoViaApi(a.escritorioId, a.admin);
+    const outroAdmin = await criarUsuario(a.escritorioId, {
+      nome: 'Admin 2',
+      email: dominio(),
+      papel: 'ADMIN',
+    });
+    const sessaoB = await sessaoDe(outroAdmin.email);
+    const { resposta, terminouAntes } = await pedidoEsperandoATrava(
+      a.escritorioId,
+      () =>
+        comSessao(
+          request(app.getHttpServer()).post(`/usuarios/${alvo.id}/reativar`),
+          sessaoB,
+        ),
+      async (tx) => {
+        await tx.usuario.update({
+          where: { id: outroAdmin.id },
+          data: { papel: 'ANALISTA' },
+        });
+      },
+    );
+    expect(terminouAntes).toBe(false);
+    expect(resposta.status).toBe(403);
+    expect(await usuarioDoBanco(a.escritorioId, alvo.id)).toMatchObject({
+      ativo: false,
+      desativadoEm: expect.any(Date) as Date,
+    });
+  });
+
+  it('429 nao envia e-mail', async () => {
+    const a = await novoEscritorio();
+    const alvo = await desativadoViaApi(a.escritorioId, a.admin);
+    for (let i = 0; i < 3; i++) {
+      await comSessao(
+        request(app.getHttpServer()).post(`/usuarios/${alvo.id}/reativar`),
+        a.admin,
+      );
+      await alterar(a.admin, alvo.id, { ativo: false });
+    }
+    const antes = transporte.envios.length;
+    const res = await comSessao(
+      request(app.getHttpServer()).post(`/usuarios/${alvo.id}/reativar`),
+      a.admin,
+    );
+    expect(res.status).toBe(429);
+    expect(transporte.envios.length).toBe(antes);
+  });
+
+  it('convite antigo (da reativacao anterior) morre quando ha nova reativacao', async () => {
+    const a = await novoEscritorio();
+    const alvo = await desativadoViaApi(a.escritorioId, a.admin);
+    const reativar = () =>
+      comSessao(
+        request(app.getHttpServer()).post(`/usuarios/${alvo.id}/reativar`),
+        a.admin,
+      );
+    await reativar();
+    const velho = tokenDoEnvio(ultimoEnvioPara(alvo.email));
+    await alterar(a.admin, alvo.id, { ativo: false });
+    await reativar();
+    const novo = tokenDoEnvio(ultimoEnvioPara(alvo.email));
+    expect(novo).not.toBe(velho);
+    expect((await aceitar(velho)).status).not.toBe(204);
+    expect((await aceitar(novo)).status).toBe(204);
+  });
+
+  it('reenvio de convite: 404 para DESATIVADO; 202 depois de reativar', async () => {
+    const a = await novoEscritorio();
+    const alvo = await desativadoViaApi(a.escritorioId, a.admin);
+    const reenvio = () =>
+      comSessao(
+        request(app.getHttpServer()).post(`/convites/${alvo.id}/reenviar`),
+        a.admin,
+      );
+    expect((await reenvio()).status).toBe(404);
+    expect(
+      (
+        await comSessao(
+          request(app.getHttpServer()).post(`/usuarios/${alvo.id}/reativar`),
+          a.admin,
+        )
+      ).status,
+    ).toBe(202);
+    expect((await reenvio()).status).toBe(202);
   });
 });

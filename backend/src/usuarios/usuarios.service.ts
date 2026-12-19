@@ -16,8 +16,13 @@ import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { alterarUsuario, type PedidoAlteracao } from './alterar-usuario';
 import { criarUsuarioPendente } from './criar-usuario';
 import { CriarUsuarioDto } from './dto';
+import {
+  listarResponsaveis,
+  type ResponsavelResposta,
+} from './listar-responsaveis';
 import { listarUsuarios } from './listar-usuarios';
 import type { UsuarioResposta } from './mapear-usuario';
+import { reativarUsuario } from './reativar-usuario';
 
 export type UsuarioCriadoResposta = {
   id: string;
@@ -55,6 +60,47 @@ export class UsuariosService {
         await this.modulos.restritosPorUsuario(tx, escritorioId),
       ),
     );
+  }
+
+  responsaveis(escritorioId: string): Promise<ResponsavelResposta[]> {
+    return this.tenant.run(escritorioId, (tx) =>
+      listarResponsaveis(tx, escritorioId),
+    );
+  }
+
+  // Reativar: DESATIVADO volta a PENDENTE com convite novo. O envio vai depois do commit.
+  async reativar(
+    escritorioId: string,
+    adminId: string,
+    alvoId: string,
+  ): Promise<{ estado: 'PENDENTE' }> {
+    const resultado = await this.tenant.run(
+      escritorioId,
+      (tx) =>
+        reativarUsuario(
+          tx,
+          this.auditoria,
+          { escritorioId, atorId: adminId, alvoId },
+          this.relogio(),
+        ),
+      { usuarioId: adminId },
+    );
+    if (resultado.tipo === 'NAO_ENCONTRADO') {
+      throw new NotFoundException('usuario nao encontrado');
+    }
+    if (resultado.tipo === 'NAO_DESATIVADO') {
+      throw new ConflictException('usuario nao esta desativado');
+    }
+    if (resultado.tipo === 'SEM_PERMISSAO') {
+      throw new ForbiddenException('sem permissao');
+    }
+    await this.envio.enviarEmitido(escritorioId, adminId, {
+      conviteId: resultado.conviteId,
+      token: resultado.token,
+      destinatario: resultado.usuario.email,
+      nome: resultado.usuario.nome,
+    });
+    return { estado: 'PENDENTE' };
   }
 
   async criar(

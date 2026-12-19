@@ -3,6 +3,8 @@ import {
   Controller,
   Get,
   Header,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -24,6 +26,14 @@ export class UsuariosController {
     return this.usuarios.listar(ator.escritorioId);
   }
 
+  // Seletor de responsavel (Calendario do DP): ADMIN e ANALISTA, so id e nome.
+  @Get('responsaveis')
+  @Papeis('ADMIN', 'ANALISTA')
+  @Header('Cache-Control', 'no-store')
+  responsaveis(@UsuarioAtual() ator: UsuarioAutenticado) {
+    return this.usuarios.responsaveis(ator.escritorioId);
+  }
+
   @Post()
   @Header('Cache-Control', 'no-store')
   criar(
@@ -41,5 +51,15 @@ export class UsuariosController {
     @Body() dto: AlterarUsuarioDto,
   ) {
     return this.usuarios.alterar(ator.escritorioId, ator.usuarioId, id, dto);
+  }
+
+  @Post(':id/reativar')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Header('Cache-Control', 'no-store')
+  reativar(
+    @UsuarioAtual() ator: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ estado: 'PENDENTE' }> {
+    return this.usuarios.reativar(ator.escritorioId, ator.usuarioId, id);
   }
 }

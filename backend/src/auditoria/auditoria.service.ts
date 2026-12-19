@@ -31,6 +31,7 @@ export const ACOES = [
   'DESATIVOU_USUARIO',
   'ALTEROU_PAPEL',
   'ALTEROU_MODULOS_USUARIO',
+  'REATIVOU_USUARIO',
 ] as const;
 export const RECURSOS = [
   'Escritorio',
