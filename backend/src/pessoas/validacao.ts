@@ -4,7 +4,7 @@ import {
 } from '@nestjs/common';
 import { diaCivil, hojeEmSaoPaulo } from '../comum/datas';
 import { validarCpf } from '../comum/documentos-br';
-import type { CampoCifrado } from './campos';
+import type { CampoEditavel } from './campos';
 
 // Regras de formato e validade de cada campo da Pessoa. Usadas pelo candidato (PUT de dados) e pelo
 // cadastro (PATCH). 400 = formato; 422 = formato certo mas data impossivel ou no futuro.
@@ -52,7 +52,7 @@ function nascimentoValido(valor: string): string {
   return valor;
 }
 
-const VALIDADORES: Record<CampoCifrado, (valor: string) => string> = {
+const VALIDADORES: Record<CampoEditavel, (valor: string) => string> = {
   nome: nomeValido,
   cpf: validarCpf,
   rg: (v) => textoValido(v, 'rg'),
@@ -62,6 +62,6 @@ const VALIDADORES: Record<CampoCifrado, (valor: string) => string> = {
 };
 
 // Valida e devolve o valor ja aparado (ou normalizado, como o telefone so com digitos).
-export function validarCampo(campo: CampoCifrado, valor: string): string {
+export function validarCampo(campo: CampoEditavel, valor: string): string {
   return VALIDADORES[campo](valor);
 }

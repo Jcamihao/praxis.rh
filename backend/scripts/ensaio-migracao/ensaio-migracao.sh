@@ -94,6 +94,19 @@ echo "PASSO 4: migrations do HEAD"
 migrar "$BACKEND/prisma/schema.prisma" || falha "migrate-do-head" "$TMP/migrate.log"
 contagens >"$TMP/depois.txt"
 
+echo "PASSO 4b: job pessoas:cifrar-email (dry-run, depois real) e prova de zero @"
+ESCRITORIO_SEMENTE="11111111-1111-4111-8111-111111111111"
+rodar_job() {
+  (cd "$BACKEND" && env DATABASE_URL_OWNER="$URL_OWNER" PRAXIS_RH_MASTER_KEY="$(openssl rand -hex 32)" \
+    PRAXIS_RH_PERMITE_SEGREDO_DE_TESTE=1 "$BACKEND/node_modules/.bin/ts-node" --transpile-only \
+    src/ferramentas/cifrar-email-pessoas.ts --escritorio "$ESCRITORIO_SEMENTE" "$@") || falha "job-pessoas-cifrar-email"
+}
+rodar_job --dry-run
+rodar_job
+arrobas="$(docker exec "$CONT" psql -At -U postgres -d praxis_rh -c "SELECT count(*) FROM \"Pessoa\" WHERE \"email\" LIKE '%@%'")"
+[[ "$arrobas" == 0 ]] || falha "email-com-arroba-restante:$arrobas"
+echo "OK:pessoa-email-sem-arroba"
+
 echo "PASSO 5: conferencias"
 while read -r tabela antes; do
   depois="$(awk -v t="$tabela" '$1 == t {print $2}' "$TMP/depois.txt")"

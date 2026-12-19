@@ -27,8 +27,17 @@ INSERT INTO "Vinculo" ("id", "escritorioId", "pessoaId", "empresaClienteId", "ca
   ('66666666-6666-4666-8666-666666666666', '11111111-1111-4111-8111-111111111111', '44444444-4444-4444-8444-444444444444', '33333333-3333-4333-8333-333333333333', 'Auxiliar Administrativo', '2026-12-01', '55555555-5555-4555-8555-555555555555', '22222222-2222-4222-8222-222222222222', 'Administrativo');
 
 -- ADMISSAO: eventoId = id da admissao (a migration do desligamento copia eventoId para admissaoId).
-INSERT INTO "Checklist" ("id", "escritorioId", "empresaClienteId", "templateCodigo", "evento", "eventoId") VALUES
-  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', '11111111-1111-4111-8111-111111111111', '33333333-3333-4333-8333-333333333333', 'ADMISSAO', 'ADMISSAO', '55555555-5555-4555-8555-555555555555');
+-- Coluna admissaoId so existe a partir da migration do desligamento (v0.6.0+). Antes, a linha vai sem ela.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'Checklist' AND column_name = 'admissaoId') THEN
+    INSERT INTO "Checklist" ("id", "escritorioId", "empresaClienteId", "templateCodigo", "evento", "eventoId", "admissaoId") VALUES
+      ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', '11111111-1111-4111-8111-111111111111', '33333333-3333-4333-8333-333333333333', 'ADMISSAO', 'ADMISSAO', '55555555-5555-4555-8555-555555555555', '55555555-5555-4555-8555-555555555555');
+  ELSE
+    INSERT INTO "Checklist" ("id", "escritorioId", "empresaClienteId", "templateCodigo", "evento", "eventoId") VALUES
+      ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', '11111111-1111-4111-8111-111111111111', '33333333-3333-4333-8333-333333333333', 'ADMISSAO', 'ADMISSAO', '55555555-5555-4555-8555-555555555555');
+  END IF;
+END $$;
 
 INSERT INTO "Lembrete" ("id", "escritorioId", "titulo", "venceEm", "admissaoId", "criadoPorId") VALUES
   ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', '11111111-1111-4111-8111-111111111111', 'Enviar ASO admissional', '2026-12-30', '55555555-5555-4555-8555-555555555555', '22222222-2222-4222-8222-222222222222');

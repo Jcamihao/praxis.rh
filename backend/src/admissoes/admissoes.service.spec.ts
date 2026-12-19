@@ -137,6 +137,11 @@ function montar(opcoes: Opcoes = {}) {
   // na suite de pessoas).
   const pessoas = {
     decifrarNome: (_e: string, _p: string, valor: string) => valor,
+    cifrarEmail: (_e: string, _p: string, valor: string) => `cifrado:${valor}`,
+    lerEmail: (_e: string, _p: string, valor: string | null) =>
+      valor === null || valor.includes('@')
+        ? valor
+        : valor.replace('cifrado:', ''),
   };
   const service = new AdmissoesService(
     tenant,
@@ -316,7 +321,7 @@ describe('AdmissoesService.criar com email do candidato', () => {
     });
     expect(pessoaUpdate).toHaveBeenCalledWith({
       where: { id: pessoaId },
-      data: { email: 'candidata@teste.com' },
+      data: { email: 'cifrado:candidata@teste.com' },
       select: { nome: true },
     });
     const enviadas = encaminhadas(mensagens);

@@ -268,7 +268,13 @@ export class AdmissoesService {
           const emailNormalizado = dto.email.trim().toLowerCase();
           const atualizada = await tx.pessoa.update({
             where: { id: dto.pessoaId },
-            data: { email: emailNormalizado },
+            data: {
+              email: this.pessoas.cifrarEmail(
+                escritorioId,
+                dto.pessoaId,
+                emailNormalizado,
+              ),
+            },
             select: { nome: true },
           });
           candidato = {
@@ -345,9 +351,12 @@ export class AdmissoesService {
               pessoa: { select: { id: true, nome: true, email: true } },
             },
           });
-          if (ad?.pessoa.email) {
+          const email =
+            ad &&
+            this.pessoas.lerEmail(escritorioId, ad.pessoa.id, ad.pessoa.email);
+          if (email) {
             candidato = {
-              email: ad.pessoa.email,
+              email,
               nome: this.pessoas.decifrarNome(
                 escritorioId,
                 ad.pessoa.id,
@@ -445,7 +454,10 @@ export class AdmissoesService {
             pessoa: { select: { id: true, nome: true, email: true } },
           },
         });
-        if (!ad?.pessoa.email) return { sai: 'SEM_EMAIL' as const };
+        const email =
+          ad &&
+          this.pessoas.lerEmail(escritorioId, ad.pessoa.id, ad.pessoa.email);
+        if (!email) return { sai: 'SEM_EMAIL' as const };
         const pendentes = await tx.documentoEnviado.count({
           where: { admissaoId, escritorioId, status: 'PENDENTE' },
         });
@@ -457,7 +469,7 @@ export class AdmissoesService {
         );
         return {
           envia: {
-            email: ad.pessoa.email,
+            email,
             nome: this.pessoas.decifrarNome(
               escritorioId,
               ad.pessoa.id,
