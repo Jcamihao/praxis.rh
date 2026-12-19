@@ -18,3 +18,11 @@ Detalhe: `docs/superpowers/specs/2026-12-07-folha-backend-design.md`, plano `202
 - O contador valida: 5º dia útil, datas de FGTS, DCTFWeb e aviso de férias, art. 488 e compensação do banco de horas.
 
 **NÃO verificado:** fórmula de DSR sobre HE (pendente no contrato); fluxos reais das telas de Folha no navegador.
+
+## Tabelas legais: carga por ano (branch feat/tabelas-legais-carga)
+
+- Comandos: `npm run tabelas:carregar -- --arquivo <json> [--dry-run]` e `npm run tabelas:conferir -- [--dias 90]`.
+- Carga valida (tipo, datas, sem sobreposição de vigência, faixas em ordem, alíquota 0 a 10000 bps, `fonte` obrigatória) e grava TabelaLegal + FaixaTabela numa transação. Mesma tabela já carregada = `ja carregada`. A `fonte` vai em `parametros.fonte` (sem migration nova).
+- Sem tabela para a competência: 422 com "A tabela legal desta competencia ainda nao foi carregada. Fale com o suporte." (cálculo, décimo e rescisão).
+- Operação e passo a passo: `docs/OPERACAO.md`, seção 12.
+- NAO verificado: valores de 2027 (não existem em fonte oficial no registro; nada foi inventado).

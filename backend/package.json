@@ -28,7 +28,9 @@
     "escritorio:teste": "node dist/ferramentas/teste-escritorio.js",
     "escritorio:testes-vencidos": "node dist/ferramentas/testes-vencidos.js",
     "pessoas:cifrar-email": "node dist/ferramentas/cifrar-email-pessoas.js",
-    "armazenamento:limpar-orfaos": "node dist/ferramentas/limpar-orfaos.js"
+    "armazenamento:limpar-orfaos": "node dist/ferramentas/limpar-orfaos.js",
+    "tabelas:carregar": "node dist/ferramentas/carregar-tabela-legal.js",
+    "tabelas:conferir": "node dist/ferramentas/conferir-tabelas-legais.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
