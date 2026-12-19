@@ -53,6 +53,8 @@ subir_fixture() {
       nome="$(basename "$d")"
       echo "INSERT INTO \"_prisma_migrations\"(id, checksum, migration_name, finished_at, applied_steps_count) VALUES ('$nome', 'x', '$nome', now(), 1);"
     done
+    # Migration revertida com 'migrate resolve --rolled-back' (caso real da v0.6.0): nao conta como pendente.
+    echo "INSERT INTO \"_prisma_migrations\"(id, checksum, migration_name, rolled_back_at, applied_steps_count) VALUES ('revertida-teste', 'x', 'revertida_teste', now(), 0);"
   } | docker exec -i -e PGPASSWORD="$senha_owner" "$PG_FIX" psql -q -h 127.0.0.1 -U praxis_rh_owner -d praxis_rh -v ON_ERROR_STOP=1 >/dev/null
 }
 
