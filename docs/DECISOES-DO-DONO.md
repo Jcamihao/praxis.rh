@@ -20,4 +20,6 @@ Atualizado em 2026-12-19. Uma linha por decisão; o detalhe fica no documento ci
 | 14 | SLA e foro | Sem percentual de disponibilidade; foro na sede (falta cidade e UF) | `docs/legal/termos-de-uso.md` |
 | 15 | Trilha de auditoria na eliminação | Manter por prazo curto definido pelo advogado | `docs/legal/retencao-e-eliminacao.md` |
 
+**EM ESPERA (dono, 2026-12-19): toda a parte legal** (`docs/legal/`, `docs/validacoes/`, cidade e UF, razão social, CNPJ ou CPF, nota fiscal, tabelas legais de 2027, preço de contrato) fica parada até o dono ter advogado e contador. Nada disso será cobrado do dono nem publicado antes disso. Não é bloqueio técnico: o piloto com dado real continua dependendo desses documentos.
+
 **Ainda abertas:** 7 (advogado e contador); cidade e UF da sede (foro e contrato); razão social e CNPJ ou CPF de quem assina; preço exato do piloto; tabelas legais de 2027 (valores oficiais, não inventar); escolha da empresa do piloto (destrava a 9).
