@@ -9,7 +9,7 @@ Modelo para assinatura com cada empresa cliente. Campos entre colchetes devem se
 - CONTROLADORA: [A PREENCHER: razão social, CNPJ, endereço, representante legal e cargo].
 - OPERADOR: praxis.rh, [A PREENCHER: razão social e CNPJ do praxis.rh], e-mail tech.praxis.hq@gmail.com, site praxishq.com.br.
 
-**Encarregado:** Controladora: [A PREENCHER]. Operador: [NOME DO ENCARREGADO: A PREENCHER], tech.praxis.hq@gmail.com (decidido pelo dono em 2026-12-19: o próprio dono, no piloto).
+**Encarregado:** Controladora: [A PREENCHER]. Operador: João Marcos Cabral dos Santos, tech.praxis.hq@gmail.com (decidido pelo dono em 2026-12-19: o próprio dono, no piloto).
 
 ## 1. Objeto
 

@@ -56,7 +56,7 @@ Esta divisão precisa ser confirmada pelo advogado (pergunta 1 abaixo).
 
 Ver a seção "Decisões pendentes" de cada documento. Resumo:
 
-- DECIDIDO (dono, 2026-12-19): o encarregado é o próprio dono, no piloto, com o canal tech.praxis.hq@gmail.com. Falta o nome completo que vai aparecer no documento: [NOME DO ENCARREGADO: A PREENCHER].
+- DECIDIDO (dono, 2026-12-19): o encarregado é o próprio dono, no piloto, com o canal tech.praxis.hq@gmail.com. Nome no documento: João Marcos Cabral dos Santos.
 - DECISAO PENDENTE DO DONO: SLA numérico, se houver (termos-de-uso.md).
 - DECISAO PENDENTE DO DONO: foro (termos-de-uso.md).
 - DECISAO PENDENTE DO DONO: prazos finais de retenção (retencao-e-eliminacao.md).

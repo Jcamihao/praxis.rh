@@ -77,6 +77,6 @@ Sem rota única de "todos os dados de uma pessoa". A localização é manual, co
 
 ## Decisões pendentes do dono
 
-- DECIDIDO (dono, 2026-12-19): o encarregado é o próprio dono, no piloto, com o canal tech.praxis.hq@gmail.com. Falta o nome completo que vai aparecer no documento: [NOME DO ENCARREGADO: A PREENCHER].
+- DECIDIDO (dono, 2026-12-19): o encarregado é o próprio dono, no piloto, com o canal tech.praxis.hq@gmail.com. Nome no documento: João Marcos Cabral dos Santos.
 - DECISAO PENDENTE DO DONO: prazos de resposta (seção 4), com advogado.
 - DECISAO PENDENTE DO DONO: quem atende o pedido na equipe (quem é o responsável operacional).
