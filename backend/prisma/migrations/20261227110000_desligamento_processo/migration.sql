@@ -54,7 +54,12 @@ ALTER TABLE "Checklist" ADD COLUMN "admissaoId" TEXT;
 ALTER TABLE "Checklist" ADD COLUMN "vinculoId" TEXT;
 
 -- Data migration: o que existe hoje e todo ADMISSAO com eventoId = id da admissao.
+-- A tabela tem FORCE ROW LEVEL SECURITY e a migration roda como dono sem escritorio no contexto:
+-- sem soltar a trava o UPDATE nao enxerga linha nenhuma e a CHECK abaixo falha em producao
+-- (foi o que aconteceu no deploy da v0.6.0). A troca e a volta ficam na mesma transacao.
+ALTER TABLE "Checklist" NO FORCE ROW LEVEL SECURITY;
 UPDATE "Checklist" SET "admissaoId" = "eventoId" WHERE "evento" = 'ADMISSAO';
+ALTER TABLE "Checklist" FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE "Checklist" ADD CONSTRAINT "Checklist_admissaoId_escritorioId_fkey" FOREIGN KEY ("admissaoId", "escritorioId") REFERENCES "Admissao"("id", "escritorioId") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "Checklist" ADD CONSTRAINT "Checklist_vinculoId_escritorioId_fkey" FOREIGN KEY ("vinculoId", "escritorioId") REFERENCES "Vinculo"("id", "escritorioId") ON DELETE RESTRICT ON UPDATE CASCADE;
