@@ -94,7 +94,7 @@ Rotação, em alto nível (cadência: DECISAO PENDENTE DO DONO; sugestão: anual
 
 ## 8. Decisões pendentes do dono
 
-1. DECIDIDO (dono, 2026-12-19, "recomendação"): destino da cópia fora da VPS = armazenamento de objetos (bucket) com conta separada da VPS, ligado por `DESTINO_REMOTO_COMANDO` (ex.: `rclone`). Falta escolher o provedor e criar a conta e as credenciais (o dono, fora do repositório).
+1. ADIADO (dono, 2026-12-19, "deixa na vps mesmo"; antes a recomendação era bucket): por ora o backup fica só na VPS. Opção futura recomendada: destino da cópia fora da VPS = armazenamento de objetos (bucket) com conta separada da VPS, ligado por `DESTINO_REMOTO_COMANDO` (ex.: `rclone`). Falta escolher o provedor e criar a conta e as credenciais (o dono, fora do repositório).
 2. DECIDIDO (dono, 2026-12-19): canal de alerta = Telegram (já implementado). Falta criar o bot e o chat e gravar `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` em `/etc/praxis-ops.env` (600) na VPS.
 3. DECIDIDO (dono, 2026-12-19): frequência = 1 backup por dia no início (perda máxima de 24 h); rever depois do piloto. Isto substitui a recomendação de 2 por dia da seção 5.
 4. DECIDIDO (dono, 2026-12-19): a cópia da chave mestra fica no gerenciador de senhas do dono, fora da VPS e fora do repositório. Falta o dono guardar a chave (seção 6).
