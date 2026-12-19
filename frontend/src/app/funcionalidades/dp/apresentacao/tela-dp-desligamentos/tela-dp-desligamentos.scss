@@ -1,0 +1,42 @@
+@use '../dp' as dp;
+
+@include dp.pagina-dp;
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 220px;
+  font-size: 14px;
+
+  select {
+    @include dp.controle-dp;
+  }
+}
+
+.linha-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #2a2a2d;
+}
+
+.rotulo {
+  flex: 1 1 260px;
+  color: inherit;
+  font-weight: 700;
+}
+
+.detalhe {
+  flex: 2 1 320px;
+  font-size: 14px;
+  line-height: 1.45;
+}

@@ -56,6 +56,18 @@ const TEXTOS_DO_SERVIDOR: ReadonlyMap<string, string> = new Map([
     'Só o administrador desfaz uma transmissão.',
   ],
   ['transicao nao existe', 'Essa mudança não é permitida agora.'],
+  [
+    'pagoEm anterior ao desligamento',
+    'O pagamento não pode ser antes da data do desligamento.',
+  ],
+  [
+    'desligamento concluido: reabra para limpar pagamento',
+    'Reabra o desligamento antes de limpar o pagamento.',
+  ],
+  [
+    'pagamento nao registrado',
+    'Registre a data do pagamento antes de concluir.',
+  ],
 ]);
 
 /** Texto do design para a mensagem do servidor; undefined quando não é uma das conhecidas. */
