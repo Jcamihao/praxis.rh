@@ -14,7 +14,10 @@ import {
   CAMPOS_CANDIDATO,
   type CampoCandidato,
   type CampoCifrado,
+  type CampoEditavel,
 } from './campos';
+import { cifrarEmailPessoa, lerEmailPessoa } from './email-pessoa';
+import { criterioDeLote, varrerPessoas } from './varrer-pessoas';
 import { validarCampo } from './validacao';
 
 type Tx = Prisma.TransactionClient;
@@ -28,9 +31,8 @@ export type PessoaResumo = { id: string; nome: string };
 export type DadosParaHolerite = { nome: string; cpf: string | null };
 // Campos enviados num PATCH: so os presentes entram. Texto troca, null explicito limpa (menos nome).
 // Cada texto e validado e cifrado; o service nunca deixa null no nome.
-export type CamposPessoa = Partial<Record<CampoCifrado, string | null>>;
+export type CamposPessoa = Partial<Record<CampoEditavel, string | null>>;
 
-const LIMITE_LIDAS = 500;
 const LIMITE_RESULTADOS = 50;
 const SELECAO_LEITURA = {
   id: true,
@@ -101,7 +103,7 @@ export class PessoasService {
     campos: CamposPessoa,
   ): Promise<void> {
     const novos: CamposPessoa = {};
-    for (const campo of Object.keys(campos) as CampoCifrado[]) {
+    for (const campo of Object.keys(campos) as CampoEditavel[]) {
       const valor = campos[campo];
       if (valor === undefined) continue;
       if (valor === null) {
@@ -185,31 +187,50 @@ export class PessoasService {
     };
   }
 
+  // E-mail do candidato: grava cifrado e le o legado em claro (ver email-pessoa.ts).
+  cifrarEmail(escritorioId: string, pessoaId: string, email: string): string {
+    return cifrarEmailPessoa(this.criptografia, escritorioId, pessoaId, email);
+  }
+
+  lerEmail(
+    escritorioId: string,
+    pessoaId: string,
+    valor: string | null,
+  ): string | null {
+    return lerEmailPessoa(this.criptografia, escritorioId, pessoaId, valor);
+  }
+
   // Decifra so o nome de uma pessoa (listagens que nao precisam dos outros campos).
   decifrarNome(escritorioId: string, pessoaId: string, valor: string): string {
     return this.decifrar(escritorioId, pessoaId, 'nome', valor);
   }
 
-  // Le as mais recentes (teto de LIMITE_LIDAS), decifra o nome e filtra. Termo vazio acha todas.
+  // Varre as pessoas da mais recente para a mais antiga, decifrando so o nome, ate achar 50 ou
+  // ate o teto de leitura (ver varrer-pessoas.ts). Termo vazio para nas primeiras 50.
   buscar(escritorioId: string, termo: string): Promise<PessoaResumo[]> {
     const alvo = normalizarParaBusca(termo);
-    return this.tenant.run(escritorioId, async (tx) => {
-      const linhas = await tx.pessoa.findMany({
-        where: { escritorioId },
-        orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }],
-        take: LIMITE_LIDAS,
-        select: { id: true, nome: true },
-      });
-      const achados: PessoaResumo[] = [];
-      for (const linha of linhas) {
-        if (achados.length === LIMITE_RESULTADOS) break;
-        const nome = this.decifrar(escritorioId, linha.id, 'nome', linha.nome);
-        if (normalizarParaBusca(nome).includes(alvo)) {
-          achados.push({ id: linha.id, nome });
-        }
-      }
-      return achados;
-    });
+    return this.tenant.run(escritorioId, (tx) =>
+      varrerPessoas<PessoaResumo>({
+        lerLote: (cursor, tamanho) =>
+          tx.pessoa.findMany({
+            where: { escritorioId },
+            ...criterioDeLote(cursor, tamanho),
+            select: { id: true, nome: true },
+          }),
+        casa: (linha) => {
+          const nome = this.decifrar(
+            escritorioId,
+            linha.id,
+            'nome',
+            linha.nome,
+          );
+          return normalizarParaBusca(nome).includes(alvo)
+            ? { id: linha.id, nome }
+            : null;
+        },
+        limite: LIMITE_RESULTADOS,
+      }),
+    );
   }
 
   private cifrar(

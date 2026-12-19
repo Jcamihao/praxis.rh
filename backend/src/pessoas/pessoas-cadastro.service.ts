@@ -4,7 +4,7 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { diaCivil, hojeEmSaoPaulo } from '../comum/datas';
 import { normalizarParaBusca } from '../comum/normalizar-busca';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
-import { CAMPOS_CIFRADOS } from './campos';
+import { CAMPOS_EDITAVEIS } from './campos';
 import {
   AtualizarPessoaDto,
   ListarPessoasDto,
@@ -16,6 +16,7 @@ import {
   type PessoaResumo,
 } from './pessoas.service';
 import { diaComoData } from './regras';
+import { criterioDeLote, varrerPessoas } from './varrer-pessoas';
 import {
   type ContagemVencimento,
   DocumentosVencendoService,
@@ -28,8 +29,6 @@ import {
 
 type Tx = Prisma.TransactionClient;
 
-// Teto de linhas lidas pela listagem (igual a busca atual). Acima disso a lista e parcial.
-const LIMITE_LIDAS = 500;
 export const TAMANHO_PAGINA = 50;
 
 export type ListaPessoas = {
@@ -91,7 +90,7 @@ export function filtroSituacao(
 // Campos de texto enviados no PATCH. Ausente = nao mexe; null explicito limpa; texto troca.
 function camposEnviados(dto: AtualizarPessoaDto): CamposPessoa {
   const campos: CamposPessoa = {};
-  for (const campo of CAMPOS_CIFRADOS) {
+  for (const campo of CAMPOS_EDITAVEIS) {
     if (dto[campo] !== undefined) campos[campo] = dto[campo] ?? null;
   }
   return campos;
@@ -108,6 +107,8 @@ export class PessoasCadastroService {
   ) {}
 
   // So o nome sai decifrado. Filtra pela busca depois de decifrar (cifra nao permite filtrar no banco).
+  // Varre ate o teto de leitura (varrer-pessoas.ts): sem limite de resultados, porque o total e a
+  // paginacao dependem de todos os casos.
   async listar(
     escritorioId: string,
     consulta: ListarPessoasDto,
@@ -116,29 +117,35 @@ export class PessoasCadastroService {
     const situacao = consulta.situacao ?? 'TODOS';
     const pagina = consulta.pagina ?? 1;
     const alvo = normalizarParaBusca(consulta.busca ?? '');
-    const linhas = await this.tenant.run(escritorioId, (tx) =>
-      tx.pessoa.findMany({
-        where: {
-          escritorioId,
-          ...filtroSituacao(situacao, consulta.empresaClienteId, agora),
+    const casados = await this.tenant.run(escritorioId, (tx) =>
+      varrerPessoas<PessoaResumo>({
+        lerLote: (cursor, tamanho) =>
+          tx.pessoa.findMany({
+            where: {
+              escritorioId,
+              ...filtroSituacao(situacao, consulta.empresaClienteId, agora),
+            },
+            ...criterioDeLote(cursor, tamanho),
+            select: { id: true, nome: true },
+          }),
+        casa: (linha) => {
+          const nome = this.pessoas.decifrarNome(
+            escritorioId,
+            linha.id,
+            linha.nome,
+          );
+          return normalizarParaBusca(nome).includes(alvo)
+            ? { id: linha.id, nome }
+            : null;
         },
-        orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }],
-        take: LIMITE_LIDAS,
-        select: { id: true, nome: true },
       }),
     );
-    const achados = linhas
-      .map((l) => ({
-        id: l.id,
-        nome: this.pessoas.decifrarNome(escritorioId, l.id, l.nome),
-      }))
-      .filter((p) => normalizarParaBusca(p.nome).includes(alvo))
-      .sort(
-        (a, b) =>
-          normalizarParaBusca(a.nome).localeCompare(
-            normalizarParaBusca(b.nome),
-          ) || a.id.localeCompare(b.id),
-      );
+    const achados = casados.sort(
+      (a, b) =>
+        normalizarParaBusca(a.nome).localeCompare(
+          normalizarParaBusca(b.nome),
+        ) || a.id.localeCompare(b.id),
+    );
     const inicio = (pagina - 1) * TAMANHO_PAGINA;
     return {
       itens: achados.slice(inicio, inicio + TAMANHO_PAGINA),

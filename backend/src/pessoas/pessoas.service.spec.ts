@@ -80,11 +80,15 @@ function montarTx() {
     ({
       where,
       take,
+      cursor,
+      skip,
     }: {
       where: { escritorioId: string; id?: { in: string[] } };
       take?: number;
+      cursor?: { id: string };
+      skip?: number;
     }) => {
-      const doEscritorio = linhas
+      const ordenadas = linhas
         .filter((l) => l.escritorioId === where.escritorioId)
         .filter((l) => !where.id || where.id.in.includes(l.id))
         .sort(
@@ -92,8 +96,12 @@ function montarTx() {
             b.criadoEm.getTime() - a.criadoEm.getTime() ||
             (a.id < b.id ? 1 : -1),
         );
+      const inicio = cursor
+        ? ordenadas.findIndex((l) => l.id === cursor.id) + (skip ?? 0)
+        : 0;
+      const fim = take === undefined ? undefined : inicio + take;
       return Promise.resolve(
-        doEscritorio.slice(0, take).map((l) => ({ id: l.id, nome: l.nome })),
+        ordenadas.slice(inicio, fim).map((l) => ({ id: l.id, nome: l.nome })),
       );
     },
   );
@@ -510,18 +518,29 @@ describe('PessoasService.buscar', () => {
     expect(achados[49].nome).toBe('Pessoa 10');
   });
 
-  it('lê no máximo 500 linhas, as mais recentes: nome mais antigo não aparece', async () => {
+  it('acha a pessoa mais antiga entre 1.200 (além das 500 mais recentes)', async () => {
     const m = montar();
     const base = Date.parse('2026-01-01T00:00:00Z');
-    semear(m, 'Alvo Antigo', new Date(base));
-    for (let i = 1; i <= 600; i++) {
+    const antiga = semear(m, 'Alvo Antigo', new Date(base));
+    for (let i = 1; i <= 1199; i++) {
       semear(m, `Pessoa ${i}`, new Date(base + i * 1000));
     }
     const achados = await m.service.buscar(ESC, 'alvo');
-    expect(achados).toEqual([]);
-    expect(m.findMany).toHaveBeenLastCalledWith(
+    expect(achados).toEqual([{ id: antiga, nome: 'Alvo Antigo' }]);
+    expect(m.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ take: 500 }),
     );
+  });
+
+  it('termo vazio faz uma só consulta e para nas 50 primeiras', async () => {
+    const m = montar();
+    const base = Date.parse('2026-01-01T00:00:00Z');
+    for (let i = 0; i < 1200; i++) {
+      semear(m, `Pessoa ${i}`, new Date(base + i * 1000));
+    }
+    const achados = await m.service.buscar(ESC, '');
+    expect(achados).toHaveLength(50);
+    expect(m.findMany).toHaveBeenCalledTimes(1);
   });
 
   it('não devolve pessoa de outro escritório', async () => {
