@@ -21,6 +21,7 @@ Nota: o componente é único. Some quando todos os usos saírem.
 | frontend/src/app/funcionalidades/ausencias/apresentacao/tela-ausencias/dialogo-reflexo/dialogo-reflexo.html | 92 | longa | C (e), (j) |
 | frontend/src/app/funcionalidades/ponto/apresentacao/tela-ponto-pessoa/secao-folha-mes/secao-folha-mes.html | 77 | longa | C (d), (e) |
 | frontend/src/app/funcionalidades/inicio/apresentacao/tela-inicio/secao-obrigacoes/secao-obrigacoes.html | 18 | pílula, em cada linha de obrigação | C (b) |
+| frontend/src/app/funcionalidades/dp/apresentacao/tela-dp-calendario/tela-dp-calendario.html | 59 | pílula, em cada linha de obrigação | C (b) |
 | frontend/src/app/funcionalidades/inicio/apresentacao/tela-inicio/secao-folha-empresas/secao-folha-empresas.html | 61 | "o 5º dia útil ainda está sendo conferido com o contador" | C (a) |
 
 ## 3. Textos inline com o mesmo aviso
