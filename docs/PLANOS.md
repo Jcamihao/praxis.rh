@@ -19,6 +19,8 @@ Planos de execução concluídos foram apagados em 2026-12-16 (R0, R1, R2, MinIO
 | Backlog de produto | Tudo aberto, depende de validação com quem opera DP/RH | [backlog-produto.md](planos/backlog-produto.md) |
 | Plataforma e operação | Mensageria e deploy prontos; abertos itens de operação e segurança | [plataforma-e-operacao.md](planos/plataforma-e-operacao.md) |
 
+**Plano v0.6.3 (2026-12-19, proposta):** [superpowers/plans/2026-12-19-v063-dados-sensiveis.md](superpowers/plans/2026-12-19-v063-dados-sensiveis.md) (e-mail do candidato cifrado, chave PIX informativa, busca de pessoas além de 500).
+
 **Plano de prontidão comercial (2026-12-19, proposta):** [superpowers/plans/2026-12-19-prontidao-comercial.md](superpowers/plans/2026-12-19-prontidao-comercial.md) (7 frentes: release, operação, front e Design, LGPD, validações, piloto, escala e tutorial). **Executado localmente em 2026-12-19 (develop, sem push): ver o topo do HANDOFF.** Documentos novos: `docs/RELEASE.md`, `docs/OPERACAO.md`, `docs/legal/`, `docs/validacoes/`, `docs/piloto/`, `docs/escala/`.
 
 **Nenhum plano está 100% finalizado.** Os que mais se aproximam são Admissões e a base de Pessoas, Férias e Ponto.
