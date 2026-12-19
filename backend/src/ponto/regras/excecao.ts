@@ -72,9 +72,7 @@ function primeiroCoberto(
 }
 
 function rotuloDe(o: Ocorrencia): string {
-  return o.tipo === DIA_EXCECAO.AFASTAMENTO
-    ? DIA_EXCECAO.AFASTAMENTO
-    : o.tipo;
+  return o.tipo === DIA_EXCECAO.AFASTAMENTO ? DIA_EXCECAO.AFASTAMENTO : o.tipo;
 }
 
 // Classifica um dia (null fora do vinculo). Ordem: vinculo > feriado > descanso > afastamento >
@@ -107,9 +105,7 @@ export function diaExcecao(
     return {
       dia,
       tipo:
-        m.saida === null
-          ? DIA_EXCECAO.MARCADO_INCOMPLETO
-          : DIA_EXCECAO.MARCADO,
+        m.saida === null ? DIA_EXCECAO.MARCADO_INCOMPLETO : DIA_EXCECAO.MARCADO,
     };
   }
   return {
