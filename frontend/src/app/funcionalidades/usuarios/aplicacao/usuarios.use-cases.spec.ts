@@ -6,6 +6,7 @@ import {
   CriarUsuarioUseCase,
   DesativarUsuarioUseCase,
   ReativarUsuarioUseCase,
+  ListarResponsaveisUseCase,
   ReenviarConviteUseCase,
 } from './usuarios.use-cases';
 
@@ -16,6 +17,7 @@ describe('casos de uso de usuários', () => {
     alterar: vi.fn(),
     reenviarConvite: vi.fn(),
     reativar: vi.fn(),
+    listarResponsaveis: vi.fn(),
   };
 
   beforeEach(() => {
@@ -68,5 +70,13 @@ describe('casos de uso de usuários', () => {
     const recibo = await TestBed.inject(ReativarUsuarioUseCase).executar('u4');
     expect(repositorio.reativar).toHaveBeenCalledWith('u4');
     expect(recibo).toEqual({ estado: 'PENDENTE' });
+  });
+
+  it('responsáveis devolve só id e nome da lista', async () => {
+    repositorio.listarResponsaveis.mockResolvedValue([
+      { id: 'u1', nome: 'Ana' },
+    ]);
+    const lista = await TestBed.inject(ListarResponsaveisUseCase).executar();
+    expect(lista).toEqual([{ id: 'u1', nome: 'Ana' }]);
   });
 });

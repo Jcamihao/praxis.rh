@@ -36,6 +36,10 @@ const carregarTelaDpPgrDetalhe = () =>
     (modulo) => modulo.TelaDpPgrDetalhe,
   );
 
+const carregarTelaDpCalendario = () =>
+  import('./apresentacao/tela-dp-calendario/tela-dp-calendario').then(
+    (modulo) => modulo.TelaDpCalendario,
+  );
 const carregarTelaDpChecklists = () =>
   import('./apresentacao/tela-dp-checklists/tela-dp-checklists').then(
     (modulo) => modulo.TelaDpChecklists,
@@ -63,6 +67,7 @@ export const ROTAS_DP: Routes = [
       { path: 'pgr/:id', loadComponent: carregarTelaDpPgrDetalhe },
       { path: 'checklists', loadComponent: carregarTelaDpChecklists },
       { path: 'periodicidade', loadComponent: carregarTelaDpPeriodicidade },
+      { path: 'calendario', loadComponent: carregarTelaDpCalendario },
     ],
   },
 ];
