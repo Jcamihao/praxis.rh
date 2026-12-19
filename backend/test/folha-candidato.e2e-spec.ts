@@ -285,7 +285,12 @@ describe('folha: robustez, atomicidade e isolamento', () => {
       escolaridade: 'MEDIO_COMPLETO',
     });
     expect(corpo(r).folha).toMatchObject({
-      banco: { banco: '341', agencia: '1234', conta: '123456', tipo: 'CORRENTE' },
+      banco: {
+        banco: '341',
+        agencia: '1234',
+        conta: '123456',
+        tipo: 'CORRENTE',
+      },
     });
     expect(JSON.stringify(r.body)).not.toContain('lixo-cifrado');
     const put = await folhaPublica(adm.token, {

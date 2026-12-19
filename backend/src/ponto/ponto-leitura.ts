@@ -240,7 +240,11 @@ export class PontoLeitura {
     const empresasLidas = [...new Set(vinculos.map((v) => v.empresaClienteId))];
     if (empresasLidas.length === 0) return new Set();
     const configs = await tx.configPontoExcecao.findMany({
-      where: { escritorioId, empresaClienteId: { in: empresasLidas }, ativo: true },
+      where: {
+        escritorioId,
+        empresaClienteId: { in: empresasLidas },
+        ativo: true,
+      },
       select: { empresaClienteId: true },
     });
     if (configs.length === 0) return new Set();

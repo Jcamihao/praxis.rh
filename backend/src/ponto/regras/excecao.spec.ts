@@ -47,13 +47,21 @@ describe('limite do registro por excecao (CLT art. 74 par. 4o)', () => {
 
 describe('diasDeExcecao: classificacao por prioridade', () => {
   it('fora do vinculo nao aparece; dentro aparece', () => {
-    const p = com({ de: '2024-03-01', ate: '2024-03-05', admissao: '2024-03-04' });
+    const p = com({
+      de: '2024-03-01',
+      ate: '2024-03-05',
+      admissao: '2024-03-04',
+    });
     const dias = diasDeExcecao(p).map((d) => d.dia);
     expect(dias).toEqual(['2024-03-04', '2024-03-05']);
   });
 
   it('dia ja desligado nao aparece', () => {
-    const p = com({ de: '2024-03-04', ate: '2024-03-10', desligamento: '2024-03-06' });
+    const p = com({
+      de: '2024-03-04',
+      ate: '2024-03-10',
+      desligamento: '2024-03-06',
+    });
     expect(diasDeExcecao(p).map((d) => d.dia)).toEqual([
       '2024-03-04',
       '2024-03-05',
@@ -62,19 +70,19 @@ describe('diasDeExcecao: classificacao por prioridade', () => {
   });
 
   it('fim de semana e descanso; feriado e feriado mesmo em dia util', () => {
-    expect(tipoEm(com({ de: '2024-03-04', ate: '2024-03-04' }), '2024-03-04')).toBe(
-      DIA_EXCECAO.PRESUMIDO,
-    );
-    expect(tipoEm(com({ de: '2024-03-02', ate: '2024-03-03' }), '2024-03-02')).toBe(
-      DIA_EXCECAO.DESCANSO,
-    );
-    expect(tipoEm(com({ de: '2024-03-02', ate: '2024-03-03' }), '2024-03-03')).toBe(
-      DIA_EXCECAO.DESCANSO,
-    );
+    expect(
+      tipoEm(com({ de: '2024-03-04', ate: '2024-03-04' }), '2024-03-04'),
+    ).toBe(DIA_EXCECAO.PRESUMIDO);
+    expect(
+      tipoEm(com({ de: '2024-03-02', ate: '2024-03-03' }), '2024-03-02'),
+    ).toBe(DIA_EXCECAO.DESCANSO);
+    expect(
+      tipoEm(com({ de: '2024-03-02', ate: '2024-03-03' }), '2024-03-03'),
+    ).toBe(DIA_EXCECAO.DESCANSO);
     // JORNADA_PADRAO usa seg a sex: 18/03/2024 e uma sexta feriado.
-    expect(tipoEm(com({ de: '2024-03-18', ate: '2024-03-18' }), '2024-03-18')).toBe(
-      DIA_EXCECAO.FERIADO,
-    );
+    expect(
+      tipoEm(com({ de: '2024-03-18', ate: '2024-03-18' }), '2024-03-18'),
+    ).toBe(DIA_EXCECAO.FERIADO);
     // Sabado feriado continua feriado (e o que o DP precisa saber).
     expect(
       tipoEm(
@@ -89,9 +97,9 @@ describe('diasDeExcecao: classificacao por prioridade', () => {
   });
 
   it('sem nada num dia util: presumido com regime vigente, sem registro sem ele', () => {
-    expect(tipoEm(com({ de: '2024-03-04', ate: '2024-03-04' }), '2024-03-04')).toBe(
-      DIA_EXCECAO.PRESUMIDO,
-    );
+    expect(
+      tipoEm(com({ de: '2024-03-04', ate: '2024-03-04' }), '2024-03-04'),
+    ).toBe(DIA_EXCECAO.PRESUMIDO);
     expect(
       tipoEm(
         com({ de: '2024-03-04', ate: '2024-03-04', presume: false }),
@@ -127,7 +135,9 @@ describe('diasDeExcecao: classificacao por prioridade', () => {
       const p = com({
         de: '2024-03-04',
         ate: '2024-03-04',
-        ocorrencias: [{ id: `oc-${tipo}`, tipo, inicio: '2024-03-04', fim: '2024-03-04' }],
+        ocorrencias: [
+          { id: `oc-${tipo}`, tipo, inicio: '2024-03-04', fim: '2024-03-04' },
+        ],
       });
       expect(tipoEm(p, '2024-03-04')).toBe(tipo);
     }
@@ -137,20 +147,21 @@ describe('diasDeExcecao: classificacao por prioridade', () => {
     const feriadoComFalta = com({
       de: '2024-03-18',
       ate: '2024-03-18',
-      ocorrencias: [
-        { tipo: 'FALTA', inicio: '2024-03-18', fim: '2024-03-18' },
-      ],
+      ocorrencias: [{ tipo: 'FALTA', inicio: '2024-03-18', fim: '2024-03-18' }],
     });
     expect(tipoEm(feriadoComFalta, '2024-03-18')).toBe(DIA_EXCECAO.FERIADO);
 
-    const marc = new Map<string, Batidas>([
-      ['2024-03-04', feira],
-    ]);
+    const marc = new Map<string, Batidas>([['2024-03-04', feira]]);
     const ausenciaComMarcacao = com({
       de: '2024-03-04',
       ate: '2024-03-04',
       ocorrencias: [
-        { id: 'oc-a', tipo: 'ATESTADO', inicio: '2024-03-04', fim: '2024-03-04' },
+        {
+          id: 'oc-a',
+          tipo: 'ATESTADO',
+          inicio: '2024-03-04',
+          fim: '2024-03-04',
+        },
       ],
       marcacoes: marc,
     });
@@ -160,17 +171,36 @@ describe('diasDeExcecao: classificacao por prioridade', () => {
   it('marcacao completa e marcada; sem saida e incompleta (regime ou nao)', () => {
     const completa = new Map<string, Batidas>([['2024-03-04', feira]]);
     const aberta = new Map<string, Batidas>([
-      ['2024-03-04', { entrada: 540, saidaIntervalo: null, retornoIntervalo: null, saida: null }],
+      [
+        '2024-03-04',
+        {
+          entrada: 540,
+          saidaIntervalo: null,
+          retornoIntervalo: null,
+          saida: null,
+        },
+      ],
     ]);
-    expect(tipoEm(com({ de: '2024-03-04', ate: '2024-03-04', marcacoes: completa }), '2024-03-04')).toBe(
-      DIA_EXCECAO.MARCADO,
-    );
-    expect(tipoEm(com({ de: '2024-03-04', ate: '2024-03-04', marcacoes: aberta }), '2024-03-04')).toBe(
-      DIA_EXCECAO.MARCADO_INCOMPLETO,
-    );
     expect(
       tipoEm(
-        com({ de: '2024-03-04', ate: '2024-03-04', marcacoes: aberta, presume: false }),
+        com({ de: '2024-03-04', ate: '2024-03-04', marcacoes: completa }),
+        '2024-03-04',
+      ),
+    ).toBe(DIA_EXCECAO.MARCADO);
+    expect(
+      tipoEm(
+        com({ de: '2024-03-04', ate: '2024-03-04', marcacoes: aberta }),
+        '2024-03-04',
+      ),
+    ).toBe(DIA_EXCECAO.MARCADO_INCOMPLETO);
+    expect(
+      tipoEm(
+        com({
+          de: '2024-03-04',
+          ate: '2024-03-04',
+          marcacoes: aberta,
+          presume: false,
+        }),
         '2024-03-04',
       ),
     ).toBe(DIA_EXCECAO.MARCADO_INCOMPLETO);
