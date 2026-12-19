@@ -32,3 +32,55 @@ FROM pg_tables WHERE schemaname = 'public' AND tablename IN ('DesligamentoProces
 SELECT CASE WHEN count(*) = 59 AND bool_and(relforcerowsecurity)
   THEN 'OK:force_rls_ligado' ELSE 'FALHA:force_rls_ligado' END
 FROM pg_class WHERE relkind = 'r' AND relname IN ('AdiantamentoFolha', 'Admissao', 'Afastamento', 'AfastamentoProrrogacao', 'AjusteBancoHoras', 'AjusteTardio', 'Arquivo', 'Aso', 'AssinaturaDocumento', 'Auditoria', 'Ausencia', 'AvisoPrevio', 'Cat', 'Checklist', 'ChecklistParametro', 'ChecklistPasso', 'CompetenciaFolha', 'ConfigLembreteAdmissao', 'ConfigPontoExcecao', 'ConsolidacaoVinculo', 'ConvencaoFolha', 'ConviteUsuario', 'DependenteFolha', 'DesligamentoExcecao', 'DesligamentoProcesso', 'DiaNaoUtil', 'DocumentoEnviado', 'EmpresaCliente', 'Escritorio', 'EventoDecimoTerceiro', 'FaixaTabela', 'FolhaCandidato', 'FolhaLinha', 'FolhaVerba', 'IndicadorMes', 'ItemModelo', 'JornadaVinculo', 'Lembrete', 'LembreteAdmissaoEnviado', 'LembretePonto', 'LinkCandidato', 'MarcacaoPonto', 'MensagemEmail', 'MestreFolha', 'ModeloDocumentos', 'ModuloEscritorio', 'ObrigacaoCalendario', 'PendenciaRegra', 'PeriodicidadeOverride', 'Pessoa', 'PgrResumo', 'RescisaoCalculo', 'SalarioVigencia', 'Sessao', 'TabelaLegal', 'Usuario', 'UsuarioModulo', 'Vinculo', 'VinculoAlteracao');
+
+-- DescontoFolha (semente-pos.sql): linhas validas entraram com as FKs ligadas; CHECKs, FK composta,
+-- FORCE RLS e grants do papel app conferidos.
+SELECT CASE WHEN count(*) = 3 THEN 'OK:desconto_folha_semeado' ELSE 'FALHA:desconto_folha_semeado' END
+FROM "DescontoFolha";
+
+SELECT CASE WHEN relrowsecurity AND relforcerowsecurity THEN 'OK:desconto_folha_force_rls' ELSE 'FALHA:desconto_folha_force_rls' END
+FROM pg_class WHERE relkind = 'r' AND relname = 'DescontoFolha';
+
+SELECT CASE WHEN has_table_privilege('praxis_rh_app', '"DescontoFolha"', 'SELECT')
+  AND has_table_privilege('praxis_rh_app', '"DescontoFolha"', 'INSERT')
+  AND NOT has_table_privilege('praxis_rh_app', '"DescontoFolha"', 'DELETE')
+  AND NOT has_table_privilege('praxis_rh_app', '"DescontoFolha"', 'UPDATE')
+  AND has_column_privilege('praxis_rh_app', '"DescontoFolha"', 'situacao', 'UPDATE')
+  AND has_column_privilege('praxis_rh_app', '"DescontoFolha"', 'aprovadoPorId', 'UPDATE')
+  AND has_column_privilege('praxis_rh_app', '"DescontoFolha"', 'aprovadoEm', 'UPDATE')
+  AND NOT has_column_privilege('praxis_rh_app', '"DescontoFolha"', 'valorCentavos', 'UPDATE')
+  AND NOT has_column_privilege('praxis_rh_app', '"DescontoFolha"', 'descricao', 'UPDATE')
+  AND NOT has_column_privilege('praxis_rh_app', '"DescontoFolha"', 'autorizacaoRef', 'UPDATE')
+  THEN 'OK:desconto_folha_grants_minimos' ELSE 'FALHA:desconto_folha_grants_minimos' END;
+
+CREATE TEMP TABLE _desconto_rejeitado (resultado text);
+
+DO $$
+DECLARE
+  base text := '''11111111-1111-4111-8111-111111111111'', ''33333333-3333-4333-8333-333333333333'', ''77777777-7777-4777-8777-777777777777'', ''66666666-6666-4666-8666-666666666666''';
+  cabecalho text := 'INSERT INTO "DescontoFolha" ("id", "escritorioId", "empresaClienteId", "competenciaId", "vinculoId", "tipo", "valorCentavos", "descricao", "autorizacaoEm", "autorizacaoRef", "propostoPorId") VALUES (';
+  usuario text := '''22222222-2222-4222-8222-222222222222''';
+BEGIN
+  BEGIN
+    EXECUTE cabecalho || quote_literal(gen_random_uuid()) || ', ' || base || ', ''UNIFORME'', 0, NULL, ''2026-11-10'', ''x'', ' || usuario || ')';
+    INSERT INTO _desconto_rejeitado VALUES ('FALHA:desconto_valor_zero_rejeitado');
+  EXCEPTION WHEN check_violation THEN INSERT INTO _desconto_rejeitado VALUES ('OK:desconto_valor_zero_rejeitado');
+  END;
+  BEGIN
+    EXECUTE cabecalho || quote_literal(gen_random_uuid()) || ', ' || base || ', ''OUTROS'', 100, NULL, ''2026-11-10'', ''x'', ' || usuario || ')';
+    INSERT INTO _desconto_rejeitado VALUES ('FALHA:desconto_outros_sem_descricao_rejeitado');
+  EXCEPTION WHEN check_violation THEN INSERT INTO _desconto_rejeitado VALUES ('OK:desconto_outros_sem_descricao_rejeitado');
+  END;
+  BEGIN
+    EXECUTE cabecalho || quote_literal(gen_random_uuid()) || ', ' || base || ', ''PIX'', 100, NULL, ''2026-11-10'', ''x'', ' || usuario || ')';
+    INSERT INTO _desconto_rejeitado VALUES ('FALHA:desconto_tipo_invalido_rejeitado');
+  EXCEPTION WHEN check_violation THEN INSERT INTO _desconto_rejeitado VALUES ('OK:desconto_tipo_invalido_rejeitado');
+  END;
+  BEGIN
+    EXECUTE cabecalho || quote_literal(gen_random_uuid()) || ', ''11111111-1111-4111-8111-111111111111'', ''33333333-3333-4333-8333-333333333333'', ' || quote_literal(gen_random_uuid()) || ', ''66666666-6666-4666-8666-666666666666'', ''UNIFORME'', 100, NULL, ''2026-11-10'', ''x'', ' || usuario || ')';
+    INSERT INTO _desconto_rejeitado VALUES ('FALHA:desconto_competencia_alheia_rejeitada');
+  EXCEPTION WHEN foreign_key_violation THEN INSERT INTO _desconto_rejeitado VALUES ('OK:desconto_competencia_alheia_rejeitada');
+  END;
+END $$;
+
+SELECT resultado FROM _desconto_rejeitado ORDER BY resultado DESC;

@@ -417,6 +417,7 @@ function paraFechar(estado = 'CALCULADA', negativas = 0, linhas = 0) {
   const amb = ambiente(estado);
   Object.assign(amb.tx, {
     adiantamentoFolha: { groupBy: jest.fn().mockResolvedValue([]) },
+    descontoFolha: { findMany: jest.fn().mockResolvedValue([]) },
     folhaLinha: {
       findMany: jest.fn().mockResolvedValue([]),
       count: jest.fn((args: { where: { liquido?: unknown } }) =>

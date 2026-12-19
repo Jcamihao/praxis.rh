@@ -94,6 +94,12 @@ echo "PASSO 4: migrations do HEAD"
 migrar "$BACKEND/prisma/schema.prisma" || falha "migrate-do-head" "$TMP/migrate.log"
 contagens >"$TMP/depois.txt"
 
+if [[ -f "$DIR/semente-pos.sql" ]]; then
+  echo "PASSO 4a: semente pos-HEAD (superuser, FKs ligadas)"
+  docker exec -i "$CONT" psql -q -v ON_ERROR_STOP=1 -U postgres -d praxis_rh <"$DIR/semente-pos.sql" \
+    >"$TMP/semente-pos.log" 2>&1 || falha "semente-pos" "$TMP/semente-pos.log"
+fi
+
 echo "PASSO 4b: job pessoas:cifrar-email (dry-run, depois real) e prova de zero @"
 ESCRITORIO_SEMENTE="11111111-1111-4111-8111-111111111111"
 rodar_job() {

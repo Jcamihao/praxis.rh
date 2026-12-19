@@ -67,6 +67,8 @@ import {
 import { type AvisoDoPeriodo } from './regras/aviso-trabalhado';
 import { RELOGIO, type Relogio } from './relogio';
 import { ConvencoesService } from './convencoes.service';
+import { descontosAprovadosDaCompetencia } from './descontos-aprovados';
+import { descontosConferem } from './regras/descontos';
 
 type Tx = Prisma.TransactionClient;
 type CompetenciaTravada = Pick<
@@ -367,6 +369,7 @@ export class CompetenciasService {
       ator.escritorioId,
       competenciaId,
     );
+    await this.exigirDescontosCalculados(tx, ator.escritorioId, competenciaId);
     const negativas = await tx.folhaLinha.count({
       where: {
         competenciaId,
@@ -402,6 +405,34 @@ export class CompetenciasService {
       estado: gravada.estado,
       fechadaEm: gravada.fechadaEm,
     };
+  }
+
+  private async exigirDescontosCalculados(
+    tx: Tx,
+    escritorioId: string,
+    competenciaId: string,
+  ): Promise<void> {
+    const aprovados = await descontosAprovadosDaCompetencia(
+      tx,
+      escritorioId,
+      competenciaId,
+    );
+    const linhas = await tx.folhaLinha.findMany({
+      where: { escritorioId, competenciaId },
+      select: {
+        vinculoId: true,
+        verbas: { select: { codigo: true, evento: true, valor: true } },
+      },
+    });
+    const alterada = linhas.some(
+      (linha) =>
+        !descontosConferem(linha.verbas, aprovados.get(linha.vinculoId) ?? []),
+    );
+    if (alterada) {
+      throw new ConflictException(
+        'descontos alterados. recalcule a competencia',
+      );
+    }
   }
 
   private async exigirAdiantamentosCalculados(

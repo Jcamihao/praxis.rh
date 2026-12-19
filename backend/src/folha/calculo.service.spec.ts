@@ -162,6 +162,7 @@ function ambiente(
     adiantamentoFolha: {
       aggregate: jest.fn(() => ({ _sum: { valor: null } })),
     },
+    descontoFolha: { findMany: jest.fn(() => []) },
     folhaVerba: {
       deleteMany: jest.fn(() => ({ count: 0 })),
       createMany: jest.fn(({ data }: { data: object[] }) => {

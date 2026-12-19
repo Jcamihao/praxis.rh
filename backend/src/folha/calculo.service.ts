@@ -19,6 +19,7 @@ import { PontoLeitura } from '../ponto/ponto-leitura';
 import { ehDiaDeTrabalho } from '../ponto/regras/calendario';
 import { diasDoIntervalo } from '../ponto/regras/dias';
 import { CompetenciasService } from './competencias.service';
+import { descontosAprovadosDoVinculo } from './descontos-aprovados';
 import { ConvencoesService } from './convencoes.service';
 import { RELOGIO, type Relogio } from './relogio';
 import type { SnapshotConsolidado } from './regras/entrada';
@@ -432,6 +433,12 @@ export class CalculoService {
       tabelas,
       convenio,
       adiantamentosCentavos: await this.adiantamentos(
+        tx,
+        escritorioId,
+        competenciaId,
+        vinculoId,
+      ),
+      descontosAprovados: await descontosAprovadosDoVinculo(
         tx,
         escritorioId,
         competenciaId,

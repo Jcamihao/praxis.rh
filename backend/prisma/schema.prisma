@@ -113,6 +113,7 @@ model Usuario {
   obrCalendarioTransmitidoPor ObrigacaoCalendario[]    @relation("ObrCalendarioTransmitidoPor")
   indicadoresRegistrados      IndicadorMes[]           @relation("IndicadorMesUsuario")
   adiantamentosFolhaCriados   AdiantamentoFolha[]      @relation("AdiantamentoFolhaCriadoPor")
+  descontosFolhaPropostos     DescontoFolha[]         @relation("DescontoFolhaPropostoPor")
   decimoCriados               EventoDecimoTerceiro[]   @relation("EventoDecimoCriadoPor")
   afastamentosCriados         Afastamento[]            @relation("AfastamentoCriadoPor")
   asosCriados               Aso[]                    @relation("AsoCriadoPor")
@@ -466,6 +467,7 @@ model Vinculo {
   avisoPrevio          AvisoPrevio?
   linhasFolha          FolhaLinha[]
   adiantamentosFolha   AdiantamentoFolha[]
+  descontosFolha       DescontoFolha[]
   decimosDecimo        EventoDecimoTerceiro[] @relation("VinculoDecimosDecimo")
   afastamentosDp       Afastamento[]
   asosDp             Aso[]                  @relation("VinculoAsos")
@@ -885,6 +887,7 @@ model CompetenciaFolha {
   consolidacoes    ConsolidacaoVinculo[]
   linhasFolha      FolhaLinha[]
   adiantamentos    AdiantamentoFolha[]
+  descontos        DescontoFolha[]
 
   @@unique([empresaClienteId, ano, mes, escritorioId])
   @@unique([id, escritorioId, empresaClienteId])
@@ -966,6 +969,33 @@ model AdiantamentoFolha {
   diaPlanejado     DateTime?        @db.Date
   criadoPorId      String
   criadoPor        Usuario          @relation("AdiantamentoFolhaCriadoPor", fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm         DateTime         @default(now())
+
+  @@index([competenciaId, vinculoId])
+  @@index([vinculoId, escritorioId, empresaClienteId])
+}
+
+// Desconto em folha por competencia (UNIFORME, PLANO_SAUDE, OUTROS). So o APROVADO entra no calculo.
+// Autorizacao escrita do colaborador: data e referencia (onde esta o documento), sem arquivo.
+// Descricao e referencia cifradas. Papel app: le, insere e muda so situacao e aprovacao.
+model DescontoFolha {
+  id               String           @id @default(uuid())
+  escritorioId     String
+  empresaClienteId String
+  competenciaId    String
+  competencia      CompetenciaFolha @relation(fields: [competenciaId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  vinculoId        String
+  vinculo          Vinculo          @relation(fields: [vinculoId, escritorioId, empresaClienteId], references: [id, escritorioId, empresaClienteId], onDelete: Restrict, onUpdate: Cascade)
+  tipo             String
+  valorCentavos    Int
+  descricao        String?
+  autorizacaoEm    DateTime         @db.Date
+  autorizacaoRef   String
+  situacao         String           @default("PROPOSTO")
+  propostoPorId    String
+  propostoPor      Usuario          @relation("DescontoFolhaPropostoPor", fields: [propostoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  aprovadoPorId    String?
+  aprovadoEm       DateTime?
   criadoEm         DateTime         @default(now())
 
   @@index([competenciaId, vinculoId])

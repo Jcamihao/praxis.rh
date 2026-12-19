@@ -41,6 +41,9 @@ describe('listas de auditoria', () => {
       'ALTEROU_PAPEL',
       'ALTEROU_MODULOS_USUARIO',
       'REATIVOU_USUARIO',
+      'PROPOS_DESCONTO_FOLHA',
+      'APROVOU_DESCONTO_FOLHA',
+      'CANCELOU_DESCONTO_FOLHA',
     ]);
     expect([...RECURSOS]).toEqual([
       'Escritorio',
@@ -86,6 +89,7 @@ describe('listas de auditoria', () => {
       'IndicadorMes',
       'ConviteUsuario',
       'DesligamentoProcesso',
+      'DescontoFolha',
     ]);
   });
 });

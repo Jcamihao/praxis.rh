@@ -6,6 +6,8 @@ import { CriptografiaModule } from '../criptografia/criptografia.module';
 import { PontoModule } from '../ponto/ponto.module';
 import { AdiantamentosService } from './adiantamentos.service';
 import { CalculoService } from './calculo.service';
+import { DescontosFolhaController } from './descontos.controller';
+import { DescontosFolhaService } from './descontos.service';
 import { CompetenciasController } from './competencias.controller';
 import { CompetenciasService } from './competencias.service';
 import { EstimativaReflexoController } from './estimativa-reflexo.controller';
@@ -48,6 +50,7 @@ import { VisaoFolhaService } from './visao-folha.service';
     EstimativaReflexoController,
     MestresController,
     CompetenciasController,
+    DescontosFolhaController,
     ConvencoesController,
     LinhasController,
     DecimoController,
@@ -64,6 +67,7 @@ import { VisaoFolhaService } from './visao-folha.service';
     CalculoService,
     EstimativaReflexoService,
     AdiantamentosService,
+    DescontosFolhaService,
     HoleriteService,
     DecimoService,
     RescisoesService,
