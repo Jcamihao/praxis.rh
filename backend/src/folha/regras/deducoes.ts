@@ -14,6 +14,7 @@ import {
   type Centavos,
 } from './valores';
 import { avisosDeAusencias, diasSemSalarioBase } from './proventos-ausencias';
+import { descontosDasVerbas } from './descontos';
 import {
   exigirSaldoSemSalarioBase,
   tratamentoDe,
@@ -294,17 +295,23 @@ export function comporLinha(e: EntradaLinha): LinhaCalculada {
     });
   }
   const totalProventos = somarVerbas(proventos);
-  const totalDeducoes = somarVerbas(apuracao.deducoes);
+  const descontos = descontosDasVerbas(
+    [...proventos, ...apuracao.deducoes],
+    e.descontosAprovados ?? [],
+  );
+  const deducoes = [...apuracao.deducoes, ...descontos.verbas];
+  const totalDeducoes = somarVerbas(deducoes);
   const liquido = totalProventos - totalDeducoes;
   const avisos = [
     ...apuracao.avisos,
     ...avisosDoMes,
     ...avisosProventos(e),
     ...avisosDeAusencias(e.consolidado.faltasDescartadas, proventos),
+    ...descontos.avisos,
   ];
   if (liquido < 0) avisos.push('liquido negativo');
   return {
-    verbas: [...proventos, ...apuracao.deducoes],
+    verbas: [...proventos, ...deducoes],
     ...apuracao.bases,
     proventos: totalProventos,
     deducoes: totalDeducoes,

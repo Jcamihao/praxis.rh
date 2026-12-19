@@ -12,10 +12,16 @@ import {
   CalcularCompetenciaUseCase,
   ConsolidarCompetenciaUseCase,
   FecharCompetenciaUseCase,
+  AprovarDescontoUseCase,
+  CancelarDescontoUseCase,
   LancarAdiantamentoUseCase,
+  ListarDescontosUseCase,
   ObterCompetenciaUseCase,
+  ProporDescontoUseCase,
   ReabrirCompetenciaUseCase,
 } from '../../aplicacao/folha.use-cases';
+import { SessaoStore } from '../../../auth/aplicacao/sessao.store';
+import { brParaIso } from '../../../../compartilhado/data-br';
 import {
   PessoasDaFolha,
   type PessoaDaFolha,
@@ -48,7 +54,9 @@ import {
   reais,
   rotuloEstado,
   type Competencia,
+  type DescontoFolha,
   type PassoCompetencia,
+  type TipoDesconto,
 } from '../../dominio/folha';
 
 export type AcaoCompetencia =
@@ -57,8 +65,10 @@ export type AcaoCompetencia =
   | 'fechar'
   | 'reabrir'
   | 'adiantamento'
+  | 'desconto'
   | 'exportar';
-export type ModalCompetencia = 'reabrir' | 'adiantamento' | 'exportar' | null;
+export type ModalCompetencia =
+  'reabrir' | 'adiantamento' | 'desconto' | 'exportar' | null;
 export type PessoaAdiantamento = { vinculoId: string; nome: string };
 type TraduzirFalha = (falha: unknown, padrao: string) => string;
 
@@ -76,6 +86,14 @@ export class TelaFolhaCompetenciaService {
   private readonly exportar = inject(ExportarFolhaUseCase);
   private readonly baixador = inject(BaixadorArquivo);
   private readonly pessoasDaFolha = inject(PessoasDaFolha);
+  private readonly listarDescontos = inject(ListarDescontosUseCase);
+  private readonly proporDesconto = inject(ProporDescontoUseCase);
+  private readonly aprovarDesconto = inject(AprovarDescontoUseCase);
+  private readonly cancelarDesconto = inject(CancelarDescontoUseCase);
+  private readonly sessao = inject(SessaoStore);
+
+  readonly ehAdmin = this.sessao.ehAdmin;
+  readonly descontos = signal<DescontoFolha[]>([]);
 
   readonly carregando = signal(true);
   readonly erro = signal<string | null>(null);
@@ -190,7 +208,11 @@ export class TelaFolhaCompetenciaService {
     this.carregando.set(true);
     this.erro.set(null);
     try {
-      await Promise.all([this.carregarEmpresa(), this.carregarTudo()]);
+      await Promise.all([
+        this.carregarEmpresa(),
+        this.carregarTudo(),
+        this.carregarDescontos(),
+      ]);
     } catch (falha) {
       this.erro.set(
         mensagemDeErro(falha, 'Não foi possível carregar a competência.'),
@@ -234,7 +256,8 @@ export class TelaFolhaCompetenciaService {
   abrirModal(modal: Exclude<ModalCompetencia, null>): void {
     this.erroModal.set(null);
     this.modal.set(modal);
-    if (modal === 'adiantamento') void this.carregarPessoas();
+    if (modal === 'adiantamento' || modal === 'desconto')
+      void this.carregarPessoas();
   }
 
   fecharModal(): void {
@@ -273,6 +296,80 @@ export class TelaFolhaCompetenciaService {
         }),
       'Adiantamento lançado.',
       'Não foi possível lançar o adiantamento.',
+    );
+  }
+
+  async proporDescontoAgora(dados: {
+    vinculoId: string;
+    tipo: TipoDesconto;
+    valor: string;
+    descricao: string;
+    data: string;
+    referencia: string;
+  }): Promise<void> {
+    if (this.ocupado()) return;
+    const valorCentavos = centavosDoTexto(dados.valor);
+    const autorizacaoEm = brParaIso(dados.data);
+    const referencia = dados.referencia.trim();
+    const descricao = dados.descricao.trim();
+    if (!valorCentavos) {
+      this.erroModal.set('Informe um valor maior que zero.');
+      return;
+    }
+    if (autorizacaoEm === null) {
+      this.erroModal.set('Informe a data da autorização.');
+      return;
+    }
+    if (!referencia) {
+      this.erroModal.set('Informe onde está a autorização assinada.');
+      return;
+    }
+    if (dados.tipo === 'OUTROS' && !descricao) {
+      this.erroModal.set('Descreva o desconto de outros.');
+      return;
+    }
+    await this.executarNoModal(
+      'desconto',
+      async () => {
+        await this.proporDesconto.executar({
+          competenciaId: this.competenciaId,
+          vinculoId: dados.vinculoId,
+          tipo: dados.tipo,
+          valorCentavos,
+          autorizacaoEm,
+          autorizacaoRef: referencia,
+          ...(dados.tipo === 'OUTROS' ? { descricao } : {}),
+        });
+        await this.atualizarDescontos();
+      },
+      'Desconto proposto.',
+      'Não foi possível propor o desconto.',
+    );
+  }
+
+  async aprovarDescontoAgora(descontoId: string): Promise<void> {
+    if (this.ocupado()) return;
+    await this.executar(
+      'desconto',
+      async () => {
+        await this.aprovarDesconto.executar(descontoId);
+        await this.atualizarDescontos();
+      },
+      'Desconto aprovado.',
+      'Não foi possível aprovar o desconto.',
+    );
+  }
+
+  async cancelarDescontoAgora(descontoId: string): Promise<void> {
+    if (this.ocupado()) return;
+    await this.executar(
+      'desconto',
+      async () => {
+        await this.cancelarDesconto.executar(descontoId);
+        await this.atualizarDescontos();
+      },
+      'Desconto cancelado.',
+      'Não foi possível cancelar o desconto.',
     );
   }
 
@@ -326,6 +423,19 @@ export class TelaFolhaCompetenciaService {
       return await this.pessoasDaFolha.porVinculo();
     } catch {
       return new Map();
+    }
+  }
+
+  private async carregarDescontos(): Promise<void> {
+    this.descontos.set(await this.listarDescontos.executar(this.competenciaId));
+  }
+
+  // Depois da gravacao: falha ao reler a lista nao pode virar "nao foi possivel" (ja gravou).
+  private async atualizarDescontos(): Promise<void> {
+    try {
+      await this.carregarDescontos();
+    } catch {
+      /* a lista fica como estava; a proxima carga corrige */
     }
   }
 

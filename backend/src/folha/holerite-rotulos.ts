@@ -35,6 +35,12 @@ const ROTULOS: Record<CodigoVerba, RotuloVerba> = {
   VT: { codigo: 'VT', descricao: 'Vale-transporte' },
   BENEFICIO: { codigo: 'BENEFICIO', descricao: 'Benefício' },
   ADIANTAMENTO: { codigo: 'ADIANTAM', descricao: 'Adiantamento salarial' },
+  DESCONTO_UNIFORME: { codigo: 'DESC_UNIF', descricao: 'Desconto de uniforme' },
+  DESCONTO_PLANO_SAUDE: {
+    codigo: 'DESC_PLAN',
+    descricao: 'Desconto de plano de saúde',
+  },
+  DESCONTO_OUTROS: { codigo: 'DESC_OUTR', descricao: 'Outros descontos' },
   ESTORNO_FOLHA: { codigo: 'ESTORNO', descricao: 'Estorno de folha' },
   DECIMO_1A_PARCELA: {
     codigo: 'DEC_1A',

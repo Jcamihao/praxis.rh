@@ -67,6 +67,48 @@ export type NovoAdiantamento = {
 
 export type ResultadoCalculo = { linhas: number; recalculei: boolean };
 
+export const TIPOS_DESCONTO = ['UNIFORME', 'PLANO_SAUDE', 'OUTROS'] as const;
+export type TipoDesconto = (typeof TIPOS_DESCONTO)[number];
+export type SituacaoDesconto = 'PROPOSTO' | 'APROVADO' | 'CANCELADO';
+
+export type DescontoFolha = {
+  id: string;
+  vinculoId: string;
+  tipo: TipoDesconto;
+  valorCentavos: number;
+  descricao: string | null;
+  /** Data civil AAAA-MM-DD da autorização escrita do colaborador. */
+  autorizacaoEm: string;
+  autorizacaoRef: string;
+  situacao: SituacaoDesconto;
+  aprovadoEm: string | null;
+};
+
+export type NovoDesconto = {
+  competenciaId: string;
+  vinculoId: string;
+  tipo: TipoDesconto;
+  valorCentavos: number;
+  descricao?: string;
+  autorizacaoEm: string;
+  autorizacaoRef: string;
+};
+
+export const ROTULO_TIPO_DESCONTO: Record<TipoDesconto, string> = {
+  UNIFORME: 'Uniforme',
+  PLANO_SAUDE: 'Plano de saúde',
+  OUTROS: 'Outros',
+};
+
+export const ROTULO_SITUACAO_DESCONTO: Record<SituacaoDesconto, string> = {
+  PROPOSTO: 'Proposto',
+  APROVADO: 'Aprovado',
+  CANCELADO: 'Cancelado',
+};
+
+export const AVISO_AUTORIZACAO_DESCONTO =
+  'Desconto só com autorização escrita do colaborador. Regra em validação.';
+
 export const NOMES_MESES = [
   'Janeiro',
   'Fevereiro',

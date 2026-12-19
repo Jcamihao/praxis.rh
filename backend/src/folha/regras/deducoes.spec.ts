@@ -396,3 +396,40 @@ it('mantém invariantes de bases, VT, pensão e líquido em cenários gerados', 
     expect(comporLinha(e)).toEqual(linha);
   }
 });
+
+describe('descontos aprovados entram no liquido, sem mexer nas bases', () => {
+  it('um desconto aprovado reduz o liquido e nao altera as bases', () => {
+    const semDesconto = comporLinha(entrada());
+    const comDesconto = comporLinha({
+      ...entrada(),
+      descontosAprovados: [{ tipo: 'UNIFORME', valor: 2_000 }],
+    });
+    expect(comDesconto.verbas).toContainEqual({
+      codigo: 'DESCONTO_UNIFORME',
+      evento: 'DEDUCAO',
+      valor: 2_000,
+    });
+    expect(comDesconto.liquido).toBe(semDesconto.liquido - 2_000);
+    expect(comDesconto.baseInss).toBe(semDesconto.baseInss);
+    expect(comDesconto.baseIrrf).toBe(semDesconto.baseIrrf);
+    expect(comDesconto.baseFgts).toBe(semDesconto.baseFgts);
+    expect(comDesconto.avisos).toEqual(semDesconto.avisos);
+  });
+
+  it('acima de 30% do bruto: so o teto entra no liquido e sai aviso', () => {
+    const semDesconto = comporLinha(entrada());
+    const teto = Math.floor((semDesconto.proventos * 3000) / 10_000);
+    const comDesconto = comporLinha({
+      ...entrada(),
+      descontosAprovados: [{ tipo: 'OUTROS', valor: 2_000_000_000 }],
+    });
+    const aplicado = comDesconto.verbas
+      .filter((v) => v.codigo === 'DESCONTO_OUTROS')
+      .reduce((total, v) => total + v.valor, 0);
+    expect(aplicado).toBe(teto);
+    expect(comDesconto.liquido).toBe(semDesconto.liquido - teto);
+    expect(comDesconto.avisos).toContain(
+      'descontos acima do limite do bruto: excedente nao aplicado',
+    );
+  });
+});

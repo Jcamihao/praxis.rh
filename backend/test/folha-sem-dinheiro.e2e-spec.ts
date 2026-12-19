@@ -37,6 +37,7 @@ const TABELAS_FOLHA = [
   'ConsolidacaoVinculo',
   'ConvencaoFolha',
   'DependenteFolha',
+  'DescontoFolha',
   'EventoDecimoTerceiro',
   'FolhaCandidato',
   'FolhaLinha',

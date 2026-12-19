@@ -32,6 +32,9 @@ export const ACOES = [
   'ALTEROU_PAPEL',
   'ALTEROU_MODULOS_USUARIO',
   'REATIVOU_USUARIO',
+  'PROPOS_DESCONTO_FOLHA',
+  'APROVOU_DESCONTO_FOLHA',
+  'CANCELOU_DESCONTO_FOLHA',
 ] as const;
 export const RECURSOS = [
   'Escritorio',
@@ -77,6 +80,7 @@ export const RECURSOS = [
   'IndicadorMes',
   'ConviteUsuario',
   'DesligamentoProcesso',
+  'DescontoFolha',
 ] as const;
 export type AcaoAuditoria = (typeof ACOES)[number];
 export type RecursoAuditado = (typeof RECURSOS)[number];

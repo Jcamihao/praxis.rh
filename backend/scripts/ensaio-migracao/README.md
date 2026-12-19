@@ -7,6 +7,7 @@ Aplica as migrations de uma tag antiga, semeia dado realista, aplica as migratio
 - `ensaio-migracao.sh <tag-base> [porta]`: roda o ensaio inteiro. Sobe um Postgres 16 descartável (`--memory 512m --cpus 0.5`) em porta livre, aplica as migrations da tag com o papel dono, roda `semente.sql` como superuser com `session_replication_role = replica`, aplica as migrations do HEAD, confere contagens e roda `verificacoes.sql`. Remove o contêiner e confirma a porta livre ao sair (mesmo em falha). Código de saída 1 em qualquer falha. Não imprime senha.
 - `checar-cobertura.sh <tag-base> [semente.sql]`: lista as tabelas alteradas (`ALTER TABLE`, `UPDATE`, `DELETE FROM`) pelas migrations posteriores à tag e falha se alguma não tiver `INSERT INTO "X"` na semente. Tabela criada pela própria migration nova fica isenta. O ensaio roda essa checagem antes de subir o banco.
 - `semente.sql`: dado de teste (ids fixos, valores válidos para as CHECKs da tag-base).
+- `semente-pos.sql` (opcional): linhas de tabelas que só existem depois das migrations do HEAD. Roda como superuser, com as FKs ligadas, no PASSO 4a (depois do migrate do HEAD). Exercita as FKs e CHECKs da tabela nova; as verificações dela ficam em `verificacoes.sql`. Hoje cobre `DescontoFolha`.
 - `verificacoes.sql`: asserts pós-migração. Cada SELECT devolve `OK:<nome>` ou `FALHA:<nome>`.
 
 ## Uso
@@ -25,5 +26,5 @@ Precisa de `backend/node_modules` no worktree (`npm ci` e `npx prisma generate`)
 
 ## Limites
 
-- A semente cobre o que foi citado acima. Tabela nova sem alteração em tabela antiga não precisa de linha (o checador a isenta).
+- A semente cobre o que foi citado acima. Tabela nova sem alteração em tabela antiga não precisa de linha na `semente.sql` (o checador a isenta), mas deve ganhar linha em `semente-pos.sql` e asserts em `verificacoes.sql` quando tem CHECK, FK composta ou grants por coluna.
 - Não substitui o teste de volume: dado de produção pode ter valores que a semente não tem.

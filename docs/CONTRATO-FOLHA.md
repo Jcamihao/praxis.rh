@@ -322,6 +322,29 @@ Papéis: ADMIN e ANALISTA. Só competência **FECHADA** sai. A leitura e a audit
 
 **Fora desta entrega:** adaptador de ERP. É a decisão aberta nº 1 do dono; o formato canônico versão 1 é o contrato estável que ele vai consumir.
 
+## 10-K. Descontos em folha por competência
+
+Tabela `DescontoFolha` (migration `20261228100000_desconto_folha`). Tipos: UNIFORME, PLANO_SAUDE, OUTROS (descrição obrigatória só em OUTROS). Situação: PROPOSTO → APROVADO ou CANCELADO. **Só APROVADO entra no cálculo.**
+
+| Rota | Papel | Resposta |
+| --- | --- | --- |
+| `POST /folha/descontos` | ADMIN, ANALISTA | 201 recibo `{ id, competenciaId, vinculoId, tipo, valorCentavos, situacao }`; audita PROPOS_DESCONTO_FOLHA |
+| `GET /folha/descontos?competenciaId=&vinculoId=` | ADMIN, ANALISTA | lista com descrição e referência decifradas; 404 se a competência não é do escritório |
+| `POST /folha/descontos/:id/aprovar` | ADMIN | 201 `{ id, situacao, aprovadoEm }`; 409 `desconto nao esta proposto`; audita APROVOU_DESCONTO_FOLHA |
+| `POST /folha/descontos/:id/cancelar` | ADMIN | 201 `{ id, situacao }`; 409 `desconto ja cancelado`; audita CANCELOU_DESCONTO_FOLHA |
+
+Regras: `autorizacaoEm` (data da autorização escrita do colaborador) não pode ser futura; `autorizacaoRef` diz onde está o documento assinado (texto curto, sem arquivo). Toda mutação passa pelo lock da competência: em FECHADA dá 409 `competencia fechada`. Descrição e referência são cifradas (AAD da tabela); valor fica em claro, como em `AdiantamentoFolha`. Os três descontos são SEM_INCIDENCIA: não mudam base de INSS, IRRF nem FGTS.
+
+**Teto (HIPÓTESE a validar com o advogado, CLT art. 462):** `LIMITE_DESCONTOS_BPS = 3000` sobre o bruto da linha = total de proventos **sem o salário-família** (benefício previdenciário, não salário: incluí-lo inflaria o teto; a base sem ele é a mais restritiva). Além do teto, o desconto nunca passa do líquido que sobra antes dele (proventos menos as demais deduções): o desconto sozinho não deixa o líquido negativo. Os aprovados entram na ordem UNIFORME, PLANO_SAUDE, OUTROS até esse limite. O excedente não entra no líquido e sai como aviso `descontos acima do limite do bruto: excedente nao aplicado`.
+
+**Fechamento:** compara os descontos gravados na linha com os aprovados de hoje; divergência dá 409 `descontos alterados. recalcule a competencia`.
+
+**Holerite e exportação:** o holerite mostra as linhas `DESC_UNIF`, `DESC_PLAN`, `DESC_OUTR`. A exportação canônica (JSON v1 e CSV) lista as verbas por código: passam a existir os códigos `DESCONTO_UNIFORME`, `DESCONTO_PLANO_SAUDE` e `DESCONTO_OUTROS`, evento `DEDUCAO`, sem categoria na coluna `base` (SEM_INCIDENCIA). O consumidor do contrato precisa aceitar esses códigos novos; o formato (colunas, versão) não muda.
+
+**"Hoje" da autorização:** dia civil de America/Sao_Paulo (não UTC).
+
+**Desvios:** (a) a tela é a da competência, com seção "Descontos" (não há tela por pessoa); (b) o ensaio de migração ganhou o passo opcional `semente-pos.sql` (depois do migrate do HEAD, FKs ligadas) para tabelas criadas pelo HEAD; `DescontoFolha` é a primeira.
+
 ## 10-G. Guardas da fase A (task 15)
 
 Três arquivos de teste permanente — quem mexer na folha não os quebra:

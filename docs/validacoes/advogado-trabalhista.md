@@ -34,7 +34,7 @@ Privacidade (LGPD) não é repetida aqui: ver docs/legal/README.md (12 perguntas
 
 **Contexto.** A ideia é permitir desconto de uniforme e plano de saúde no holerite, por competência. O gestor propõe, o DP aprova. O plano prevê que o desconto seja informativo e entre no cálculo.
 
-**Comportamento atual.** Não existe no código. Busca em backend/src e frontend/src por "uniforme", "plano de saúde", "autorização de desconto": nenhum resultado. O motor de deduções só tem INSS, pensão, IRRF, VT, benefício, adiantamento e salário-família (backend/src/folha/regras/deducoes.ts; ordem em docs/CONTRATO-FOLHA.md:89).
+**Comportamento atual.** Implementado no branch `feat/folha-descontos` (ainda não integrado à develop): tabela `DescontoFolha` (migration 20261228100000), tipos UNIFORME, PLANO_SAUDE e OUTROS; só APROVADO entra no cálculo como verba SEM_INCIDENCIA (backend/src/folha/regras/descontos.ts). Teto de 30% do bruto por competência em `LIMITE_DESCONTOS_BPS = 3000`: o excedente não é aplicado e sai como aviso. O teto é hipótese a validar; a regra fica nesse único lugar. Autorização: data civil e referência do documento assinado (sem arquivo).
 
 **Desenho proposto (ainda não implementado).**
 - Fonte: docs/planos/plano-2026-12-15-usuarios-perfis-pix-descontos.md:11 e docs/planos/folha.md:14.

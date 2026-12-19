@@ -1,0 +1,80 @@
+@use '../../botoes-folha' as botoes;
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 160px;
+}
+
+.par {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.rotulo {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.opcional {
+  font-weight: 500;
+  color: #55555a;
+}
+
+.entrada {
+  @include botoes.campo-folha;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+input.entrada {
+  padding: 0 14px;
+}
+
+.nota {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--prax-fundo);
+  border-radius: 16px;
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.45;
+
+  prax-icone {
+    font-size: 13.6px;
+  }
+}
+
+.erro {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+
+  prax-icone {
+    font-size: 12px;
+  }
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.contorno {
+  @include botoes.botao-contorno;
+}
+
+.azul {
+  @include botoes.botao-azul;
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}
