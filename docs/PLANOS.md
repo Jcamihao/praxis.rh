@@ -13,7 +13,7 @@ Planos de execução concluídos foram apagados em 2026-12-16 (R0, R1, R2, MinIO
 | Admissões | Pronto; abertos só campos reais, retenção/privacidade e lembretes automáticos | [admissoes.md](planos/admissoes.md) |
 | Pessoas, Férias e Ponto | Pronto; Perfil 360 e registro por exceção prontos na develop; ponto do colaborador bloqueado (jurídico) | [pessoas-ferias-ponto.md](planos/pessoas-ferias-ponto.md) |
 | Folha | Fase A em produção; conectores e telas na develop; abertos PIX, descontos e exportação para a contabilidade | [folha.md](planos/folha.md) |
-| DP | Fases 1 e 2 em produção; fase 3 backend na develop; fase 4 começada, não integrada | [dp.md](planos/dp.md) |
+| DP | Fases 1 e 2 em produção; fase 3 e fase 4 (backend) na develop, fora de produção | [dp.md](planos/dp.md) |
 | Conectores | Backend concluído (itens 1 a 18) e telas integradas na develop; nenhum item em produção | [conectores.md](planos/conectores.md) |
 | Usuários e acesso | Fatias 1a, 1b, 2, 3a, 3b, 3c, 4 (telas) e 5 (teste de 14 dias, backend) prontas na develop; falta o front da fatia 5 | [usuarios-e-acesso.md](planos/usuarios-e-acesso.md) |
 | Backlog de produto | Tudo aberto, depende de validação com quem opera DP/RH | [backlog-produto.md](planos/backlog-produto.md) |
