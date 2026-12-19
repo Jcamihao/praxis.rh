@@ -135,3 +135,25 @@ Aprovar a mudança da regra "sem dinheiro" para permitir a chave PIX só como da
 **NÃO verificado**
 - `armazenamento-minio` (sem MinIO); o ensaio usou dado semeado, **não o backup real da produção** (não acessei a VPS); o front v0.5.9 contra o backend novo no navegador; envio real pelo Resend; fusos além de America/Sao_Paulo; repetição 15/30 dos testes intermitentes (`usuarios.e2e`); cron na VPS; `npm` com a rede da VPS.
 
+
+---
+
+## Conferência da VPS (somente leitura, 2026-12-19, antes do deploy da v0.6.0)
+
+Push feito a pedido do dono: `master` `6d2071f..115584a` e tag `v0.6.0` no GitHub (varredura de segredos sem achado; só comentários no `.env.example`). Nada foi construído nem trocado na VPS.
+
+- **Estado:** backend `praxis-rh-backend:v0.5.6` (healthy, 4 dias), frontend `v0.5.9`, postgres 16 (healthy, 13 dias). Compose em `/root/infra-vps/apps/praxis-rh`, serviço `migrate` roda `prisma migrate deploy` antes do backend. `/root/praxis-rh-src` está em `v0.5.9`, limpa; o único arquivo modificado do repositório `infra-vps` é o `docker-compose.prod.yml` (edição local conhecida, não tocar).
+- **Recursos:** disco 77 GB livres (21% usado); memória 7,9 GB com cerca de 5,4 GB disponíveis (basta para o build de 2 GB); sem swap listado; fuso do servidor **UTC**.
+- **Banco:** 57 migrations aplicadas e finalizadas (última `20261218130000_folha_candidato`), 0 não finalizadas; 1 conta, 1 usuário ativo, **0 inativos** (o efeito "inativo vira PENDENTE" não existe na produção); 22 MB.
+- **Variáveis (só presença):** `PRAXIS_RH_ORIGENS` e `PRAXIS_RH_URL_APP` presentes (`https://rh.praxishq.com.br`); `PRAXIS_RH_URL_PESQUISA_TESTE` ausente (opcional); `PRAXIS_RH_ADMIN_SENHA` ausente (certo, não existe mais).
+- **Backups:** o último dump do banco é `pre-v0.5.6-2026-12-14-2057.sql.gz`; cópias do `.env.production` por release. Não há script de backup nem cron: o dump é feito à mão (`docker exec praxis-rh-postgres-1 pg_dump -U postgres praxis_rh | gzip`).
+- **Cron:** `crontab -l` do root vazio. **Ajuste do plano:** o servidor está em UTC, então 09:00 de São Paulo é **`0 12 * * *`** (o Brasil não tem horário de verão).
+- **NÃO verificado:** acesso do `git fetch --tags` do `/root/praxis-rh-src` ao GitHub (o remoto é https; os deploys anteriores funcionaram), o `.env.production` por inteiro (só conferi presença), o tempo real do build na VPS.
+
+### Passos do deploy v0.6.0 (só com pedido do dono)
+1. `pg_dump` gzip em `/root/backups/praxis-rh/pre-v0.6.0-<data>.sql.gz` (conferir integridade e a contagem de tabelas) e `cp .env.production env.production.pre-v0.6.0`.
+2. Em `/root/praxis-rh-src`: `git fetch --tags`, `git checkout v0.6.0`; `docker build -t praxis-rh-backend:v0.6.0 backend` (cuidado com memória; sem construir o frontend).
+3. Trocar só `BACKEND_IMAGE=praxis-rh-backend:v0.6.0` no `.env.production`; `docker compose -f docker-compose.prod.yml --env-file .env.production up -d` (o `migrate` aplica as 18).
+4. Conferir: 75 migrations finalizadas e 0 pendentes; backend healthy; logs sem erro; `/api/saude`, `/login`, `/inicio` 200; rotas protegidas sem login 401; login do dono; `GET /auth/eu` com `testeAte: null`.
+5. Rollback: `BACKEND_IMAGE=praxis-rh-backend:v0.5.6` e `up -d backend`; restaurar o dump só se uma migration falhar no meio.
+
