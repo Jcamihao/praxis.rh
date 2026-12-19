@@ -250,6 +250,24 @@ describe('TelaDpCalendarioService', () => {
     });
   });
 
+  it('releitura após resultado desconhecido não deixa a carga em andamento travada', async () => {
+    definirEstado.mockRejectedValue(erroApi(0));
+    const s = servico();
+    await s.iniciar();
+    const lenta = adiada<PainelCalendario>();
+    obter.mockImplementationOnce(() => lenta.promessa);
+    s.recarregar();
+    await esperar();
+    expect(s.carregando()).toBe(true);
+    obter.mockResolvedValueOnce(
+      painel([linha('DCTFWEB', { estado: 'CONFERIDO' })]),
+    );
+    await s.mudarEstado('DCTFWEB', 'CONFERIDO');
+    lenta.resolver(painel([linha('DCTFWEB')]));
+    await esperar();
+    expect(s.carregando()).toBe(false);
+  });
+
   it('gravação que volta depois da troca de empresa é descartada', async () => {
     const gravacao = adiada<LinhaCalendario>();
     definirEstado.mockReturnValue(gravacao.promessa);

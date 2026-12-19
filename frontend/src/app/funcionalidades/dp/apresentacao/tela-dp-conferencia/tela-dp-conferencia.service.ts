@@ -229,6 +229,9 @@ export class TelaDpConferenciaService {
       this.aplicarDesfecho(alvo, desfecho);
     } catch {
       // segue travada: o botão "Reler a conferência" tenta de novo
+    } finally {
+      // esta leitura invalidou uma carga em andamento: sem isto a tela ficaria carregando
+      if (this.leitura.vigente(marca)) this.carregando.set(false);
     }
   }
 

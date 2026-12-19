@@ -11,6 +11,7 @@ import type {
   Checagem,
   Conferencia,
   IndicadorMes,
+  SerieIndicadores,
 } from '../../dominio/conferencia';
 import { TelaDpConferenciaService } from './tela-dp-conferencia.service';
 
@@ -211,6 +212,21 @@ describe('TelaDpConferenciaService', () => {
       titulo: 'A conferência não foi registrada. Tente de novo.',
       desconhecido: false,
     });
+  });
+
+  it('releitura após resultado desconhecido não deixa a carga em andamento travada', async () => {
+    registrar.mockRejectedValue(erroApi(0));
+    const s = await servicoNoMes();
+    const lenta = adiada<SerieIndicadores>();
+    listar.mockImplementationOnce(() => lenta.promessa);
+    s.recarregar();
+    await esperar();
+    expect(s.carregando()).toBe(true);
+    listar.mockResolvedValueOnce({ empresaClienteId: 'e1', itens: [] });
+    await s.registrar();
+    lenta.resolver({ empresaClienteId: 'e1', itens: [] });
+    await esperar();
+    expect(s.carregando()).toBe(false);
   });
 
   it('releitura que falha mantém a tela travada até o botão reler confirmar', async () => {

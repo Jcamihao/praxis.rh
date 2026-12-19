@@ -266,6 +266,9 @@ export class TelaDpCalendarioService {
       );
     } catch {
       // segue bloqueada: o aviso pede para reler a lista
+    } finally {
+      // esta leitura invalidou uma carga em andamento: sem isto a tela ficaria carregando
+      if (this.leitura.vigente(marca)) this.carregando.set(false);
     }
   }
 
