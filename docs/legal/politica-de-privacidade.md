@@ -12,7 +12,7 @@ Antes de ler, entenda os dois papéis:
 ## 1. Quem trata seus dados
 
 - Controlador (dados de conta e site): praxis.rh. Contato: tech.praxis.hq@gmail.com. Site: praxishq.com.br.
-- Encarregado (canal para dúvidas sobre privacidade): DECISAO PENDENTE DO DONO: quem é o encarregado. Pergunta completa: quem será o encarregado da proteção de dados do praxis.rh (pessoa física ou terceirizada) e qual será o canal público dele? Recomendação: um e-mail próprio de privacidade, com a pessoa indicada pelo dono.
+- Encarregado (canal para dúvidas sobre privacidade): [NOME DO ENCARREGADO: A PREENCHER], pelo e-mail tech.praxis.hq@gmail.com. DECIDIDO (dono, 2026-12-19): o encarregado é o próprio dono, no piloto; o canal é o mesmo e-mail de suporte.
 - Operador (dados de candidatos e colaboradores): praxis.rh, em nome da empresa cliente.
 
 ## 2. Quais dados coletamos
@@ -101,5 +101,5 @@ Data da última atualização: DECISAO PENDENTE: data de publicação.
 
 ## Decisões pendentes
 
-- DECISAO PENDENTE DO DONO: quem é o encarregado e qual o canal (seção 1).
+- DECIDIDO (dono, 2026-12-19): o encarregado é o próprio dono, no piloto, com o canal tech.praxis.hq@gmail.com. Falta o nome completo que vai aparecer no documento: [NOME DO ENCARREGADO: A PREENCHER].
 - DECISAO PENDENTE DO DONO: confirmar se há cookies de terceiros no site e na landing (seção 2).
