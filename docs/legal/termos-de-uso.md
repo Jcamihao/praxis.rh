@@ -47,7 +47,7 @@ A empresa cliente não pode usar o sistema para:
 
 5.1. O praxis.rh faz o possível para manter o sistema disponível. DECISAO PENDENTE DO DONO: prometer cópias de segurança no contrato só depois de instalar a rotina automática no servidor (hoje ela está pronta, mas não instalada: docs/OPERACAO.md). Recomendação: instalar antes do primeiro cliente e então escrever a promessa.
 
-5.2. DECISAO PENDENTE DO DONO: SLA. Pergunta completa: o praxis.rh vai prometer um percentual de disponibilidade (por exemplo, 99%) e uma janela de manutenção? Recomendação: não prometer percentual numérico agora, só esforço razoável e aviso prévio de manutenção, até haver monitoramento externo contratado (hoje não há, ver OPERACAO.md).
+5.2. DECIDIDO (dono, 2026-12-19, "recomendação"): não prometer percentual de disponibilidade. O praxis.rh informa horário de suporte e prazo de resposta (ver docs/piloto/suporte-e-operacao.md). A confirmar com o advogado.
 
 5.3. Manutenções programadas serão avisadas com antecedência.
 
@@ -79,7 +79,7 @@ Podemos atualizar estes termos. Avisamos pelo e-mail da conta com antecedência 
 
 ## 11. Lei aplicável e foro
 
-Lei brasileira. DECISAO PENDENTE DO DONO: foro da comarca. Pergunta completa: qual cidade será o foro para disputas? Recomendação: a sede do praxis.rh, a confirmar com o advogado.
+Lei brasileira. DECIDIDO (dono, 2026-12-19, "recomendação"): foro da comarca da sede do praxis.rh [CIDADE/UF: A PREENCHER]; a confirmar com o advogado.
 
 ## 12. Contato
 
@@ -87,6 +87,6 @@ tech.praxis.hq@gmail.com. Site: praxishq.com.br.
 
 ## Decisões pendentes
 
-- DECISAO PENDENTE DO DONO: SLA (seção 5.2).
-- DECISAO PENDENTE DO DONO: foro (seção 11).
+- DECIDIDO (dono, 2026-12-19, "recomendação"): SLA (seção 5.2): sem percentual.
+- DECIDIDO (dono, 2026-12-19, "recomendação"): foro (seção 11): sede do praxis.rh; falta cidade e UF.
 - Limitação de responsabilidade (seção 9): texto para o advogado.

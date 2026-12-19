@@ -50,7 +50,7 @@ Onde guardar a informação de que a dica foi vista ou dispensada.
 
 **RECOMENDAÇÃO:** servidor, por usuário. O piloto tem usuários em mais de um aparelho. A ideia de 2026-12-10 e o plano propõem o servidor, mas o dono ainda não decidiu (ver `docs/IDEIA-TOUR-ONBOARDING.md`). O custo é baixo e evita reaparecer dica para o mesmo usuário.
 
-DECISAO PENDENTE DO DONO: Onde guardar o "já vi" das dicas: no servidor, por usuário (recomendado), ou no navegador (mais simples, mas reaparece em outro aparelho)?
+DECIDIDO (dono, 2026-12-19, "recomendação"): o "já vi" das dicas fica no servidor, por usuário (tabela DicaVista, seção 4).
 
 ## 5. Catálogo inicial
 
@@ -226,7 +226,7 @@ O visual da dica entra no prompt do Design. A lista do que o Design precisa dese
 
 ## 14. Decisões pendentes do dono
 
-1. DECISAO PENDENTE DO DONO: Onde guardar o "já vi" (seção 4): servidor por usuário (recomendado) ou navegador.
+1. DECIDIDO (dono, 2026-12-19, "recomendação"): servidor por usuário (seção 4).
 2. DECISAO PENDENTE DO DONO: Aprovar os textos do catálogo (seção 5). Nenhum texto foi publicado.
 3. DECISAO PENDENTE DO DONO: Confirmar que o botão Ajuda fica no topo da moldura (recomendado).
 
