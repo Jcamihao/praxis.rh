@@ -7,4 +7,6 @@ export type Perfil = {
   papel: Papel;
   escritorio: { id: string; nome: string };
   modulos: string[];
+  /** ISO da data/hora em que o teste grátis vence; null quando a conta não está em teste. */
+  testeAte?: string | null;
 };

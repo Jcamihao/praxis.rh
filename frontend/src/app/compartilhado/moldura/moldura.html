@@ -322,5 +322,10 @@
   @if (avisoAcesso(); as texto) {
     <p class="aviso-acesso" role="status">{{ texto }}</p>
   }
+  @if (diasDeTeste(); as dias) {
+    <p class="aviso-teste" role="status" [class.perto]="dias <= 3">
+      {{ textoDiasDoTeste(dias) }}
+    </p>
+  }
   <router-outlet />
 </main>

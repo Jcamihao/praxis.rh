@@ -416,4 +416,66 @@ describe('Moldura', () => {
 
     expect(painel.querySelector('.aviso-acesso')).toBeNull();
   });
+
+  describe('aviso de dias do teste', () => {
+    const comAgora = (agora: string, testeAte: string | null) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(agora));
+      try {
+        return montar({ ...base, testeAte }).nativeElement as HTMLElement;
+      } finally {
+        vi.useRealTimers();
+      }
+    };
+
+    it('conta sem testeAte nunca vê o aviso', () => {
+      const painel = montar({ ...base, testeAte: null })
+        .nativeElement as HTMLElement;
+      expect(painel.querySelector('.aviso-teste')).toBeNull();
+    });
+
+    it('mostra os dias restantes com 3 ou mais dias sem destaque de atenção', () => {
+      const painel = comAgora(
+        '2026-12-19T12:00:00-03:00',
+        '2026-12-24T12:00:00-03:00',
+      );
+      const aviso = painel.querySelector('.aviso-teste');
+      expect(aviso?.textContent?.trim()).toBe(
+        'Faltam 5 dias do seu teste grátis.',
+      );
+      expect(aviso?.classList.contains('perto')).toBe(false);
+    });
+
+    it('nos últimos 3 dias ganha destaque', () => {
+      const painel = comAgora(
+        '2026-12-19T12:00:00-03:00',
+        '2026-12-22T12:00:00-03:00',
+      );
+      const aviso = painel.querySelector('.aviso-teste');
+      expect(aviso?.textContent?.trim()).toBe(
+        'Faltam 3 dias do seu teste grátis.',
+      );
+      expect(aviso?.classList.contains('perto')).toBe(true);
+    });
+
+    it('com 1 dia usa o singular', () => {
+      const painel = comAgora(
+        '2026-12-19T12:00:00-03:00',
+        '2026-12-20T12:00:00-03:00',
+      );
+      const aviso = painel.querySelector('.aviso-teste');
+      expect(aviso?.textContent?.trim()).toBe(
+        'Falta 1 dia do seu teste grátis.',
+      );
+      expect(aviso?.classList.contains('perto')).toBe(true);
+    });
+
+    it('teste vencido não mostra aviso (o servidor já bloqueia)', () => {
+      const painel = comAgora(
+        '2026-12-19T12:00:00-03:00',
+        '2026-12-18T12:00:00-03:00',
+      );
+      expect(painel.querySelector('.aviso-teste')).toBeNull();
+    });
+  });
 });

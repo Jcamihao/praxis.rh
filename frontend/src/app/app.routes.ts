@@ -110,6 +110,14 @@ const carregarTelaCandidato = () =>
 
 export const routes: Routes = [
   { path: 'login', component: TelaLogin },
+  // Fora da moldura e sem sessão: o 402 TESTE_ENCERRADO leva para cá.
+  {
+    path: 'teste-encerrado',
+    loadComponent: () =>
+      import('./funcionalidades/auth/apresentacao/tela-teste-encerrado/tela-teste-encerrado').then(
+        (modulo) => modulo.TelaTesteEncerrado,
+      ),
+  },
   // Fora da moldura e sem sessão: o candidato não tem login.
   {
     path: 'admissao/:token',

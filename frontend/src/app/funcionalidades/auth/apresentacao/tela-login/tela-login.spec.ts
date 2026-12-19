@@ -162,4 +162,35 @@ describe('TelaLogin', () => {
 
     expect(alerta()).toBe('Não deu para entrar agora. Tente de novo.');
   });
+
+  it('402 TESTE_ENCERRADO mostra o aviso dentro do login, sem redirecionar', async () => {
+    entrar.mockRejectedValue({
+      status: 402,
+      mensagem: 'teste encerrado',
+      codigo: 'TESTE_ENCERRADO',
+    });
+    const { preencher, submeter, elemento } = montar();
+
+    preencher('input[type=email]', 'ana@escritorio.com');
+    preencher('input[type=password]', 'senha-123');
+    await submeter();
+
+    expect(elemento.textContent).toContain('Seu teste grátis terminou.');
+    expect(elemento.textContent).toContain(
+      'Seus dados ficam guardados por 30 dias.',
+    );
+    expect(irPara).not.toHaveBeenCalled();
+  });
+
+  it('senha errada continua com a mensagem genérica, sem aviso de teste', async () => {
+    entrar.mockRejectedValue({ status: 401, mensagem: 'x' });
+    const { preencher, submeter, alerta, elemento } = montar();
+
+    preencher('input[type=email]', 'ana@escritorio.com');
+    preencher('input[type=password]', 'errada');
+    await submeter();
+
+    expect(alerta()).toBe('E-mail ou senha não conferem.');
+    expect(elemento.textContent).not.toContain('Seu teste grátis terminou.');
+  });
 });
