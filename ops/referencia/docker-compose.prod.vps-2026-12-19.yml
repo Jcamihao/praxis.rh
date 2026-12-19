@@ -1,0 +1,61 @@
+name: praxis-rh
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?obrigatorio}
+      PRAXIS_OWNER_PASSWORD: ${PRAXIS_OWNER_PASSWORD:?obrigatorio}
+      PRAXIS_APP_PASSWORD: ${PRAXIS_APP_PASSWORD:?obrigatorio}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d praxis_rh']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  migrate:
+    image: ${BACKEND_IMAGE:?obrigatoria}
+    command: ['npx', 'prisma', 'migrate', 'deploy']
+    environment:
+      DATABASE_URL: postgresql://praxis_rh_owner:${PRAXIS_OWNER_PASSWORD}@postgres:5432/praxis_rh
+      DATABASE_URL_OWNER: postgresql://praxis_rh_owner:${PRAXIS_OWNER_PASSWORD}@postgres:5432/praxis_rh
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+  backend:
+    image: ${BACKEND_IMAGE:?obrigatoria}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      DATABASE_URL: postgresql://praxis_rh_app:${PRAXIS_APP_PASSWORD}@postgres:5432/praxis_rh
+      PRAXIS_RH_MASTER_KEY: ${PRAXIS_RH_MASTER_KEY:?obrigatoria}
+      PRAXIS_RH_JWT_SECRET: ${PRAXIS_RH_JWT_SECRET:?obrigatorio}
+      PRAXIS_RH_ORIGENS: ${PRAXIS_RH_ORIGENS:?obrigatoria}
+      PRAXIS_RH_RESEND_API_KEY: ${PRAXIS_RH_RESEND_API_KEY:-}
+      PRAXIS_RH_MENSAGERIA_DE: ${PRAXIS_RH_MENSAGERIA_DE:-}
+      PRAXIS_RH_URL_APP: ${PRAXIS_RH_URL_APP:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/saude').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+  frontend:
+    image: ${FRONTEND_IMAGE:?obrigatoria}
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:4260:80'
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes:
+  postgres-data:
