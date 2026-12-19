@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { diaCivil } from '../comum/datas';
 import {
@@ -8,6 +8,7 @@ import {
   TabelaIrrf,
   TabelasResolvidas,
 } from './regras/tabelas';
+import { TIPOS_EXIGIDOS_PELA_FOLHA } from './regras/tabelas-carga';
 import { Centavos } from './regras/valores';
 
 // Lê as tabelas legais do ano da competência e devolve o objeto de domínio que o motor usa.
@@ -17,7 +18,9 @@ type Tx = Prisma.TransactionClient;
 
 export type Competencia = { ano: number; mes: number };
 
-export const SEM_TABELA_PARA_A_COMPETENCIA = 'sem tabela para a competencia';
+// Texto para a API (422): sem detalhe interno. O codigo HTTP segue 422, como os demais erros de regra.
+export const MENSAGEM_SEM_TABELA_PARA_A_COMPETENCIA =
+  'A tabela legal desta competencia ainda nao foi carregada. Fale com o suporte.';
 export const TABELA_LEGAL_MALFORMADA = 'tabela legal malformada';
 
 type LinhaTabela = Prisma.TabelaLegalGetPayload<{ include: { faixas: true } }>;
@@ -95,7 +98,7 @@ export class TabelasFolhaService {
     const linhas = await tx.tabelaLegal.findMany({
       where: {
         escritorioId: null,
-        tipo: { in: ['INSS', 'IRRF_MENSAL', 'MINIMO', 'SALARIO_FAMILIA'] },
+        tipo: { in: [...TIPOS_EXIGIDOS_PELA_FOLHA] },
         de: { lte: ultimoDia },
         OR: [{ ate: null }, { ate: { gte: primeiroDia } }],
       },
@@ -106,7 +109,9 @@ export class TabelasFolhaService {
     const uma = (tipo: string): LinhaTabela => {
       const encontradas = linhas.filter((l) => l.tipo === tipo);
       if (encontradas.length !== 1) {
-        throw new Error(SEM_TABELA_PARA_A_COMPETENCIA);
+        throw new UnprocessableEntityException(
+          MENSAGEM_SEM_TABELA_PARA_A_COMPETENCIA,
+        );
       }
       return encontradas[0];
     };

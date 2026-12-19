@@ -124,9 +124,7 @@ export class CalculoService {
         automatico: corrigidoEm === null,
       });
     }
-    const tabelasResolvidas = await this.semTabela(
-      this.tabelas.resolver(tx, competenciaRegra),
-    );
+    const tabelasResolvidas = await this.tabelas.resolver(tx, competenciaRegra);
 
     // Vinculos em ordem estavel: a primeira falha deterministica vence, nao a corrida.
     const linhas: LinhaPreparada[] = [];
@@ -205,9 +203,7 @@ export class CalculoService {
       consolidacao.dados,
       periodoDaCompetencia(competenciaRegra),
     );
-    const tabelas = await this.semTabela(
-      this.tabelas.resolver(tx, competenciaRegra),
-    );
+    const tabelas = await this.tabelas.resolver(tx, competenciaRegra);
     try {
       // As origens por verba sao informativas e a estimativa nao as usa: ferias vazias.
       const preparada = await this.prepararLinha(
@@ -651,19 +647,5 @@ export class CalculoService {
       ...limpo,
       diasComHe: snapshot.diasComHe ?? [],
     } as unknown as SnapshotConsolidado;
-  }
-
-  private async semTabela<T>(promessa: Promise<T>): Promise<T> {
-    try {
-      return await promessa;
-    } catch (erro) {
-      if (
-        erro instanceof Error &&
-        erro.message === 'sem tabela para a competencia'
-      ) {
-        throw new UnprocessableEntityException(erro.message);
-      }
-      throw erro;
-    }
   }
 }

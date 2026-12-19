@@ -138,3 +138,63 @@ Provas repetíveis: `bash ops/testes/rodar.sh` (Postgres descartável, ~45 s; 10
 - Alerta com `curl` de mentira: token não aparece no log; arquivo com permissão 644 é ignorado com aviso; falha do `curl` sai 1; sem canal sai 0.
 - Cron de testes vencidos com `docker` de mentira: código 0 e 3 registrados no log; alerta só no código 3.
 - Job `jobs`: `docker compose config` válido; o serviço só aparece com `--profile jobs`; `restart: no`; depende de `postgres`. Sem chave de envio: `vencidas=1 avisadas=0 falhas=1`, exit 1. Com servidor HTTP falso no lugar do Resend: `vencidas=1 avisadas=1`, exit 0; segunda execução `vencidas=0`, exit 0.
+
+## 12. Tabelas legais de cada ano
+
+A folha lê INSS, IRRF, salário mínimo e salário-família do banco (tabela `TabelaLegal`), nunca do código. Sem tabela da competência, o cálculo para com 422 (`A tabela legal desta competencia ainda nao foi carregada. Fale com o suporte.`). Tabela errada não se edita: carrega-se nova vigência por migration do dono.
+
+**Fontes oficiais por tipo** (nunca copiar de site secundário):
+
+| Tipo (`tipo`) | Fonte |
+|---|---|
+| `INSS` | portaria interministerial MPS/MF do ano |
+| `IRRF_MENSAL` | lei vigente (tabela progressiva e redutor) |
+| `MINIMO` | decreto do salário mínimo |
+| `SALARIO_FAMILIA` | portaria do ano |
+
+**Passos**
+
+1. Obter os valores na fonte oficial acima e anotar número da portaria/lei em `fonte`.
+2. Montar um JSON por tipo e vigência (uma tabela por arquivo). Exemplos FALSOS abaixo.
+3. Validar sem gravar: `npm run tabelas:carregar -- --arquivo <caminho.json> --dry-run`. Saída: tipo, datas, contagem de faixas e `gravaria`.
+4. Carregar na VPS pelo serviço `jobs` (`ops/jobs/docker-compose.jobs.yml`, papel dono). A imagem precisa ser a da release com estes comandos:
+
+   ```
+   docker compose -f docker-compose.prod.yml -f docker-compose.jobs.yml --env-file .env.production --profile jobs run --rm -v /root/tabelas:/tabelas:ro jobs npm run --silent tabelas:carregar -- --arquivo /tabelas/inss-2027.json
+   ```
+
+5. Conferir cobertura: o mesmo comando com `npm run --silent tabelas:conferir -- --dias 90`. Saída 1 = aviso: a cobertura de hoje acaba em até N dias sem sucessora (ou já acabou).
+Regras do comando: nunca UPDATE nem DELETE; repetir a mesma tabela dá `ja carregada` (saída 0); vigência sobreposta ou de mesmo início com conteúdo diferente é recusada (saída 1, nada gravado). Erro de uso = saída 2.
+
+**Exemplos FALSOS: EXEMPLO FALSO, NAO USAR** (valores ficticios, só para mostrar o formato)
+
+```json
+{
+  "tipo": "MINIMO",
+  "de": "2099-01-01",
+  "ate": "2099-12-31",
+  "parametros": { "valor": 100000 },
+  "faixas": [],
+  "fonte": "EXEMPLO FALSO, NAO USAR"
+}
+```
+
+```json
+{
+  "tipo": "INSS",
+  "de": "2099-01-01",
+  "ate": "2099-12-31",
+  "parametros": { "teto": 900000 },
+  "faixas": [
+    { "ordem": 1, "ateCentavos": 100000, "aliquotaBps": 100, "deducaoCentavos": 0 },
+    { "ordem": 2, "ateCentavos": null, "aliquotaBps": 200, "deducaoCentavos": 1000 }
+  ],
+  "fonte": "EXEMPLO FALSO, NAO USAR"
+}
+```
+
+**NAO verificado**
+
+- Valores de 2027: não existem em fonte oficial consultada. Não foram inventados. Carregar só com valores oficiais.
+- Em 2026-12-19, `tabelas:conferir` já acusa o seed 2026 (termina 2026-12-31) sem sucessora: é o aviso certo, falta a tabela de 2027.
+- Serviço `jobs` na VPS: não testado com a imagem nova; o teste foi a CLI contra Postgres descartável.
