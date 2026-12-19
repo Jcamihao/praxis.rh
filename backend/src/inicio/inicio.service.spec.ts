@@ -42,6 +42,14 @@ function montar(opcoes: {
     estaAtivo: jest.fn((_tx: unknown, _e: string, m: string) =>
       Promise.resolve(m === 'PONTO' ? ponto : m === 'FERIAS' ? ferias : folha),
     ),
+    // Modulos efetivos do usuario (desde a fatia 3b o Inicio le por aqui).
+    ativosDoUsuario: jest.fn(() =>
+      Promise.resolve([
+        ...(ponto ? ['PONTO'] : []),
+        ...(ferias ? ['FERIAS'] : []),
+        ...(folha ? ['FOLHA'] : []),
+      ]),
+    ),
   };
   const painelHoje = {
     hoje: jest.fn(() =>
