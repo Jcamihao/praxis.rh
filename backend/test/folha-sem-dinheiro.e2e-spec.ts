@@ -22,6 +22,15 @@ const PROIBIDAS = [
   'extrato',
 ];
 
+// Unica "excecao" da regra sem dinheiro: o identificador da chave de destino (campo chavePix, tipo
+// ChavePixDto). A regex \bpix\b nao casa com ele (camelCase, sem fronteira de palavra), entao nao ha
+// afrouxamento: a palavra pix solta, em rota, coluna, estado ou modulo, continua barrada.
+const MEIOS = /\bpix\b|codigo de barras|código de barras|digicode|qr code/i;
+
+function citaMeioDePagamento(fonte: string): boolean {
+  return MEIOS.test(fonte);
+}
+
 const TABELAS_FOLHA = [
   'AdiantamentoFolha',
   'CompetenciaFolha',
@@ -95,18 +104,26 @@ afterAll(async () => {
 describe('nenhum caminho da folha leva a dinheiro', () => {
   it('nenhum fonte de src/folha cita meio de pagamento', () => {
     const pasta = join(__dirname, '..', 'src', 'folha');
-    const MEIOS = /\bpix\b|codigo de barras|código de barras|digicode|qr code/i;
     const arquivos = readdirSync(pasta).filter(
       (f) => f.endsWith('.ts') && !f.includes('.spec.'),
     );
     expect(arquivos.length).toBeGreaterThanOrEqual(25);
     for (const arquivo of arquivos) {
       const fonte = readFileSync(join(pasta, arquivo), 'utf8');
-      expect({ arquivo, meio: MEIOS.test(fonte) }).toEqual({
+      expect({ arquivo, meio: citaMeioDePagamento(fonte) }).toEqual({
         arquivo,
         meio: false,
       });
     }
+  });
+
+  it('a excecao da chave de destino e estreita: so o identificador chavePix passa', () => {
+    expect(citaMeioDePagamento('chavePix: ChavePixDto')).toBe(false);
+    expect(citaMeioDePagamento("@Get('pix')")).toBe(true);
+    expect(citaMeioDePagamento('const pix = 1;')).toBe(true);
+    expect(citaMeioDePagamento('chavePix; // pix')).toBe(true);
+    expect(citaMeioDePagamento('Pix')).toBe(true);
+    expect(citaMeioDePagamento('/folha/pix')).toBe(true);
   });
 
   it('as rotas dos controllers da folha nao citam pagamento e nao ha DELETE', () => {

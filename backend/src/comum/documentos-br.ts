@@ -52,3 +52,11 @@ export function validarCpf(valor: string): string {
 export function validarCnpj(valor: string): string {
   return conferir(valor, 14, PESOS_CNPJ) ?? recusar('cnpj invalido');
 }
+
+export function cpfValido(valor: string): boolean {
+  return conferir(valor, 11, PESOS_CPF) !== null;
+}
+
+export function cnpjValido(valor: string): boolean {
+  return conferir(valor, 14, PESOS_CNPJ) !== null;
+}

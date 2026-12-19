@@ -1155,6 +1155,61 @@
             box-sizing: border-box;
           "
       /></label>
+      <label
+        style="
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          flex: 1 1 160px;
+          min-width: 0;
+        "
+        ><span style="font-size: 14px; font-weight: 700"
+          >Chave PIX (opcional)</span
+        ><select
+          [value]="servico.formulario().chavePixTipo"
+          (change)="lerCampo('chavePixTipo', $event)"
+          aria-label="Tipo da chave PIX"
+          style="
+            height: 48px;
+            border-radius: 12px;
+            border: 1.5px solid #d6d6d2;
+            padding: 0 14px;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+            background: #ffffff;
+          "
+        >
+          <option value="">Sem chave</option>
+          <option value="CPF">CPF</option>
+          <option value="CNPJ">CNPJ</option>
+          <option value="EMAIL">E-mail</option>
+          <option value="TELEFONE">Telefone (+55)</option>
+          <option value="ALEATORIA">Aleatória</option>
+        </select></label
+      >
+      <label
+        style="
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          flex: 2 1 220px;
+          min-width: 0;
+        "
+        ><span style="font-size: 14px; font-weight: 700">Valor da chave</span
+        ><input
+          [value]="servico.formulario().chavePixValor"
+          (input)="lerCampo('chavePixValor', $event)"
+          style="
+            height: 48px;
+            border-radius: 12px;
+            border: 1.5px solid #d6d6d2;
+            padding: 0 14px;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+          "
+      /></label>
     </div>
   </section>
 
