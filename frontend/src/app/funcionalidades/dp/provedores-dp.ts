@@ -5,6 +5,7 @@ import * as ativosSemAso from './aplicacao/ativos-sem-aso.use-cases';
 import * as calendario from './aplicacao/calendario.use-cases';
 import * as cats from './aplicacao/cats.use-cases';
 import * as checklists from './aplicacao/checklists.use-cases';
+import * as conferencia from './aplicacao/conferencia.use-cases';
 import * as pendencias from './aplicacao/pendencias-dp.use-cases';
 import * as periodicidade from './aplicacao/periodicidade.use-cases';
 import * as pgr from './aplicacao/pgr.use-cases';
@@ -12,6 +13,7 @@ import { RepositorioAfastamentos } from './aplicacao/repositorio-afastamentos';
 import { RepositorioAsos } from './aplicacao/repositorio-asos';
 import { RepositorioCalendario } from './aplicacao/repositorio-calendario';
 import { RepositorioCats } from './aplicacao/repositorio-cats';
+import { RepositorioConferencia } from './aplicacao/repositorio-conferencia';
 import { RepositorioChecklists } from './aplicacao/repositorio-checklists';
 import { RepositorioPendenciasDp } from './aplicacao/repositorio-pendencias-dp';
 import { RepositorioPeriodicidade } from './aplicacao/repositorio-periodicidade';
@@ -21,6 +23,7 @@ import { RepositorioAfastamentosHttp } from './infra/repositorio-afastamentos.ht
 import { RepositorioAsosHttp } from './infra/repositorio-asos.http';
 import { RepositorioCalendarioHttp } from './infra/repositorio-calendario.http';
 import { RepositorioCatsHttp } from './infra/repositorio-cats.http';
+import { RepositorioConferenciaHttp } from './infra/repositorio-conferencia.http';
 import { RepositorioChecklistsHttp } from './infra/repositorio-checklists.http';
 import { RepositorioPendenciasDpHttp } from './infra/repositorio-pendencias-dp.http';
 import { RepositorioPeriodicidadeHttp } from './infra/repositorio-periodicidade.http';
@@ -43,6 +46,7 @@ export const PROVEDORES_DP: Provider[] = [
   { provide: RepositorioAsos, useClass: RepositorioAsosHttp },
   { provide: RepositorioCalendario, useClass: RepositorioCalendarioHttp },
   { provide: RepositorioCats, useClass: RepositorioCatsHttp },
+  { provide: RepositorioConferencia, useClass: RepositorioConferenciaHttp },
   { provide: RepositorioPgr, useClass: RepositorioPgrHttp },
   { provide: RepositorioChecklists, useClass: RepositorioChecklistsHttp },
   { provide: RepositorioPeriodicidade, useClass: RepositorioPeriodicidadeHttp },
@@ -55,6 +59,7 @@ export const PROVEDORES_DP: Provider[] = [
     calendario,
     cats,
     checklists,
+    conferencia,
     pendencias,
     periodicidade,
     pgr,

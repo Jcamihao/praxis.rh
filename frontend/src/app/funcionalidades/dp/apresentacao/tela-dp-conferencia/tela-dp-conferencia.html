@@ -1,0 +1,176 @@
+<prax-cabecalho-folha
+  titulo="Conferência"
+  subtitulo="Antes de fechar o mês: veja o que bloqueia e registre a conferência da empresa."
+/>
+
+<div class="pagina">
+  <prax-estado-tela-dp
+    [carregando]="servico.carregando()"
+    [erro]="servico.erro()"
+    rotulo="Carregando a conferência"
+    (tentar)="servico.iniciar()"
+  >
+    <div class="filtros">
+      <label class="campo">
+        <span>Empresa</span>
+        <select
+          (change)="escolherEmpresa($event)"
+          [disabled]="servico.semEmpresas()"
+        >
+          @for (empresa of servico.empresas(); track empresa.id) {
+            <option
+              [value]="empresa.id"
+              [selected]="empresa.id === servico.empresaId()"
+            >
+              {{ empresa.nome }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="campo">
+        <span>Competência</span>
+        <input
+          type="month"
+          [value]="servico.competencia()"
+          (change)="escolherCompetencia($event)"
+        />
+      </label>
+    </div>
+
+    @if (servico.aviso(); as aviso) {
+      <div class="aviso-acao" role="alert">
+        {{ aviso.titulo }}
+        @if (aviso.desconhecido) {
+          <button type="button" class="acao-linha" (click)="relerRegistro()">
+            Reler a conferência
+          </button>
+        }
+      </div>
+    }
+    @if (servico.sucesso(); as texto) {
+      <p class="sucesso" role="status">{{ texto }}</p>
+    }
+
+    @if (servico.semEmpresas()) {
+      <prax-vazio-dp texto="Nenhuma empresa cadastrada." />
+    } @else {
+      <section class="conteudo-secao" aria-labelledby="conf-situacao">
+        <h2 id="conf-situacao">Situação do mês</h2>
+        @if (servico.resumo(); as resumo) {
+          <p class="resumo">
+            {{ resumo.bloqueios }} bloqueio(s) e {{ resumo.avisos }} aviso(s) na
+            competência {{ rotuloCompetencia(servico.competencia()) }}.
+          </p>
+        }
+        <ul class="lista">
+          @for (item of servico.linhas(); track item.codigo) {
+            <li class="linha-item">
+              <span class="rotulo">{{ item.rotulo }}</span>
+              @if (item.qtd > 0) {
+                <span class="qtd">{{ item.qtd }}</span>
+              }
+              <prax-pilula-dp
+                [rotulo]="item.pilula.rotulo"
+                [tom]="item.pilula.tom"
+                [forma]="item.pilula.forma"
+              />
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="conteudo-secao" aria-labelledby="conf-registro">
+        <h2 id="conf-registro">Registrar conferência</h2>
+        @if (servico.bloqueios().length > 0) {
+          <p class="resumo">
+            Com bloqueios, o mês sai como não fechado no prazo.
+          </p>
+        }
+        @if (servico.registroAtual(); as atual) {
+          <p class="resumo">
+            Já registrada em {{ formatarRegistro(atual.registradoEm) }}.
+            Registrar de novo atualiza o retrato do mês.
+          </p>
+        }
+
+        @if (servico.confirmando()) {
+          <div class="confirmacao" role="group" aria-label="Confirmar registro">
+            <p class="resumo">
+              Registrar a conferência de
+              {{ rotuloCompetencia(servico.competencia()) }}?
+            </p>
+            <div class="acoes">
+              <button
+                type="button"
+                class="acao-linha primaria"
+                [disabled]="servico.registrando()"
+                (click)="registrar()"
+              >
+                Confirmar registro
+              </button>
+              <button
+                type="button"
+                class="acao-linha"
+                (click)="servico.cancelarConfirmacao()"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        } @else if (!servico.registroPendente()) {
+          <div class="acoes">
+            <button
+              type="button"
+              class="acao-linha primaria"
+              [disabled]="!servico.podeRegistrar()"
+              (click)="servico.pedirConfirmacao()"
+            >
+              Registrar conferência
+            </button>
+          </div>
+        }
+      </section>
+
+      <section class="conteudo-secao" aria-labelledby="conf-historico">
+        <h2 id="conf-historico">Histórico de indicadores</h2>
+        @if (servico.historico().length === 0) {
+          <prax-vazio-dp texto="Nenhuma conferência registrada ainda." />
+        } @else {
+          <div class="tabela-rolagem">
+            <table class="tabela">
+              <thead>
+                <tr>
+                  <th scope="col">Competência</th>
+                  <th scope="col">Fechada no prazo</th>
+                  <th scope="col" class="numero">Reprocessadas</th>
+                  <th scope="col" class="numero">Fora do prazo</th>
+                  <th scope="col" class="numero">Pendências abertas</th>
+                  <th scope="col" class="numero">Bloqueios</th>
+                  <th scope="col" class="numero">Avisos</th>
+                  <th scope="col">Registrada em</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (
+                  indicador of servico.historico();
+                  track indicador.competencia
+                ) {
+                  <tr>
+                    <td>{{ rotuloCompetencia(indicador.competencia) }}</td>
+                    <td>{{ indicador.fechadaNoPrazo ? 'Sim' : 'Não' }}</td>
+                    <td class="numero">{{ indicador.reprocessadas }}</td>
+                    <td class="numero">{{ indicador.eventosForaPrazo }}</td>
+                    <td class="numero">{{ indicador.pendenciasAbertas }}</td>
+                    <td class="numero">{{ indicador.bloqueios }}</td>
+                    <td class="numero">{{ indicador.avisos }}</td>
+                    <td>{{ formatarRegistro(indicador.registradoEm) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  </prax-estado-tela-dp>
+</div>

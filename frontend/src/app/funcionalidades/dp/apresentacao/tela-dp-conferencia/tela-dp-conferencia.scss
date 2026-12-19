@@ -1,0 +1,91 @@
+@use '../dp' as dp;
+
+@include dp.pagina-dp;
+@include dp.aviso-acao-dp;
+@include dp.botao-linha-dp;
+
+h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 220px;
+  font-size: 14px;
+
+  select,
+  input {
+    @include dp.controle-dp;
+  }
+}
+
+.sucesso,
+.resumo {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.sucesso {
+  font-weight: 700;
+}
+
+.linha-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #2a2a2d;
+}
+
+.rotulo {
+  flex: 1 1 260px;
+}
+
+.qtd {
+  font-variant-numeric: tabular-nums;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.confirmacao {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tabela-rolagem {
+  overflow-x: auto;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th,
+  td {
+    padding: 10px 8px;
+    text-align: left;
+    border-top: 1px solid #2a2a2d;
+  }
+
+  .numero {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
