@@ -74,7 +74,7 @@ Não é bloqueio, mas precisa de decisão: validações do advogado trabalhista 
 - DECISAO PENDENTE DO DONO: como cobrar sem gateway. Opção recomendada: PIX ou boleto manual, com nota ou recibo emitido pelo dono, sem integração no produto.
 - DECISAO PENDENTE DO DONO: quem assina o termo de piloto pela praxis. Opção recomendada: o dono, com revisão do advogado.
 - DECISAO PENDENTE DO DONO: horário e canal de suporte (`suporte-e-operacao.md`).
-- DECISAO PENDENTE DO DONO: quem é o encarregado (LGPD) e canal público do encarregado (`docs/legal/politica-de-privacidade.md`).
+- DECIDIDO (dono, 2026-12-19): o encarregado (LGPD) é o próprio dono, no piloto, com o canal tech.praxis.hq@gmail.com. Falta o nome completo para os documentos (`docs/legal/politica-de-privacidade.md`).
 - DECISAO PENDENTE DO DONO: destino da cópia do backup fora da VPS e onde guardar a cópia da chave mestra.
 - DECISAO PENDENTE DO DONO: o piloto entra com Folha ou só com o Starter Pack? Opção recomendada: só Starter Pack. Folha e DP entram como extra só se a empresa usar.
 
