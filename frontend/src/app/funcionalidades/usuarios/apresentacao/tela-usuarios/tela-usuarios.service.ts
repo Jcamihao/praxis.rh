@@ -5,6 +5,7 @@ import {
   CriarUsuarioUseCase,
   DesativarUsuarioUseCase,
   ListarUsuariosUseCase,
+  ReativarUsuarioUseCase,
   ReenviarConviteUseCase,
 } from '../../aplicacao/usuarios.use-cases';
 import type {
@@ -18,7 +19,11 @@ import {
   podeDesativar,
   podeEditarModulos,
 } from '../../dominio/usuario';
-import { mensagemDeCarga, mensagemDeEscrita } from '../mensagens-usuarios';
+import {
+  mensagemDeCarga,
+  mensagemDeEscrita,
+  mensagemDeReativacao,
+} from '../mensagens-usuarios';
 
 /** Estado da tela de usuários. Só um diálogo aberto por vez; a lista é recarregada após cada escrita. */
 @Injectable()
@@ -28,6 +33,7 @@ export class TelaUsuariosService {
   private readonly alterar = inject(AlterarUsuarioUseCase);
   private readonly desativar = inject(DesativarUsuarioUseCase);
   private readonly reenviar = inject(ReenviarConviteUseCase);
+  private readonly reativar = inject(ReativarUsuarioUseCase);
   private readonly sessao = inject(SessaoStore);
 
   readonly usuarios = signal<Usuario[]>([]);
@@ -40,6 +46,7 @@ export class TelaUsuariosService {
   readonly novoAberto = signal(false);
   readonly editando = signal<Usuario | null>(null);
   readonly desativando = signal<Usuario | null>(null);
+  readonly reativando = signal<Usuario | null>(null);
   readonly ocupado = signal(false);
   readonly erroDialogo = signal<string | null>(null);
 
@@ -79,11 +86,16 @@ export class TelaUsuariosService {
     this.abrirDialogo(() => this.desativando.set(usuario));
   }
 
+  abrirReativacao(usuario: Usuario): void {
+    this.abrirDialogo(() => this.reativando.set(usuario));
+  }
+
   fecharDialogo(): void {
     if (this.ocupado()) return;
     this.novoAberto.set(false);
     this.editando.set(null);
     this.desativando.set(null);
+    this.reativando.set(null);
     this.erroDialogo.set(null);
   }
 
@@ -121,6 +133,15 @@ export class TelaUsuariosService {
     );
   }
 
+  confirmarReativacao(usuario: Usuario): Promise<void> {
+    return this.enviarDialogo(
+      () => this.reativar.executar(usuario.id),
+      'Convite enviado.',
+      () => this.reativando.set(null),
+      mensagemDeReativacao,
+    );
+  }
+
   async reenviarConvite(usuario: Usuario): Promise<void> {
     if (this.reenviandoId()) return;
     this.reenviandoId.set(usuario.id);
@@ -152,6 +173,8 @@ export class TelaUsuariosService {
     acao: () => Promise<unknown>,
     sucesso: string,
     fechar: () => void,
+    mensagemDeFalhaDaAcao: (falha: unknown) => string = (falha) =>
+      mensagemDeEscrita(falha, 'Não deu para salvar. Tente de novo.'),
   ): Promise<void> {
     if (this.ocupado()) return;
     this.ocupado.set(true);
@@ -161,9 +184,7 @@ export class TelaUsuariosService {
       await acao();
       gravou = true;
     } catch (falha) {
-      this.erroDialogo.set(
-        mensagemDeEscrita(falha, 'Não deu para salvar. Tente de novo.'),
-      );
+      this.erroDialogo.set(mensagemDeFalhaDaAcao(falha));
     } finally {
       this.ocupado.set(false);
     }
