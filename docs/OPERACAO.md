@@ -60,13 +60,13 @@ O job de testes vencidos não precisa de `PRAXIS_RH_MASTER_KEY`: rodou sem ela n
 
 - **RPO (dado que pode se perder):** até 24 h com 1 backup diário (plano: 03:00 UTC).
 - **RTO (tempo para voltar):** NAO verificado. Medir numa restauração real no servidor (tempo do dump, do restore e da subida).
-- DECISAO PENDENTE DO DONO: 2 backups por dia (ex.: 03:00 e 15:00 UTC) reduzem a perda máxima para cerca de 12 h? Recomendação: sim, com a mesma retenção. Custo: mais espaço em disco.
+- DECIDIDO (dono, 2026-12-19): 1 backup por dia no início. Rever depois do piloto: 2 por dia (03:00 e 15:00 UTC) reduziriam a perda máxima para cerca de 12 h, com mais espaço em disco.
 
 ## 6. Chave mestra e segredos
 
 **Sem `PRAXIS_RH_MASTER_KEY` os dados cifrados não voltam**, mesmo com o backup íntegro. Hoje ela está no `.env.production` da VPS. A cópia de recuperação deve ficar **fora da VPS e fora do backup do banco** (o dump não contém a chave). Nunca no repositório, em chat ou em documento.
 
-DECISAO PENDENTE DO DONO: onde guardar a cópia da chave mestra (cofre do dono, fora da VPS). Recomendação: cofre de senhas com acesso só do dono.
+DECIDIDO (dono, 2026-12-19): a cópia da chave mestra fica no gerenciador de senhas do dono, fora da VPS.
 
 Inventário (só nomes):
 
@@ -94,10 +94,10 @@ Rotação, em alto nível (cadência: DECISAO PENDENTE DO DONO; sugestão: anual
 
 ## 8. Decisões pendentes do dono
 
-1. DECISAO PENDENTE DO DONO: destino da cópia fora da VPS (bucket externo, outro servidor, armazenamento de outro provedor)? Recomendação: destino com conta separada da VPS, ligado por `DESTINO_REMOTO_COMANDO`.
-2. DECISAO PENDENTE DO DONO: canal de alerta, e-mail (Resend) ou Telegram? Recomendação: Telegram, que já está implementado. E-mail ainda não tem código.
-3. DECISAO PENDENTE DO DONO: frequência do backup, 1 ou 2 por dia (seção 5)? Recomendação: 2 por dia.
-4. DECISAO PENDENTE DO DONO: onde guardar a cópia da chave mestra (seção 6).
+1. DECIDIDO (dono, 2026-12-19, "recomendação"): destino da cópia fora da VPS = armazenamento de objetos (bucket) com conta separada da VPS, ligado por `DESTINO_REMOTO_COMANDO` (ex.: `rclone`). Falta escolher o provedor e criar a conta e as credenciais (o dono, fora do repositório).
+2. DECIDIDO (dono, 2026-12-19): canal de alerta = Telegram (já implementado). Falta criar o bot e o chat e gravar `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` em `/etc/praxis-ops.env` (600) na VPS.
+3. DECIDIDO (dono, 2026-12-19): frequência = 1 backup por dia no início (perda máxima de 24 h); rever depois do piloto. Isto substitui a recomendação de 2 por dia da seção 5.
+4. DECIDIDO (dono, 2026-12-19): a cópia da chave mestra fica no gerenciador de senhas do dono, fora da VPS e fora do repositório. Falta o dono guardar a chave (seção 6).
 5. DECISAO PENDENTE DO DONO: horário combinado para derrubar o backend de propósito e testar o alerta de queda (critério "pronto quando" da frente 2).
 
 ## 9. Daemon do Docker (não aplicar agora)
