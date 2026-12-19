@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import type {
   AlteracaoUsuario,
   DadosNovoUsuario,
+  ResponsavelUsuario,
   Usuario,
 } from '../dominio/usuario';
 import {
@@ -56,6 +57,15 @@ export class ReativarUsuarioUseCase {
 
   executar(id: string): Promise<ReciboConvite> {
     return this.repositorio.reativar(id);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class ListarResponsaveisUseCase {
+  private readonly repositorio = inject(RepositorioUsuarios);
+
+  executar(): Promise<ResponsavelUsuario[]> {
+    return this.repositorio.listarResponsaveis();
   }
 }
 

@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import type {
   AlteracaoUsuario,
   DadosNovoUsuario,
+  ResponsavelUsuario,
   Usuario,
 } from '../dominio/usuario';
 import {
@@ -32,6 +33,12 @@ export class RepositorioUsuariosHttp extends RepositorioUsuarios {
   reenviarConvite(id: string): Promise<ReciboConvite> {
     return firstValueFrom(
       this.http.post<ReciboConvite>(`/convites/${id}/reenviar`, null),
+    );
+  }
+
+  listarResponsaveis(): Promise<ResponsavelUsuario[]> {
+    return firstValueFrom(
+      this.http.get<ResponsavelUsuario[]>('/usuarios/responsaveis'),
     );
   }
 

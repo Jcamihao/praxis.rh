@@ -92,6 +92,27 @@ const ITENS_DP: ItemDp[] = [
     exato: false,
     soAdmin: false,
   },
+  {
+    rota: '/dp/calendario',
+    icone: 'calendar-range',
+    rotulo: 'Calendário',
+    exato: false,
+    soAdmin: false,
+  },
+  {
+    rota: '/dp/conferencia',
+    icone: 'clipboard-check',
+    rotulo: 'Conferência',
+    exato: false,
+    soAdmin: false,
+  },
+  {
+    rota: '/dp/desligamentos',
+    icone: 'file-minus',
+    rotulo: 'Desligamentos',
+    exato: false,
+    soAdmin: false,
+  },
 ];
 
 type GrupoNavegacao = 'admissoes' | 'cadastros' | 'tempo' | 'folha' | 'dp';

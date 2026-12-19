@@ -36,6 +36,22 @@ const carregarTelaDpPgrDetalhe = () =>
     (modulo) => modulo.TelaDpPgrDetalhe,
   );
 
+const carregarTelaDpCalendario = () =>
+  import('./apresentacao/tela-dp-calendario/tela-dp-calendario').then(
+    (modulo) => modulo.TelaDpCalendario,
+  );
+const carregarTelaDpConferencia = () =>
+  import('./apresentacao/tela-dp-conferencia/tela-dp-conferencia').then(
+    (modulo) => modulo.TelaDpConferencia,
+  );
+const carregarTelaDpDesligamentos = () =>
+  import('./apresentacao/tela-dp-desligamentos/tela-dp-desligamentos').then(
+    (modulo) => modulo.TelaDpDesligamentos,
+  );
+const carregarTelaDpDesligamento = () =>
+  import('./apresentacao/tela-dp-desligamento/tela-dp-desligamento').then(
+    (modulo) => modulo.TelaDpDesligamento,
+  );
 const carregarTelaDpChecklists = () =>
   import('./apresentacao/tela-dp-checklists/tela-dp-checklists').then(
     (modulo) => modulo.TelaDpChecklists,
@@ -63,6 +79,13 @@ export const ROTAS_DP: Routes = [
       { path: 'pgr/:id', loadComponent: carregarTelaDpPgrDetalhe },
       { path: 'checklists', loadComponent: carregarTelaDpChecklists },
       { path: 'periodicidade', loadComponent: carregarTelaDpPeriodicidade },
+      { path: 'calendario', loadComponent: carregarTelaDpCalendario },
+      { path: 'conferencia', loadComponent: carregarTelaDpConferencia },
+      { path: 'desligamentos', loadComponent: carregarTelaDpDesligamentos },
+      {
+        path: 'desligamentos/:vinculoId',
+        loadComponent: carregarTelaDpDesligamento,
+      },
     ],
   },
 ];

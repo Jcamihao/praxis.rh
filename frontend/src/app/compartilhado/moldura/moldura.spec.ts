@@ -142,7 +142,19 @@ describe('Moldura', () => {
       ['PGR', '/dp/pgr'],
       ['Checklists', '/dp/checklists'],
       ['Periodicidade', '/dp/periodicidade'],
+      ['Calendário', '/dp/calendario'],
+      ['Conferência', '/dp/conferencia'],
+      ['Desligamentos', '/dp/desligamentos'],
     ]);
+  });
+
+  it('sem o módulo DP, Calendário, Conferência e Desligamentos não aparecem', () => {
+    const painel = montar({ ...base, papel: 'ADMIN', modulos: ['PESSOAS'] })
+      .nativeElement as HTMLElement;
+
+    expect(painel.querySelector('a[href="/dp/calendario"]')).toBeNull();
+    expect(painel.querySelector('a[href="/dp/conferencia"]')).toBeNull();
+    expect(painel.querySelector('a[href="/dp/desligamentos"]')).toBeNull();
   });
 
   it('PGR só aparece para o administrador', () => {

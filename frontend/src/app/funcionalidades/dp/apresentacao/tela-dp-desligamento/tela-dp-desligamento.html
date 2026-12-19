@@ -1,0 +1,184 @@
+<prax-cabecalho-folha
+  titulo="Desligamento"
+  subtitulo="Motivo, orientações e pagamento deste desligamento. Quem paga é o contador."
+/>
+
+<div class="pagina">
+  <prax-estado-tela-dp
+    [carregando]="servico.carregando()"
+    [erro]="servico.erro()"
+    rotulo="Carregando o desligamento"
+    (tentar)="servico.iniciar()"
+  >
+    @if (servico.aviso(); as aviso) {
+      <div class="aviso-acao" role="alert">
+        {{ aviso.titulo }}
+        @if (aviso.desconhecido) {
+          <button
+            type="button"
+            class="acao-linha"
+            (click)="servico.relerAposFalha()"
+          >
+            Reler o desligamento
+          </button>
+        }
+      </div>
+    }
+    @if (servico.sucesso(); as texto) {
+      <p class="sucesso" role="status">{{ texto }}</p>
+    }
+
+    @if (servico.detalhe(); as detalhe) {
+      <a class="acao-linha voltar" routerLink="/dp/desligamentos">
+        Voltar à lista
+      </a>
+
+      <section class="conteudo-secao" aria-labelledby="desl-resumo">
+        <h2 id="desl-resumo">Resumo</h2>
+        <p class="resumo">
+          Cargo: {{ detalhe.cargo }}. Desligamento em
+          {{ formatarData(detalhe.dataFato) }}.
+        </p>
+        <p class="resumo">
+          Prazo de pagamento: {{ formatarData(detalhe.prazoPagamento) }}.
+          @if (detalhe.vencido) {
+            <strong>Pagamento vencido.</strong>
+          }
+        </p>
+        <div>
+          <prax-pilula-dp
+            [rotulo]="pilulaDaSituacao(detalhe).rotulo"
+            [tom]="pilulaDaSituacao(detalhe).tom"
+            [forma]="pilulaDaSituacao(detalhe).forma"
+          />
+        </div>
+      </section>
+
+      <section class="conteudo-secao" aria-labelledby="desl-motivo">
+        <h2 id="desl-motivo">Motivo</h2>
+        <label class="campo">
+          <span>Motivo do desligamento</span>
+          <select
+            [disabled]="servico.gravando()"
+            (change)="mudarMotivo($event)"
+          >
+            <option value="" [selected]="detalhe.motivo === null">
+              Sem motivo
+            </option>
+            @for (motivo of motivos; track motivo.valor) {
+              <option
+                [value]="motivo.valor"
+                [selected]="motivo.valor === detalhe.motivo"
+              >
+                {{ motivo.rotulo }}
+              </option>
+            }
+          </select>
+        </label>
+      </section>
+
+      <section class="conteudo-secao" aria-labelledby="desl-orientacoes">
+        <h2 id="desl-orientacoes">Orientações</h2>
+        <prax-selo-regra-validacao />
+        <h3>FGTS</h3>
+        <ul class="lista-simples">
+          @for (item of detalhe.orientacoes.fgts; track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+        <h3>Seguro-desemprego</h3>
+        <ul class="lista-simples">
+          @for (item of detalhe.orientacoes.seguroDesemprego; track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+        <h3>Aviso prévio</h3>
+        <ul class="lista-simples">
+          @for (item of detalhe.orientacoes.aviso; track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      </section>
+
+      <section class="conteudo-secao" aria-labelledby="desl-pagamento">
+        <h2 id="desl-pagamento">Pagamento</h2>
+        <p class="resumo">
+          Registre a data em que a verba foi paga. O valor não entra aqui: a
+          folha calcula e o contador paga.
+        </p>
+        <div class="linha-campo">
+          <label class="campo">
+            <span>Data do pagamento</span>
+            <input
+              #campoPagamento
+              type="date"
+              [value]="detalhe.pagoEm ?? ''"
+              [min]="detalhe.dataFato"
+              [disabled]="servico.gravando()"
+            />
+          </label>
+          <button
+            type="button"
+            class="acao-linha primaria"
+            [disabled]="servico.gravando()"
+            (click)="registrarPagamento(campoPagamento)"
+          >
+            Registrar pagamento
+          </button>
+        </div>
+      </section>
+
+      <section class="conteudo-secao" aria-labelledby="desl-estado">
+        <h2 id="desl-estado">Estado</h2>
+        @if (servico.acoes().concluir) {
+          @if (!servico.podeConcluir()) {
+            <p class="resumo">
+              Para concluir, registre antes a data do pagamento.
+            </p>
+          }
+          <div class="acoes">
+            <button
+              type="button"
+              class="acao-linha primaria"
+              [disabled]="!servico.podeConcluir() || servico.gravando()"
+              (click)="servico.concluir()"
+            >
+              Marcar como concluído
+            </button>
+          </div>
+        } @else if (servico.acoes().reabrir) {
+          <div class="acoes">
+            <button
+              type="button"
+              class="acao-linha"
+              [disabled]="servico.gravando()"
+              (click)="servico.reabrir()"
+            >
+              Reabrir desligamento
+            </button>
+          </div>
+        } @else {
+          <p class="resumo">Concluído. Só o administrador reabre.</p>
+        }
+      </section>
+
+      <section class="conteudo-secao" aria-labelledby="desl-dossie">
+        <h2 id="desl-dossie">Dossiê</h2>
+        <p class="resumo">
+          CSV de referência com datas, tipos e situação. Não traz valores nem
+          observações.
+        </p>
+        <div class="acoes">
+          <button
+            type="button"
+            class="acao-linha"
+            [disabled]="servico.baixandoDossie()"
+            (click)="servico.baixarDossieCsv()"
+          >
+            <prax-icone nome="download" />Baixar dossiê (CSV)
+          </button>
+        </div>
+      </section>
+    }
+  </prax-estado-tela-dp>
+</div>

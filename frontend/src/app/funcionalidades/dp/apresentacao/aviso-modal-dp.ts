@@ -19,7 +19,7 @@ export const TITULO_RESULTADO_DESCONHECIDO =
   'Não deu para confirmar se salvou. Confira a tela antes de tentar de novo.';
 
 /** Sem resposta do servidor (rede) ou erro 5xx: não dá para saber se gravou. */
-function resultadoDesconhecido(erro: Partial<ErroApi> | null): boolean {
+export function resultadoDesconhecido(erro: Partial<ErroApi> | null): boolean {
   const status = erro?.status ?? 0;
   return status === 0 || status >= 500;
 }

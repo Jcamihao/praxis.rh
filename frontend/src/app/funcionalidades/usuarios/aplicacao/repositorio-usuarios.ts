@@ -2,6 +2,7 @@ import type {
   AlteracaoUsuario,
   DadosNovoUsuario,
   EstadoUsuario,
+  ResponsavelUsuario,
   Usuario,
 } from '../dominio/usuario';
 
@@ -19,4 +20,5 @@ export abstract class RepositorioUsuarios {
   abstract alterar(id: string, alteracao: AlteracaoUsuario): Promise<void>;
   abstract reenviarConvite(id: string): Promise<ReciboConvite>;
   abstract reativar(id: string): Promise<ReciboConvite>;
+  abstract listarResponsaveis(): Promise<ResponsavelUsuario[]>;
 }

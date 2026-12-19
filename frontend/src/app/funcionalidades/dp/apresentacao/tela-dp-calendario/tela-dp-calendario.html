@@ -1,0 +1,125 @@
+<prax-cabecalho-folha
+  titulo="Calendário"
+  subtitulo="Obrigações do mês por empresa: confira, marque como transmitida e diga quem cuida."
+/>
+
+<div class="pagina">
+  <prax-estado-tela-dp
+    [carregando]="servico.carregando()"
+    [erro]="servico.erro()"
+    rotulo="Carregando o calendário"
+    (tentar)="servico.iniciar()"
+  >
+    <div class="filtros">
+      <label class="campo">
+        <span>Empresa</span>
+        <select
+          (change)="escolherEmpresa($event)"
+          [disabled]="servico.semEmpresas()"
+        >
+          @for (empresa of servico.empresas(); track empresa.id) {
+            <option
+              [value]="empresa.id"
+              [selected]="empresa.id === servico.empresaId()"
+            >
+              {{ empresa.nome }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="campo">
+        <span>Competência</span>
+        <input
+          type="month"
+          [value]="servico.competencia()"
+          (change)="escolherCompetencia($event)"
+        />
+      </label>
+    </div>
+
+    @if (servico.aviso(); as aviso) {
+      <div class="aviso-acao" role="alert">
+        {{ aviso.titulo }}
+        @if (aviso.desconhecido) {
+          <button
+            type="button"
+            class="acao-linha"
+            (click)="servico.recarregar()"
+          >
+            Reler a lista
+          </button>
+        }
+      </div>
+    }
+    @if (servico.responsaveisIndisponiveis()) {
+      <p class="aviso-parcial" role="status">
+        <prax-icone nome="info" />Não foi possível carregar os responsáveis.
+      </p>
+    }
+
+    @if (servico.semEmpresas()) {
+      <prax-vazio-dp texto="Nenhuma empresa cadastrada." />
+    } @else if (servico.linhas().length === 0) {
+      <prax-vazio-dp texto="Nenhuma obrigação neste mês." />
+    } @else {
+      <ul class="lista">
+        @for (linha of servico.linhas(); track linha.codigo) {
+          <li class="linha">
+            <prax-linha-obrigacao
+              [rotulo]="linha.rotulo"
+              [vencimento]="linha.vencimento"
+            >
+              <prax-selo-regra-validacao />
+            </prax-linha-obrigacao>
+            <div class="estado">
+              <prax-pilula-dp
+                [rotulo]="linha.pilula.rotulo"
+                [tom]="linha.pilula.tom"
+                [forma]="linha.pilula.forma"
+              />
+              <label class="responsavel">
+                <span>Responsável</span>
+                <select
+                  [disabled]="
+                    linha.ocupada || servico.responsaveisIndisponiveis()
+                  "
+                  [attr.aria-label]="'Responsável por ' + linha.rotulo"
+                  (change)="mudarResponsavel(linha, $event)"
+                >
+                  <option value="" [selected]="!linha.responsavelId">
+                    Sem responsável
+                  </option>
+                  @for (pessoa of servico.responsaveis(); track pessoa.id) {
+                    <option
+                      [value]="pessoa.id"
+                      [selected]="pessoa.id === linha.responsavelId"
+                    >
+                      {{ pessoa.nome }}
+                    </option>
+                  }
+                </select>
+              </label>
+            </div>
+            <div class="acoes">
+              @for (
+                acao of linha.acoes;
+                track acao.para;
+                let primeira = $first
+              ) {
+                <button
+                  type="button"
+                  class="acao-linha"
+                  [class.primaria]="primeira"
+                  [disabled]="linha.ocupada"
+                  (click)="mudarEstado(linha, acao.para)"
+                >
+                  {{ acao.rotulo }}
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </prax-estado-tela-dp>
+</div>

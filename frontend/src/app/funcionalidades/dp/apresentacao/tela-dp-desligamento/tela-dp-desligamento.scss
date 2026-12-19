@@ -1,0 +1,64 @@
+@use '../dp' as dp;
+
+@include dp.pagina-dp;
+@include dp.aviso-acao-dp;
+@include dp.botao-linha-dp;
+
+h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+h3 {
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+
+.sucesso,
+.resumo {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.sucesso {
+  font-weight: 700;
+}
+
+.voltar {
+  align-self: flex-start;
+  text-decoration: none;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 220px;
+  font-size: 14px;
+
+  select,
+  input {
+    @include dp.controle-dp;
+  }
+}
+
+.linha-campo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.lista-simples {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+}
