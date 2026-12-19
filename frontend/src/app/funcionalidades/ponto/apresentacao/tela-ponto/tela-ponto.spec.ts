@@ -240,7 +240,8 @@ describe('TelaPonto', () => {
     [...elemento.querySelectorAll('button')]
       .find((b) => b.textContent?.trim() === 'Salvar ajuste')
       ?.click();
-    await fixture.whenStable();
+    // Sem whenStable: ele espera o temporizador do aviso (2,4 s) e o teste fica perto do limite de 5 s.
+    await new Promise((r) => setTimeout(r, 20));
     fixture.detectChanges();
     botao('Desfazer ajuste de Caio Lima')?.click();
     fixture.detectChanges();
@@ -249,7 +250,8 @@ describe('TelaPonto', () => {
     [...elemento.querySelectorAll('button')]
       .find((b) => b.textContent?.trim() === 'Apagar batidas do dia')
       ?.click();
-    await fixture.whenStable();
+    // Sem whenStable: ele espera o temporizador do aviso (2,4 s) e o teste fica perto do limite de 5 s.
+    await new Promise((r) => setTimeout(r, 20));
     expect(desfazer).toHaveBeenCalledWith('v2', '2026-12-02');
   });
 
