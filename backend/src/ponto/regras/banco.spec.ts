@@ -1,6 +1,11 @@
 import { ContextoDias } from './calendario';
 import { JORNADA_PADRAO } from './jornada';
-import { MarcacaoDoDia, pendenciasDoVinculo, saldoDoVinculo } from './banco';
+import {
+  MarcacaoDoDia,
+  deltaDoDia,
+  pendenciasDoVinculo,
+  saldoDoVinculo,
+} from './banco';
 
 const vazio: ContextoDias = { diasNaoUteis: new Set(), ausencias: [] };
 // Segunda 2026-12-07 a sexta 2026-12-11 sao dias uteis; sabado 2026-12-12 nao.
@@ -132,6 +137,29 @@ describe('pendenciasDoVinculo', () => {
     expect(pend([cheio('2026-12-07', null)])).toContain('2026-12-07');
   });
 
+  it('presumeSemRegistro: dia util sem marcacao some da lista; entrada sem saida continua', () => {
+    // Sem o flag (default): tudo que nao foi marcado e pendencia.
+    expect(pend([])).toEqual([
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-09',
+      '2026-12-10',
+      '2026-12-11',
+    ]);
+    // Com o flag (registro por excecao vigente): nada sem registro e pendencia.
+    expect(pend([], { presumeSemRegistro: true })).toEqual([]);
+    // Entrada sem saida e anomalia real: continua pendencia com ou sem o flag.
+    const aberta = cheio('2026-12-08', null);
+    expect(pend([aberta])).toContain('2026-12-08');
+    expect(pend([aberta], { presumeSemRegistro: true })).toEqual([
+      '2026-12-08',
+    ]);
+    // Dia completo marcado nunca e pendencia, com ou sem o flag.
+    expect(pend([cheio('2026-12-07')], { presumeSemRegistro: true })).toEqual(
+      [],
+    );
+  });
+
   it('feriado, ausencia e fim de semana nao viram pendencia', () => {
     const ctx: ContextoDias = {
       diasNaoUteis: new Set(['2026-12-08']),
@@ -152,5 +180,16 @@ describe('pendenciasDoVinculo', () => {
       '2026-12-07',
       '2026-12-08',
     ]);
+  });
+});
+
+describe('deltaDoDia com ajuste de jornada', () => {
+  it('reducao maior que a jornada nao deixa a jornada exigida negativa', () => {
+    const curta = { ...JORNADA_PADRAO, jornadaDiariaMin: 90 };
+    const delta = deltaDoDia('2026-12-07', 60, curta, vazio, {
+      reducaoJornadaMin: 120,
+      diaAbonado: false,
+    });
+    expect(delta).toBe(60);
   });
 });

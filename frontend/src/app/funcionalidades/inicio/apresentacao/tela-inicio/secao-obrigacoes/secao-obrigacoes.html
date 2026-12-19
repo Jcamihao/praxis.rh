@@ -1,0 +1,25 @@
+<prax-secao-painel
+  idTitulo="titulo-obrigacoes"
+  [numero]="numero()"
+  titulo="Obrigações do mês"
+  resumo="Datas em dia não útil vêm antecipadas."
+  [comLinha]="viewport.celular()"
+>
+  @if (obrigacoes().length) {
+    <div class="lista">
+      @for (
+        obrigacao of obrigacoes();
+        track obrigacao.codigo + obrigacao.venceEm
+      ) {
+        <prax-linha-obrigacao
+          [rotulo]="obrigacao.rotulo"
+          [vencimento]="obrigacao.venceEm"
+        >
+          <prax-selo-regra-validacao />
+        </prax-linha-obrigacao>
+      }
+    </div>
+  } @else {
+    <p class="vazio">Nenhuma obrigação neste mês.</p>
+  }
+</prax-secao-painel>

@@ -51,7 +51,11 @@
   @if (servico.erro(); as texto) {
     <section class="estado">
       <prax-aviso-erro [texto]="texto" />
-      <button type="button" class="tentar-novamente" (click)="servico.iniciar()">
+      <button
+        type="button"
+        class="tentar-novamente"
+        (click)="servico.iniciar()"
+      >
         <prax-icone nome="recarregar" />Tentar de novo
       </button>
     </section>
@@ -135,13 +139,30 @@
             {{ servico.consolidadoEm() }}.</span
           >
         }
+        @if (servico.avisosConsolidacao().length) {
+          <div class="avisos-consolidacao">
+            @if (servico.temAjusteTardio()) {
+              <p class="subtitulo-avisos">
+                Um aviso por competência afetada. O ajuste tardio não reabre a
+                competência.
+              </p>
+            }
+            @for (aviso of servico.avisosConsolidacao(); track $index) {
+              <prax-aviso-erro [texto]="aviso" />
+            }
+          </div>
+        }
       </div>
     </section>
 
-    <section class="passo" aria-labelledby="passo-conferir">
+    <section
+      class="passo"
+      id="passo-conferir"
+      aria-labelledby="passo-conferir-titulo"
+    >
       <header class="titulo">
         <span class="numero">02</span>
-        <h2 id="passo-conferir">
+        <h2 id="passo-conferir-titulo">
           Conferir<span class="ponto" aria-hidden="true">.</span>
         </h2>
         <p>Confirme o que veio de Ponto e Ausências antes de calcular.</p>
@@ -151,6 +172,50 @@
           <div class="aviso-bloqueio">
             <prax-icone nome="cadeado" />Consolide primeiro.
           </div>
+        } @else if (servico.cartoesConferir().length) {
+          <p class="nota">
+            Quatro campos novos por pessoa. O total pago não muda com a
+            compensação.
+          </p>
+          <ul class="conferencia" aria-label="Horas extras por pessoa">
+            @for (cartao of servico.cartoesConferir(); track cartao.vinculoId) {
+              <li class="pessoa-conferencia">
+                <div class="cabeca">
+                  <prax-avatar [nome]="cartao.nome" />
+                  <span class="nome-funcao">
+                    <b>{{ cartao.nome }}</b>
+                    <span>{{ cartao.funcao }}</span>
+                  </span>
+                  @if (cartao.temAcimaDoTeto) {
+                    <prax-pilula-dp
+                      rotulo="Acima do teto"
+                      tom="amarelo"
+                      forma="quadrado"
+                    />
+                  }
+                </div>
+                <dl class="campos">
+                  <div>
+                    <dt>Compensadas no banco</dt>
+                    <dd>{{ cartao.compensadas }}</dd>
+                  </div>
+                  <div>
+                    <dt>Excedentes</dt>
+                    <dd>{{ cartao.excedentes }}</dd>
+                  </div>
+                  <div>
+                    <dt>Acima do teto</dt>
+                    <dd>{{ cartao.acimaDoTeto }}</dd>
+                  </div>
+                  <div>
+                    <dt>Ajustes tardios</dt>
+                    <dd>{{ cartao.ajustesTardios }}</dd>
+                  </div>
+                </dl>
+              </li>
+            }
+          </ul>
+          <prax-selo-regra-validacao [longo]="true" />
         } @else {
           <p class="nota">
             <prax-icone nome="info" />Pendências por pessoa aparecem depois do

@@ -1,0 +1,148 @@
+:host {
+  display: block;
+}
+
+.cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--prax-fonte-titulo);
+  font-weight: 900;
+  font-size: 48px;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.ponto {
+  color: var(--prax-azul);
+}
+
+.subtitulo {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.acao-hero {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  height: 48px;
+  padding: 0 20px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--prax-branco);
+  background: var(--prax-preto);
+  border: 0;
+  border-radius: var(--prax-raio-campo);
+  cursor: pointer;
+}
+
+.aviso-ok {
+  margin: 0 0 16px;
+  font-weight: 700;
+}
+
+.estado {
+  padding: 24px;
+  border: 1.5px solid var(--prax-cinza);
+  border-radius: var(--prax-raio-aviso);
+
+  &.erro {
+    border-color: var(--prax-preto);
+  }
+}
+
+.frase {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 12px;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns:
+    minmax(180px, 2fr) auto minmax(110px, 1fr) minmax(120px, 1.2fr)
+    auto;
+  gap: 16px;
+  align-items: center;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--prax-cinza);
+}
+
+.pessoa {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nome {
+  font-weight: 700;
+}
+
+.email {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.expira {
+  font-size: 13px;
+}
+
+.contorno {
+  height: 36px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--prax-preto);
+  background: var(--prax-branco);
+  border: 1.5px solid var(--prax-preto);
+  border-radius: var(--prax-raio-campo);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  &.perigo {
+    color: #8a1f1f;
+    border-color: #8a1f1f;
+  }
+}
+
+@media (max-width: 720px) {
+  .linha {
+    grid-template-columns: 1fr;
+  }
+
+  .acoes {
+    justify-content: flex-start;
+  }
+}

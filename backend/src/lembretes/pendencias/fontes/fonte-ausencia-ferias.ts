@@ -25,6 +25,7 @@ function paraPeriodo(linha: { inicio: Date; fim: Date }): Periodo {
 @Injectable()
 export class FonteAusenciaFerias implements FontePendencia {
   readonly origem = 'AUSENCIA_EM_FERIAS' as const;
+  readonly modulo = 'DP' as const;
 
   constructor(
     private readonly tenant: TenantPrismaService,

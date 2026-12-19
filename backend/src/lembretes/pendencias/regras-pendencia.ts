@@ -13,6 +13,12 @@ export function tituloDaPendencia(texto: string): string {
   );
 }
 
+// AAAA-MM-DD para DD/MM/AAAA, sem passar por Date (sem efeito de fuso).
+export function formatarDiaBr(dia: string): string {
+  const [ano, mes, diaDoMes] = dia.split('-');
+  return `${diaDoMes}/${mes}/${ano}`;
+}
+
 export type PendenciaExistente = {
   id: string;
   chave: string;

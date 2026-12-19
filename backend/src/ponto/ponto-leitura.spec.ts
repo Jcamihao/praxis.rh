@@ -19,12 +19,16 @@ function txFalso(n: number) {
     dataDesligamento: null,
   }));
   const tx = {
-    vinculo: { findMany: conta('vinculo', vinculos) },
+    vinculo: {
+      findMany: conta('vinculo', vinculos),
+      groupBy: conta('vinculoAtivos', []),
+    },
     diaNaoUtil: { findMany: conta('diaNaoUtil', []) },
     jornadaVinculo: { findMany: conta('jornada', []) },
     marcacaoPonto: { findMany: conta('marcacao', []) },
     ajusteBancoHoras: { groupBy: conta('ajuste', []) },
     ausencia: { findMany: conta('ausencia', []) },
+    configPontoExcecao: { findMany: conta('excecao', []) },
   };
   return { tx, contagem };
 }
@@ -80,5 +84,51 @@ describe('PontoLeitura: leitura em lote', () => {
   it('filtro de ativos: admitido depois de hoje e desligado antes de hoje ficam de fora (so a regra)', () => {
     const f = vinculosAtivosEm('2026-12-04', 'emp');
     expect(f).toMatchObject({ empresaClienteId: 'emp' });
+  });
+});
+
+describe('PontoLeitura: corte dos ajustes', () => {
+  const whereDoGroupBy = (groupBy: jest.Mock): { dia?: unknown } => {
+    const [argumentos] = groupBy.mock.calls as [{ where: { dia?: unknown } }][];
+    return argumentos[0].where;
+  };
+  const comGroupBy = () => {
+    const { tx } = txFalso(1);
+    const groupBy = jest.fn().mockResolvedValue([]);
+    tx.ajusteBancoHoras.groupBy = groupBy;
+    return { tx, groupBy };
+  };
+
+  it('sem corte pedido, o groupBy de ajustes nao limita por data (como antes)', async () => {
+    const leitura = new PontoLeitura(modulosLigados);
+    const { tx, groupBy } = comGroupBy();
+    await leitura.carregar(tx as never, 'esc', {}, '2026-12-04');
+    expect(whereDoGroupBy(groupBy).dia).toBeUndefined();
+  });
+
+  it('com corte pedido, o groupBy de ajustes limita ate hoje', async () => {
+    const leitura = new PontoLeitura(modulosLigados);
+    const { tx, groupBy } = comGroupBy();
+    await leitura.carregar(
+      tx as never,
+      'esc',
+      {},
+      '2026-12-04',
+      undefined,
+      true,
+    );
+    expect(whereDoGroupBy(groupBy).dia).toEqual({
+      lte: new Date('2026-12-04T00:00:00Z'),
+    });
+  });
+
+  it('com periodo (de), o limite de ajustes e o mesmo de sempre', async () => {
+    const leitura = new PontoLeitura(modulosLigados);
+    const { tx, groupBy } = comGroupBy();
+    await leitura.carregar(tx as never, 'esc', {}, '2026-12-04', '2026-12-01');
+    expect(whereDoGroupBy(groupBy).dia).toEqual({
+      gte: new Date('2026-12-01T00:00:00Z'),
+      lte: new Date('2026-12-04T00:00:00Z'),
+    });
   });
 });

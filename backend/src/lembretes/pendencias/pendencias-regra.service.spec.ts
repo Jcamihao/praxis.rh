@@ -1,6 +1,7 @@
 import { ConflictException, Logger, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { CriptografiaService } from '../../criptografia/criptografia.service';
+import { MODULOS, type ModulosService } from '../../modulos/modulos.service';
 import type { TenantPrismaService } from '../../prisma/tenant-prisma.service';
 import type { LembretesService } from '../lembretes.service';
 import { aadDaPendencia } from './campos';
@@ -21,6 +22,7 @@ import type {
 
 const ESC = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
 const USR = '0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d';
+const ATOR = { escritorioId: ESC, usuarioId: USR, papel: 'ADMIN' as const };
 const AGORA = new Date('2026-12-10T12:00:00Z');
 const TX = { marca: 'tx' };
 
@@ -64,6 +66,7 @@ function fonteFalsa(
 ): FontePendencia {
   return {
     origem,
+    modulo: 'PESSOAS',
     coletar: jest.fn().mockResolvedValue({ candidatos, completa }),
   };
 }
@@ -110,16 +113,28 @@ function montar(fontes: FontePendencia[], repoPadrao: Partial<Repo> = {}) {
     cifrar: jest.fn((_e: string, texto: string) => 'C:' + texto),
     decifrar: jest.fn((_e: string, valor: string) => valor.slice(2)),
   };
+  const modulos = {
+    liberadosAoUsuario: jest.fn().mockResolvedValue([...MODULOS]),
+  };
   const service = new PendenciasRegraService(
     tenant as unknown as TenantPrismaService,
     repo as unknown as PendenciasRegraRepositorio,
     lembretes as unknown as LembretesService,
     auditoria,
     criptografia as unknown as CriptografiaService,
+    modulos as unknown as ModulosService,
     fontes,
     () => AGORA,
   );
-  return { service, repo, tenant, lembretes, auditoria, criptografia };
+  return {
+    service,
+    repo,
+    tenant,
+    lembretes,
+    auditoria,
+    criptografia,
+    modulos,
+  };
 }
 
 const cand = (
@@ -153,7 +168,7 @@ describe('PendenciasRegraService.listar', () => {
       .spyOn(Logger.prototype, 'warn')
       .mockImplementation(() => undefined);
 
-    const r = await service.listar(ESC, 'SUGERIDA');
+    const r = await service.listar(ATOR, 'SUGERIDA');
 
     expect(r.itens.map((i) => i.id)).toEqual(['b1']);
     expect(r.ilegiveis).toBe(1);
@@ -177,7 +192,7 @@ describe('PendenciasRegraService.listar', () => {
         .mockResolvedValue([{ id: 'r1', chave: 'A', estado: 'RESOLVIDA' }]),
     });
 
-    await service.listar(ESC, 'SUGERIDA');
+    await service.listar(ATOR, 'SUGERIDA');
 
     expect(repo.reabrir).toHaveBeenCalledWith(TX, ESC, ['r1']);
     const [, linhas] = repo.criarSugeridas.mock.calls[0] as [
@@ -191,7 +206,7 @@ describe('PendenciasRegraService.listar', () => {
     const fonte = fonteFalsa('DOCUMENTO_VENCENDO', [cand('A'), cand('B')]);
     const { service, repo } = montar([fonte]);
 
-    await service.listar(ESC, 'SUGERIDA');
+    await service.listar(ATOR, 'SUGERIDA');
 
     expect(repo.existentesDaOrigem).toHaveBeenCalledWith(
       TX,
@@ -203,7 +218,7 @@ describe('PendenciasRegraService.listar', () => {
 
   it('sincroniza antes de ler a lista', async () => {
     const { service, repo } = montar([fonteFalsa('DOCUMENTO_VENCENDO', [])]);
-    await service.listar(ESC, 'SUGERIDA');
+    await service.listar(ATOR, 'SUGERIDA');
     const ordem = [repo.existentesDaOrigem, repo.listar].map(
       (m) => m.mock.invocationCallOrder[0],
     );
@@ -214,7 +229,7 @@ describe('PendenciasRegraService.listar', () => {
     const { service, repo, criptografia } = montar([
       fonteFalsa('DOCUMENTO_VENCENDO', [cand('K-1')]),
     ]);
-    await service.listar(ESC, 'SUGERIDA');
+    await service.listar(ATOR, 'SUGERIDA');
     const [, linhas] = repo.criarSugeridas.mock.calls[0] as [
       unknown,
       NovaPendencia[],
@@ -244,7 +259,7 @@ describe('PendenciasRegraService.listar', () => {
     const { service, criptografia } = montar([
       fonteFalsa('DOCUMENTO_VENCENDO', [cand('K-1', longo)]),
     ]);
-    await service.listar(ESC, 'SUGERIDA');
+    await service.listar(ATOR, 'SUGERIDA');
     const [texto] = criptografia.cifrar.mock.calls[0].slice(1);
     expect(texto).toHaveLength(120);
   });
@@ -257,7 +272,7 @@ describe('PendenciasRegraService.listar', () => {
         existentesDaOrigem: jest.fn().mockResolvedValue([existente]),
       },
     );
-    await service.listar(ESC, 'SUGERIDA');
+    await service.listar(ATOR, 'SUGERIDA');
     expect(repo.criarSugeridas).toHaveBeenCalled();
     expect(repo.resolver).not.toHaveBeenCalled();
   });
@@ -271,14 +286,14 @@ describe('PendenciasRegraService.listar', () => {
           { id: 'antiga', chave: existente.chave, estado: 'SUGERIDA' },
         ]),
     });
-    await service.listar(ESC, 'SUGERIDA');
+    await service.listar(ATOR, 'SUGERIDA');
     expect(repo.resolver).toHaveBeenCalledWith(TX, ESC, ['antiga'], AGORA);
   });
 
   it('o motor consulta so a origem de cada fonte', async () => {
     const outra = fonteFalsa('DOCUMENTO_VENCENDO', []);
     const { service, repo } = montar([outra]);
-    await service.listar(ESC, 'SUGERIDA');
+    await service.listar(ATOR, 'SUGERIDA');
     expect(repo.existentesDaOrigem).toHaveBeenCalledWith(
       TX,
       ESC,
@@ -287,14 +302,31 @@ describe('PendenciasRegraService.listar', () => {
     );
   });
 
+  it('so lista origens cujo modulo a restricao do usuario libera', async () => {
+    const fontes = [
+      fonteFalsa('DOCUMENTO_VENCENDO', []),
+      { ...fonteFalsa('CAT_PRAZO', []), modulo: 'DP' as const },
+      { ...fonteFalsa('FOLHA_TETO_HE', []), modulo: 'FOLHA' as const },
+    ];
+    const { service, repo, modulos } = montar(fontes);
+    modulos.liberadosAoUsuario.mockResolvedValue(['FOLHA']);
+    await service.listar(ATOR, 'SUGERIDA');
+    const origensListadas = (repo.listar.mock.calls as unknown[][])[0][3];
+    expect(origensListadas).toEqual(['FOLHA_TETO_HE']);
+    expect((repo.contar.mock.calls as unknown[][])[0][3]).toEqual([
+      'FOLHA_TETO_HE',
+    ]);
+  });
+
   it('nova origem entra so por fonte nova: o motor aceita qualquer FontePendencia', async () => {
     const fonteNova: FontePendencia = {
       origem: 'DOCUMENTO_VENCENDO',
+      modulo: 'PESSOAS',
       coletar: () =>
         Promise.resolve({ candidatos: [cand('FALSA-1')], completa: true }),
     };
     const { service, repo } = montar([fonteNova]);
-    await service.listar(ESC, 'SUGERIDA');
+    await service.listar(ATOR, 'SUGERIDA');
     const [, linhas] = repo.criarSugeridas.mock.calls[0] as [
       unknown,
       NovaPendencia[],
@@ -307,7 +339,7 @@ describe('PendenciasRegraService.listar', () => {
       listar: jest.fn().mockResolvedValue([linha({ id: 'a' })]),
       contar: jest.fn().mockResolvedValue(3),
     });
-    const r = await service.listar(ESC, 'SUGERIDA');
+    const r = await service.listar(ATOR, 'SUGERIDA');
     expect(r.total).toBe(3);
     expect(r.itens).toHaveLength(1);
     expect(r.itens[0].titulo).toBe('Documento RG de Ana vence em 15/01/2027');
@@ -336,9 +368,9 @@ describe('PendenciasRegraService.aceitar', () => {
     const { service } = montar([], {
       travar: jest.fn().mockResolvedValue(false),
     });
-    await expect(
-      service.aceitar({ escritorioId: ESC, usuarioId: USR }, 'x'),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.aceitar(ATOR, 'x')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('UPDATE que nao atinge exatamente uma linha = 409 e nao cria pendencia decidida', async () => {
@@ -348,9 +380,9 @@ describe('PendenciasRegraService.aceitar', () => {
       aceitar: jest.fn().mockResolvedValue(0),
     });
 
-    await expect(
-      service.aceitar({ escritorioId: ESC, usuarioId: USR }, 'p1'),
-    ).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.aceitar(ATOR, 'p1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
     expect(repo.aceitar).toHaveBeenCalledTimes(1);
   });
 
@@ -363,9 +395,9 @@ describe('PendenciasRegraService.aceitar', () => {
           linha({ estado: 'ACEITA', lembreteId: 'L9', decididoEm: AGORA }),
         ),
     });
-    await expect(
-      service.aceitar({ escritorioId: ESC, usuarioId: USR }, 'p'),
-    ).rejects.toThrow(new ConflictException('pendencia ja decidida'));
+    await expect(service.aceitar(ATOR, 'p')).rejects.toThrow(
+      new ConflictException('pendencia ja decidida'),
+    );
   });
 
   it('cria o lembrete dentro da mesma transacao e marca ACEITA com o recibo', async () => {
@@ -374,10 +406,7 @@ describe('PendenciasRegraService.aceitar', () => {
       travar: jest.fn().mockResolvedValue(true),
       buscar: jest.fn().mockResolvedValue(linha({ id: pid })),
     });
-    const recibo = await service.aceitar(
-      { escritorioId: ESC, usuarioId: USR },
-      pid,
-    );
+    const recibo = await service.aceitar(ATOR, pid);
     expect(tenant.run).toHaveBeenCalledTimes(1);
     expect(lembretes.criarEm).toHaveBeenCalledWith(TX, ESC, USR, {
       titulo: 'Documento RG de Ana vence em 15/01/2027',
@@ -386,7 +415,7 @@ describe('PendenciasRegraService.aceitar', () => {
     expect(repo.aceitar).toHaveBeenCalledWith(TX, ESC, pid, 'L1', USR, AGORA);
     expect(auditoria.registrar).toHaveBeenCalledWith(
       TX,
-      { escritorioId: ESC, usuarioId: USR },
+      ATOR,
       'ALTEROU',
       'PendenciaRegra',
       pid,
@@ -408,7 +437,7 @@ describe('PendenciasRegraService.aceitar', () => {
       travar: jest.fn().mockResolvedValue(true),
       buscar: jest.fn().mockResolvedValue(linha({ id: pid })),
     });
-    await service.aceitar({ escritorioId: ESC, usuarioId: USR }, pid);
+    await service.aceitar(ATOR, pid);
     expect(repo.travar.mock.invocationCallOrder[0]).toBeLessThan(
       repo.buscar.mock.invocationCallOrder[0],
     );
@@ -421,9 +450,7 @@ describe('PendenciasRegraService.aceitar', () => {
       buscar: jest.fn().mockResolvedValue(linha({ id: pid })),
       aceitar: jest.fn().mockRejectedValue(new Error('falha de banco')),
     });
-    await expect(
-      service.aceitar({ escritorioId: ESC, usuarioId: USR }, pid),
-    ).rejects.toThrow('falha de banco');
+    await expect(service.aceitar(ATOR, pid)).rejects.toThrow('falha de banco');
   });
 });
 
@@ -432,9 +459,9 @@ describe('PendenciasRegraService.dispensar', () => {
     const { service } = montar([], {
       travar: jest.fn().mockResolvedValue(false),
     });
-    await expect(
-      service.dispensar({ escritorioId: ESC, usuarioId: USR }, 'x'),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.dispensar(ATOR, 'x')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('ja decidida = 409 e nao grava', async () => {
@@ -442,9 +469,9 @@ describe('PendenciasRegraService.dispensar', () => {
       travar: jest.fn().mockResolvedValue(true),
       buscar: jest.fn().mockResolvedValue(linha({ estado: 'DISPENSADA' })),
     });
-    await expect(
-      service.dispensar({ escritorioId: ESC, usuarioId: USR }, 'p'),
-    ).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.dispensar(ATOR, 'p')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
     expect(repo.dispensar).not.toHaveBeenCalled();
   });
 
@@ -454,14 +481,11 @@ describe('PendenciasRegraService.dispensar', () => {
       travar: jest.fn().mockResolvedValue(true),
       buscar: jest.fn().mockResolvedValue(linha({ id: pid })),
     });
-    const recibo = await service.dispensar(
-      { escritorioId: ESC, usuarioId: USR },
-      pid,
-    );
+    const recibo = await service.dispensar(ATOR, pid);
     expect(repo.dispensar).toHaveBeenCalledWith(TX, ESC, pid, USR, AGORA);
     expect(auditoria.registrar).toHaveBeenCalledWith(
       TX,
-      { escritorioId: ESC, usuarioId: USR },
+      ATOR,
       'ALTEROU',
       'PendenciaRegra',
       pid,

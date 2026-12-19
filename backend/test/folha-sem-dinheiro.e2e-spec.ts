@@ -29,6 +29,7 @@ const TABELAS_FOLHA = [
   'ConvencaoFolha',
   'DependenteFolha',
   'EventoDecimoTerceiro',
+  'FolhaCandidato',
   'FolhaLinha',
   'FolhaVerba',
   'MestreFolha',
@@ -173,7 +174,7 @@ describe('o banco da folha nao tem espaco para dinheiro', () => {
     ]);
   });
 
-  it('as tabelas da folha sao exatamente as 11 conhecidas (tabela nova = auditar aqui)', async () => {
+  it('as tabelas da folha sao exatamente as 12 conhecidas (tabela nova = auditar aqui)', async () => {
     const tabela = await prisma.$queryRaw<{ nome: string }[]>`
       SELECT relname AS nome FROM pg_class
       WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace

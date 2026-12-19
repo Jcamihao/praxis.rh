@@ -1,0 +1,54 @@
+@if (vinculo(); as v) {
+  <prax-secao-editorial
+    idTitulo="titulo-vinculo-atual"
+    numero="01"
+    titulo="Vínculo atual"
+    [comLinha]="true"
+  >
+    <div class="atual">
+      <dl class="linhas">
+        <div class="linha">
+          <dt>Empresa</dt>
+          <dd>{{ servico.nomeEmpresa()(v.empresaClienteId) }}</dd>
+        </div>
+        <div class="linha">
+          <dt>Cargo</dt>
+          <dd>{{ v.cargo }}</dd>
+        </div>
+        <div class="linha">
+          <dt>Área</dt>
+          <dd>{{ v.area ?? '—' }}</dd>
+        </div>
+        <div class="linha">
+          <dt>Gestor</dt>
+          <dd>{{ gestorDe(v.gestorVinculoId) }}</dd>
+        </div>
+        <div class="linha">
+          <dt>Admissão</dt>
+          <dd class="numero">{{ isoParaBr(v.dataAdmissao) }}</dd>
+        </div>
+      </dl>
+      @if (leitura.faixaEstabilidade(); as ate) {
+        <p class="faixa">
+          <prax-icone nome="info" />Em estabilidade até {{ isoParaBr(ate) }}.
+        </p>
+      }
+      <div class="atalhos">
+        <button
+          type="button"
+          class="acao"
+          (click)="servico.iniciarEdicaoVinculo(v)"
+        >
+          <prax-icone nome="lapis" />Alterar cargo
+        </button>
+        <button
+          type="button"
+          class="acao"
+          (click)="servico.iniciarEdicaoVinculo(v)"
+        >
+          <prax-icone nome="sair" />Desligar
+        </button>
+      </div>
+    </div>
+  </prax-secao-editorial>
+}

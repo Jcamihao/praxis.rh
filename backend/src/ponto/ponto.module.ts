@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuditoriaModule } from '../auditoria/auditoria.module';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
 import { BancoHorasService } from './banco-horas.service';
+import { ExcecaoService } from './excecao.service';
 import { FeriadosService } from './feriados.service';
 import { JornadaService } from './jornada.service';
 import { MarcacoesService } from './marcacoes.service';
@@ -23,6 +24,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     FeriadosService,
     JornadaService,
     MarcacoesService,
+    ExcecaoService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
   // Leitura para o painel de pessoas e o inicio (reuso, sem repetir a regra de calculo).
@@ -31,6 +33,8 @@ import { relogioDoSistema, RELOGIO } from './relogio';
     PainelHojeService,
     BancoHorasService,
     PendenciasService,
+    // Perfil 360 (P2): o panorama so consome mes(), que nao audita nem grava.
+    MarcacoesService,
   ],
 })
 export class PontoModule {}

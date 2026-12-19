@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuditoriaModule } from '../auditoria/auditoria.module';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
+import { DpModule } from '../dp/dp.module';
 import { FeriasModule } from '../ferias/ferias.module';
 import { PontoModule } from '../ponto/ponto.module';
 import { DocumentosVencendoService } from './documentos-vencendo.service';
@@ -10,6 +11,7 @@ import { EstabilidadeLeituraService } from './estabilidade-leitura.service';
 import { EstabilidadeRepositorio } from './estabilidade.repositorio';
 import { FolhaCandidatoRepositorio } from './folha-candidato.repositorio';
 import { PainelPessoasService } from './painel-pessoas.service';
+import { PanoramaPessoasService } from './panorama-pessoas.service';
 import { PessoasController } from './pessoas.controller';
 import { PessoasCadastroService } from './pessoas-cadastro.service';
 import { PessoasService } from './pessoas.service';
@@ -20,7 +22,16 @@ import { VinculosLeituraService } from './vinculos-leitura.service';
 import { VinculosService } from './vinculos.service';
 
 @Module({
-  imports: [AuditoriaModule, CriptografiaModule, PontoModule, FeriasModule],
+  imports: [
+    AuditoriaModule,
+    CriptografiaModule,
+    PontoModule,
+    FeriasModule,
+    // Perfil 360 (P3): afastamentos no panorama. Sem ciclo: dp so importa Auditoria e
+    // Criptografia; FolhaModule importa PessoasModule — e NUNCA o contrario (por isso
+    // holerite ficou fora do panorama, registrado no contrato).
+    DpModule,
+  ],
   controllers: [PessoasController, VinculosController],
   providers: [
     PessoasService,
@@ -34,10 +45,12 @@ import { VinculosService } from './vinculos.service';
     AvisoPrevioLeituraService,
     EstabilidadeLeituraService,
     PainelPessoasService,
+    PanoramaPessoasService,
     DocumentosVencendoService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
   exports: [
+    AvisoPrevioRepositorio,
     PessoasService,
     VinculosLeituraService,
     DocumentosVencendoService,

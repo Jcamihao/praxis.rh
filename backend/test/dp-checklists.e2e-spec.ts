@@ -481,3 +481,25 @@ describe('papel do passo: ADMIN no passo de ADMIN, ANALISTA no de ANALISTA', () 
     expect(passo.feitoPorId).toBe(analistaAUsuarioId);
   });
 });
+
+describe('sync concorrente do checklist de admissao', () => {
+  it('rajada de GETs com admissao recem-completa: todos 200 e um checklist so (sem 25P02)', async () => {
+    const admissaoId = await criarAdmissao(
+      'Eva Rajada',
+      'COMPLETA',
+      somarDias(COMPLETA_EM, -2),
+    );
+    const respostas = await Promise.all(
+      Array.from({ length: 6 }, () => enviar('get', '/dp/checklists', adminA)),
+    );
+    expect(respostas.map((r) => r.status)).toEqual([
+      200, 200, 200, 200, 200, 200,
+    ]);
+    const total = await tenant.run(escritorioA, (tx) =>
+      tx.checklist.count({
+        where: { escritorioId: escritorioA, admissaoId, evento: 'ADMISSAO' },
+      }),
+    );
+    expect(total).toBe(1);
+  });
+});

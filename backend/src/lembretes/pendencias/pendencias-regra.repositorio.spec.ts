@@ -35,11 +35,16 @@ describe('PendenciasRegraRepositorio: consultas sempre no escritorio', () => {
   it('existentes, listar, contar e buscar filtram por escritorioId', async () => {
     const t = tx();
     await repo.existentesDaOrigem(t.cliente, ESC, 'DOCUMENTO_VENCENDO', ['A']);
-    await repo.listar(t.cliente, ESC, 'SUGERIDA', 100);
-    await repo.contar(t.cliente, ESC, 'SUGERIDA');
-    await repo.buscar(t.cliente, ESC, 'p1');
+    await repo.listar(t.cliente, ESC, 'SUGERIDA', ['CAT_PRAZO'], 100);
+    await repo.contar(t.cliente, ESC, 'SUGERIDA', ['CAT_PRAZO']);
+    await repo.buscar(t.cliente, ESC, 'p1', ['CAT_PRAZO']);
     for (const c of t.chamadas) {
       expect(JSON.stringify(c.args[0])).toContain(ESC);
+    }
+    for (const c of t.chamadas.slice(1)) {
+      expect(JSON.stringify(c.args[0])).toContain(
+        '"origem":{"in":["CAT_PRAZO"]}',
+      );
     }
     expect(t.chamadas).toHaveLength(4);
   });
@@ -60,7 +65,7 @@ describe('PendenciasRegraRepositorio: consultas sempre no escritorio', () => {
 
   it('listar pega o teto pedido e ordena por vencimento', async () => {
     const t = tx();
-    await repo.listar(t.cliente, ESC, 'ACEITA', 100);
+    await repo.listar(t.cliente, ESC, 'ACEITA', ['CAT_PRAZO'], 100);
     const [arg] = t.chamadas[0].args as [{ take: number; orderBy: unknown[] }];
     expect(arg.take).toBe(100);
     expect(arg.orderBy).toEqual([{ venceEm: 'asc' }, { id: 'asc' }]);

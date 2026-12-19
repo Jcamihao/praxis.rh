@@ -21,8 +21,9 @@ import {
   visaoDoVinculo,
 } from '../ponto/ponto-leitura';
 import { faixaDoMes } from '../ponto/regras/dias';
-import { diaCivil } from '../comum/datas';
+import { diaCivil, inicioDoDiaEmSaoPaulo } from '../comum/datas';
 import { aadDaEspecie } from '../ferias/campos';
+import { decifrarEspecie } from '../dp/campos-afastamento';
 import {
   SITUACOES_QUE_OCUPAM,
   indicePeriodo,
@@ -32,13 +33,21 @@ import {
 import { CriptografiaService } from '../criptografia/criptografia.service';
 import { diaParaData } from '../ponto/regras/datas-banco';
 import { ehDiaDeTrabalho } from '../ponto/regras/calendario';
+import { AvisoPrevioRepositorio } from '../pessoas/aviso-previo.repositorio';
 import { jornadaDaLinha } from '../ponto/regras/jornada';
 import { categoriaDaEspecie, DIAS_PRORROGACAO } from './regras/afastamentos';
+import {
+  afastamentoCobreOrigem,
+  ausenciaDoAfastamento,
+  TIPOS_ORIGEM_DO_DP,
+  type IntervaloDoAfastamento,
+} from './regras/afastamentos-dp';
 import {
   classificarHorasComConvencao,
   consolidarPonto,
   consolidarSemPonto,
   contarFaltasNoPeriodo,
+  saldoAnteriorDoPeriodo,
 } from './regras/consolidacao-ponto';
 import {
   aplicarCorrecao,
@@ -50,6 +59,12 @@ import {
   type PeriodoCompetencia,
   type SnapshotConsolidacao,
 } from './regras/entrada';
+import {
+  aplicarAjustesTardios,
+  resumirAjustesTardios,
+  type AjustesTardios,
+} from './regras/ajustes-tardios';
+import { type AvisoDoPeriodo } from './regras/aviso-trabalhado';
 import { RELOGIO, type Relogio } from './relogio';
 import { ConvencoesService } from './convencoes.service';
 
@@ -96,19 +111,70 @@ export type ConsolidacaoResumo = {
 type FontesDeAfastamento = {
   categorias: Map<string, CategoriaPagamento>;
   anteriores: Map<string, AfastamentoSnapshot[]>;
+  afastamentosDp: Map<string, AusenciaComId[]>;
+  origensDp: Map<string, IntervaloDoAfastamento>;
 };
 
-// Ausencias do vinculo com a categoria de pagamento de cada licenca (a especie clinica nao sai daqui).
-function comCategorias(
+const AVISO_ORIGEM_FORA =
+  'atestado de origem tem dias fora do afastamento: conferir o lancamento';
+
+function inicioDaJanela(periodo: PeriodoCompetencia): Date {
+  return diaParaData(somarDias(periodo.de, -DIAS_PRORROGACAO));
+}
+
+function registrarAnterior(
+  fontes: FontesDeAfastamento,
+  vinculoId: string,
+  afastamento: AfastamentoSnapshot,
+): void {
+  fontes.anteriores.set(vinculoId, [
+    ...(fontes.anteriores.get(vinculoId) ?? []),
+    afastamento,
+  ]);
+}
+
+type AusenciasComFontes = {
+  ausencias: Map<string, AusenciaComId[]>;
+  avisos: string[];
+};
+
+// Ausencias do vinculo com a categoria de pagamento. Afastamento do DP vence a ausencia que o originou:
+// a origem sai da lista e o afastamento entra no lugar (conta uma vez). Origem maior que o afastamento
+// gera aviso (um por vinculo), porque os dias de fora deixariam de ser contados.
+function comFontes(
   porVinculo: Map<string, AusenciaComId[]>,
-  categorias: Map<string, CategoriaPagamento>,
-): Map<string, AusenciaComId[]> {
-  return new Map(
-    [...porVinculo].map(([vinculoId, lista]) => [
-      vinculoId,
-      lista.map((a) => ({ ...a, categoria: categorias.get(a.id) ?? null })),
-    ]),
+  fontes: FontesDeAfastamento,
+): AusenciasComFontes {
+  const vinculoIds = new Set([
+    ...porVinculo.keys(),
+    ...fontes.afastamentosDp.keys(),
+  ]);
+  const comOrigemFora = new Set<string>();
+  const ausencias = new Map(
+    [...vinculoIds].map((vinculoId) => {
+      const doPonto: AusenciaComId[] = [];
+      for (const ausencia of porVinculo.get(vinculoId) ?? []) {
+        const afastamento = fontes.origensDp.get(ausencia.id);
+        if (!afastamento || !TIPOS_ORIGEM_DO_DP.includes(ausencia.tipo)) {
+          doPonto.push(ausencia);
+        } else if (!afastamentoCobreOrigem(ausencia, afastamento)) {
+          comOrigemFora.add(vinculoId);
+        }
+      }
+      const doDp = fontes.afastamentosDp.get(vinculoId) ?? [];
+      return [
+        vinculoId,
+        [...doPonto, ...doDp].map((a) => ({
+          ...a,
+          categoria: fontes.categorias.get(a.id) ?? null,
+        })),
+      ];
+    }),
   );
+  return {
+    ausencias,
+    avisos: [...comOrigemFora].map(() => AVISO_ORIGEM_FORA),
+  };
 }
 
 @Injectable()
@@ -120,6 +186,7 @@ export class CompetenciasService {
     private readonly criptografia: CriptografiaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
     private readonly convencoes: ConvencoesService,
+    private readonly avisos: AvisoPrevioRepositorio,
   ) {}
 
   async listar(tx: Tx, ator: Ator, empresaClienteId: string, ano: number) {
@@ -266,7 +333,11 @@ export class CompetenciasService {
       throw new ConflictException('snapshot invalido');
     }
     const dados = aplicarCorrecao(atual.dados, patch, periodo);
-    if (!dados) throw new BadRequestException('correcao invalida');
+    if (!dados) {
+      throw new BadRequestException(
+        'correcao invalida: campo nao editavel, valor fora da faixa ou HE abaixo das horas compensadas e excedentes (campos calculados nao sao recalculados)',
+      );
+    }
 
     const gravada = await tx.consolidacaoVinculo.update({
       where,
@@ -458,7 +529,8 @@ export class CompetenciasService {
     if (!empresa) throw new NotFoundException('empresa nao encontrada');
   }
 
-  // Categoria de pagamento de cada licenca (decifrada, com auditoria de leitura) e afastamentos anteriores da doenca.
+  // Categoria de pagamento de cada licenca e de cada afastamento do DP (decifradas, com auditoria de leitura)
+  // e afastamentos anteriores da doenca.
   private async fontesDeAfastamento(
     tx: Tx,
     ator: Ator,
@@ -468,8 +540,13 @@ export class CompetenciasService {
     const fontes: FontesDeAfastamento = {
       categorias: new Map(),
       anteriores: new Map(),
+      afastamentosDp: new Map(),
+      origensDp: new Map(),
     };
     if (ids.length === 0) return fontes;
+    if (await this.modulos.estaAtivo(tx, ator.escritorioId, 'DP')) {
+      await this.lerAfastamentosDp(tx, ator, ids, periodo, fontes);
+    }
     const linhas = await tx.ausencia.findMany({
       where: {
         escritorioId: ator.escritorioId,
@@ -477,7 +554,7 @@ export class CompetenciasService {
         tipo: 'LICENCA',
         situacao: { in: SITUACOES_QUE_OCUPAM },
         inicio: { lte: diaParaData(periodo.ate) },
-        fim: { gte: diaParaData(somarDias(periodo.de, -DIAS_PRORROGACAO)) },
+        fim: { gte: inicioDaJanela(periodo) },
       },
       orderBy: [{ inicio: 'asc' }, { id: 'asc' }],
       select: {
@@ -488,7 +565,9 @@ export class CompetenciasService {
         especie: true,
       },
     });
-    const comEspecie = linhas.filter((l) => l.especie !== null);
+    const comEspecie = linhas.filter(
+      (l) => l.especie !== null && !fontes.origensDp.has(l.id),
+    );
     if (comEspecie.length > 0) {
       await this.auditoria.registrar(tx, ator, 'LEU', 'Ausencia');
     }
@@ -503,23 +582,84 @@ export class CompetenciasService {
       const fim = diaCivil(linha.fim);
       fontes.categorias.set(linha.id, categoria);
       if (fim < periodo.de) {
-        fontes.anteriores.set(linha.vinculoId, [
-          ...(fontes.anteriores.get(linha.vinculoId) ?? []),
-          { categoria, inicio, fim },
-        ]);
+        registrarAnterior(fontes, linha.vinculoId, { categoria, inicio, fim });
       }
     }
     return fontes;
   }
 
-  private async lerPeriodo(
+  // Afastamentos registrados direto no DP (modelo Afastamento). Fim nulo = em aberto, vale ate o fim da competencia.
+  private async lerAfastamentosDp(
+    tx: Tx,
+    ator: Ator,
+    ids: string[],
+    periodo: PeriodoCompetencia,
+    fontes: FontesDeAfastamento,
+  ): Promise<void> {
+    const { escritorioId } = ator;
+    const linhas = await tx.afastamento.findMany({
+      where: {
+        escritorioId,
+        vinculoId: { in: ids },
+        inicio: { lte: diaParaData(periodo.ate) },
+        OR: [{ fim: null }, { fim: { gte: inicioDaJanela(periodo) } }],
+      },
+      orderBy: [{ inicio: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        vinculoId: true,
+        ausenciaOrigemId: true,
+        inicio: true,
+        fim: true,
+        especieCifrada: true,
+      },
+    });
+    if (linhas.length === 0) return;
+    await this.auditoria.registrar(tx, ator, 'LEU', 'Afastamento');
+    for (const linha of linhas) {
+      const especie = decifrarEspecie(
+        this.criptografia,
+        escritorioId,
+        linha.id,
+        linha.especieCifrada,
+      );
+      const categoria = categoriaDaEspecie(especie);
+      const afastamento = {
+        id: linha.id,
+        inicio: diaCivil(linha.inicio),
+        fim: linha.fim ? diaCivil(linha.fim) : null,
+      };
+      fontes.categorias.set(linha.id, categoria);
+      if (linha.ausenciaOrigemId) {
+        fontes.origensDp.set(linha.ausenciaOrigemId, afastamento);
+      }
+      if (afastamento.fim !== null && afastamento.fim < periodo.de) {
+        registrarAnterior(fontes, linha.vinculoId, {
+          categoria,
+          inicio: afastamento.inicio,
+          fim: afastamento.fim,
+        });
+      } else {
+        fontes.afastamentosDp.set(linha.vinculoId, [
+          ...(fontes.afastamentosDp.get(linha.vinculoId) ?? []),
+          ausenciaDoAfastamento(afastamento, periodo),
+        ]);
+      }
+    }
+  }
+
+  async lerPeriodo(
     tx: Tx,
     ator: Ator,
     empresaClienteId: string,
     periodo: PeriodoCompetencia,
+    vinculoIds?: string[],
   ): Promise<{ snapshots: SnapshotConsolidacao[]; avisos: string[] }> {
     const { escritorioId } = ator;
-    const where = vinculosNaJanela(periodo.de, periodo.ate, empresaClienteId);
+    const where = {
+      ...vinculosNaJanela(periodo.de, periodo.ate, empresaClienteId),
+      ...(vinculoIds ? { id: { in: vinculoIds } } : {}),
+    };
     if (!(await this.modulos.estaAtivo(tx, escritorioId, 'PONTO'))) {
       const vinculos = await this.ponto.carregarVinculos(
         tx,
@@ -528,10 +668,11 @@ export class CompetenciasService {
       );
       const ids = vinculos.map((v) => v.id);
       const fontes = await this.fontesDeAfastamento(tx, ator, ids, periodo);
-      const ausencias = comCategorias(
+      const comFonte = comFontes(
         await this.ponto.carregarAusencias(tx, escritorioId, ids, periodo),
-        fontes.categorias,
+        fontes,
       );
+      const { ausencias } = comFonte;
       const faltas = await this.faltasPorAquisitivo(
         tx,
         escritorioId,
@@ -549,7 +690,7 @@ export class CompetenciasService {
             fontes.anteriores.get(v.id),
           ),
         ),
-        avisos: ['modulo ponto desligado'],
+        avisos: ['modulo ponto desligado', ...comFonte.avisos],
       };
     }
 
@@ -563,7 +704,8 @@ export class CompetenciasService {
     if (!leitura.vinculos.length) return { snapshots: [], avisos: [] };
     const ids = leitura.vinculos.map((v) => v.id);
     const fontes = await this.fontesDeAfastamento(tx, ator, ids, periodo);
-    leitura.ausencias = comCategorias(leitura.ausencias, fontes.categorias);
+    const comFonte = comFontes(leitura.ausencias, fontes);
+    leitura.ausencias = comFonte.ausencias;
     const mestres = await tx.mestreFolha.findMany({
       where: { escritorioId, vinculoId: { in: ids } },
       select: {
@@ -571,11 +713,27 @@ export class CompetenciasService {
         convencaoFolhaId: true,
         vinculoId: true,
         limiteHeMensalMinutos: true,
+        tetoHeMensalMinutos: true,
+        usaBancoDeHoras: true,
         noturnoDas: true,
         noturnoAte: true,
       },
     });
     const parametros = new Map(mestres.map((m) => [m.vinculoId, m]));
+    const avisos = await this.avisos.doVinculosAtePeriodo(
+      tx,
+      escritorioId,
+      ids,
+      periodo,
+    );
+    const saldosAnteriores = await this.saldosAnterioresDoBanco(
+      tx,
+      escritorioId,
+      where,
+      mestres.filter((m) => m.usaBancoDeHoras).map((m) => m.vinculoId),
+      periodo,
+      avisos,
+    );
     const semRegistro = new Set(
       leitura.vinculos
         .filter(
@@ -606,7 +764,15 @@ export class CompetenciasService {
             parametros.get(v.id),
             faltas.get(v.id),
             fontes.anteriores.get(v.id),
+            saldosAnteriores.get(v.id) ?? 0,
+            avisos.get(v.id) ?? null,
           ),
+    );
+    const ajustes = await this.ajustesTardiosDoPeriodo(
+      tx,
+      escritorioId,
+      ids,
+      periodo,
     );
     const comHorasExtras = new Set(
       snapshots
@@ -621,40 +787,128 @@ export class CompetenciasService {
       mestres.filter((mestre) => comHorasExtras.has(mestre.vinculoId)),
     );
     return {
-      snapshots: snapshots.map((snapshot, indice) => {
-        const mestre = parametros.get(snapshot.vinculoId);
-        const convenio = mestre ? convenios.get(mestre.id) : null;
-        if (!mestre || !convenio) return snapshot;
-        const vinculo = leitura.vinculos[indice];
-        const periodoAplicavel = {
-          de:
-            vinculo.dataAdmissao > periodo.de
-              ? vinculo.dataAdmissao
-              : periodo.de,
-          ate:
-            vinculo.dataDesligamento && vinculo.dataDesligamento < periodo.ate
-              ? vinculo.dataDesligamento
-              : periodo.ate,
-        };
-        try {
-          return {
-            ...snapshot,
-            ...classificarHorasComConvencao(
-              snapshot.minutosHe50 + snapshot.minutosHe100,
-              mestre.limiteHeMensalMinutos,
-              periodoAplicavel,
-              convenio,
-            ),
-          };
-        } catch (erro) {
-          throw new UnprocessableEntityException(
-            'limite de horas extras sem rateio por vigencia da convencao',
-            { cause: erro },
-          );
-        }
-      }),
-      avisos: semRegistro.size ? ['vinculos sem jornada e sem marcacoes'] : [],
+      snapshots: aplicarAjustesTardios(
+        this.aplicarConvenios(
+          snapshots,
+          leitura.vinculos,
+          parametros,
+          convenios,
+          periodo,
+        ),
+        ajustes,
+      ),
+      avisos: [
+        ...(semRegistro.size ? ['vinculos sem jornada e sem marcacoes'] : []),
+        ...comFonte.avisos,
+        ...ajustes.avisos,
+      ],
     };
+  }
+
+  // Saldo anterior ao mes: historico desde a admissao, so para vinculos com banco de horas.
+  private async saldosAnterioresDoBanco(
+    tx: Tx,
+    escritorioId: string,
+    where: Prisma.VinculoWhereInput,
+    vinculoIds: string[],
+    periodo: PeriodoCompetencia,
+    avisos: ReadonlyMap<string, AvisoDoPeriodo>,
+  ): Promise<Map<string, number>> {
+    if (vinculoIds.length === 0) return new Map();
+    const historico = await this.ponto.carregar(
+      tx,
+      escritorioId,
+      { AND: [where, { id: { in: vinculoIds } }] },
+      somarDias(periodo.de, -1),
+      undefined,
+      true,
+    );
+    return new Map(
+      historico.vinculos.map((v) => [
+        v.id,
+        saldoAnteriorDoPeriodo(
+          visaoDoVinculo(historico, v),
+          periodo,
+          avisos.get(v.id) ?? null,
+        ),
+      ]),
+    );
+  }
+
+  // Limite de HE por convencao: so vinculos com horas extras entram no lote de convenios.
+  private aplicarConvenios(
+    snapshots: readonly SnapshotConsolidacao[],
+    vinculos: readonly {
+      dataAdmissao: string;
+      dataDesligamento: string | null;
+    }[],
+    parametros: ReadonlyMap<
+      string,
+      { id: string; limiteHeMensalMinutos: number | null }
+    >,
+    convenios: Awaited<ReturnType<ConvencoesService['resolverEmLote']>>,
+    periodo: PeriodoCompetencia,
+  ): SnapshotConsolidacao[] {
+    return snapshots.map((snapshot, indice) => {
+      const mestre = parametros.get(snapshot.vinculoId);
+      const convenio = mestre ? convenios.get(mestre.id) : null;
+      if (!mestre || !convenio) return snapshot;
+      const vinculo = vinculos[indice];
+      const periodoAplicavel = {
+        de:
+          vinculo.dataAdmissao > periodo.de ? vinculo.dataAdmissao : periodo.de,
+        ate:
+          vinculo.dataDesligamento && vinculo.dataDesligamento < periodo.ate
+            ? vinculo.dataDesligamento
+            : periodo.ate,
+      };
+      try {
+        return {
+          ...snapshot,
+          ...classificarHorasComConvencao(
+            snapshot.minutosHe50 + snapshot.minutosHe100,
+            mestre.limiteHeMensalMinutos,
+            periodoAplicavel,
+            convenio,
+          ),
+        };
+      } catch (erro) {
+        throw new UnprocessableEntityException(
+          'limite de horas extras sem rateio por vigencia da convencao',
+          { cause: erro },
+        );
+      }
+    });
+  }
+
+  // Registros tardios do periodo: fronteira em dia civil de Sao Paulo, nao em UTC.
+  private async ajustesTardiosDoPeriodo(
+    tx: Tx,
+    escritorioId: string,
+    vinculoIds: string[],
+    periodo: PeriodoCompetencia,
+  ): Promise<AjustesTardios> {
+    const registros = await tx.ajusteTardio.findMany({
+      where: {
+        escritorioId,
+        vinculoId: { in: vinculoIds },
+        // So meses anteriores ao consolidado: o ajuste da propria competencia nunca entra no seu consolidado.
+        competencia: { lt: periodo.de.slice(0, 7) },
+        criadoEm: {
+          gte: inicioDoDiaEmSaoPaulo(periodo.de),
+          lt: inicioDoDiaEmSaoPaulo(somarDias(periodo.ate, 1)),
+        },
+      },
+      select: { vinculoId: true, dia: true, competencia: true, tipo: true },
+    });
+    return resumirAjustesTardios(
+      registros.map((registro) => ({
+        vinculoId: registro.vinculoId,
+        dia: diaCivil(registro.dia),
+        competencia: registro.competencia,
+        tipo: registro.tipo,
+      })),
+    );
   }
 
   // Faltas do periodo aquisitivo das ferias (k-1). Ferias de aquisitivos diferentes no mesmo mes: sem base, pendencia.

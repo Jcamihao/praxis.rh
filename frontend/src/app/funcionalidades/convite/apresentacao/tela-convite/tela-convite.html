@@ -1,0 +1,60 @@
+<main class="convite">
+  <section class="cartao" aria-labelledby="titulo-convite">
+    <div class="marca" aria-label="praxis.rh">
+      praxis<span class="separador" aria-hidden="true"></span>rh
+    </div>
+
+    @if (concluido()) {
+      <h1 id="titulo-convite">
+        Senha definida<span class="ponto" aria-hidden="true">.</span>
+      </h1>
+      <p class="texto">Agora entre com seu e-mail e a senha nova.</p>
+      <a class="acao" routerLink="/login">Ir para o login</a>
+    } @else {
+      <h1 id="titulo-convite">
+        Crie sua senha<span class="ponto" aria-hidden="true">.</span>
+      </h1>
+      <form [formGroup]="form" (ngSubmit)="definir()" novalidate>
+        <label>
+          Senha
+          <input
+            type="password"
+            formControlName="senha"
+            autocomplete="new-password"
+            aria-describedby="requisito-senha"
+          />
+        </label>
+        <p
+          id="requisito-senha"
+          class="requisito"
+          [class.atendido]="atendeTamanho()"
+        >
+          Mínimo de {{ requisitoMinimo }} caracteres
+        </p>
+        @if (erros().senha; as texto) {
+          <span class="erro-campo" role="alert">{{ texto }}</span>
+        }
+
+        <label>
+          Confirmar senha
+          <input
+            type="password"
+            formControlName="confirmacao"
+            autocomplete="new-password"
+          />
+        </label>
+        @if (erros().confirmacao; as texto) {
+          <span class="erro-campo" role="alert">{{ texto }}</span>
+        }
+
+        @if (erro(); as texto) {
+          <p class="erro" role="alert">{{ texto }}</p>
+        }
+
+        <button type="submit" class="acao" [disabled]="enviando()">
+          {{ enviando() ? 'Definindo…' : 'Definir senha' }}
+        </button>
+      </form>
+    }
+  </section>
+</main>

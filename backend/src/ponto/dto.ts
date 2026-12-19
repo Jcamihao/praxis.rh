@@ -40,6 +40,20 @@ export class MesQueryDto {
   mes?: string;
 }
 
+// Config do registro por excecao (CLT art. 74 par. 4o). A declaracao guarda o acordo escrito ou a
+// norma coletiva que autoriza o regime (a "forma" exigida pelo par. 4o); e obrigatoria para ativar.
+export class ExcecaoConfigDto {
+  @IsBoolean()
+  ativo!: boolean;
+
+  // Obrigatoria para ativar (checada no service); desligar nao pede nada alem de ativo: false.
+  @IsOptional()
+  @Transform(aparado)
+  @IsString({ message: 'declaracao invalida' })
+  @Length(10, 500, { message: 'declaracao deve ter entre 10 e 500 caracteres' })
+  declaracao?: string;
+}
+
 export class AnoQueryDto {
   @IsOptional()
   @Transform(numeroDaQuery)

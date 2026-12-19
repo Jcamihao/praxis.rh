@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { diaCivil, hojeEmSaoPaulo } from '../../../comum/datas';
 import { ModulosService } from '../../../modulos/modulos.service';
 import { TenantPrismaService } from '../../../prisma/tenant-prisma.service';
-import { tituloDaPendencia } from '../regras-pendencia';
+import { formatarDiaBr, tituloDaPendencia } from '../regras-pendencia';
 import type { ColetaPendencia, FontePendencia } from '../tipos';
 
 // Origem CHECKLIST_PASSO_VENCIDO (plano DP fase 1, task 7): passo de checklist sem conclusao
@@ -17,6 +17,7 @@ const LIMITE_PASSOS = 200;
 @Injectable()
 export class FonteChecklistVencido implements FontePendencia {
   readonly origem = 'CHECKLIST_PASSO_VENCIDO' as const;
+  readonly modulo = 'DP' as const;
 
   constructor(
     private readonly tenant: TenantPrismaService,
@@ -54,17 +55,11 @@ export class FonteChecklistVencido implements FontePendencia {
         chave: `CHECKLISTPASSO:${p.id}`,
         empresaClienteId: p.checklist.empresaClienteId,
         titulo: tituloDaPendencia(
-          `Passo do checklist (${p.titulo}) vencido em ${formatarData(diaCivil(p.alvoEm))}`,
+          `Passo do checklist (${p.titulo}) vencido em ${formatarDiaBr(diaCivil(p.alvoEm))}`,
         ),
         venceEm: diaCivil(p.alvoEm),
       })),
       completa: !coleta.truncado,
     };
   }
-}
-
-// AAAA-MM-DD para DD/MM/AAAA, sem passar por Date (sem efeito de fuso).
-function formatarData(dia: string): string {
-  const [ano, mes, diaDoMes] = dia.split('-');
-  return `${diaDoMes}/${mes}/${ano}`;
 }

@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import type {
   EstadoPendencia,
-  PendenciaDto,
+  ListaSugerida,
   ReciboAceitePendencia,
   ReciboDispensaPendencia,
 } from '../dominio/pendencia';
@@ -11,7 +11,7 @@ import { RepositorioPendenciasDp } from './repositorio-pendencias-dp';
 export class ListarPendenciasDpUseCase {
   private readonly repositorio = inject(RepositorioPendenciasDp);
 
-  executar(estado: EstadoPendencia): Promise<PendenciaDto[]> {
+  executar(estado: EstadoPendencia): Promise<ListaSugerida> {
     return this.repositorio.listar(estado);
   }
 }

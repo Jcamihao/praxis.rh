@@ -9,8 +9,11 @@ import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { AuditoriaService } from '../../auditoria/auditoria.service';
 import { diaCivil } from '../../comum/datas';
-import type { Ator } from '../../comum/ator';
 import { CriptografiaService } from '../../criptografia/criptografia.service';
+import {
+  type AtorDoUsuario,
+  ModulosService,
+} from '../../modulos/modulos.service';
 import { TenantPrismaService } from '../../prisma/tenant-prisma.service';
 import { diaComoData } from '../regras';
 import { type Relogio, RELOGIO } from '../relogio';
@@ -77,50 +80,69 @@ export class PendenciasRegraService {
     private readonly lembretes: LembretesService,
     private readonly auditoria: AuditoriaService,
     private readonly criptografia: CriptografiaService,
+    private readonly modulos: ModulosService,
     @Inject(PENDENCIA_FONTES) private readonly fontes: FontePendencia[],
     @Inject(RELOGIO) private readonly relogio: Relogio,
   ) {}
 
   async listar(
-    escritorioId: string,
+    ator: AtorDoUsuario,
     estado: EstadoPendencia,
   ): Promise<{ itens: PendenciaDto[]; total: number; ilegiveis: number }> {
+    const { escritorioId } = ator;
     await this.sincronizarFontes(escritorioId);
-    return this.tenant.run(escritorioId, async (tx) => {
-      const total = await this.repo.contar(tx, escritorioId, estado);
-      const linhas = await this.repo.listar(
-        tx,
-        escritorioId,
-        estado,
-        LIMITE_LISTA_PENDENCIAS,
-      );
-      const itens: PendenciaDto[] = [];
-      let ilegiveis = 0;
-      for (const linha of linhas) {
-        try {
-          itens.push(this.paraDto(escritorioId, linha));
-        } catch {
-          ilegiveis += 1;
-          this.logger.warn(
-            JSON.stringify({
-              evento: 'pendencia_ilegivel',
-              origem: linha.origem,
-              pendenciaId: linha.id,
-            }),
-          );
+    return this.tenant.run(
+      escritorioId,
+      async (tx) => {
+        const origens = await this.origensVisiveis(tx, ator);
+        const total = await this.repo.contar(tx, escritorioId, estado, origens);
+        const linhas = await this.repo.listar(
+          tx,
+          escritorioId,
+          estado,
+          origens,
+          LIMITE_LISTA_PENDENCIAS,
+        );
+        const itens: PendenciaDto[] = [];
+        let ilegiveis = 0;
+        for (const linha of linhas) {
+          try {
+            itens.push(this.paraDto(escritorioId, linha));
+          } catch {
+            ilegiveis += 1;
+            this.logger.warn(
+              JSON.stringify({
+                evento: 'pendencia_ilegivel',
+                origem: linha.origem,
+                pendenciaId: linha.id,
+              }),
+            );
+          }
         }
-      }
-      return { itens, total, ilegiveis };
-    });
+        return { itens, total, ilegiveis };
+      },
+      { usuarioId: ator.usuarioId },
+    );
   }
 
-  async aceitar(ator: Ator, id: string): Promise<ReciboAceite> {
+  // Origens cujo modulo a restricao do usuario libera (sem restricao = todas, como antes). A sincronizacao e do escritorio; a LEITURA e filtrada por usuario.
+  private async origensVisiveis(
+    tx: Tx,
+    ator: AtorDoUsuario,
+  ): Promise<OrigemPendencia[]> {
+    const liberados = await this.modulos.liberadosAoUsuario(tx, ator);
+    return this.fontes
+      .filter((fonte) => liberados.includes(fonte.modulo))
+      .map((fonte) => fonte.origem);
+  }
+
+  async aceitar(ator: AtorDoUsuario, id: string): Promise<ReciboAceite> {
     const { escritorioId, usuarioId } = ator;
     const agora = this.relogio();
     return this.tenant.run(
       escritorioId,
       async (tx) => {
-        const pendencia = await this.exigirDecidivel(tx, escritorioId, id);
+        const pendencia = await this.exigirDecidivel(tx, ator, id);
         const titulo = this.decifrar(escritorioId, pendencia);
         const venceEm = diaCivil(pendencia.venceEm);
         const lembrete = await this.lembretes.criarEm(
@@ -158,13 +180,13 @@ export class PendenciasRegraService {
     );
   }
 
-  async dispensar(ator: Ator, id: string): Promise<ReciboDispensa> {
+  async dispensar(ator: AtorDoUsuario, id: string): Promise<ReciboDispensa> {
     const { escritorioId, usuarioId } = ator;
     const agora = this.relogio();
     return this.tenant.run(
       escritorioId,
       async (tx) => {
-        await this.exigirDecidivel(tx, escritorioId, id);
+        await this.exigirDecidivel(tx, ator, id);
         const alterou = await this.repo.dispensar(
           tx,
           escritorioId,
@@ -190,15 +212,17 @@ export class PendenciasRegraService {
     );
   }
 
-  // Trava, acha no escritorio (404 generico) e exige SUGERIDA (409). Roda dentro da transacao da decisao.
+  // Trava, acha no escritorio e nas origens do usuario (404 generico) e exige SUGERIDA (409). Roda dentro da transacao da decisao.
   private async exigirDecidivel(
     tx: Tx,
-    escritorioId: string,
+    ator: AtorDoUsuario,
     id: string,
   ): Promise<LinhaPendencia> {
+    const { escritorioId } = ator;
     const travada = await this.repo.travar(tx, escritorioId, id);
     if (!travada) throw new NotFoundException('nao encontrado');
-    const pendencia = await this.repo.buscar(tx, escritorioId, id);
+    const origens = await this.origensVisiveis(tx, ator);
+    const pendencia = await this.repo.buscar(tx, escritorioId, id, origens);
     if (!pendencia) throw new NotFoundException('nao encontrado');
     if (!podeDecidir(pendencia.estado)) {
       throw new ConflictException('pendencia ja decidida');

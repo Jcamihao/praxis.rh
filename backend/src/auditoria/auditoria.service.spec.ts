@@ -34,6 +34,13 @@ describe('listas de auditoria', () => {
       'REGISTROU',
       'EXCECAO',
       'ASSINOU',
+      'EMITIU_CONVITE',
+      'ACEITOU_CONVITE',
+      'ENVIOU_CONVITE',
+      'DESATIVOU_USUARIO',
+      'ALTEROU_PAPEL',
+      'ALTEROU_MODULOS_USUARIO',
+      'REATIVOU_USUARIO',
     ]);
     expect([...RECURSOS]).toEqual([
       'Escritorio',
@@ -74,6 +81,11 @@ describe('listas de auditoria', () => {
       'PeriodicidadeOverride',
       'AvisoPrevio',
       'FolhaCandidato',
+      'ConfigPontoExcecao',
+      'ObrigacaoCalendario',
+      'IndicadorMes',
+      'ConviteUsuario',
+      'DesligamentoProcesso',
     ]);
   });
 });

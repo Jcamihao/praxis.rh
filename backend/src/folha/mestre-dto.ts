@@ -11,6 +11,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -166,6 +167,19 @@ export class GravarMestreDto {
   @Max(20_000, { message: 'limiteHeMensalMinutos invalido' })
   limiteHeMensalMinutos?: number;
 
+  // Teto mensal de HE (separado da faixa de 50%). null limpa; 0 e valido (nenhuma HE permitida).
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'tetoHeMensalMinutos invalido' })
+  @Min(0, { message: 'tetoHeMensalMinutos invalido' })
+  @Max(44_640, { message: 'tetoHeMensalMinutos invalido' })
+  tetoHeMensalMinutos?: number | null;
+
+  // Banco de horas: ausente mantem o valor atual; null e recusado (coluna nao anulavel).
+  @ValidateIf((_, valor) => valor !== undefined)
+  @IsBoolean({ message: 'usaBancoDeHoras invalido' })
+  usaBancoDeHoras?: boolean;
+
   @IsOptional()
   @Type(() => Number)
   @IsInt({ message: 'insalubridadeBps invalido' })
@@ -218,4 +232,15 @@ export class GravarMestreDto {
   @IsOptional()
   @IsUUID('all', { message: 'convencaoFolhaId invalido' })
   convencaoFolhaId?: string | null;
+}
+
+// POST /folha/mestres (16b): mestre nasce da admissao do vinculo. O cbo e o unico dado obrigatorio
+// que nem o candidato nem a empresa guardam: quem gera fornece (decisao D1 do contrato).
+export class GerarMestreDto {
+  @IsUUID('all', { message: 'vinculoId invalido' })
+  vinculoId!: string;
+
+  @Transform(aparado)
+  @Matches(/^\d{6}$/, { message: 'cbo invalido' })
+  cbo!: string;
 }

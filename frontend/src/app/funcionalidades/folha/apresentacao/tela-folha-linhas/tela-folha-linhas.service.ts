@@ -5,6 +5,7 @@ import {
   CarregarLinhasUseCase,
   type LinhaComPessoa,
 } from '../../aplicacao/carregar-linhas.use-case';
+import { SessaoStore } from '../../../auth/aplicacao/sessao.store';
 import { ObterCompetenciaUseCase } from '../../aplicacao/folha.use-cases';
 import {
   ehLiquidoNegativo,
@@ -14,7 +15,9 @@ import {
   numeroDeLinhasComAviso,
   reais,
   type Competencia,
+  type VerbaFolha,
 } from '../../dominio/folha';
+import { origensDaVerbaNaTela, type OrigemNaTela } from '../../dominio/origens';
 
 /** Linhas da competência (F3): uma por pessoa, com as verbas abertas pela linha. O holerite abre na F4. */
 @Injectable()
@@ -22,6 +25,7 @@ export class TelaFolhaLinhasService {
   private readonly obter = inject(ObterCompetenciaUseCase);
   private readonly carregarLinhas = inject(CarregarLinhasUseCase);
   private readonly listarEmpresas = inject(ListarTodasEmpresasUseCase);
+  private readonly sessao = inject(SessaoStore);
 
   readonly carregando = signal(true);
   readonly erro = signal<string | null>(null);
@@ -87,6 +91,11 @@ export class TelaFolhaLinhasService {
     } finally {
       this.carregando.set(false);
     }
+  }
+
+  /** "De onde vem" de uma verba. Sem origens, lista vazia (a seção não aparece). */
+  origensDaVerba(verba: VerbaFolha): OrigemNaTela[] {
+    return origensDaVerbaNaTela(verba.origens, this.sessao.temModulo('DP'));
   }
 
   alternar(linhaId: string): void {

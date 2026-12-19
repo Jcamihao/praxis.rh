@@ -11,7 +11,11 @@
   @if (servico.erro(); as texto) {
     <section class="estado">
       <prax-aviso-erro [texto]="texto" />
-      <button type="button" class="tentar-novamente" (click)="servico.iniciar()">
+      <button
+        type="button"
+        class="tentar-novamente"
+        (click)="servico.iniciar()"
+      >
         <prax-icone nome="recarregar" />Tentar de novo
       </button>
     </section>
@@ -120,19 +124,30 @@
                     verba of verbasOrdenadas(linha);
                     track verba.codigo + verba.evento
                   ) {
-                    <div class="verba">
-                      <span class="codigo">{{
-                        rotuloVerba(verba.codigo).codigo
-                      }}</span>
-                      <span class="descricao">{{
-                        rotuloVerba(verba.codigo).descricao
-                      }}</span>
-                      <span class="incidencia">{{
-                        verba.evento === 'PROVENTO'
-                          ? incidenciaVerba(verba.tratamento)
-                          : ''
-                      }}</span>
-                      <span class="valor">{{ reaisComSinal(verba) }}</span>
+                    @let origens = servico.origensDaVerba(verba);
+                    <div class="verba-bloco">
+                      <div class="verba">
+                        <span class="codigo">{{
+                          rotuloVerba(verba.codigo).codigo
+                        }}</span>
+                        <span class="descricao">{{
+                          rotuloVerba(verba.codigo).descricao
+                        }}</span>
+                        <span class="incidencia">{{
+                          verba.evento === 'PROVENTO'
+                            ? incidenciaVerba(verba.tratamento)
+                            : ''
+                        }}</span>
+                        <span class="valor">{{ reaisComSinal(verba) }}</span>
+                      </div>
+                      @if (origens.length) {
+                        <div class="origens">
+                          <prax-lista-origens
+                            [origens]="origens"
+                            [total]="origens.length"
+                          />
+                        </div>
+                      }
                     </div>
                   }
                 </div>

@@ -44,4 +44,82 @@ describe('RepositorioInicioHttp', () => {
     req.flush(corpo);
     expect(await pendente).toEqual(corpo);
   });
+
+  it('lê folha, obrigações e custo no formato do backend', async () => {
+    const corpo = {
+      data: '2026-12-11',
+      naEmpresa: null,
+      atrasos: null,
+      ausentes: null,
+      pedidos: null,
+      chegadas: [],
+      pedidosPendentes: [],
+      pendenciasPonto: [],
+      lembretes: { atrasados: 0, hoje: 0, proximos7Dias: 0 },
+      folha: {
+        empresas: [
+          {
+            empresaClienteId: 'e1',
+            nome: 'Padaria Trigo Bom Ltda.',
+            ano: 2026,
+            mes: 11,
+            estado: 'CONSOLIDADA',
+            prazo: '2026-12-07',
+            atrasada: true,
+          },
+          {
+            empresaClienteId: 'e2',
+            nome: 'Studio Forma Arquitetura Ltda.',
+            ano: 2026,
+            mes: 11,
+            estado: 'SEM_COMPETENCIA',
+            prazo: '2026-12-07',
+            atrasada: false,
+          },
+        ],
+        truncado: false,
+      },
+      obrigacoes: [
+        {
+          codigo: 'DCTFWEB',
+          rotulo: 'Entrega da DCTFWeb',
+          venceEm: '2026-12-15',
+        },
+      ],
+      custo: {
+        competencia: { ano: 2026, mes: 11 },
+        empresasNaCompetencia: 5,
+        empresasComFolha: 3,
+        heCentavos: 481237,
+        absenteismoBps: 235,
+        rotatividade12mBps: null,
+      },
+    };
+    const pendente = repositorio.obter();
+    http.expectOne('/inicio').flush(corpo);
+    expect(await pendente).toEqual(corpo);
+  });
+
+  it('aceita os três campos novos nulos (módulos desligados)', async () => {
+    const corpo = {
+      data: '2026-12-11',
+      naEmpresa: null,
+      atrasos: null,
+      ausentes: null,
+      pedidos: null,
+      chegadas: [],
+      pedidosPendentes: [],
+      pendenciasPonto: [],
+      lembretes: { atrasados: 0, hoje: 0, proximos7Dias: 0 },
+      folha: null,
+      obrigacoes: null,
+      custo: null,
+    };
+    const pendente = repositorio.obter();
+    http.expectOne('/inicio').flush(corpo);
+    const dados = await pendente;
+    expect(dados.folha).toBeNull();
+    expect(dados.obrigacoes).toBeNull();
+    expect(dados.custo).toBeNull();
+  });
 });

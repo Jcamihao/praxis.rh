@@ -1,4 +1,5 @@
 import { nomeMes } from './folha';
+import type { OrigemVerba } from './origens';
 
 export type EventoVerba = 'PROVENTO' | 'DEDUCAO';
 
@@ -7,6 +8,8 @@ export type VerbaHolerite = {
   descricao: string;
   evento: EventoVerba;
   valor: number;
+  /** "De onde vem". Holerite antigo: lista vazia ou ausente, e nada aparece. */
+  origens?: readonly OrigemVerba[];
 };
 
 /** Resposta de GET /folha/linhas/:id/holerite (CONTRATO-FOLHA 10-H). Valores em centavos. */

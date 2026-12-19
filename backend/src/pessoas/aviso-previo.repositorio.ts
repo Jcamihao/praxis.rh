@@ -90,6 +90,25 @@ export class AvisoPrevioRepositorio {
     return count > 0;
   }
 
+  // Avisos que começam ate o fim do periodo, por vinculo (um aviso por vinculo). Sem filtro de fim:
+  // o banco de horas e calculado desde a admissao, e um aviso ja encerrado ainda reduz dias antigos.
+  async doVinculosAtePeriodo(
+    tx: Tx,
+    escritorioId: string,
+    vinculoIds: string[],
+    periodo: { ate: string },
+  ): Promise<Map<string, AvisoPrevioDto>> {
+    const linhas = await tx.avisoPrevio.findMany({
+      where: {
+        escritorioId,
+        vinculoId: { in: vinculoIds },
+        inicio: { lte: diaComoData(periodo.ate) },
+      },
+      select: SELECAO,
+    });
+    return new Map(linhas.map((l) => [l.vinculoId, paraDto(l)]));
+  }
+
   async doVinculo(
     tx: Tx,
     escritorioId: string,

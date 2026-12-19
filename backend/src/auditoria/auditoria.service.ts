@@ -25,6 +25,13 @@ export const ACOES = [
   'REGISTROU',
   'EXCECAO',
   'ASSINOU',
+  'EMITIU_CONVITE',
+  'ACEITOU_CONVITE',
+  'ENVIOU_CONVITE',
+  'DESATIVOU_USUARIO',
+  'ALTEROU_PAPEL',
+  'ALTEROU_MODULOS_USUARIO',
+  'REATIVOU_USUARIO',
 ] as const;
 export const RECURSOS = [
   'Escritorio',
@@ -65,6 +72,11 @@ export const RECURSOS = [
   'PeriodicidadeOverride',
   'AvisoPrevio',
   'FolhaCandidato',
+  'ConfigPontoExcecao',
+  'ObrigacaoCalendario',
+  'IndicadorMes',
+  'ConviteUsuario',
+  'DesligamentoProcesso',
 ] as const;
 export type AcaoAuditoria = (typeof ACOES)[number];
 export type RecursoAuditado = (typeof RECURSOS)[number];

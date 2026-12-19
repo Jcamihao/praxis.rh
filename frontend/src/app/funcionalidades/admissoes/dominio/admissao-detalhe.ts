@@ -21,6 +21,8 @@ export type DocumentoAdmissao = {
   mime: string | null;
   tamanho: number | null;
   enviadoEm: string | null;
+  /** AAAA-MM-DD ou null. Ausente em respostas antigas: a tela trata como sem validade. */
+  validade?: string | null;
 };
 
 export type AdmissaoDetalhe = {

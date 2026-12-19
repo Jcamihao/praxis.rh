@@ -1,0 +1,117 @@
+<section class="cabeca" aria-labelledby="titulo-usuarios">
+  <div class="texto">
+    <h1 id="titulo-usuarios">
+      Usuários<span class="ponto" aria-hidden="true">.</span>
+    </h1>
+    <p class="subtitulo">
+      Quem acessa o praxis.rh no seu escritório. Só administradores veem esta
+      tela.
+    </p>
+  </div>
+  <button type="button" class="acao-hero" (click)="servico.abrirNovo()">
+    <prax-icone nome="user-plus" />Novo usuário
+  </button>
+</section>
+
+@if (servico.aviso(); as texto) {
+  <p class="aviso-ok" role="status">{{ texto }}</p>
+}
+@if (servico.erroAcao(); as texto) {
+  <prax-aviso-erro [texto]="texto" />
+}
+
+@if (servico.erro(); as texto) {
+  <section class="estado erro" role="alert">
+    <p class="frase"><prax-icone nome="alerta" />{{ texto }}</p>
+    <button type="button" class="contorno" (click)="servico.atualizar()">
+      <prax-icone nome="recarregar" />Tentar de novo
+    </button>
+  </section>
+} @else if (servico.carregando()) {
+  <prax-esqueleto-lista rotulo="Carregando os usuários" />
+} @else if (servico.vazio()) {
+  <section class="estado">
+    <p class="frase">Nenhum usuário ainda. Convide o primeiro.</p>
+  </section>
+} @else {
+  <ul class="lista" aria-label="Usuários do escritório">
+    @for (usuario of servico.usuarios(); track usuario.id) {
+      <li class="linha">
+        <div class="pessoa">
+          <span class="nome">{{ usuario.nome }}</span>
+          <span class="email">{{ usuario.email }}</span>
+        </div>
+        <prax-pilula-dp
+          [rotulo]="rotuloEstado(usuario.estado)"
+          [tom]="tomDoEstado(usuario.estado)"
+        />
+        <span class="coluna papel">{{ rotuloPapel(usuario.papel) }}</span>
+        <span class="coluna modulos">{{ rotuloModulos(usuario.modulos) }}</span>
+        <div class="acoes">
+          @if (podeReenviarConvite(usuario)) {
+            <span class="expira">
+              convite expira em {{ formatarExpiracao(usuario.conviteExpiraEm) }}
+            </span>
+            <button
+              type="button"
+              class="contorno"
+              [disabled]="servico.reenviandoId() === usuario.id"
+              [attr.aria-label]="'Reenviar convite de ' + usuario.nome"
+              (click)="reenviar(usuario)"
+            >
+              Reenviar convite
+            </button>
+          }
+          <button
+            type="button"
+            class="contorno"
+            [attr.aria-label]="'Alterar acesso de ' + usuario.nome"
+            (click)="servico.abrirEdicao(usuario)"
+          >
+            Alterar
+          </button>
+          @if (podeDesativar(usuario, servico.idLogado())) {
+            <button
+              type="button"
+              class="contorno perigo"
+              [attr.aria-label]="'Desativar ' + usuario.nome"
+              (click)="servico.abrirDesativacao(usuario)"
+            >
+              Desativar
+            </button>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+}
+
+@if (servico.novoAberto()) {
+  <prax-dialogo-novo-usuario
+    [modulosContratados]="servico.modulosDoEscritorio()"
+    [ocupado]="servico.ocupado()"
+    [erro]="servico.erroDialogo()"
+    (salvar)="servico.salvarNovo($event)"
+    (fechar)="servico.fecharDialogo()"
+  />
+}
+@if (servico.editando(); as usuario) {
+  <prax-dialogo-editar-usuario
+    [usuario]="usuario"
+    [modulosContratados]="servico.modulosDoEscritorio()"
+    [editaModulos]="servico.podeEditarModulosDe(usuario)"
+    [ocupado]="servico.ocupado()"
+    [erro]="servico.erroDialogo()"
+    (salvar)="servico.salvarEdicao(usuario, $event)"
+    (fechar)="servico.fecharDialogo()"
+  />
+}
+@if (servico.desativando(); as usuario) {
+  <prax-dialogo-desativar-usuario
+    [nome]="usuario.nome"
+    [ocupado]="servico.ocupado()"
+    [erro]="servico.erroDialogo()"
+    (confirmar)="servico.confirmarDesativacao(usuario)"
+    (fechar)="servico.fecharDialogo()"
+  />
+}

@@ -15,7 +15,7 @@ export function proximoDiaUtil(
   return candidato;
 }
 
-function ehFimDeSemana(dia: string): boolean {
+export function ehFimDeSemana(dia: string): boolean {
   const diaSemana = new Date(`${dia}T00:00:00Z`).getUTCDay();
   return diaSemana === 0 || diaSemana === 6;
 }

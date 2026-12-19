@@ -20,11 +20,20 @@ function montar(
     papel: 'ANALISTA',
     sessaoId: randomUUID(),
   },
+  restritos: string[] = [],
 ) {
-  const findUnique = jest.fn(() =>
-    Promise.resolve(ativo === null ? null : { ativo }),
+  const contratados = ativo === true && modulo ? [modulo] : [];
+  const findMany = jest.fn((args: { where: { usuarioId?: string } }) =>
+    Promise.resolve(
+      args.where.usuarioId
+        ? restritos.map((m) => ({ usuarioId: USUARIO, modulo: m }))
+        : contratados.map((m) => ({ modulo: m })),
+    ),
   );
-  const tx = { moduloEscritorio: { findUnique } };
+  const tx = {
+    moduloEscritorio: { findMany },
+    usuarioModulo: { findMany },
+  };
   const run = jest.fn((_e: string, fn: (t: unknown) => unknown) => fn(tx));
   const tenant = { run };
   const reflector = new Reflector();
@@ -40,7 +49,7 @@ function montar(
     tenant as never,
     new ModulosService(new AuditoriaService()),
   );
-  return { guard, ctx, run, findUnique };
+  return { guard, ctx, run, findMany };
 }
 
 // Captura o erro lancado (tipado): a promessa tem de falhar.
@@ -69,18 +78,27 @@ describe('ModuloGuard', () => {
     await expect(guard.canActivate(ctx)).resolves.toBe(true);
   });
 
-  it('busca o modulo DENTRO do escritorio do usuario autenticado (WHERE explicito, alem do RLS)', async () => {
-    const { guard, ctx, run, findUnique } = montar('ADMISSAO', true);
+  it('busca os contratados DENTRO do escritorio do usuario autenticado (WHERE explicito, alem do RLS)', async () => {
+    const { guard, ctx, run, findMany } = montar('ADMISSAO', true);
     await guard.canActivate(ctx);
     expect(run).toHaveBeenCalledWith(ESCRITORIO, expect.any(Function), {
       usuarioId: USUARIO,
     });
-    expect(findUnique).toHaveBeenCalledWith({
-      where: {
-        escritorioId_modulo: { escritorioId: ESCRITORIO, modulo: 'ADMISSAO' },
-      },
-      select: { ativo: true },
+    expect(findMany).toHaveBeenCalledWith({
+      where: { escritorioId: ESCRITORIO, ativo: true },
+      select: { modulo: true },
     });
+  });
+
+  it('ANALISTA restrito a outro modulo: 403 mesmo com o modulo contratado', async () => {
+    const { guard, ctx } = montar('PONTO', true, undefined, ['FOLHA']);
+    const erro = await falha(guard.canActivate(ctx));
+    expect(erro.getResponse()).toEqual(recusa);
+  });
+
+  it('ANALISTA restrito ao proprio modulo: passa', async () => {
+    const { guard, ctx } = montar('FOLHA', true, undefined, ['FOLHA']);
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
   });
 
   it('modulo inativo: 403 com a mensagem exata', async () => {

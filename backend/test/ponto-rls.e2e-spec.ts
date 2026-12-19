@@ -14,6 +14,7 @@ const TABELAS = [
   'AjusteBancoHoras',
   'DiaNaoUtil',
   'LembretePonto',
+  'AjusteTardio',
 ];
 
 let A: string;
@@ -81,6 +82,17 @@ beforeAll(async () => {
   vinculoA = await vinculoDe(A, usuarioA, empresaA);
   vinculoB = await vinculoDe(B, usuarioB, await empresaDeB());
   marcacaoA = await marcacaoDe(A, usuarioA, vinculoA);
+  await tenant.run(B, (tx) =>
+    tx.ajusteTardio.create({
+      data: {
+        escritorioId: B,
+        vinculoId: vinculoB,
+        dia: dia(diaA),
+        competencia: '2026-11',
+        tipo: 'ALTEROU',
+      },
+    }),
+  );
 });
 
 async function empresaDeB(): Promise<string> {
@@ -144,6 +156,11 @@ describe('catalogo de RLS das tabelas do Ponto', () => {
 describe('isolamento por escritorio', () => {
   it('sem contexto de tenant, SELECT nao ve nenhuma linha de marcacao', async () => {
     expect(await prisma.marcacaoPonto.findMany()).toEqual([]);
+  });
+
+  it('com contexto do A, nao ve o ajuste tardio do B', async () => {
+    const visto = await tenant.run(A, (tx) => tx.ajusteTardio.findMany());
+    expect(visto).toEqual([]);
   });
 
   it('com contexto do A, nao ve a marcacao do B', async () => {
@@ -266,6 +283,12 @@ describe('grants do papel praxis_rh_app', () => {
     expect(await privilegio('DiaNaoUtil', 'UPDATE')).toBe(false);
   });
 
+  it('AjusteTardio: registro imutavel, so SELECT e INSERT', async () => {
+    expect(await privilegio('AjusteTardio', 'UPDATE')).toBe(false);
+    expect(await privilegio('AjusteTardio', 'DELETE')).toBe(false);
+    expect(await privilegio('AjusteTardio', 'INSERT')).toBe(true);
+  });
+
   it('LembretePonto: so SELECT e INSERT', async () => {
     expect(await privilegio('LembretePonto', 'DELETE')).toBe(false);
     expect(await privilegio('LembretePonto', 'UPDATE')).toBe(false);
@@ -292,6 +315,7 @@ describe('grants do papel praxis_rh_app', () => {
       AjusteBancoHoras: [],
       DiaNaoUtil: [],
       LembretePonto: [],
+      AjusteTardio: [],
     };
     for (const tabela of TABELAS) {
       const linhas = await prisma.$queryRaw<{ coluna: string; ok: boolean }[]>`

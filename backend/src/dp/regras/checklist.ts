@@ -13,7 +13,7 @@ export type PassoTemplate = {
 };
 
 export type TemplateChecklist = {
-  codigo: 'ADMISSAO';
+  codigo: 'ADMISSAO' | 'DESLIGAMENTO';
   passos: readonly PassoTemplate[];
 };
 
@@ -50,6 +50,38 @@ export const TEMPLATE_ADMISSAO: TemplateChecklist = {
       titulo: 'Comunicacao ao gestor',
       offsetDias: 0,
       papel: 'ADMIN',
+    },
+  ],
+};
+
+// Os 4 passos do desligamento (spec H), contados do fato (dataDesligamento). O passo do eSocial
+// usa o offset-base 10 aqui; a instancia do H troca pelo 7o dia util do mes seguinte.
+export const TEMPLATE_DESLIGAMENTO: TemplateChecklist = {
+  codigo: 'DESLIGAMENTO',
+  passos: [
+    {
+      codigo: 'VERBAS_RESCISORIAS',
+      titulo: 'Pagamento das verbas rescisorias (ate o 10o dia)',
+      offsetDias: 10,
+      papel: 'ANALISTA',
+    },
+    {
+      codigo: 'FGTS_LIBERACAO',
+      titulo: 'Guias e liberacao do FGTS (TRCT/chave de conectividade)',
+      offsetDias: 10,
+      papel: 'ANALISTA',
+    },
+    {
+      codigo: 'DOCUMENTOS_COMPROVANTES',
+      titulo: 'Entrega de comprovantes e formularios ao trabalhador',
+      offsetDias: 10,
+      papel: 'ANALISTA',
+    },
+    {
+      codigo: 'ESOCIAL_S2299',
+      titulo: 'Evento S-2299 no eSocial (ate o 7o dia util do mes seguinte)',
+      offsetDias: 10,
+      papel: 'ANALISTA',
     },
   ],
 };

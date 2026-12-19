@@ -83,23 +83,66 @@ export class TenantPrismaService {
     ) => Promise<T>,
     opcoes?: { timeoutMs?: number },
   ): Promise<T> {
+    return this.porHash(
+      (tx, valor) =>
+        tx.$queryRaw`SELECT set_config('app.link_hash', ${valor}, true)`,
+      hash,
+      fn,
+      opcoes?.timeoutMs,
+    );
+  }
+
+  // ROTA PUBLICA do convite: policy convite_por_hash (app.convite_hash). Achada a linha, `assumirDono`
+  // poe escritorio e usuario LIDOS DA LINHA (a trilha exige o usuario do contexto no INSERT).
+  runConvite<T>(
+    hash: string,
+    fn: (tx: Prisma.TransactionClient, assumirDono: AssumirDono) => Promise<T>,
+  ): Promise<T> {
     if (typeof hash !== 'string' || !HASH_RE.test(hash)) {
       return Promise.reject(new Error('hashLink invalido'));
     }
-    const timeout = opcoes?.timeoutMs ?? OPCOES_TX.timeout;
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT set_config('app.convite_hash', ${hash}, true)`;
+      const assumirDono: AssumirDono = async (dono) => {
+        if (!isUUID(dono.escritorioId) || !isUUID(dono.usuarioId)) {
+          throw new Error('dono do convite invalido');
+        }
+        await tx.$queryRaw`SELECT set_config('app.current_escritorio_id', ${dono.escritorioId}, true)`;
+        await tx.$queryRaw`SELECT set_config('app.current_usuario_id', ${dono.usuarioId}, true)`;
+      };
+      return fn(tx, assumirDono);
+    }, OPCOES_TX);
+  }
+
+  private porHash<T>(
+    marcarHash: (
+      tx: Prisma.TransactionClient,
+      hash: string,
+    ) => Promise<unknown>,
+    hash: string,
+    fn: (
+      tx: Prisma.TransactionClient,
+      assumirEscritorio: AssumirEscritorio,
+    ) => Promise<T>,
+    timeoutMs?: number,
+  ): Promise<T> {
+    if (typeof hash !== 'string' || !HASH_RE.test(hash)) {
+      return Promise.reject(new Error('hashLink invalido'));
+    }
+    const timeout = timeoutMs ?? OPCOES_TX.timeout;
     if (!timeoutValido(timeout)) {
       return Promise.reject(new Error('timeoutMs invalido'));
     }
     return this.prisma.$transaction(
       async (tx) => {
-        await tx.$queryRaw`SELECT set_config('app.link_hash', ${hash}, true)`;
-        const assumirDono: AssumirEscritorio = async (escritorioId) => {
+        await marcarHash(tx, hash);
+        const assumirEscritorio: AssumirEscritorio = async (escritorioId) => {
           if (!isUUID(escritorioId)) {
             throw new Error('escritorio do link invalido');
           }
           await tx.$queryRaw`SELECT set_config('app.current_escritorio_id', ${escritorioId}, true)`;
         };
-        return fn(tx, assumirDono);
+        return fn(tx, assumirEscritorio);
       },
       { ...OPCOES_TX, timeout },
     );

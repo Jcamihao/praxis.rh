@@ -1,9 +1,16 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { type UsuarioAutenticado } from '../auth/jwt-auth.guard';
 import { hojeEmSaoPaulo } from '../comum/datas';
 import { iniciais } from '../comum/iniciais';
 import { PedidosAusenciaService } from '../ferias/pedidos-ausencia.service';
 import { ResumoAusenciasService } from '../ferias/resumo-ausencias.service';
+import {
+  type CustoEscritorio,
+  IndicadoresFolhaService,
+} from '../folha/indicadores-folha.service';
+import { obrigacoesDoMesDoEscritorio } from '../folha/obrigacoes-tabela';
 import { LembretesService } from '../lembretes/lembretes.service';
+import { ResumoFolhaService } from '../folha/resumo-folha.service';
 import { ModulosService } from '../modulos/modulos.service';
 import { type ItemHoje, PainelHojeService } from '../ponto/painel-hoje.service';
 import { PendenciasService } from '../ponto/pendencias.service';
@@ -15,6 +22,8 @@ import { type Relogio, RELOGIO } from '../pessoas/relogio';
 export const LIMITE_LISTAS_INICIO = 10;
 
 export type InicioDto = Awaited<ReturnType<InicioService['inicio']>>;
+
+const logger = new Logger('InicioService');
 
 // Tela inicial: agrega services dos modulos. Modulo desligado = campo null (ou lista vazia), sem erro.
 @Injectable()
@@ -28,15 +37,42 @@ export class InicioService {
     private readonly pedidos: PedidosAusenciaService,
     private readonly lembretes: LembretesService,
     private readonly leitura: VinculosLeituraService,
+    private readonly indicadoresFolha: IndicadoresFolhaService,
+    private readonly resumoFolha: ResumoFolhaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
   ) {}
 
-  async inicio(escritorioId: string, usuarioId: string) {
+  async inicio(
+    escritorioId: string,
+    usuarioId: string,
+    papel: UsuarioAutenticado['papel'],
+  ) {
     const data = hojeEmSaoPaulo(this.relogio());
-    const ligados = await this.tenant.run(escritorioId, async (tx) => ({
-      ponto: await this.modulos.estaAtivo(tx, escritorioId, 'PONTO'),
-      ferias: await this.modulos.estaAtivo(tx, escritorioId, 'FERIAS'),
-    }));
+    const { ligados, obrigacoes } = await this.tenant.run(
+      escritorioId,
+      async (tx) => {
+        // Modulos efetivos DO USUARIO: sem FOLHA liberada para ele, folha e custo ficam null.
+        const efetivos = await this.modulos.ativosDoUsuario(tx, {
+          escritorioId,
+          usuarioId,
+          papel,
+        });
+        const ligados = {
+          ponto: efetivos.includes('PONTO'),
+          ferias: efetivos.includes('FERIAS'),
+          folha: efetivos.includes('FOLHA'),
+        };
+        const obrigacoes = ligados.folha
+          ? await obrigacoesDoMesDoEscritorio(tx, escritorioId, data)
+          : null;
+        return { ligados, obrigacoes };
+      },
+    );
+    // Custo e dinheiro: so ADMIN, e so com FOLHA ligada. ANALISTA nem consulta as tabelas.
+    const custo =
+      ligados.folha && papel === 'ADMIN'
+        ? await this.custoSeguro(escritorioId, usuarioId, data)
+        : null;
 
     const dia = ligados.ponto ? await this.painelHoje.hoje(escritorioId) : null;
     const chegadasBrutas = (dia?.itens ?? [])
@@ -65,6 +101,9 @@ export class InicioService {
       ? await this.resumoAusencias.resumo(escritorioId, {})
       : null;
     const lembretes = await this.lembretes.resumo(escritorioId);
+    const folha = ligados.folha
+      ? await this.resumoFolha.resumoPorEmpresa(escritorioId, data)
+      : null;
 
     const pedidosTop = pedidosBrutos.slice(0, LIMITE_LISTAS_INICIO);
     const pendenciasTop = pendenciasBrutas.slice(0, LIMITE_LISTAS_INICIO);
@@ -105,7 +144,35 @@ export class InicioService {
         descricao: p.semRegistro ? 'Sem registro' : 'Entrada sem saída',
       })),
       lembretes,
+      custo,
+      folha,
+      obrigacoes,
     };
+  }
+  // Falha no calculo do custo nao derruba o Inicio: devolve null e registra o erro.
+  private async custoSeguro(
+    escritorioId: string,
+    usuarioId: string,
+    data: string,
+  ): Promise<CustoEscritorio | null> {
+    try {
+      return await this.tenant.run(
+        escritorioId,
+        (tx) =>
+          this.indicadoresFolha.custoDoEscritorio(
+            tx,
+            { escritorioId, usuarioId },
+            data,
+          ),
+        { usuarioId },
+      );
+    } catch (erro) {
+      logger.error(
+        'custo do Inicio indisponivel',
+        erro instanceof Error ? erro.stack : String(erro),
+      );
+      return null;
+    }
   }
 }
 

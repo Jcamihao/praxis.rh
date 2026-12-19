@@ -8,6 +8,8 @@ import { AdiantamentosService } from './adiantamentos.service';
 import { CalculoService } from './calculo.service';
 import { CompetenciasController } from './competencias.controller';
 import { CompetenciasService } from './competencias.service';
+import { EstimativaReflexoController } from './estimativa-reflexo.controller';
+import { EstimativaReflexoService } from './estimativa-reflexo.service';
 import { CustosController } from './custos.controller';
 import { CustosService } from './custos.service';
 import { DecimoController } from './decimo.controller';
@@ -16,15 +18,19 @@ import { ConvencoesController } from './convencoes.controller';
 import { ConvencoesService } from './convencoes.service';
 import { RescisoesController } from './rescisoes.controller';
 import { RescisoesService } from './rescisoes.service';
+import { ResumoFolhaService } from './resumo-folha.service';
 import { ExportacaoFolhaController } from './exportacao-folha.controller';
 import { ExportacaoFolhaService } from './exportacao-folha.service';
 import { FolhaController } from './folha.controller';
 import { HoleriteService } from './holerite.service';
+import { IndicadoresFolhaService } from './indicadores-folha.service';
 import { LinhasController } from './linhas.controller';
 import { MestresController } from './mestres.controller';
 import { MestresService } from './mestres.service';
 import { relogioDoSistema, RELOGIO } from './relogio';
 import { TabelasFolhaService } from './tabelas-folha.service';
+import { VisaoFolhaController } from './visao-folha.controller';
+import { VisaoFolhaService } from './visao-folha.service';
 
 // Modulo FOLHA (folha de pagamento). O dominio de calculo nasce puro em regras/ (sem Prisma);
 // os servicos orquestram por portas, no padrao do repo. Ver docs/CONTRATO-FOLHA.md e o plano da
@@ -39,6 +45,7 @@ import { TabelasFolhaService } from './tabelas-folha.service';
   ],
   controllers: [
     FolhaController,
+    EstimativaReflexoController,
     MestresController,
     CompetenciasController,
     ConvencoesController,
@@ -47,6 +54,7 @@ import { TabelasFolhaService } from './tabelas-folha.service';
     RescisoesController,
     CustosController,
     ExportacaoFolhaController,
+    VisaoFolhaController,
   ],
   providers: [
     TabelasFolhaService,
@@ -54,12 +62,16 @@ import { TabelasFolhaService } from './tabelas-folha.service';
     CompetenciasService,
     ConvencoesService,
     CalculoService,
+    EstimativaReflexoService,
     AdiantamentosService,
     HoleriteService,
     DecimoService,
     RescisoesService,
     CustosService,
+    IndicadoresFolhaService,
     ExportacaoFolhaService,
+    ResumoFolhaService,
+    VisaoFolhaService,
     { provide: RELOGIO, useValue: relogioDoSistema },
   ],
   exports: [
@@ -68,6 +80,8 @@ import { TabelasFolhaService } from './tabelas-folha.service';
     CompetenciasService,
     ConvencoesService,
     CalculoService,
+    IndicadoresFolhaService,
+    ResumoFolhaService,
   ],
 })
 export class FolhaModule {}

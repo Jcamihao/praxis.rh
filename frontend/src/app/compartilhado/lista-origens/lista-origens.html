@@ -1,0 +1,17 @@
+<p class="titulo">De onde vem</p>
+<ul>
+  @for (linha of linhas(); track $index) {
+    <li>
+      @if (linha.rota; as rota) {
+        <a [routerLink]="rota" [queryParams]="linha.consulta"
+          ><prax-icone nome="ponto" />{{ linha.rotulo }}</a
+        >
+      } @else {
+        <span class="texto"><prax-icone nome="ponto" />{{ linha.rotulo }}</span>
+      }
+    </li>
+  }
+  @if (restantes() > 0) {
+    <li class="mais">… e mais {{ restantes() }}</li>
+  }
+</ul>

@@ -4,6 +4,15 @@ export type Empresa = {
   nome: string;
   cnpj: string;
   criadoEm: string;
+  /** Vem em GET /empresas/:id (perfilContabil). Opcional: a lista não traz o perfil. */
+  perfilContabil?: PerfilContabilLido | null;
+};
+
+export type PerfilContabilLido = {
+  regimeTributario: string | null;
+  grauRisco: number | null;
+  fap: string | null;
+  convencaoPadraoId: string | null;
 };
 
 export type NovaEmpresa = {

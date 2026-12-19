@@ -6,9 +6,10 @@ import type {
   AjustePonto,
   Batidas,
   BancoEquipe,
+  ExclusaoMarcacao,
   FeriadoPonto,
   JornadaPonto,
-  MarcacaoPonto,
+  MarcacaoGravada,
   MesPonto,
   PendenciaPonto,
   PontoHoje,
@@ -47,14 +48,16 @@ export class RepositorioPontoHttp extends RepositorioPonto {
     vinculoId: string,
     dia: string,
     batidas: Batidas & { observacao?: string; ajustada?: boolean },
-  ): Promise<MarcacaoPonto> {
+  ): Promise<MarcacaoGravada> {
     return firstValueFrom(
-      this.http.put<MarcacaoPonto>(`/ponto/${vinculoId}/${dia}`, batidas),
+      this.http.put<MarcacaoGravada>(`/ponto/${vinculoId}/${dia}`, batidas),
     );
   }
 
-  desfazerMarcacao(vinculoId: string, dia: string): Promise<void> {
-    return firstValueFrom(this.http.delete<void>(`/ponto/${vinculoId}/${dia}`));
+  desfazerMarcacao(vinculoId: string, dia: string): Promise<ExclusaoMarcacao> {
+    return firstValueFrom(
+      this.http.delete<ExclusaoMarcacao>(`/ponto/${vinculoId}/${dia}`),
+    );
   }
 
   mes(vinculoId: string, mes: string): Promise<MesPonto> {

@@ -1,0 +1,18 @@
+:host {
+  display: inline-flex;
+}
+
+.nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--prax-cinza);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+prax-icone {
+  margin-top: 2px;
+  font-size: 13px;
+}

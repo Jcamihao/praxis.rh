@@ -1,0 +1,26 @@
+# Planos do praxis.rh (índice)
+
+Atualizado em 2026-12-17. Cada plano tem um arquivo em `docs/planos/`; este índice dá o resumo e o link. Estado de cada plano: **Pronto**, **Pronto na develop** (integrado, fora de produção), **Em andamento** e **Aberto** (nada feito). Fonte de verdade do estado geral: `docs/HANDOFF.md`. Quando o estado não foi conferido, está escrito no arquivo do módulo.
+
+Produção hoje: backend **v0.5.6**; frontend e landing **v0.5.9**. A `develop` está à frente da `master` e foi enviada ao remoto em 2026-12-17 (`56a297d`).
+
+Planos de execução concluídos foram apagados em 2026-12-16 (R0, R1, R2, MinIO, telas do analista e do candidato, Folha fase A, mensageria, DP fases 1 e 2, conectores ondas 0 a 2). Para ler um deles: `git show 0809424:docs/superpowers/plans/<arquivo>.md`. O histórico do plano de conectores está em `git show 9d3afdd:docs/planos/conectores.md`. Os arquivos por módulo foram reunidos em `docs/PLANOS.md` em 2026-12-17 de noite e voltaram a ser separados no mesmo dia (estado de 2026-12-17, conferido um a um; a versão única está no git antes deste índice).
+
+## Resumo
+
+| Plano | Estado | Arquivo |
+|---|---|---|
+| Admissões | Pronto; abertos só campos reais, retenção/privacidade e lembretes automáticos | [admissoes.md](planos/admissoes.md) |
+| Pessoas, Férias e Ponto | Pronto; Perfil 360 e registro por exceção prontos na develop; ponto do colaborador bloqueado (jurídico) | [pessoas-ferias-ponto.md](planos/pessoas-ferias-ponto.md) |
+| Folha | Fase A em produção; conectores e telas na develop; abertos PIX, descontos e exportação para a contabilidade | [folha.md](planos/folha.md) |
+| DP | Fases 1 e 2 em produção; fase 3 e fase 4 (backend) na develop, fora de produção | [dp.md](planos/dp.md) |
+| Conectores | Backend concluído (itens 1 a 18) e telas integradas na develop; nenhum item em produção | [conectores.md](planos/conectores.md) |
+| Usuários e acesso | Fatias 1a, 1b, 2, 3a, 3b, 3c, 4 (telas) e 5 (teste de 14 dias, backend) prontas na develop; falta o front da fatia 5 | [usuarios-e-acesso.md](planos/usuarios-e-acesso.md) |
+| Backlog de produto | Tudo aberto, depende de validação com quem opera DP/RH | [backlog-produto.md](planos/backlog-produto.md) |
+| Plataforma e operação | Mensageria e deploy prontos; abertos itens de operação e segurança | [plataforma-e-operacao.md](planos/plataforma-e-operacao.md) |
+
+**Nenhum plano está 100% finalizado.** Os que mais se aproximam são Admissões e a base de Pessoas, Férias e Ponto.
+
+**Plano vigente (2026-12-15):** [planos/plano-2026-12-15-usuarios-perfis-pix-descontos.md](planos/plano-2026-12-15-usuarios-perfis-pix-descontos.md) (decisões do dono; detalhe em `docs/superpowers/specs/2026-12-15-usuarios-e-backlog-design.md`).
+
+Regra: ao mudar o estado de um item, atualize o arquivo do módulo aqui e o `docs/HANDOFF.md`.

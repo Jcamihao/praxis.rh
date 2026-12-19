@@ -24,6 +24,8 @@ export class DialogoApagarLembrete {
   readonly ocupado = input(false);
   readonly erro = input<string | null>(null);
   readonly negado = input(false);
+  /** 409 do DELETE: o lembrete veio de uma sugestão; o botão vira "Marcar como concluído". */
+  readonly virarConcluir = input(false);
   readonly podeConcluir = input(true);
   readonly confirmar = output<void>();
   readonly concluir = output<void>();

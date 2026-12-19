@@ -1,3 +1,5 @@
+import type { Modulo } from '../../modulos/modulos.service';
+
 export const ORIGENS_PENDENCIA = [
   'DOCUMENTO_VENCENDO',
   'ATESTADO_SOMA',
@@ -7,6 +9,11 @@ export const ORIGENS_PENDENCIA = [
   'ASO_RETORNO',
   'CAT_PRAZO',
   'AUSENCIA_EM_FERIAS',
+  'FOLHA_MESTRE_INCOMPLETO',
+  'FOLHA_ATRASADA',
+  'OBRIGACAO_VENCENDO',
+  'FOLHA_TETO_HE',
+  'DESLIGAMENTO_PRAZO',
 ] as const;
 export type OrigemPendencia = (typeof ORIGENS_PENDENCIA)[number];
 
@@ -38,5 +45,7 @@ export type ColetaPendencia = {
 // Uma origem nova = uma classe nova que implementa esta interface, registrada no modulo. O motor nao muda.
 export interface FontePendencia {
   readonly origem: OrigemPendencia;
+  // Modulo dono do dado: usuario sem este modulo efetivo nao ve nem decide a pendencia.
+  readonly modulo: Modulo;
   coletar(escritorioId: string): Promise<ColetaPendencia>;
 }

@@ -59,6 +59,14 @@ export class BuscarPessoaDto {
 export const SITUACOES_PESSOA = ['ATIVO', 'DESLIGADO', 'TODOS'] as const;
 export type SituacaoPessoa = (typeof SITUACOES_PESSOA)[number];
 
+// GET /pessoas/:id/panorama: unica opcao e o mes do bloco de ponto (o resto e sempre "agora").
+// Mesmo formato aceito pelo GET /ponto/:vinculoId.
+export class PanoramaQueryDto {
+  @IsOptional()
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, { message: 'mes invalido' })
+  mes?: string;
+}
+
 // Painel de pessoas: filtros opcionais. Busca vai na query (texto curto, sem dado sensivel na URL de log: sem corpo).
 export class PainelPessoasDto {
   @IsOptional()

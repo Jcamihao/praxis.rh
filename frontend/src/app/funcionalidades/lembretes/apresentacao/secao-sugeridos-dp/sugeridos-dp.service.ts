@@ -43,10 +43,14 @@ export type CartaoSugerido = {
 
 export type FalhaSugerido = { texto: string; desconhecido: boolean };
 
+type OpcoesDecisao = { textoIncerto?: string; recarregarSeIncerto?: boolean };
+
 const FALHA_CARREGAR =
   'Não deu para carregar as sugestões do DP. Tente de novo.';
 const FALHA_ACEITAR = 'Não deu para aceitar. Tente de novo.';
 const FALHA_DISPENSAR = 'Não deu para dispensar. Tente de novo.';
+const FALHA_ACEITAR_INCERTO =
+  'Não confirmamos o aceite. Atualizamos a lista com o que está salvo.';
 const ORDEM_ESTADOS = new Map(ESTADOS_PENDENCIA.map((e, i) => [e, i]));
 
 /** Estado do bloco "Sugeridos" da tela Lembretes. O recibo do servidor atualiza o cartão; a confirmação não depende de recarregar. */
@@ -64,6 +68,17 @@ export class SugeridosDpService {
   readonly falha = signal<FalhaSugerido | null>(null);
   readonly ocupado = signal<string | null>(null);
   readonly mostrarDecididas = signal(false);
+  /** Linhas com título ilegível que o servidor deixou fora da lista (U12a). */
+  readonly ilegiveis = signal(0);
+
+  /** Aviso discreto sobre as sugestões ilegíveis; null quando não houve nenhuma. */
+  readonly avisoIlegiveis = computed(() => {
+    const n = this.ilegiveis();
+    if (n <= 0) return null;
+    return n === 1
+      ? '1 sugestão chegou ilegível e ficou fora da lista.'
+      : `${n} sugestões chegaram ilegíveis e ficaram fora da lista.`;
+  });
 
   private readonly itens = signal<PendenciaDto[]>([]);
   private readonly pessoas = signal<MapaPessoasDoDp | null>(null);
@@ -97,7 +112,8 @@ export class SugeridosDpService {
       const listas = await Promise.all(
         ESTADOS_PENDENCIA.map((estado) => this.listar.executar(estado)),
       );
-      this.itens.set(listas.flat());
+      this.itens.set(listas.flatMap((lista) => lista.itens));
+      this.ilegiveis.set(listas.reduce((soma, l) => soma + l.ilegiveis, 0));
       void this.carregarNomes();
     } catch (falha) {
       this.erro.set(mensagemDeErro(falha, FALHA_CARREGAR));
@@ -112,13 +128,19 @@ export class SugeridosDpService {
 
   /** Devolve true quando o servidor confirmou (a tela de Lembretes recarrega a lista, pois nasceu um lembrete). */
   async aceitar(id: string): Promise<boolean> {
-    return this.decidir(id, FALHA_ACEITAR, 'Lembrete aceito.', async () => {
-      const recibo = await this.aceitarCaso.executar(id);
-      this.atualizarItem(id, {
-        estado: recibo.estado,
-        lembreteId: recibo.lembrete.id,
-      });
-    });
+    return this.decidir(
+      id,
+      FALHA_ACEITAR,
+      'Lembrete aceito.',
+      async () => {
+        const recibo = await this.aceitarCaso.executar(id);
+        this.atualizarItem(id, {
+          estado: recibo.estado,
+          lembreteId: recibo.lembrete.id,
+        });
+      },
+      { textoIncerto: FALHA_ACEITAR_INCERTO, recarregarSeIncerto: true },
+    );
   }
 
   async dispensar(id: string): Promise<boolean> {
@@ -141,6 +163,7 @@ export class SugeridosDpService {
     padrao: string,
     sucesso: string,
     gravar: () => Promise<void>,
+    opcoes: OpcoesDecisao = {},
   ): Promise<boolean> {
     if (this.ocupado()) return false;
     this.ocupado.set(id);
@@ -152,6 +175,16 @@ export class SugeridosDpService {
       return true;
     } catch (erro) {
       const aviso = avisoDeFalhaGravacao(erro, padrao);
+      // Aceite com resultado desconhecido: a lista recarregada mostra o que de fato ficou salvo.
+      if (
+        aviso.desconhecido &&
+        opcoes.recarregarSeIncerto &&
+        opcoes.textoIncerto
+      ) {
+        this.falha.set({ texto: opcoes.textoIncerto, desconhecido: false });
+        void this.iniciar();
+        return false;
+      }
       this.falha.set({ texto: aviso.titulo, desconhecido: aviso.desconhecido });
       if (aviso.desconhecido)
         this.incertos.update((atual) => new Set(atual).add(id));

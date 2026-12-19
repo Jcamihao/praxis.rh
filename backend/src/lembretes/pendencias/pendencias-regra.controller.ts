@@ -17,11 +17,13 @@ import {
 import { ListarPendenciasDto } from './dto';
 import { PendenciasRegraService } from './pendencias-regra.service';
 import type { EstadoPendencia } from './tipos';
+import { Papeis } from '../../auth/papeis';
 
 const SEM_CACHE = () => Header('Cache-Control', 'no-store');
 
 // Sugestoes da caixa de lembretes. Rota propria (nao cai em ':id' de /lembretes).
 // Papeis: ADMIN e ANALISTA (qualquer autenticado do escritorio, como o resto de /lembretes).
+@Papeis('ADMIN', 'ANALISTA')
 @Controller('lembretes/sugeridos')
 export class PendenciasRegraController {
   constructor(private readonly pendencias: PendenciasRegraService) {}
@@ -33,7 +35,7 @@ export class PendenciasRegraController {
     @Query() consulta: ListarPendenciasDto,
   ) {
     const estado: EstadoPendencia = consulta.estado ?? 'SUGERIDA';
-    return this.pendencias.listar(usuario.escritorioId, estado);
+    return this.pendencias.listar(usuario, estado);
   }
 
   @Post(':id/aceitar')
@@ -43,10 +45,7 @@ export class PendenciasRegraController {
     @UsuarioAtual() usuario: UsuarioAutenticado,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.pendencias.aceitar(
-      { escritorioId: usuario.escritorioId, usuarioId: usuario.usuarioId },
-      id,
-    );
+    return this.pendencias.aceitar(usuario, id);
   }
 
   @Post(':id/dispensar')
@@ -56,9 +55,6 @@ export class PendenciasRegraController {
     @UsuarioAtual() usuario: UsuarioAutenticado,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.pendencias.dispensar(
-      { escritorioId: usuario.escritorioId, usuarioId: usuario.usuarioId },
-      id,
-    );
+    return this.pendencias.dispensar(usuario, id);
   }
 }

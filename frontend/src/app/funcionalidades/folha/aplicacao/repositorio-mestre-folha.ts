@@ -1,4 +1,8 @@
-import type { CorpoGravarMestre, MestreFolha } from '../dominio/mestre-folha';
+import type {
+  CorpoGravarMestre,
+  MestreFolha,
+  MestreGerado,
+} from '../dominio/mestre-folha';
 
 /** Porta do mestre da folha da pessoa (CONTRATO-FOLHA §6): um por vínculo. */
 export abstract class RepositorioMestreFolha {
@@ -8,4 +12,6 @@ export abstract class RepositorioMestreFolha {
     vinculoId: string,
     corpo: CorpoGravarMestre,
   ): Promise<MestreFolha>;
+  /** Gera o mestre da admissão do vínculo; só o CBO é obrigatório (409 se o mestre já existe). O recibo traz o que falta (A2). */
+  abstract gerar(vinculoId: string, cbo: string): Promise<MestreGerado>;
 }

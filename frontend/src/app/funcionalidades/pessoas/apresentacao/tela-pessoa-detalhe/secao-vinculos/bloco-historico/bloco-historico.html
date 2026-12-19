@@ -1,0 +1,68 @@
+@if (vinculo()) {
+  <prax-secao-editorial
+    idTitulo="titulo-historico"
+    numero="02"
+    titulo="Histórico contratual"
+    resumo="Até 500 eventos, do mais novo ao mais antigo."
+    [comLinha]="true"
+  >
+    @if (leitura.erroHistorico(); as texto) {
+      <div class="estado">
+        <prax-aviso-erro [texto]="texto" />
+        <button type="button" class="contorno" (click)="tentarDeNovo()">
+          Tentar de novo
+        </button>
+      </div>
+    } @else if (leitura.carregando()) {
+      <prax-esqueleto-lista rotulo="Carregando o histórico" />
+    } @else {
+      <ol class="linha-do-tempo">
+        @for (evento of leitura.eventos(); track evento.id) {
+          <li class="evento" [class.atual]="evento.atual">
+            <span class="ponto" aria-hidden="true"></span>
+            <p class="titulo">{{ evento.titulo }}</p>
+            <p class="subtitulo">{{ evento.subtitulo }}</p>
+          </li>
+        } @empty {
+          <li class="vazio">
+            Nenhuma alteração de cargo, área ou gestor ainda.
+          </li>
+        }
+      </ol>
+    }
+
+    <form class="cartao-data" (submit)="consultar($event)" novalidate>
+      <label class="rotulo-data" for="data-como-era">Como era neste dia</label>
+      <div class="entrada">
+        <input
+          id="data-como-era"
+          type="text"
+          inputmode="numeric"
+          placeholder="dd/mm/aaaa"
+          maxlength="10"
+          (input)="digitar($event)"
+        />
+        <button type="submit" class="contorno">Ver</button>
+      </div>
+      @if (leitura.erroConsulta(); as texto) {
+        <prax-aviso-erro [texto]="texto" />
+      }
+      @if (leitura.consulta(); as c) {
+        <dl class="resultado" aria-label="Como era em {{ c.data }}">
+          <div class="linha">
+            <dt>Cargo</dt>
+            <dd>{{ c.cargo }}</dd>
+          </div>
+          <div class="linha">
+            <dt>Área</dt>
+            <dd>{{ c.area }}</dd>
+          </div>
+          <div class="linha">
+            <dt>Gestor</dt>
+            <dd>{{ c.gestor }}</dd>
+          </div>
+        </dl>
+      }
+    </form>
+  </prax-secao-editorial>
+}

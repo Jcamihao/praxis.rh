@@ -20,6 +20,7 @@ import {
   CriarVinculoDto,
   ListarPessoasDto,
   PainelPessoasDto,
+  PanoramaQueryDto,
   VencendoDto,
 } from './dto';
 import {
@@ -27,6 +28,7 @@ import {
   DocumentosVencendoService,
 } from './documentos-vencendo.service';
 import { PainelPessoasService } from './painel-pessoas.service';
+import { PanoramaPessoasService } from './panorama-pessoas.service';
 import { PessoasCadastroService } from './pessoas-cadastro.service';
 import { PessoasService } from './pessoas.service';
 import { VinculosService } from './vinculos.service';
@@ -36,6 +38,7 @@ const SEM_CACHE = () => Header('Cache-Control', 'no-store');
 
 // Fixas (GET sem id, POST buscar) antes das dinamicas (:id). Nenhuma rota fixa colide com ':id'.
 @RequerModulo('PESSOAS')
+@Papeis('ADMIN', 'ANALISTA')
 @Controller('pessoas')
 export class PessoasController {
   constructor(
@@ -43,6 +46,7 @@ export class PessoasController {
     private readonly cadastro: PessoasCadastroService,
     private readonly vinculos: VinculosService,
     private readonly painel: PainelPessoasService,
+    private readonly panoramaPessoas: PanoramaPessoasService,
     private readonly vencimentos: DocumentosVencendoService,
   ) {}
 
@@ -97,6 +101,23 @@ export class PessoasController {
     return this.vencimentos.listar(
       usuario.escritorioId,
       consulta.dias ?? DIAS_PADRAO_VENCENDO,
+    );
+  }
+
+  // Perfil 360 (P1): o detalhe do cadastro + blocos por vinculo num request so. A rota tem
+  // dois segmentos, nao colide com ':id'; vem antes por ordem de leitura, como as fixas.
+  @Get(':id/panorama')
+  @SEM_CACHE()
+  panorama(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() consulta: PanoramaQueryDto,
+  ) {
+    return this.panoramaPessoas.panorama(
+      usuario.escritorioId,
+      usuario.usuarioId,
+      id,
+      consulta.mes,
     );
   }
 

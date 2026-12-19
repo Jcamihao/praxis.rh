@@ -329,4 +329,34 @@ describe('TelaLembretes', () => {
     await assentar(fixture);
     expect(concluir).toHaveBeenCalledWith('l1');
   });
+
+  it('409 "veio de uma sugestao" troca o Apagar por Concluir no diálogo', async () => {
+    carregar.mockResolvedValue({ abertos: [lembrete({})], concluidos: [] });
+    apagar.mockRejectedValue({
+      status: 409,
+      mensagem: 'lembrete veio de uma sugestao: conclua em vez de apagar',
+    });
+    concluir.mockResolvedValue(lembrete({ situacao: 'CONCLUIDO' }));
+    const { botao, fixture, elemento } = await montar();
+    botao('Apagar lembrete')?.click();
+    fixture.detectChanges();
+    [...elemento.querySelectorAll('button')]
+      .filter((b) => b.textContent?.trim() === 'Apagar lembrete')
+      .pop()
+      ?.click();
+    await assentar(fixture);
+    fixture.detectChanges();
+    const dialogo = elemento.querySelector('[role="dialog"]');
+    expect(dialogo?.textContent).toContain(
+      'Esse lembrete veio de uma sugestão. Conclua em vez de apagar.',
+    );
+    expect(
+      [...(dialogo?.querySelectorAll('button') ?? [])].some(
+        (b) => b.textContent?.trim() === 'Apagar lembrete',
+      ),
+    ).toBe(false);
+    botao('Marcar como concluído')?.click();
+    await assentar(fixture);
+    expect(concluir).toHaveBeenCalledWith('l1');
+  });
 });
