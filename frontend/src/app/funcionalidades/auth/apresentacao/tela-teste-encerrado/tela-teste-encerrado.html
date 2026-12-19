@@ -1,0 +1,15 @@
+<main class="teste" aria-labelledby="titulo-teste">
+  <section class="cartao">
+    <h1 id="titulo-teste">{{ textos.titulo }}</h1>
+    <p>{{ textos.dados }}</p>
+    <p>{{ textos.contato }}</p>
+    <button
+      type="button"
+      class="acao"
+      [disabled]="saindo()"
+      (click)="sairDoSistema()"
+    >
+      Sair
+    </button>
+  </section>
+</main>

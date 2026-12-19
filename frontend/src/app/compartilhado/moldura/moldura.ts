@@ -18,6 +18,10 @@ import {
 import { Icone, type NomeIcone } from '../icone/icone';
 import { iniciais } from '../iniciais';
 import { SairUseCase } from '../../funcionalidades/auth/aplicacao/sair.use-case';
+import {
+  diasRestantesDoTeste,
+  textoDiasDoTeste,
+} from '../../funcionalidades/auth/dominio/teste';
 import { SessaoStore } from '../../funcionalidades/auth/aplicacao/sessao.store';
 import {
   PARAMETRO_AVISO,
@@ -125,6 +129,11 @@ export class Moldura {
   protected readonly nome = computed(() => this.sessao.perfil()?.nome ?? '');
   protected readonly iniciais = computed(() => iniciais(this.nome()));
   protected readonly email = computed(() => this.sessao.perfil()?.email ?? '');
+  /** Aviso do teste grátis: 0 (sem aviso) para conta sem testeAte ou com o prazo vencido. */
+  protected readonly diasDeTeste = computed(() =>
+    diasRestantesDoTeste(this.sessao.perfil()?.testeAte, new Date()),
+  );
+  protected readonly textoDiasDoTeste = textoDiasDoTeste;
   protected readonly papel = computed(() =>
     this.sessao.ehAdmin() ? 'Administrador' : 'Analista',
   );

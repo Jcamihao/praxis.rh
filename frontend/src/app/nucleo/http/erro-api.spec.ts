@@ -58,4 +58,18 @@ describe('paraErroApi', () => {
         'Sem conexão com o servidor. Confira a internet e tente de novo.',
     });
   });
+
+  it('codigo do corpo (ex.: TESTE_ENCERRADO) vai junto no ErroApi', () => {
+    const erro = new HttpErrorResponse({
+      status: 402,
+      statusText: 'Payment Required',
+      error: { codigo: 'TESTE_ENCERRADO', message: 'teste encerrado' },
+    });
+
+    expect(paraErroApi(erro)).toEqual({
+      status: 402,
+      mensagem: 'teste encerrado',
+      codigo: 'TESTE_ENCERRADO',
+    });
+  });
 });

@@ -5,6 +5,7 @@ import {
   AlterarUsuarioUseCase,
   CriarUsuarioUseCase,
   DesativarUsuarioUseCase,
+  ReativarUsuarioUseCase,
   ReenviarConviteUseCase,
 } from './usuarios.use-cases';
 
@@ -14,6 +15,7 @@ describe('casos de uso de usuários', () => {
     criar: vi.fn(),
     alterar: vi.fn(),
     reenviarConvite: vi.fn(),
+    reativar: vi.fn(),
   };
 
   beforeEach(() => {
@@ -58,6 +60,13 @@ describe('casos de uso de usuários', () => {
   it('reenviar convite devolve o estado do recibo', async () => {
     repositorio.reenviarConvite.mockResolvedValue({ estado: 'PENDENTE' });
     const recibo = await TestBed.inject(ReenviarConviteUseCase).executar('u3');
+    expect(recibo).toEqual({ estado: 'PENDENTE' });
+  });
+
+  it('reativar repassa o id e devolve o estado do recibo', async () => {
+    repositorio.reativar.mockResolvedValue({ estado: 'PENDENTE' });
+    const recibo = await TestBed.inject(ReativarUsuarioUseCase).executar('u4');
+    expect(repositorio.reativar).toHaveBeenCalledWith('u4');
     expect(recibo).toEqual({ estado: 'PENDENTE' });
   });
 });

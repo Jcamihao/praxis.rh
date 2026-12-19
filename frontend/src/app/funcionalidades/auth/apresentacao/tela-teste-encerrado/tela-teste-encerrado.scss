@@ -1,0 +1,55 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  background: var(--prax-preto);
+  color: var(--prax-branco);
+}
+
+.teste {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--prax-margem-pagina);
+  box-sizing: border-box;
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 560px;
+  width: 100%;
+
+  h1 {
+    margin: 0;
+    font: 900 clamp(32px, 5vw, 48px)/1.05 var(--prax-fonte-titulo);
+    letter-spacing: -0.04em;
+    text-wrap: pretty;
+  }
+
+  p {
+    margin: 0;
+    color: var(--prax-texto-2);
+    font-size: 18px;
+    line-height: 1.45;
+  }
+}
+
+.acao {
+  align-self: flex-start;
+  height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}

@@ -25,6 +25,7 @@ describe('TelaUsuarios', () => {
   const criar = vi.fn();
   const alterar = vi.fn<(id: string, alteracao: unknown) => Promise<void>>();
   const reenviarConvite = vi.fn<(id: string) => Promise<{ estado: string }>>();
+  const reativar = vi.fn<(id: string) => Promise<{ estado: string }>>();
 
   const assentar = async (fixture: ComponentFixture<TelaUsuarios>) => {
     await fixture.whenStable();
@@ -65,7 +66,7 @@ describe('TelaUsuarios', () => {
         provideRouter([]),
         {
           provide: RepositorioUsuarios,
-          useValue: { listar, criar, alterar, reenviarConvite },
+          useValue: { listar, criar, alterar, reenviarConvite, reativar },
         },
       ],
     });
@@ -231,4 +232,69 @@ describe('TelaUsuarios', () => {
     });
     expect(alterar).not.toHaveBeenCalled();
   });
+
+  const abrirReativacao = async (alvo: Partial<Usuario>) => {
+    listar.mockResolvedValue([usuario({ estado: 'DESATIVADO', ...alvo })]);
+    const fixture = await montar();
+    botao(fixture, 'Reativar Bia Souza')?.click();
+    fixture.detectChanges();
+    return fixture;
+  };
+
+  const dialogoReativar = (fixture: ComponentFixture<TelaUsuarios>) =>
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      'prax-dialogo-reativar-usuario',
+    ) as HTMLElement;
+
+  it('reativar só aparece para desativado e pede confirmação antes do servidor', async () => {
+    const fixture = await abrirReativacao({});
+    expect(reativar).not.toHaveBeenCalled();
+    expect(dialogoReativar(fixture).textContent).toContain(
+      'A pessoa recebe um convite novo por e-mail e define uma senha nova; a senha antiga não volta a valer.',
+    );
+  });
+
+  it('usuário ativo não tem a ação Reativar', async () => {
+    listar.mockResolvedValue([usuario({ estado: 'ATIVO' })]);
+    const fixture = await montar();
+    expect(botao(fixture, 'Reativar Bia Souza')).toBeUndefined();
+  });
+
+  it('confirmar reativa, mostra Convite enviado e recarrega a lista', async () => {
+    reativar.mockResolvedValue({ estado: 'PENDENTE' });
+    const fixture = await abrirReativacao({});
+    botao(fixture, 'Reativar', dialogoReativar(fixture))?.click();
+    await assentar(fixture);
+    expect(reativar).toHaveBeenCalledWith('outro');
+    expect(texto(fixture)).toContain('Convite enviado.');
+    expect(listar).toHaveBeenCalledTimes(2);
+  });
+
+  it('duplo clique em Reativar envia uma vez só', async () => {
+    reativar.mockReturnValue(new Promise(() => undefined));
+    const fixture = await abrirReativacao({});
+    const confirmar = botao(fixture, 'Reativar', dialogoReativar(fixture));
+    confirmar?.click();
+    confirmar?.click();
+    expect(reativar).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [409, 'Este usuário não está desativado.'],
+    [429, 'Muitos convites enviados. Tente mais tarde.'],
+    [
+      0,
+      'Não sabemos se a mudança foi salva. Confira a lista antes de tentar de novo.',
+    ],
+  ])(
+    'falha %s mostra o texto certo e não repete sozinho',
+    async (status, mensagem) => {
+      reativar.mockRejectedValue({ status, mensagem: '' });
+      const fixture = await abrirReativacao({});
+      botao(fixture, 'Reativar', dialogoReativar(fixture))?.click();
+      await assentar(fixture);
+      expect(reativar).toHaveBeenCalledTimes(1);
+      expect(dialogoReativar(fixture).textContent).toContain(mensagem);
+    },
+  );
 });

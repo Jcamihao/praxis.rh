@@ -70,6 +70,16 @@
           >
             Alterar
           </button>
+          @if (podeReativar(usuario)) {
+            <button
+              type="button"
+              class="contorno"
+              [attr.aria-label]="'Reativar ' + usuario.nome"
+              (click)="servico.abrirReativacao(usuario)"
+            >
+              Reativar
+            </button>
+          }
           @if (podeDesativar(usuario, servico.idLogado())) {
             <button
               type="button"
@@ -103,6 +113,15 @@
     [ocupado]="servico.ocupado()"
     [erro]="servico.erroDialogo()"
     (salvar)="servico.salvarEdicao(usuario, $event)"
+    (fechar)="servico.fecharDialogo()"
+  />
+}
+@if (servico.reativando(); as usuario) {
+  <prax-dialogo-reativar-usuario
+    [nome]="usuario.nome"
+    [ocupado]="servico.ocupado()"
+    [erro]="servico.erroDialogo()"
+    (confirmar)="servico.confirmarReativacao(usuario)"
     (fechar)="servico.fecharDialogo()"
   />
 }

@@ -90,6 +90,11 @@ export function podeDesativar(usuario: Usuario, idLogado: string): boolean {
   return usuario.estado !== 'DESATIVADO' && usuario.id !== idLogado;
 }
 
+/** Só desativado volta: o servidor responde 409 para qualquer outro estado. */
+export function podeReativar(usuario: Usuario): boolean {
+  return usuario.estado === 'DESATIVADO';
+}
+
 export function podeReenviarConvite(usuario: Usuario): boolean {
   return usuario.estado === 'PENDENTE';
 }

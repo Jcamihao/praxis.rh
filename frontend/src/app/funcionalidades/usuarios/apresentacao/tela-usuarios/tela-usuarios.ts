@@ -13,6 +13,7 @@ import {
   rotuloModulos,
   rotuloPapel,
   podeDesativar,
+  podeReativar,
   podeReenviarConvite,
   type Usuario,
 } from '../../dominio/usuario';
@@ -20,6 +21,7 @@ import { formatarExpiracao, tomDoEstado } from '../rotulos-usuarios';
 import { DialogoNovoUsuario } from './dialogo-novo-usuario/dialogo-novo-usuario';
 import { DialogoEditarUsuario } from './dialogo-editar-usuario/dialogo-editar-usuario';
 import { DialogoDesativarUsuario } from './dialogo-desativar-usuario/dialogo-desativar-usuario';
+import { DialogoReativarUsuario } from './dialogo-reativar-usuario/dialogo-reativar-usuario';
 import { TelaUsuariosService } from './tela-usuarios.service';
 
 /** Usuários do escritório (só ADMIN; a guarda de rota e o servidor seguram o resto). */
@@ -34,6 +36,7 @@ import { TelaUsuariosService } from './tela-usuarios.service';
     DialogoNovoUsuario,
     DialogoEditarUsuario,
     DialogoDesativarUsuario,
+    DialogoReativarUsuario,
   ],
   providers: [TelaUsuariosService],
   templateUrl: './tela-usuarios.html',
@@ -49,6 +52,7 @@ export class TelaUsuarios implements OnInit {
   protected readonly formatarExpiracao = formatarExpiracao;
   protected readonly podeDesativar = podeDesativar;
   protected readonly podeReenviarConvite = podeReenviarConvite;
+  protected readonly podeReativar = podeReativar;
 
   ngOnInit(): void {
     void this.servico.atualizar();

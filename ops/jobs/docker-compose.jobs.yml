@@ -1,0 +1,23 @@
+# Override do job de testes vencidos. Uso (so no cron, nunca no up -d normal):
+#   docker compose -f docker-compose.prod.yml -f docker-compose.jobs.yml --env-file .env.production --profile jobs run --rm jobs npm run --silent escritorio:testes-vencidos
+# Sem o profile "jobs" este servico nao sobe. O job usa o papel dono (como o migrate), porque a
+# policy teste_vencido_lookup so abre para ele. Nenhum segredo aqui: so referencias a variaveis do .env.production.
+# As variaveis opcionais usam a forma sem valor (repassa do .env.production; ausente = nao definida), porque a
+# forma ${VAR:-} entregaria string vazia e o codigo (operador ??) usaria '' em vez do padrao.
+services:
+  jobs:
+    profiles: ['jobs']
+    image: ${BACKEND_IMAGE:?obrigatoria}
+    command: ['npm', 'run', '--silent', 'escritorio:testes-vencidos']
+    restart: 'no'
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://praxis_rh_owner:${PRAXIS_OWNER_PASSWORD:?obrigatorio}@postgres:5432/praxis_rh
+      DATABASE_URL_OWNER: postgresql://praxis_rh_owner:${PRAXIS_OWNER_PASSWORD:?obrigatorio}@postgres:5432/praxis_rh
+      PRAXIS_RH_RESEND_API_KEY:
+      PRAXIS_RH_MENSAGERIA_DE:
+      PRAXIS_RH_URL_APP:
+      PRAXIS_RH_URL_PESQUISA_TESTE:
+    depends_on:
+      postgres:
+        condition: service_healthy

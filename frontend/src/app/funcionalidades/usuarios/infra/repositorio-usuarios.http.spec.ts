@@ -69,4 +69,12 @@ describe('RepositorioUsuariosHttp', () => {
     req.flush({ estado: 'PENDENTE' }, { status: 202, statusText: 'Accepted' });
     expect(await pedido).toEqual({ estado: 'PENDENTE' });
   });
+
+  it('reativa com POST em /usuarios/:id/reativar', async () => {
+    const pedido = repositorio.reativar('u1');
+    const req = http.expectOne('/usuarios/u1/reativar');
+    expect(req.request.method).toBe('POST');
+    req.flush({ estado: 'PENDENTE' }, { status: 202, statusText: 'Accepted' });
+    expect(await pedido).toEqual({ estado: 'PENDENTE' });
+  });
 });
