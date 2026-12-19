@@ -52,6 +52,43 @@ describe('AuthService', () => {
     );
   });
 
+  it('eu() devolve testeAte em ISO quando o escritorio tem teste, e null quando nao tem', async () => {
+    const perfil = (testeAte: Date | null) =>
+      ({
+        id: 'u1',
+        nome: 'Ana',
+        email: 'ana@x.test',
+        papel: 'ADMIN',
+        escritorio: { id: 'e1', nome: 'Escritorio', testeAte },
+      }) as const;
+    const teste = new Date('2027-01-15T12:00:00.000Z');
+    for (const [testeAte, esperado] of [
+      [teste, teste.toISOString()],
+      [null, null],
+    ] as const) {
+      const findFirst = jest.fn().mockResolvedValue(perfil(testeAte));
+      const run = jest.fn((_e: string, fn: (tx: unknown) => unknown) =>
+        fn({ usuario: { findFirst } }),
+      );
+      const modulos = { ativosDoUsuario: jest.fn().mockResolvedValue([]) };
+      const service = new AuthService(
+        { run } as never,
+        undefined as never,
+        undefined as never,
+        undefined as never,
+        modulos as never,
+      );
+      const eu = await service.eu({
+        usuarioId: 'u1',
+        escritorioId: 'e1',
+        papel: 'ADMIN',
+        sessaoId: 's1',
+      });
+      expect(eu.testeAte).toBe(esperado);
+      expect(eu.escritorio).toEqual({ id: 'e1', nome: 'Escritorio' });
+    }
+  });
+
   it('eu() filtra por id E escritorioId do token (alem do RLS)', async () => {
     const { service, findFirst } = montar();
     await expect(

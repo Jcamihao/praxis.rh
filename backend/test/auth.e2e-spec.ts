@@ -3,7 +3,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcrypt';
 import request from 'supertest';
-import { apagarEscritorios } from './acesso-owner';
+import { apagarEscritorios, comoOwner } from './acesso-owner';
 import {
   criarApp,
   criarEscritorio,
@@ -171,7 +171,39 @@ describe('guards de acesso', () => {
       papel: 'ADMIN',
       escritorio: { id: escritorioA, nome: `A-${sufixo}` },
       modulos: [],
+      testeAte: null,
     });
+  });
+
+  it('GET /auth/eu com teste ativo: testeAte em ISO; sem teste: null', async () => {
+    const teste = new Date('2027-01-15T12:00:00.000Z');
+    await comoOwner(
+      (tx) =>
+        tx.escritorio.update({
+          where: { id: escritorioA },
+          data: { testeAte: teste },
+        }),
+      escritorioA,
+    );
+    try {
+      const res = await login(app, emailAna).expect(200);
+      const eu = await request(app.getHttpServer())
+        .get('/auth/eu')
+        .set('Cookie', cookieDe(res))
+        .expect(200);
+      expect((eu.body as { testeAte: unknown }).testeAte).toBe(
+        teste.toISOString(),
+      );
+    } finally {
+      await comoOwner(
+        (tx) =>
+          tx.escritorio.update({
+            where: { id: escritorioA },
+            data: { testeAte: null },
+          }),
+        escritorioA,
+      );
+    }
   });
 
   it('sem cookie: 401', async () => {

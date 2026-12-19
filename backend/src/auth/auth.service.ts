@@ -120,17 +120,23 @@ export class AuthService implements OnModuleInit {
             nome: true,
             email: true,
             papel: true,
-            escritorio: { select: { id: true, nome: true } },
+            escritorio: { select: { id: true, nome: true, testeAte: true } },
           },
         });
         if (!usuario) return null;
+        const { escritorio, ...dados } = usuario;
         // Modulos efetivos do usuario (contratados do escritorio e restricao do usuario), para o menu.
         const modulos = await this.modulos.ativosDoUsuario(tx, {
           escritorioId,
           usuarioId: usuario.id,
           papel: usuario.papel,
         });
-        return { ...usuario, modulos };
+        return {
+          ...dados,
+          escritorio: { id: escritorio.id, nome: escritorio.nome },
+          modulos,
+          testeAte: escritorio.testeAte?.toISOString() ?? null,
+        };
       },
       { usuarioId },
     );
