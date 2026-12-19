@@ -273,13 +273,15 @@ describe('sugestao a partir de documento vencendo', () => {
       dia(13),
     );
     // Cada leitura le "nada existe" antes de qualquer gravacao: a corrida do INSERT acontece de verdade.
+    // Atraso curto de proposito: a funcao roda uma vez por origem de pendencia (cerca de 18), e um
+    // atraso grande estoura o tempo de 5 s da transacao do Prisma (falha de teste, nao de producao).
     const repo = app.get(PendenciasRegraRepositorio);
     const original = repo.existentesDaOrigem.bind(repo);
     const spy = jest
       .spyOn(repo, 'existentesDaOrigem')
       .mockImplementation(async (...args) => {
         const lidas = await original(...args);
-        await new Promise((r) => setTimeout(r, 300));
+        await new Promise((r) => setTimeout(r, 30));
         return lidas;
       });
     let rs: request.Response[];
