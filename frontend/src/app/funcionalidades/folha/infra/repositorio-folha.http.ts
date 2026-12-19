@@ -6,7 +6,9 @@ import type { Holerite } from '../dominio/holerite';
 import type { ResumoConsolidacao } from '../dominio/consolidacao';
 import type {
   Competencia,
+  DescontoFolha,
   NovoAdiantamento,
+  NovoDesconto,
   LinhasDaCompetencia,
   ResultadoCalculo,
 } from '../dominio/folha';
@@ -94,6 +96,29 @@ export class RepositorioFolhaHttp extends RepositorioFolha {
         `/folha/competencias/${competenciaId}/adiantamentos`,
         adiantamento,
       ),
+    );
+  }
+
+  listarDescontos(competenciaId: string): Promise<DescontoFolha[]> {
+    const params = new HttpParams().set('competenciaId', competenciaId);
+    return firstValueFrom(
+      this.http.get<DescontoFolha[]>('/folha/descontos', { params }),
+    );
+  }
+
+  proporDesconto(desconto: NovoDesconto): Promise<unknown> {
+    return firstValueFrom(this.http.post('/folha/descontos', desconto));
+  }
+
+  aprovarDesconto(descontoId: string): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(`/folha/descontos/${descontoId}/aprovar`, {}),
+    );
+  }
+
+  cancelarDesconto(descontoId: string): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(`/folha/descontos/${descontoId}/cancelar`, {}),
     );
   }
 

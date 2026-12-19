@@ -2,7 +2,9 @@ import type { Holerite } from '../dominio/holerite';
 import type { ResumoConsolidacao } from '../dominio/consolidacao';
 import type {
   Competencia,
+  DescontoFolha,
   NovoAdiantamento,
+  NovoDesconto,
   LinhasDaCompetencia,
   ResultadoCalculo,
 } from '../dominio/folha';
@@ -29,4 +31,8 @@ export abstract class RepositorioFolha {
     competenciaId: string,
     adiantamento: NovoAdiantamento,
   ): Promise<unknown>;
+  abstract listarDescontos(competenciaId: string): Promise<DescontoFolha[]>;
+  abstract proporDesconto(desconto: NovoDesconto): Promise<unknown>;
+  abstract aprovarDesconto(descontoId: string): Promise<unknown>;
+  abstract cancelarDesconto(descontoId: string): Promise<unknown>;
 }

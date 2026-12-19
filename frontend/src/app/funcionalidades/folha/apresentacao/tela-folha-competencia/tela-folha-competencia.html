@@ -361,6 +361,69 @@
       </div>
     </section>
   }
+  <section class="passo" aria-labelledby="passo-descontos">
+    <header class="titulo">
+      <h2 id="passo-descontos">Descontos</h2>
+    </header>
+    <div class="corpo">
+      <div class="nota">
+        <prax-icone nome="info" /><span>{{ aviso }}</span>
+      </div>
+      @if (servico.podeAdiantar()) {
+        <button
+          type="button"
+          class="secundario"
+          (click)="servico.abrirModal('desconto')"
+        >
+          Propor desconto
+        </button>
+      }
+      @if (servico.descontos().length) {
+        <ul class="lista-descontos">
+          @for (desconto of servico.descontos(); track desconto.id) {
+            <li>
+              <span>
+                {{ rotuloTipo(desconto.tipo)
+                }}{{ desconto.descricao ? ' · ' + desconto.descricao : '' }}
+              </span>
+              <span>{{ reais(desconto.valorCentavos) }}</span>
+              <span>{{ rotuloSituacao(desconto.situacao) }}</span>
+              @if (
+                servico.ehAdmin() &&
+                servico.podeAdiantar() &&
+                desconto.situacao === 'PROPOSTO'
+              ) {
+                <button
+                  type="button"
+                  class="secundario"
+                  [disabled]="servico.ocupado() !== null"
+                  (click)="servico.aprovarDescontoAgora(desconto.id)"
+                >
+                  Aprovar
+                </button>
+              }
+              @if (
+                servico.ehAdmin() &&
+                servico.podeAdiantar() &&
+                desconto.situacao !== 'CANCELADO'
+              ) {
+                <button
+                  type="button"
+                  class="secundario"
+                  [disabled]="servico.ocupado() !== null"
+                  (click)="servico.cancelarDescontoAgora(desconto.id)"
+                >
+                  Cancelar
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>Nenhum desconto nesta competência.</p>
+      }
+    </div>
+  </section>
 </div>
 
 @switch (servico.modal()) {
@@ -387,6 +450,15 @@
       [erro]="servico.erroModal()"
       [lancando]="servico.ocupado() === 'adiantamento'"
       (lancar)="servico.lancarAdiantamentoAgora($event)"
+      (fechar)="servico.fecharModal()"
+    />
+  }
+  @case ('desconto') {
+    <prax-dialogo-desconto
+      [pessoas]="servico.pessoas()"
+      [erro]="servico.erroModal()"
+      [enviando]="servico.ocupado() === 'desconto'"
+      (propor)="servico.proporDescontoAgora($event)"
       (fechar)="servico.fecharModal()"
     />
   }

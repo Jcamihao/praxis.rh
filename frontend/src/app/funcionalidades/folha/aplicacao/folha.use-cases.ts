@@ -3,7 +3,9 @@ import type { Holerite } from '../dominio/holerite';
 import type { ResumoConsolidacao } from '../dominio/consolidacao';
 import type {
   Competencia,
+  DescontoFolha,
   NovoAdiantamento,
+  NovoDesconto,
   ResultadoCalculo,
 } from '../dominio/folha';
 import { RepositorioFolha } from './repositorio-folha';
@@ -120,5 +122,41 @@ export class LancarAdiantamentoUseCase {
     adiantamento: NovoAdiantamento,
   ): Promise<unknown> {
     return this.repositorio.lancarAdiantamento(competenciaId, adiantamento);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class ListarDescontosUseCase {
+  private readonly repositorio = inject(RepositorioFolha);
+
+  executar(competenciaId: string): Promise<DescontoFolha[]> {
+    return this.repositorio.listarDescontos(competenciaId);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class ProporDescontoUseCase {
+  private readonly repositorio = inject(RepositorioFolha);
+
+  executar(desconto: NovoDesconto): Promise<unknown> {
+    return this.repositorio.proporDesconto(desconto);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class AprovarDescontoUseCase {
+  private readonly repositorio = inject(RepositorioFolha);
+
+  executar(descontoId: string): Promise<unknown> {
+    return this.repositorio.aprovarDesconto(descontoId);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class CancelarDescontoUseCase {
+  private readonly repositorio = inject(RepositorioFolha);
+
+  executar(descontoId: string): Promise<unknown> {
+    return this.repositorio.cancelarDesconto(descontoId);
   }
 }
