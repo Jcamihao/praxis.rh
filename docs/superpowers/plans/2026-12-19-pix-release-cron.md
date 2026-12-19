@@ -111,3 +111,27 @@ Envio real pelo Resend; cron na VPS (não existe); fuso do servidor; `npm` dentr
 
 ## Decisão que falta do dono
 Aprovar a mudança da regra "sem dinheiro" para permitir a chave PIX só como dado informativo cifrado (Parte A), com a lista fechada de arquivos descrita em A.3.
+
+---
+
+## Resultado dos portões do release (rodados em 2026-12-19, por mim, um fuso: America/Sao_Paulo)
+
+**Verificado**
+- `git fetch origin`: a `develop` local está 21+ commits à frente do remoto e não está atrás.
+- `tsc -p tsconfig.build.json`, ESLint (por pasta, porque o repositório inteiro estoura 1 GB de heap) e `prettier --check` do `backend`: limpos depois de corrigir **só formatação** em 5 arquivos do Ponto e do teste do candidato (merge `5ed9fb5`).
+- Unit completo, por pasta, `--runInBand`: 233 suítes, 3.792 testes verdes; o `inicio.service.spec` (18 testes) estava vermelho desde a fatia 3b por mock desatualizado e foi corrigido (18 verdes).
+- e2e completo, um arquivo por vez, Postgres descartável: 101 de 105 suítes verdes (1.666 testes) na primeira passada. Dos 4 vermelhos, **3 eram teste desatualizado e foram corrigidos e rodados de novo, verdes** (`folha-sem-dinheiro` ganhou a tabela `FolhaCandidato` na lista auditada de 12; `mensageria` assunto e texto atuais; `pendencias-regra` "cinco leituras concorrentes": o atraso de 300 ms por origem estourava a transação de 5 s, não era defeito de produção). Merge `19bf7f8`. O quarto, `armazenamento-minio`, **não rodou** (precisa de MinIO).
+- **Ensaio das 18 migrations sobre dado do v0.5.6:** banco novo com o esquema e as 58 migrations do tag v0.5.6, 2 contas, 4 usuários (1 inativo) e 12 módulos semeados; as 18 migrations aplicaram em **2 s**, sem erro. Com o backend novo: ADMIN e ANALISTA antigos entram; `/auth/eu` devolve os 6 módulos e `testeAte: null`; o ANALISTA vê o Início, recebe 403 em `/usuarios` e vê a lista de responsáveis; o ADMIN da outra conta só vê a própria conta (RLS). Teste temporário, apagado.
+- **Imagem Docker do backend** construída e iniciada contra o banco migrado: `/saude` 200; `/usuarios`, `/usuarios/responsaveis` e `/auth/eu` sem login = 401. O comando do cron roda na imagem: `npm run escritorio:testes-vencidos` imprime `vencidas=0 avisadas=0 falhas=0 sem destinatario=0`.
+- Contêineres de teste removidos; portas 6044 a 6047 sem listener.
+
+**Achados que mudam o release**
+1. **Memória do build:** `nest build` morre (OOM, código 134) com 1 GB; passou com 2 GB. Conferir a memória livre da VPS antes de construir a imagem lá.
+2. **Variável obrigatória:** o backend não sobe sem `PRAXIS_RH_ORIGENS` (já existia no v0.5.6; só conferir que está no `.env.production`).
+3. **Usuário com `ativo=false` vira PENDENTE:** no v0.5.6 não havia desativação, então todo `ativo=false` antigo aparece como PENDENTE na lista (sem convite vigente; o ADMIN pode reenviar). Antes do deploy, contar na produção: `SELECT count(*) FROM "Usuario" WHERE NOT ativo`. Se for 0, não há efeito.
+4. **Cron:** usar `npm run --silent escritorio:testes-vencidos` para o log não receber o aviso de versão do npm.
+5. **`npm audit --omit=dev`: 8 achados (7 altos, 1 moderado), todos transitivos:** `prisma` CLI (`deepmerge-ts`, `effect`, só no deploy de migration, sem entrada de usuário), `minio` (`query-string` → `decode-uri-component`) e `stream-json`. A correção exige `--force` (Prisma 7, outra versão do minio): mudança grande, fora deste release. **Decisão do dono:** aceitar e registrar, ou abrir uma tarefa própria.
+
+**NÃO verificado**
+- `armazenamento-minio` (sem MinIO); o ensaio usou dado semeado, **não o backup real da produção** (não acessei a VPS); o front v0.5.9 contra o backend novo no navegador; envio real pelo Resend; fusos além de America/Sao_Paulo; repetição 15/30 dos testes intermitentes (`usuarios.e2e`); cron na VPS; `npm` com a rede da VPS.
+
