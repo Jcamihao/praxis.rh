@@ -295,6 +295,54 @@ describe('Moldura', () => {
     );
   });
 
+  describe('faixa de assinatura', () => {
+    it('administrador vê o aviso de fatura com Pagar', () => {
+      const painel = montar({
+        ...base,
+        papel: 'ADMIN',
+        acesso: {
+          situacao: 'AVISO',
+          diasDeAtraso: 0,
+          urlPagamento: 'https://pagamento.exemplo/f',
+        },
+      }).nativeElement as HTMLElement;
+
+      const faixa = painel.querySelector('.faixa-acesso') as HTMLElement;
+      expect(faixa.textContent).toContain(
+        'Fatura em atraso. Em 2 dias a conta vira somente leitura.',
+      );
+      expect(faixa.getAttribute('role')).toBe('status');
+      expect(faixa.querySelector('a.pagar')?.getAttribute('href')).toBe(
+        'https://pagamento.exemplo/f',
+      );
+    });
+
+    it('analista vê o texto de administrador e não vê Pagar', () => {
+      const painel = montar({
+        ...base,
+        acesso: {
+          situacao: 'SOMENTE_LEITURA',
+          diasDeAtraso: 2,
+          urlPagamento: 'https://pagamento.exemplo/f',
+        },
+      }).nativeElement as HTMLElement;
+
+      const faixa = painel.querySelector('.faixa-acesso') as HTMLElement;
+      expect(faixa.textContent).toContain('Fale com o administrador da conta.');
+      expect(faixa.getAttribute('role')).toBe('alert');
+      expect(faixa.querySelector('a.pagar')).toBeNull();
+    });
+
+    it('conta liberada não mostra faixa', () => {
+      const painel = montar({
+        ...base,
+        acesso: { situacao: 'LIBERADO', diasDeAtraso: 0, urlPagamento: null },
+      }).nativeElement as HTMLElement;
+
+      expect(painel.querySelector('.faixa-acesso')).toBeNull();
+    });
+  });
+
   it('sair chama o servidor, limpa a sessão e vai ao login', async () => {
     const fixture = montar(base);
     const painel = fixture.nativeElement as HTMLElement;

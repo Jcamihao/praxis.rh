@@ -72,4 +72,21 @@ describe('paraErroApi', () => {
       codigo: 'TESTE_ENCERRADO',
     });
   });
+
+  it('402 SOMENTE_LEITURA usa a mensagem de somente leitura, sem redirecionar', () => {
+    const erro = new HttpErrorResponse({
+      status: 402,
+      error: {
+        codigo: 'ASSINATURA_SOMENTE_LEITURA',
+        message: 'texto do servidor',
+      },
+    });
+
+    expect(paraErroApi(erro)).toEqual({
+      status: 402,
+      mensagem:
+        'Sua conta está somente para leitura por atraso no pagamento. Regularize para voltar a salvar.',
+      codigo: 'ASSINATURA_SOMENTE_LEITURA',
+    });
+  });
 });

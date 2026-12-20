@@ -11,6 +11,7 @@ import { interceptorCsrf } from './nucleo/http/interceptor-csrf';
 import { interceptorErro } from './nucleo/http/interceptor-erro';
 import { interceptoSessao } from './nucleo/http/interceptor-sessao';
 import { interceptorTesteEncerrado } from './nucleo/http/interceptor-teste-encerrado';
+import { interceptorAssinatura } from './nucleo/http/interceptor-assinatura';
 import { RepositorioAdmissoes } from './funcionalidades/admissoes/aplicacao/repositorio-admissoes';
 import { RepositorioPessoas } from './funcionalidades/admissoes/aplicacao/repositorio-pessoas';
 import { RepositorioAdmissoesHttp } from './funcionalidades/admissoes/infra/repositorio-admissoes.http';
@@ -75,6 +76,7 @@ export const appConfig: ApplicationConfig = {
       withInterceptors([
         interceptorErro,
         interceptorTesteEncerrado,
+        interceptorAssinatura,
         interceptoSessao,
         interceptorCsrf,
         interceptorApi,

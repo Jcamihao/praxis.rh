@@ -1,0 +1,22 @@
+<main class="suspensa" aria-labelledby="titulo-suspensa">
+  <section class="cartao">
+    <h1 id="titulo-suspensa">{{ textos.titulo }}</h1>
+    <p>{{ textos.texto }}</p>
+    <p>{{ contato }}</p>
+    <div class="acoes">
+      @if (urlPagamento; as url) {
+        <a class="acao" [href]="url" target="_blank" rel="noopener noreferrer">
+          {{ textosAcao.pagar }}
+        </a>
+      }
+      <button
+        type="button"
+        class="acao secundaria"
+        [disabled]="saindo()"
+        (click)="sairDoSistema()"
+      >
+        {{ textosAcao.sair }}
+      </button>
+    </div>
+  </section>
+</main>

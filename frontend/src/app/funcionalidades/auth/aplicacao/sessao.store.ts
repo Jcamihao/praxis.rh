@@ -1,4 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
+import { acessoDo } from '../dominio/assinatura';
 import type { Perfil } from '../dominio/perfil';
 
 @Injectable({ providedIn: 'root' })
@@ -8,6 +9,7 @@ export class SessaoStore {
   readonly perfil = this.perfilAtual.asReadonly();
   readonly autenticado = computed(() => this.perfilAtual() !== null);
   readonly ehAdmin = computed(() => this.perfilAtual()?.papel === 'ADMIN');
+  readonly acesso = computed(() => acessoDo(this.perfilAtual()));
 
   temModulo(nome: string): boolean {
     return this.perfilAtual()?.modulos.includes(nome) ?? false;

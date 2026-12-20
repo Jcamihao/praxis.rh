@@ -319,6 +319,16 @@
   </div>
 </header>
 <main class="conteudo">
+  @if (faixaAcesso(); as faixa) {
+    <p class="faixa-acesso" [attr.role]="faixa.alerta ? 'alert' : 'status'">
+      <span>{{ faixa.texto }}</span>
+      @if (faixa.urlPagamento; as url) {
+        <a class="pagar" [href]="url" target="_blank" rel="noopener noreferrer"
+          >Pagar</a
+        >
+      }
+    </p>
+  }
   @if (avisoAcesso(); as texto) {
     <p class="aviso-acesso" role="status">{{ texto }}</p>
   }

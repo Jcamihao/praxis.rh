@@ -23,6 +23,7 @@ import {
   textoDiasDoTeste,
 } from '../../funcionalidades/auth/dominio/teste';
 import { SessaoStore } from '../../funcionalidades/auth/aplicacao/sessao.store';
+import { faixaDeAcesso } from '../../funcionalidades/auth/apresentacao/faixa-acesso';
 import {
   PARAMETRO_AVISO,
   TEXTO_AVISO_ACESSO,
@@ -155,6 +156,10 @@ export class Moldura {
     diasRestantesDoTeste(this.sessao.perfil()?.testeAte, new Date()),
   );
   protected readonly textoDiasDoTeste = textoDiasDoTeste;
+  /** Faixa de assinatura: null quando a conta está liberada ou bloqueada. */
+  protected readonly faixaAcesso = computed(() =>
+    faixaDeAcesso(this.sessao.acesso(), this.sessao.ehAdmin()),
+  );
   protected readonly papel = computed(() =>
     this.sessao.ehAdmin() ? 'Administrador' : 'Analista',
   );

@@ -118,6 +118,14 @@ export const routes: Routes = [
         (modulo) => modulo.TelaTesteEncerrado,
       ),
   },
+  // Fora da moldura: conta atrasada ou cancelada (402). O código e o link de pagamento vêm no estado.
+  {
+    path: 'assinatura-suspensa',
+    loadComponent: () =>
+      import('./funcionalidades/auth/apresentacao/tela-assinatura-suspensa/tela-assinatura-suspensa').then(
+        (modulo) => modulo.TelaAssinaturaSuspensa,
+      ),
+  },
   // Fora da moldura e sem sessão: o candidato não tem login.
   {
     path: 'admissao/:token',
