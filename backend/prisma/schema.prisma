@@ -69,6 +69,9 @@ model Escritorio {
   pontoExcecoes             ConfigPontoExcecao[]
   obrigacoesCalendario      ObrigacaoCalendario[]
   indicadoresMes            IndicadorMes[]
+  assinatura                Assinatura?
+  faturas                   Fatura[]
+  eventosPagamento          EventoPagamento[]
 }
 
 model Usuario {
@@ -1419,4 +1422,55 @@ model DesligamentoProcesso {
   // Espelho da PK na ordem da relacao 1:1 com Vinculo (o Prisma exige unique na ordem dos
   // fields; no banco he o mesmo conjunto de colunas, a PK ja garante unicidade).
   @@unique([vinculoId, escritorioId])
+}
+
+// Cobranca: uma assinatura por escritorio. Escrita so pelo dono (CLI/job); o app le.
+model Assinatura {
+  id                String      @id @default(uuid())
+  escritorioId      String      @unique
+  escritorio        Escritorio  @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  plano             String
+  situacao          String
+  periodoAte        DateTime?   @db.Date
+  gatewayClienteRef String?
+  canceladaEm       DateTime?
+  criadoEm          DateTime    @default(now())
+  faturas           Fatura[]
+
+  @@unique([id, escritorioId])
+}
+
+// Fatura mensal. O app so muda situacao e pagaEm; criacao e do dono/job.
+model Fatura {
+  id            String            @id @default(uuid())
+  assinaturaId  String
+  escritorioId  String
+  assinatura    Assinatura        @relation(fields: [assinaturaId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  escritorio    Escritorio        @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  competencia   DateTime          @db.Date
+  valorCentavos Int
+  vencimentoEm  DateTime          @db.Date
+  situacao      String            @default("ABERTA")
+  gatewayRef    String?           @unique
+  urlPagamento  String?
+  pagaEm        DateTime?
+  criadoEm      DateTime          @default(now())
+  eventos       EventoPagamento[]
+
+  @@unique([assinaturaId, competencia])
+}
+
+// Evento recebido do gateway. So o contexto do webhook/job le ou grava (GUC app.contexto_pagamento).
+// Guarda o hash do corpo, nunca o corpo.
+model EventoPagamento {
+  id              String      @id @default(uuid())
+  eventoExternoId String      @unique
+  tipo            String?
+  escritorioId    String?
+  escritorio      Escritorio? @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  faturaId        String?
+  fatura          Fatura?     @relation(fields: [faturaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  corpoHash       String
+  recebidoEm      DateTime    @default(now())
+  processadoEm    DateTime?
 }
