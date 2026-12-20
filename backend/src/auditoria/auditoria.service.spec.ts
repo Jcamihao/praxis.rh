@@ -90,6 +90,8 @@ describe('listas de auditoria', () => {
       'ConviteUsuario',
       'DesligamentoProcesso',
       'DescontoFolha',
+      'Assinatura',
+      'Fatura',
     ]);
   });
 });
