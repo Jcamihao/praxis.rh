@@ -6,6 +6,7 @@ export class ErroDeRegraFatura extends Error {}
 export const VALOR_MAXIMO_CENTAVOS = 2147483647;
 const PLANO_MAXIMO = 60;
 const MOTIVO_MAXIMO = 200;
+const URL_MAXIMO = 2048;
 const PADRAO_COMPETENCIA = /^\d{4}-(0[1-9]|1[0-2])$/;
 const PADRAO_DIA_CIVIL = /^\d{4}-\d{2}-\d{2}$/;
 const PADRAO_INTEIRO = /^\d+$/;
@@ -63,7 +64,7 @@ export function validarUrlHttps(texto: string): string {
   } catch {
     throw new ErroDeRegraFatura('url-pagamento invalida: use https://');
   }
-  if (url.protocol !== 'https:') {
+  if (url.protocol !== 'https:' || texto.length > URL_MAXIMO) {
     throw new ErroDeRegraFatura('url-pagamento invalida: use https://');
   }
   return texto;

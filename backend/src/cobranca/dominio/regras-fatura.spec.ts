@@ -46,6 +46,12 @@ describe('validarUrlHttps', () => {
     );
   });
 
+  it('recusa url com mais de 2048 caracteres', () => {
+    expect(() => validarUrlHttps('https://a.test/' + 'x'.repeat(2048))).toThrow(
+      ErroDeRegraFatura,
+    );
+  });
+
   it.each(['http://pagamento.test/x', 'pagamento.test', 'javascript:1'])(
     'recusa %p',
     (texto) => {

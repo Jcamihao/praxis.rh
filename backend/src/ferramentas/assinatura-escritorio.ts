@@ -446,6 +446,16 @@ export async function executar(
   const prisma = cliente ?? clienteDoOwner(env);
   try {
     return await prisma.$transaction((tx) => despachar(tx, comando, agora));
+  } catch (erro) {
+    if (
+      erro instanceof Prisma.PrismaClientKnownRequestError &&
+      erro.code === 'P2002'
+    ) {
+      throw new ErroDeEstado(
+        'ja existe (outra execucao venceu): nada foi alterado',
+      );
+    }
+    throw erro;
   } finally {
     await prisma.$disconnect();
   }

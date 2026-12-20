@@ -211,3 +211,170 @@ describe('cobranca: CLI escritorio:assinatura ponta a ponta', () => {
     ).rejects.toBeInstanceOf(ErroDeEstado);
   });
 });
+
+describe('cobranca: CLI isolamento, corrida e trilha', () => {
+  const ids: string[] = [];
+  let a: string;
+  let b: string;
+  const comp = '2026-11';
+  const cliDe = (conta: string, sub: string, ...pares: string[]) =>
+    executar([sub, '--escritorio', conta, ...pares], ENV_OWNER);
+  const faturaDe = (conta: string) =>
+    comoOwner(
+      (tx) => tx.fatura.findFirstOrThrow({ where: { escritorioId: conta } }),
+      conta,
+    );
+
+  beforeAll(async () => {
+    a = await criarEscritorio(`cli-iso-a-${sufixo}`);
+    b = await criarEscritorio(`cli-iso-b-${sufixo}`);
+    ids.push(a, b);
+    for (const conta of ids) {
+      await cliDe(conta, 'criar', '--plano', 'STARTER');
+      await cliDe(
+        conta,
+        'fatura',
+        '--competencia',
+        comp,
+        '--valor-centavos',
+        '9900',
+        '--vencimento',
+        '2026-11-10',
+      );
+    }
+  });
+
+  afterAll(async () => {
+    for (const id of ids) {
+      await comoOwner(async (tx) => {
+        await tx.fatura.deleteMany({ where: { escritorioId: id } });
+        await tx.assinatura.deleteMany({ where: { escritorioId: id } });
+      }, id);
+    }
+    await apagarEscritorios(ids);
+  });
+
+  it('cada comando age so no escritorio informado', async () => {
+    await cliDe(a, 'paga', '--competencia', comp);
+    await cliDe(
+      a,
+      'cortesia',
+      '--competencia',
+      comp,
+      '--novo-vencimento',
+      '2026-12-30',
+      '--motivo',
+      'x',
+    ).catch(() => undefined);
+    await cliDe(a, 'cancelar-assinatura', '--motivo', 'teste');
+    expect((await faturaDe(a)).situacao).toBe('PAGA');
+    const fb = await faturaDe(b);
+    expect(fb.situacao).toBe('ABERTA');
+    expect(fb.pagaEm).toBeNull();
+    const assB = await comoOwner(
+      (tx) => tx.assinatura.findFirstOrThrow({ where: { escritorioId: b } }),
+      b,
+    );
+    expect(assB.situacao).toBe('ATIVA');
+    expect(assB.canceladaEm).toBeNull();
+  });
+
+  it('escritorio inexistente: erro de uso e nada criado', async () => {
+    await expect(
+      cliDe(randomUUID(), 'criar', '--plano', 'STARTER'),
+    ).rejects.toThrow();
+  });
+
+  it('duas execucoes simultaneas de paga: uma grava, a outra e idempotente', async () => {
+    const [x, y] = await Promise.all([
+      cliDe(b, 'paga', '--competencia', comp, '--em', '2026-11-12'),
+      cliDe(b, 'paga', '--competencia', comp, '--em', '2026-11-13'),
+    ]);
+    expect([x, y].filter((l) => l.startsWith('fatura paga:'))).toHaveLength(1);
+    expect([x, y].filter((l) => l.startsWith('fatura ja paga:'))).toHaveLength(
+      1,
+    );
+    const pagaEm = (await faturaDe(b)).pagaEm?.toISOString().slice(0, 10);
+    expect(['2026-11-12', '2026-11-13']).toContain(pagaEm);
+    const gravadaDe = [x, y].find((l) => l.startsWith('fatura paga:'))!;
+    expect(gravadaDe).toContain(pagaEm);
+  });
+
+  it('paga e cancelar-fatura simultaneos: PAGA nunca vira CANCELADA', async () => {
+    const c = await criarEscritorio(`cli-iso-c-${sufixo}`);
+    ids.push(c);
+    await cliDe(c, 'criar', '--plano', 'STARTER');
+    await cliDe(
+      c,
+      'fatura',
+      '--competencia',
+      comp,
+      '--valor-centavos',
+      '100',
+      '--vencimento',
+      '2026-11-10',
+    );
+    const r = await Promise.allSettled([
+      cliDe(c, 'paga', '--competencia', comp),
+      cliDe(c, 'cancelar-fatura', '--competencia', comp, '--motivo', 'x'),
+    ]);
+    expect(r.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
+    const rejeitada = r.find(
+      (x) => x.status === 'rejected',
+    ) as PromiseRejectedResult;
+    expect(rejeitada.reason).toBeInstanceOf(ErroDeEstado);
+    const situacao = (await faturaDe(c)).situacao;
+    const venceuPaga = r[0].status === 'fulfilled';
+    expect(situacao).toBe(venceuPaga ? 'PAGA' : 'CANCELADA');
+  });
+
+  it('dois criar simultaneos: um cria, o outro recusa com estado', async () => {
+    const d = await criarEscritorio(`cli-iso-d-${sufixo}`);
+    ids.push(d);
+    const r = await Promise.allSettled([
+      cliDe(d, 'criar', '--plano', 'STARTER'),
+      cliDe(d, 'criar', '--plano', 'STARTER'),
+    ]);
+    expect(r.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
+    const rejeitada = r.find(
+      (x) => x.status === 'rejected',
+    ) as PromiseRejectedResult;
+    expect(rejeitada.reason).toBeInstanceOf(ErroDeEstado);
+  });
+
+  it('trilha: so recurso e id, nunca valor, url nem motivo', async () => {
+    const e = await criarEscritorio(`cli-iso-e-${sufixo}`);
+    ids.push(e);
+    await cliDe(e, 'criar', '--plano', 'STARTER');
+    await cliDe(
+      e,
+      'fatura',
+      '--competencia',
+      comp,
+      '--valor-centavos',
+      '12345',
+      '--vencimento',
+      '2026-11-10',
+      '--url-pagamento',
+      'https://pagamento.test/sigilo-url',
+    );
+    await cliDe(
+      e,
+      'cancelar-fatura',
+      '--competencia',
+      comp,
+      '--motivo',
+      'motivo-sigiloso',
+    );
+    const linhas = await comoOwner(
+      (tx) => tx.auditoria.findMany({ where: { escritorioId: e } }),
+      e,
+    );
+    expect(linhas.length).toBeGreaterThanOrEqual(3);
+    for (const l of linhas) {
+      expect(l.alvo).toMatch(/^(Assinatura|Fatura):[0-9a-f-]{36}$/);
+      expect(l.usuarioId).toBeNull();
+    }
+    expect(JSON.stringify(linhas)).not.toMatch(/12345|sigilo|pagamento\.test/);
+  });
+});

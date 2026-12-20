@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { ErroDeRegraFatura } from '../cobranca/dominio/regras-fatura';
 import { ErroDeUso } from './criar-escritorio';
 import {
@@ -195,6 +196,25 @@ describe('executar (escritorio:assinatura) com cliente falso', () => {
       ),
     ).rejects.toBeInstanceOf(ErroDeEstado);
     expect(tx.fatura.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('executar: corrida na criacao', () => {
+  it('violacao de unicidade (P2002) vira recusa de estado, sem vazar o erro do banco', async () => {
+    const { cliente } = clienteFalso([]);
+    const falha = new Prisma.PrismaClientKnownRequestError('segredo-do-banco', {
+      code: 'P2002',
+      clientVersion: 'x',
+    });
+    cliente.$transaction = () => Promise.reject(falha);
+    const resultado = executar(
+      ['criar', '--escritorio', UUID, '--plano', 'STARTER'],
+      ENV,
+      cliente as never,
+      AGORA,
+    );
+    await expect(resultado).rejects.toBeInstanceOf(ErroDeEstado);
+    await expect(resultado).rejects.not.toThrow(/segredo-do-banco/);
   });
 });
 
