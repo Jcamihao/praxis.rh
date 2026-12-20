@@ -16,13 +16,23 @@ export type SituacaoDeAcesso = {
   acesso: 'LIBERADO' | 'AVISO' | 'SOMENTE_LEITURA' | 'BLOQUEADO';
   diasDeAtraso: number;
   motivo:
-    'TESTE_ENCERRADO' | 'ASSINATURA_ATRASADA' | 'ASSINATURA_CANCELADA' | null;
+    | 'TESTE_ENCERRADO'
+    | 'ASSINATURA_ATRASADA'
+    | 'ASSINATURA_CANCELADA'
+    | 'DADOS_INVALIDOS'
+    | null;
 };
 
 const LIBERADO: SituacaoDeAcesso = {
   acesso: 'LIBERADO',
   diasDeAtraso: 0,
   motivo: null,
+};
+
+const BLOQUEADO_POR_DADOS_INVALIDOS: SituacaoDeAcesso = {
+  acesso: 'BLOQUEADO',
+  diasDeAtraso: 0,
+  motivo: 'DADOS_INVALIDOS',
 };
 
 const formatadorDiaCivil = new Intl.DateTimeFormat('en-CA', {
@@ -44,6 +54,9 @@ export function situacaoDeAcesso(
   entrada: EntradaSituacaoDeAcesso,
   agora: Date,
 ): SituacaoDeAcesso {
+  if (temDataInvalida(entrada, agora)) {
+    return BLOQUEADO_POR_DADOS_INVALIDOS;
+  }
   if (testeEncerrado(entrada.testeAte, agora)) {
     return { acesso: 'BLOQUEADO', diasDeAtraso: 0, motivo: 'TESTE_ENCERRADO' };
   }
@@ -62,6 +75,18 @@ export function situacaoDeAcesso(
     };
   }
   return LIBERADO;
+}
+
+function temDataInvalida(
+  entrada: EntradaSituacaoDeAcesso,
+  agora: Date,
+): boolean {
+  return [
+    agora,
+    entrada.testeAte,
+    entrada.faturaVencidaMaisAntigaEm,
+    entrada.assinaturaCanceladaAte,
+  ].some((data) => data !== null && Number.isNaN(data.getTime()));
 }
 
 function situacaoPorFaturaVencida(

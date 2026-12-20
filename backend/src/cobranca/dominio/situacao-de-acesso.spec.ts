@@ -85,6 +85,54 @@ describe('situacaoDeAcesso: dia civil de America/Sao_Paulo', () => {
   });
 });
 
+describe('situacaoDeAcesso: virada de dia em 2026', () => {
+  it('23h59 de SP e 00h00 do dia seguinte: 0 e 1 dia de atraso', () => {
+    const vencimento = new Date('2026-06-10T23:59:00-03:00');
+    const entrada = {
+      ...SEM_PENDENCIAS,
+      faturaVencidaMaisAntigaEm: vencimento,
+    };
+    expect(
+      situacaoDeAcesso(entrada, new Date('2026-06-10T23:59:59-03:00'))
+        .diasDeAtraso,
+    ).toBe(0);
+    expect(
+      situacaoDeAcesso(entrada, new Date('2026-06-11T00:00:00-03:00'))
+        .diasDeAtraso,
+    ).toBe(1);
+  });
+
+  it('vence 00h30 de SP (03h30 UTC): conta o dia de SP, nao o de UTC', () => {
+    const vencimento = new Date('2026-06-10T00:30:00-03:00');
+    const entrada = {
+      ...SEM_PENDENCIAS,
+      faturaVencidaMaisAntigaEm: vencimento,
+    };
+    const agora = new Date('2026-06-12T00:00:00-03:00');
+    expect(situacaoDeAcesso(entrada, agora).diasDeAtraso).toBe(2);
+  });
+
+  it('atravessa fim de fevereiro para marco (2026 nao e bissexto)', () => {
+    const vencimento = new Date('2026-02-27T10:00:00-03:00');
+    const entrada = {
+      ...SEM_PENDENCIAS,
+      faturaVencidaMaisAntigaEm: vencimento,
+    };
+    const agora = new Date('2026-03-03T10:00:00-03:00');
+    expect(situacaoDeAcesso(entrada, agora)).toEqual({
+      acesso: 'SOMENTE_LEITURA',
+      diasDeAtraso: 4,
+      motivo: 'ASSINATURA_ATRASADA',
+    });
+  });
+
+  it('vencimento mais tarde no mesmo dia nao e atraso negativo', () => {
+    const entrada = comFaturaVencida();
+    const agora = new Date('2026-03-10T08:00:00-03:00');
+    expect(situacaoDeAcesso(entrada, agora).diasDeAtraso).toBe(0);
+  });
+});
+
 describe('situacaoDeAcesso: teste encerrado', () => {
   it('teste encerrado bloqueia e vence a fatura vencida', () => {
     const entrada = {
@@ -120,6 +168,62 @@ describe('situacaoDeAcesso: teste ainda ativo', () => {
   });
 });
 
+describe('situacaoDeAcesso: precedencia', () => {
+  it('fatura vencida vence assinatura cancelada', () => {
+    const entrada = {
+      ...comFaturaVencida(),
+      assinaturaCanceladaAte: diasDepois(0),
+    };
+    expect(situacaoDeAcesso(entrada, diasDepois(2))).toEqual({
+      acesso: 'SOMENTE_LEITURA',
+      diasDeAtraso: 2,
+      motivo: 'ASSINATURA_ATRASADA',
+    });
+  });
+
+  it('teste encerrado vence assinatura cancelada', () => {
+    const entrada = {
+      ...SEM_PENDENCIAS,
+      testeAte: diasDepois(-1),
+      assinaturaCanceladaAte: diasDepois(-2),
+    };
+    expect(situacaoDeAcesso(entrada, diasDepois(0)).motivo).toBe(
+      'TESTE_ENCERRADO',
+    );
+  });
+});
+
+describe('situacaoDeAcesso: dados invalidos falham fechado', () => {
+  const INVALIDA = new Date('nao e data');
+  const bloqueadoPorDadosInvalidos = {
+    acesso: 'BLOQUEADO',
+    diasDeAtraso: 0,
+    motivo: 'DADOS_INVALIDOS',
+  };
+
+  it.each([
+    ['testeAte', { ...SEM_PENDENCIAS, testeAte: INVALIDA }],
+    [
+      'faturaVencidaMaisAntigaEm',
+      { ...SEM_PENDENCIAS, faturaVencidaMaisAntigaEm: INVALIDA },
+    ],
+    [
+      'assinaturaCanceladaAte',
+      { ...SEM_PENDENCIAS, assinaturaCanceladaAte: INVALIDA },
+    ],
+  ])('%s invalida bloqueia', (_campo, entrada) => {
+    expect(situacaoDeAcesso(entrada, diasDepois(0))).toEqual(
+      bloqueadoPorDadosInvalidos,
+    );
+  });
+
+  it('agora invalido bloqueia', () => {
+    expect(situacaoDeAcesso(SEM_PENDENCIAS, INVALIDA)).toEqual(
+      bloqueadoPorDadosInvalidos,
+    );
+  });
+});
+
 describe('situacaoDeAcesso: assinatura cancelada', () => {
   it('cancelada e ja passada bloqueia', () => {
     const entrada = {
@@ -143,6 +247,14 @@ describe('situacaoDeAcesso: assinatura cancelada', () => {
       diasDeAtraso: 0,
       motivo: 'ASSINATURA_CANCELADA',
     });
+  });
+
+  it('cancelada no instante exato ja bloqueia', () => {
+    const agora = diasDepois(1);
+    const entrada = { ...SEM_PENDENCIAS, assinaturaCanceladaAte: agora };
+    expect(situacaoDeAcesso(entrada, agora).motivo).toBe(
+      'ASSINATURA_CANCELADA',
+    );
   });
 
   it('cancelada ainda no futuro nao bloqueia', () => {
