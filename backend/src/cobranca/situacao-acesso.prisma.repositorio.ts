@@ -5,6 +5,9 @@ import {
   SituacaoAcessoRepositorio,
 } from './situacao-acesso.repositorio';
 
+// Assinatura CANCELADA sem data (dado incompleto) conta como cancelada desde sempre: falha fechada.
+const CANCELADA_DESDE_SEMPRE = new Date(0);
+
 @Injectable()
 export class PrismaSituacaoAcessoRepositorio extends SituacaoAcessoRepositorio {
   constructor(private readonly tenant: TenantPrismaService) {
@@ -25,7 +28,9 @@ export class PrismaSituacaoAcessoRepositorio extends SituacaoAcessoRepositorio {
       });
       return {
         assinaturaCanceladaEm:
-          assinatura.situacao === 'CANCELADA' ? assinatura.canceladaEm : null,
+          assinatura.situacao === 'CANCELADA'
+            ? (assinatura.canceladaEm ?? CANCELADA_DESDE_SEMPRE)
+            : null,
         faturaEmAberto,
       };
     });

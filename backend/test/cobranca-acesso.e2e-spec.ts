@@ -217,6 +217,34 @@ describe('cobranca: regua de acesso (somente leitura, bloqueio, aviso)', () => {
     expect((euB.body as Corpo).acesso.situacao).toBe('LIBERADO');
   });
 
+  it('assinatura CANCELADA sem canceladaEm bloqueia (falha fechada)', async () => {
+    await comoOwner(
+      (tx) =>
+        tx.assinatura.update({
+          where: { escritorioId: conta },
+          data: { situacao: 'CANCELADA', canceladaEm: null },
+        }),
+      conta,
+    );
+    await ajustarFatura(conta, faturaA.id, {
+      situacao: 'PAGA',
+      pagaEm: new Date(),
+    });
+    const sessao = await entrar(emailA);
+    const eu = await get(sessao, '/auth/eu');
+    expect(eu.status).toBe(402);
+    expect(eu.body).toMatchObject({ codigo: 'ASSINATURA_CANCELADA' });
+    await comoOwner(
+      (tx) =>
+        tx.assinatura.update({
+          where: { escritorioId: conta },
+          data: { situacao: 'ATIVA' },
+        }),
+      conta,
+    );
+    acessoDe().invalidar(conta);
+  });
+
   it('pagamento restaura o acesso na hora (invalidar)', async () => {
     await ajustarFatura(conta, faturaA.id, {
       situacao: 'PAGA',
