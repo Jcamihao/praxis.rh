@@ -217,6 +217,24 @@ describe('cobranca: regua de acesso (somente leitura, bloqueio, aviso)', () => {
     expect((euB.body as Corpo).acesso.situacao).toBe('LIBERADO');
   });
 
+  it('BLOQUEADO: sair e sair-de-todos passam; o resto segue 402 (buscas livres de SOMENTE_LEITURA incluidas)', async () => {
+    await ajustarFatura(conta, faturaA.id, { vencimentoEm: diaCivil(-6) });
+    await post(await entrar(emailA), '/auth/sair').expect(204);
+    await post(await entrar(emailA), '/auth/sair-de-todos').expect(204);
+
+    const sessao = await entrar(emailA);
+    const respostas = [
+      await get(sessao, '/pessoas'),
+      await post(sessao, '/pessoas').send({}),
+      await post(sessao, '/pessoas/buscar').send({ termo: 'x' }),
+      await post(sessao, '/folha/exportacao').send({}),
+    ];
+    for (const res of respostas) {
+      expect(res.status).toBe(402);
+      expect(res.body).toMatchObject({ codigo: 'ASSINATURA_ATRASADA' });
+    }
+  });
+
   it('assinatura CANCELADA sem canceladaEm bloqueia (falha fechada)', async () => {
     await comoOwner(
       (tx) =>
