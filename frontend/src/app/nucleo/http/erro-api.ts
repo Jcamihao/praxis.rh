@@ -1,4 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import {
+  CODIGO_SOMENTE_LEITURA,
+  MENSAGEM_SOMENTE_LEITURA,
+} from '../../funcionalidades/auth/dominio/assinatura';
 
 /** Erro de API já normalizado para a tela tratar (plano, Task 4). */
 export type ErroApi = {
@@ -35,9 +39,11 @@ export function paraErroApi(erro: unknown): ErroApi {
     ? corpo.message[0]
     : corpo?.message;
   const mensagem =
-    doCorpo?.trim() ||
-    MENSAGEM_PADRAO[erro.status] ||
-    'Não deu para concluir. Tente de novo.';
+    codigo === CODIGO_SOMENTE_LEITURA
+      ? MENSAGEM_SOMENTE_LEITURA
+      : doCorpo?.trim() ||
+        MENSAGEM_PADRAO[erro.status] ||
+        'Não deu para concluir. Tente de novo.';
   const retryAfter = Number(erro.headers.get('Retry-After'));
   return {
     status: erro.status,

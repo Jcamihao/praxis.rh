@@ -482,3 +482,30 @@
   color: var(--prax-preto);
   font-weight: 700;
 }
+
+.faixa-acesso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  color: var(--prax-cinza);
+  font-size: 14px;
+}
+
+.faixa-acesso[role='alert'] {
+  color: var(--prax-preto);
+  font-weight: 700;
+}
+
+.faixa-acesso .pagar {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--prax-raio-pill);
+  background: var(--prax-azul);
+  color: var(--prax-preto);
+  font-weight: 700;
+  text-decoration: none;
+}
