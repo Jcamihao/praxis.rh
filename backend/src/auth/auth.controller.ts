@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { IsString, MaxLength } from 'class-validator';
 import type { Request, Response } from 'express';
+import { SituacaoAcessoService } from '../cobranca/situacao-acesso.service';
 import { Bytes } from '../comum/validacao';
 import {
   ipDaRequisicao,
@@ -51,6 +52,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly sessao: SessaoService,
+    private readonly situacao: SituacaoAcessoService,
   ) {}
 
   @Publica()
@@ -116,7 +118,17 @@ export class AuthController {
 
   @QualquerAutenticado()
   @Get('eu')
-  eu(@UsuarioAtual() usuario: UsuarioAutenticado) {
-    return this.auth.eu(usuario);
+  async eu(@UsuarioAtual() usuario: UsuarioAutenticado) {
+    const perfil = await this.auth.eu(usuario);
+    if (perfil === null) return perfil;
+    const acesso = await this.situacao.acessoDo(usuario.escritorioId);
+    return {
+      ...perfil,
+      acesso: {
+        situacao: acesso.acesso,
+        diasDeAtraso: acesso.diasDeAtraso,
+        urlPagamento: acesso.urlPagamento,
+      },
+    };
   }
 }
