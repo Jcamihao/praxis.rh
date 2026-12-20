@@ -172,6 +172,7 @@ describe('guards de acesso', () => {
       escritorio: { id: escritorioA, nome: `A-${sufixo}` },
       modulos: [],
       testeAte: null,
+      acesso: { situacao: 'LIBERADO', diasDeAtraso: 0, urlPagamento: null },
     });
   });
 
