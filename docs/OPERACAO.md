@@ -198,3 +198,21 @@ Regras do comando: nunca UPDATE nem DELETE; repetir a mesma tabela dá `ja carre
 - Valores de 2027: não existem em fonte oficial consultada. Não foram inventados. Carregar só com valores oficiais.
 - Em 2026-12-19, `tabelas:conferir` já acusa o seed 2026 (termina 2026-12-31) sem sucessora: é o aviso certo, falta a tabela de 2027.
 - Serviço `jobs` na VPS: não testado com a imagem nova; o teste foi a CLI contra Postgres descartável.
+
+## 13. Cobranca manual do piloto
+
+Enquanto o gateway nao existe, o dono cobra fora do sistema e registra no CLI. A nota fiscal e emitida pelo dono fora do sistema. Todo comando exige `--escritorio <uuid>` e usa o papel dono (`DATABASE_URL_OWNER`). Saida: so ids, competencia e situacao.
+
+```
+npm run escritorio:assinatura -- criar --escritorio "<uuid>" --plano "<plano>" [--situacao ATIVA|TESTE]
+npm run escritorio:assinatura -- fatura --escritorio "<uuid>" --competencia AAAA-MM --valor-centavos <inteiro> --vencimento AAAA-MM-DD [--url-pagamento "https://..."]
+npm run escritorio:assinatura -- paga --escritorio "<uuid>" --competencia AAAA-MM [--em AAAA-MM-DD]
+npm run escritorio:assinatura -- cancelar-fatura --escritorio "<uuid>" --competencia AAAA-MM --motivo "<texto>"
+npm run escritorio:assinatura -- cancelar-assinatura --escritorio "<uuid>" --motivo "<texto>" [--ate AAAA-MM-DD]
+npm run escritorio:assinatura -- cortesia --escritorio "<uuid>" --competencia AAAA-MM --novo-vencimento AAAA-MM-DD --motivo "<texto>"
+```
+
+- Codigos de saida: 0 ok (inclui `paga` repetido); 2 uso ou valor invalido; 3 recusado sem alterar nada (ja existe, fatura nao esta em aberto, cortesia fora de prazo); 1 erro inesperado.
+- A regua usa o vencimento: dias 0-1 aviso; 2-4 somente leitura; 5 ou mais bloqueio. `paga` libera a conta; o acesso muda em ate 60 s (cache de fatos da API).
+- O motivo e obrigatorio, mas ainda nao e gravado: a trilha de auditoria nao tem campo para ele (decisao pendente).
+- Valor em centavos: 9900 = R$ 99,00. Nunca registre URL de pagamento com dado pessoal.

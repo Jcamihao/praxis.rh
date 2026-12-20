@@ -27,6 +27,7 @@
     "escritorio:convite": "node dist/ferramentas/reenviar-convite.js",
     "escritorio:teste": "node dist/ferramentas/teste-escritorio.js",
     "escritorio:testes-vencidos": "node dist/ferramentas/testes-vencidos.js",
+    "escritorio:assinatura": "node dist/ferramentas/assinatura-escritorio.js",
     "pessoas:cifrar-email": "node dist/ferramentas/cifrar-email-pessoas.js",
     "armazenamento:limpar-orfaos": "node dist/ferramentas/limpar-orfaos.js",
     "tabelas:carregar": "node dist/ferramentas/carregar-tabela-legal.js",
