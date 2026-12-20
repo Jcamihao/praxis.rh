@@ -84,3 +84,40 @@ BEGIN
 END $$;
 
 SELECT resultado FROM _desconto_rejeitado ORDER BY resultado DESC;
+
+-- Cobranca (migration 20261229100000_cobranca): semente pos-HEAD com FKs ligadas, FORCE RLS e grants minimos.
+SELECT CASE WHEN (SELECT count(*) FROM "Assinatura") = 1 AND (SELECT count(*) FROM "Fatura") = 1
+  AND (SELECT count(*) FROM "EventoPagamento") = 1
+  THEN 'OK:cobranca_semeada' ELSE 'FALHA:cobranca_semeada' END;
+
+SELECT CASE WHEN count(*) = 3 AND bool_and(relrowsecurity AND relforcerowsecurity)
+  THEN 'OK:cobranca_force_rls' ELSE 'FALHA:cobranca_force_rls' END
+FROM pg_class WHERE relkind = 'r' AND relname IN ('Assinatura', 'Fatura', 'EventoPagamento');
+
+SELECT CASE WHEN has_table_privilege('praxis_rh_app', '"Assinatura"', 'SELECT')
+  AND NOT has_table_privilege('praxis_rh_app', '"Assinatura"', 'INSERT')
+  AND NOT has_table_privilege('praxis_rh_app', '"Assinatura"', 'UPDATE')
+  AND NOT has_table_privilege('praxis_rh_app', '"Assinatura"', 'DELETE')
+  AND has_table_privilege('praxis_rh_app', '"Fatura"', 'SELECT')
+  AND NOT has_table_privilege('praxis_rh_app', '"Fatura"', 'INSERT')
+  AND NOT has_table_privilege('praxis_rh_app', '"Fatura"', 'DELETE')
+  AND NOT has_table_privilege('praxis_rh_app', '"Fatura"', 'UPDATE')
+  AND has_column_privilege('praxis_rh_app', '"Fatura"', 'situacao', 'UPDATE')
+  AND has_column_privilege('praxis_rh_app', '"Fatura"', 'pagaEm', 'UPDATE')
+  AND NOT has_column_privilege('praxis_rh_app', '"Fatura"', 'valorCentavos', 'UPDATE')
+  AND has_table_privilege('praxis_rh_app', '"EventoPagamento"', 'INSERT')
+  AND has_table_privilege('praxis_rh_app', '"EventoPagamento"', 'SELECT')
+  AND NOT has_table_privilege('praxis_rh_app', '"EventoPagamento"', 'DELETE')
+  AND NOT has_table_privilege('praxis_rh_app', '"EventoPagamento"', 'UPDATE')
+  AND has_column_privilege('praxis_rh_app', '"EventoPagamento"', 'processadoEm', 'UPDATE')
+  AND NOT has_column_privilege('praxis_rh_app', '"EventoPagamento"', 'corpoHash', 'UPDATE')
+  THEN 'OK:cobranca_grants_minimos' ELSE 'FALHA:cobranca_grants_minimos' END;
+
+SELECT CASE WHEN (SELECT count(*) FROM pg_policies WHERE tablename = 'Fatura'
+    AND policyname IN ('tenant_isolation', 'contexto_pagamento_leitura', 'contexto_pagamento_baixa')) = 3
+  AND (SELECT count(*) FROM pg_policies WHERE tablename = 'EventoPagamento' AND policyname = 'contexto_pagamento') = 1
+  THEN 'OK:cobranca_policies' ELSE 'FALHA:cobranca_policies' END;
+
+SELECT CASE WHEN EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Fatura_paga_check')
+  AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Fatura_valor_check')
+  THEN 'OK:cobranca_checks_presentes' ELSE 'FALHA:cobranca_checks_presentes' END;
