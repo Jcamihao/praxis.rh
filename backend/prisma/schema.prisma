@@ -1458,6 +1458,7 @@ model Fatura {
   eventos       EventoPagamento[]
 
   @@unique([assinaturaId, competencia])
+  @@index([escritorioId, situacao, vencimentoEm])
 }
 
 // Evento recebido do gateway. So o contexto do webhook/job le ou grava (GUC app.contexto_pagamento).

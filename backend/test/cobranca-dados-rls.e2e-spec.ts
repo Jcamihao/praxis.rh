@@ -35,10 +35,14 @@ const assinaturaB = randomUUID();
 const faturaA = randomUUID();
 const faturaAPagavel = randomUUID();
 const faturaB = randomUUID();
+const refGatewayB = `gw-${sufixo}-B`;
 
 async function criarEscritorio(id: string) {
   await comoOwner(
-    (tx) => tx.escritorio.create({ data: { id, nome: `cobr-${sufixo}-${id.slice(0, 4)}` } }),
+    (tx) =>
+      tx.escritorio.create({
+        data: { id, nome: `cobr-${sufixo}-${id.slice(0, 4)}` },
+      }),
     id,
   );
 }
@@ -58,6 +62,7 @@ async function criarFatura(
   assinaturaId: string,
   escritorioId: string,
   competencia: Date,
+  gatewayRef?: string,
 ) {
   await comoOwner(
     (tx) =>
@@ -69,6 +74,7 @@ async function criarFatura(
           competencia,
           valorCentavos: 9900,
           vencimentoEm: VENCIMENTO,
+          gatewayRef,
         },
       }),
     escritorioId,
@@ -91,7 +97,7 @@ beforeAll(async () => {
   await criarAssinatura(assinaturaB, B);
   await criarFatura(faturaA, assinaturaA, A, DEZEMBRO);
   await criarFatura(faturaAPagavel, assinaturaA, A, JANEIRO);
-  await criarFatura(faturaB, assinaturaB, B, DEZEMBRO);
+  await criarFatura(faturaB, assinaturaB, B, DEZEMBRO, refGatewayB);
 });
 
 afterAll(async () => {
@@ -102,13 +108,10 @@ afterAll(async () => {
     });
   });
   for (const id of [A, B]) {
-    await comoOwner(
-      async (tx) => {
-        await tx.fatura.deleteMany({ where: { escritorioId: id } });
-        await tx.assinatura.deleteMany({ where: { escritorioId: id } });
-      },
-      id,
-    );
+    await comoOwner(async (tx) => {
+      await tx.fatura.deleteMany({ where: { escritorioId: id } });
+      await tx.assinatura.deleteMany({ where: { escritorioId: id } });
+    }, id);
   }
   await apagarEscritorios([A, B]);
   await app.$disconnect();
@@ -226,7 +229,11 @@ describe('cobranca: EventoPagamento so com o GUC do webhook ou job', () => {
   it('sem o GUC, o evento gravado nao aparece para o papel app', async () => {
     await eventoComContexto((tx) =>
       tx.eventoPagamento.create({
-        data: { id: idEvento, eventoExternoId: externo, corpoHash: 'a'.repeat(64) },
+        data: {
+          id: idEvento,
+          eventoExternoId: externo,
+          corpoHash: 'a'.repeat(64),
+        },
       }),
     );
     const sem = await app.eventoPagamento.findMany({
@@ -254,6 +261,149 @@ describe('cobranca: EventoPagamento so com o GUC do webhook ou job', () => {
         }),
       ),
     ).rejects.toThrow(/unique|P2002/i);
+  });
+});
+
+describe('cobranca: FORCE RLS vale ate para o dono da tabela', () => {
+  it('o dono sem contexto nao le Assinatura, Fatura nem EventoPagamento', async () => {
+    const visto = await comoOwner(async (tx) => ({
+      assinaturas: await tx.assinatura.findMany(),
+      faturas: await tx.fatura.findMany(),
+      eventos: await tx.eventoPagamento.findMany(),
+    }));
+    expect(visto).toEqual({ assinaturas: [], faturas: [], eventos: [] });
+  });
+});
+
+describe('cobranca: webhook acha e baixa a Fatura por gatewayRef so com o GUC', () => {
+  it('sem o GUC, a Fatura do B nao e achada por gatewayRef', async () => {
+    expect(
+      await app.fatura.findMany({ where: { gatewayRef: refGatewayB } }),
+    ).toEqual([]);
+  });
+
+  it('GUC com valor estranho nao abre nada', async () => {
+    const visto = await app.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT set_config('app.contexto_pagamento', 'qualquer', true)`;
+      return tx.fatura.findMany({ where: { gatewayRef: refGatewayB } });
+    });
+    expect(visto).toEqual([]);
+  });
+
+  it('com o GUC, acha por gatewayRef sem escritorio, mas continua sem ler Assinatura', async () => {
+    const visto = await eventoComContexto(async (tx) => ({
+      fatura: await tx.fatura.findUnique({
+        where: { gatewayRef: refGatewayB },
+      }),
+      assinaturas: await tx.assinatura.findMany(),
+    }));
+    expect(visto.fatura?.id).toBe(faturaB);
+    expect(visto.assinaturas).toEqual([]);
+  });
+
+  it('com o GUC, grava so situacao e pagaEm; outra coluna, DELETE e INSERT seguem barrados', async () => {
+    const paga = await eventoComContexto((tx) =>
+      tx.fatura.update({
+        where: { gatewayRef: refGatewayB },
+        data: { situacao: 'PAGA', pagaEm: new Date() },
+      }),
+    );
+    expect(paga.situacao).toBe('PAGA');
+    await expect(
+      eventoComContexto((tx) =>
+        tx.fatura.update({
+          where: { id: faturaB },
+          data: { valorCentavos: 1 },
+        }),
+      ),
+    ).rejects.toThrow(/permission denied/);
+    await expect(
+      eventoComContexto((tx) =>
+        tx.fatura.update({ where: { id: faturaB }, data: { escritorioId: A } }),
+      ),
+    ).rejects.toThrow(/permission denied/);
+    await expect(
+      eventoComContexto((tx) =>
+        tx.fatura.deleteMany({ where: { id: faturaB } }),
+      ),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it('o GUC nao deixa o app inserir Fatura nem Assinatura', async () => {
+    await expect(
+      eventoComContexto((tx) =>
+        tx.fatura.createMany({
+          data: [
+            {
+              assinaturaId: assinaturaB,
+              escritorioId: B,
+              competencia: new Date('2028-02-01T00:00:00Z'),
+              valorCentavos: 100,
+              vencimentoEm: VENCIMENTO,
+            },
+          ],
+        }),
+      ),
+    ).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('cobranca: privilegios por coluna do papel app (catalogo)', () => {
+  it('has_column_privilege confere a lista fechada', async () => {
+    const [r] = await app.$queryRaw<{ ok: boolean }[]>`
+      SELECT (
+        has_column_privilege(current_user, '"Fatura"', 'situacao', 'UPDATE')
+        AND has_column_privilege(current_user, '"Fatura"', 'pagaEm', 'UPDATE')
+        AND NOT has_column_privilege(current_user, '"Fatura"', 'valorCentavos', 'UPDATE')
+        AND NOT has_column_privilege(current_user, '"Fatura"', 'escritorioId', 'UPDATE')
+        AND NOT has_column_privilege(current_user, '"Fatura"', 'gatewayRef', 'UPDATE')
+        AND NOT has_table_privilege(current_user, '"Fatura"', 'INSERT')
+        AND NOT has_table_privilege(current_user, '"Fatura"', 'DELETE')
+        AND NOT has_table_privilege(current_user, '"Assinatura"', 'UPDATE')
+        AND has_column_privilege(current_user, '"EventoPagamento"', 'processadoEm', 'UPDATE')
+        AND NOT has_column_privilege(current_user, '"EventoPagamento"', 'corpoHash', 'UPDATE')
+        AND NOT has_table_privilege(current_user, '"EventoPagamento"', 'DELETE')
+      ) AS ok`;
+    expect(r.ok).toBe(true);
+  });
+});
+
+describe('cobranca: restricoes do banco que o app nao pode contornar', () => {
+  it('FK composta barra Fatura do escritorio A ligada a assinatura do B', async () => {
+    await expect(
+      comoOwner(
+        (tx) =>
+          tx.fatura.create({
+            data: {
+              assinaturaId: assinaturaB,
+              escritorioId: A,
+              competencia: new Date('2029-03-01T00:00:00Z'),
+              valorCentavos: 100,
+              vencimentoEm: VENCIMENTO,
+            },
+          }),
+        A,
+      ),
+    ).rejects.toThrow(/foreign key/i);
+  });
+
+  it('gatewayRef repetido e rejeitado', async () => {
+    await expect(
+      comoOwner(
+        (tx) =>
+          tx.fatura.create({
+            data: {
+              assinaturaId: assinaturaA,
+              escritorioId: A,
+              competencia: new Date('2029-04-01T00:00:00Z'),
+              valorCentavos: 100,
+              vencimentoEm: VENCIMENTO,
+              gatewayRef: refGatewayB,
+            },
+          }),
+        A,
+      ),
+    ).rejects.toThrow(/unique/i);
   });
 });
 

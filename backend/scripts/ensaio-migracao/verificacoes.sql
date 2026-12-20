@@ -113,6 +113,11 @@ SELECT CASE WHEN has_table_privilege('praxis_rh_app', '"Assinatura"', 'SELECT')
   AND NOT has_column_privilege('praxis_rh_app', '"EventoPagamento"', 'corpoHash', 'UPDATE')
   THEN 'OK:cobranca_grants_minimos' ELSE 'FALHA:cobranca_grants_minimos' END;
 
+SELECT CASE WHEN (SELECT count(*) FROM pg_policies WHERE tablename = 'Fatura'
+    AND policyname IN ('tenant_isolation', 'contexto_pagamento_leitura', 'contexto_pagamento_baixa')) = 3
+  AND (SELECT count(*) FROM pg_policies WHERE tablename = 'EventoPagamento' AND policyname = 'contexto_pagamento') = 1
+  THEN 'OK:cobranca_policies' ELSE 'FALHA:cobranca_policies' END;
+
 SELECT CASE WHEN EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Fatura_paga_check')
   AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Fatura_valor_check')
   THEN 'OK:cobranca_checks_presentes' ELSE 'FALHA:cobranca_checks_presentes' END;

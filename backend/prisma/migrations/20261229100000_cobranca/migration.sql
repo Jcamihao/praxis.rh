@@ -41,6 +41,8 @@ CREATE TABLE "Fatura" (
 
 CREATE UNIQUE INDEX "Fatura_assinaturaId_competencia_key" ON "Fatura"("assinaturaId", "competencia");
 CREATE UNIQUE INDEX "Fatura_gatewayRef_key" ON "Fatura"("gatewayRef");
+-- Leitura por requisicao da situacao de acesso: faturas em aberto do escritorio, por vencimento.
+CREATE INDEX "Fatura_escritorioId_situacao_vencimentoEm_idx" ON "Fatura"("escritorioId", "situacao", "vencimentoEm");
 
 CREATE TABLE "EventoPagamento" (
     "id" TEXT NOT NULL,
@@ -81,6 +83,15 @@ ALTER TABLE "Fatura" FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON "Fatura" FOR ALL
   USING ("escritorioId" = NULLIF(current_setting('app.current_escritorio_id', true), ''))
   WITH CHECK ("escritorioId" = NULLIF(current_setting('app.current_escritorio_id', true), ''));
+
+-- Webhook e job acham a Fatura por gatewayRef sem escritorio autenticado: so com o GUC do processo,
+-- so SELECT e UPDATE (as colunas gravaveis seguem limitadas pelo GRANT: situacao e pagaEm).
+-- Permissivas: somam-se a tenant_isolation. Sem o GUC nao abrem nada.
+CREATE POLICY contexto_pagamento_leitura ON "Fatura" FOR SELECT
+  USING (NULLIF(current_setting('app.contexto_pagamento', true), '') IN ('webhook', 'job'));
+CREATE POLICY contexto_pagamento_baixa ON "Fatura" FOR UPDATE
+  USING (NULLIF(current_setting('app.contexto_pagamento', true), '') IN ('webhook', 'job'))
+  WITH CHECK (NULLIF(current_setting('app.contexto_pagamento', true), '') IN ('webhook', 'job'));
 
 -- Sem GUC de contexto (webhook ou job), a linha nao existe para ninguem: nem para o papel app.
 ALTER TABLE "EventoPagamento" ENABLE ROW LEVEL SECURITY;
