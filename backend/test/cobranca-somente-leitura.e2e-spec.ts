@@ -127,12 +127,15 @@ describe('cobranca: SOMENTE_LEITURA na tabela real de rotas', () => {
     }
   });
 
-  it('a lista livre e exatamente sair, sair-de-todos e as duas exportacoes', () => {
+  it('a lista livre e exatamente sair, as exportacoes e as buscas/simulacoes que so leem', () => {
     expect([...ROTAS_LIVRES_EM_SOMENTE_LEITURA].sort()).toEqual([
       'POST /admissoes/:id/exportar',
+      'POST /admissoes/buscar',
       'POST /auth/sair',
       'POST /auth/sair-de-todos',
       'POST /folha/exportacao',
+      'POST /folha/rescisoes/simular',
+      'POST /pessoas/buscar',
     ]);
   });
 

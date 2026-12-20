@@ -15,6 +15,7 @@ import {
 } from '../cobranca/situacao-acesso.service';
 import type { UsuarioAutenticado } from './jwt-auth.guard';
 import { modoDeAcesso } from './modo-de-acesso';
+import { ROTAS_LIVRES_EM_BLOQUEADO } from './rotas-livres-bloqueado';
 import { ROTAS_LIVRES_EM_SOMENTE_LEITURA } from './rotas-livres-somente-leitura';
 
 type Req = {
@@ -26,7 +27,8 @@ type Req = {
 const METODOS_DE_LEITURA = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 // Guard GLOBAL (APP_GUARD), depois do JwtAuthGuard: regua de cobranca. BLOQUEADO corta toda rota
-// autenticada; SOMENTE_LEITURA deixa a leitura e as rotas de ROTAS_LIVRES_EM_SOMENTE_LEITURA.
+// autenticada, menos ROTAS_LIVRES_EM_BLOQUEADO; SOMENTE_LEITURA deixa a leitura e as rotas de
+// ROTAS_LIVRES_EM_SOMENTE_LEITURA.
 @Injectable()
 export class AcessoAssinaturaGuard implements CanActivate {
   constructor(
@@ -40,7 +42,7 @@ export class AcessoAssinaturaGuard implements CanActivate {
     // Rota nao publica sem usuario: o JwtAuthGuard deveria ter barrado. Falha fechada.
     if (!req.user) throw new UnauthorizedException();
     const acesso = await this.situacao.acessoDo(req.user.escritorioId);
-    if (acesso.acesso === 'BLOQUEADO') {
+    if (acesso.acesso === 'BLOQUEADO' && !podeNoBloqueado(req)) {
       throw new AssinaturaBloqueadaException(
         codigoDeBloqueio(acesso),
         acesso.urlPagamento,
@@ -56,11 +58,19 @@ export class AcessoAssinaturaGuard implements CanActivate {
   }
 }
 
+function podeNoBloqueado(req: Req): boolean {
+  return ROTAS_LIVRES_EM_BLOQUEADO.includes(chaveDaRota(req));
+}
+
 function podeNaSomenteLeitura(req: Req): boolean {
   return (
     METODOS_DE_LEITURA.has(req.method) ||
-    ROTAS_LIVRES_EM_SOMENTE_LEITURA.includes(`${req.method} ${req.route?.path}`)
+    ROTAS_LIVRES_EM_SOMENTE_LEITURA.includes(chaveDaRota(req))
   );
+}
+
+function chaveDaRota(req: Req): string {
+  return `${req.method} ${req.route?.path}`;
 }
 
 function codigoDeBloqueio(
