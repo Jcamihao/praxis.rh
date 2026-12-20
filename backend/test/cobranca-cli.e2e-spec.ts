@@ -268,6 +268,12 @@ describe('cobranca: CLI isolamento, corrida e trilha', () => {
     ).catch(() => undefined);
     await cliDe(a, 'cancelar-assinatura', '--motivo', 'teste');
     expect((await faturaDe(a)).situacao).toBe('PAGA');
+    const assA = await comoOwner(
+      (tx) => tx.assinatura.findFirstOrThrow({ where: { escritorioId: a } }),
+      a,
+    );
+    expect(assA.situacao).toBe('CANCELADA');
+    expect(assA.canceladaEm).not.toBeNull();
     const fb = await faturaDe(b);
     expect(fb.situacao).toBe('ABERTA');
     expect(fb.pagaEm).toBeNull();
@@ -277,6 +283,25 @@ describe('cobranca: CLI isolamento, corrida e trilha', () => {
     );
     expect(assB.situacao).toBe('ATIVA');
     expect(assB.canceladaEm).toBeNull();
+  });
+
+  it('cancelar-assinatura --ate grava o inicio do dia civil de Sao Paulo', async () => {
+    const f = await criarEscritorio(`cli-iso-f-${sufixo}`);
+    ids.push(f);
+    await cliDe(f, 'criar', '--plano', 'STARTER');
+    await cliDe(
+      f,
+      'cancelar-assinatura',
+      '--motivo',
+      'x',
+      '--ate',
+      '2030-01-15',
+    );
+    const ass = await comoOwner(
+      (tx) => tx.assinatura.findFirstOrThrow({ where: { escritorioId: f } }),
+      f,
+    );
+    expect(ass.canceladaEm?.toISOString()).toBe('2030-01-15T03:00:00.000Z');
   });
 
   it('escritorio inexistente: erro de uso e nada criado', async () => {
