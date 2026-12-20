@@ -18,6 +18,8 @@ services:
       PRAXIS_RH_MENSAGERIA_DE:
       PRAXIS_RH_URL_APP:
       PRAXIS_RH_URL_PESQUISA_TESTE:
+      # So o job pessoas:cifrar-email precisa da chave mestra (cifra o e-mail do candidato). Repassa do .env.production, sem valor aqui.
+      PRAXIS_RH_MASTER_KEY:
     depends_on:
       postgres:
         condition: service_healthy
