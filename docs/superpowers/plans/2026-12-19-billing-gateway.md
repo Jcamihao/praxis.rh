@@ -82,3 +82,7 @@ Nada implementado. Nenhum fato do gateway foi conferido (autenticação, webhook
 ## Decisões pendentes do dono
 
 1. Gateway (recomendação: Asaas, sandbox primeiro). 2. Preço do Starter Pack e extras. 3. Nota fiscal. 4. Confirmar que "corta leitura" significa cortar a **escrita**. 5. Conta bloqueada pode exportar os próprios dados? 6. Autoatendimento: só depois do piloto.
+
+
+## Decisão do dono (2026-12-20)
+"Corta leitura" significa cortar a **escrita e o salvamento**: na fase de somente leitura a conta continua consultando, mas nada grava. Régua: dias 0–2 aviso; 2–5 somente leitura; 5 ou mais bloqueio.
