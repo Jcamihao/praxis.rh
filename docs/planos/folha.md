@@ -10,10 +10,19 @@ Detalhe: `docs/superpowers/specs/2026-12-07-folha-backend-design.md`, plano `202
 
 **Aberto:**
 
-- **PIX** nos dados bancários (`tipoChavePix`, `chavePix`; exige conta ou PIX). Reescrever a regra "sem dinheiro" e o teste `sem-dinheiro.spec.ts` para permitir só a chave informativa (sem QR, código de barras ou ordem de pagamento). Conferido em 2026-12-17: não existe no código.
-- **Descontos por competência:** tipos fixos (uniforme, plano de saúde, outros com descrição obrigatória); informativo e entra no cálculo; gestor propõe, DP aprova; VT continua calculado (menor entre custo e 6%); adiantamento e pensão já existem. Uniforme e plano de saúde: validar com advogado (CLT art. 462) e exigir autorização do colaborador. Não existe no código.
+- **PIX** nos dados bancários: feito na v0.6.3 (Tarefa 2). Só chave informativa e cifrada dentro de `dadosBancarios.chavePix` (CPF, CNPJ, e-mail, telefone ou aleatória); sem QR, código de barras ou ordem de pagamento. A guarda `folha-sem-dinheiro.e2e-spec.ts` tem exceção só para o identificador `chavePix`. Front: campo opcional no mestre; passo do candidato fica pendente.
+- Decidido (agente principal, 2026-12-19): a leitura do mestre devolve a chave inteira, sem máscara, porque a tela precisa do valor para editar (os dados bancários já saem inteiros). O passo de dados da folha do candidato não recebe a chave PIX agora.
+- **Descontos por competência:** tipos fixos (uniforme, plano de saúde, outros com descrição obrigatória); informativo e entra no cálculo; gestor propõe, DP aprova; VT continua calculado (menor entre custo e 6%); adiantamento e pensão já existem. Uniforme e plano de saúde: validar com advogado (CLT art. 462) e exigir autorização do colaborador. **Status:** implementado no branch `feat/folha-descontos` (backend e front mínimo, CONTRATO-FOLHA 10-K); teto de 30% é hipótese pendente do advogado; pendente revisão sonnet.
 - Formato final de exportação para a contabilidade (Onvio/Domínio): não definido.
 - Decisão do dono: custo parcial no Início.
 - O contador valida: 5º dia útil, datas de FGTS, DCTFWeb e aviso de férias, art. 488 e compensação do banco de horas.
 
 **NÃO verificado:** fórmula de DSR sobre HE (pendente no contrato); fluxos reais das telas de Folha no navegador.
+
+## Tabelas legais: carga por ano (branch feat/tabelas-legais-carga)
+
+- Comandos: `npm run tabelas:carregar -- --arquivo <json> [--dry-run]` e `npm run tabelas:conferir -- [--dias 90]`.
+- Carga valida (tipo, datas, sem sobreposição de vigência, faixas em ordem, alíquota 0 a 10000 bps, `fonte` obrigatória) e grava TabelaLegal + FaixaTabela numa transação. Mesma tabela já carregada = `ja carregada`. A `fonte` vai em `parametros.fonte` (sem migration nova).
+- Sem tabela para a competência: 422 com "A tabela legal desta competencia ainda nao foi carregada. Fale com o suporte." (cálculo, décimo e rescisão).
+- Operação e passo a passo: `docs/OPERACAO.md`, seção 12.
+- NAO verificado: valores de 2027 (não existem em fonte oficial no registro; nada foi inventado).

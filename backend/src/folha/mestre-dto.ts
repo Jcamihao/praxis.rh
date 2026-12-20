@@ -11,9 +11,15 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateBy,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import {
+  chavePixValida,
+  TIPOS_CHAVE_PIX,
+  type TipoChavePix,
+} from './regras/chave-destino';
 
 const aparado = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -53,6 +59,26 @@ export class PencaoDto {
   valorCentavos?: number;
 }
 
+// Chave de destino informativa: a empresa paga fora do app. Cifrada junto com o bloco bancario.
+export class ChavePixDto {
+  @IsIn(TIPOS_CHAVE_PIX, { message: 'chave invalida' })
+  tipo!: TipoChavePix;
+
+  @Transform(aparado)
+  @IsString({ message: 'chave invalida' })
+  @MaxLength(77, { message: 'chave invalida' })
+  @ValidateBy({
+    name: 'chaveValidaParaTipo',
+    validator: {
+      validate: (valor, args) =>
+        typeof valor === 'string' &&
+        chavePixValida((args?.object as ChavePixDto).tipo, valor),
+      defaultMessage: () => 'chave invalida',
+    },
+  })
+  valor!: string;
+}
+
 // Informativo de DESTINO do pagamento (quem paga é a empresa/contador, fora do app). Cifrado.
 export class DadosBancariosDto {
   @Transform(aparado)
@@ -72,6 +98,11 @@ export class DadosBancariosDto {
   @MinLength(1)
   @MaxLength(30)
   conta!: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ChavePixDto)
+  chavePix?: ChavePixDto;
 }
 
 export class DependenteDto {

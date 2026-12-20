@@ -60,13 +60,13 @@ O job de testes vencidos não precisa de `PRAXIS_RH_MASTER_KEY`: rodou sem ela n
 
 - **RPO (dado que pode se perder):** até 24 h com 1 backup diário (plano: 03:00 UTC).
 - **RTO (tempo para voltar):** NAO verificado. Medir numa restauração real no servidor (tempo do dump, do restore e da subida).
-- DECISAO PENDENTE DO DONO: 2 backups por dia (ex.: 03:00 e 15:00 UTC) reduzem a perda máxima para cerca de 12 h? Recomendação: sim, com a mesma retenção. Custo: mais espaço em disco.
+- DECIDIDO (dono, 2026-12-19): 1 backup por dia no início. Rever depois do piloto: 2 por dia (03:00 e 15:00 UTC) reduziriam a perda máxima para cerca de 12 h, com mais espaço em disco.
 
 ## 6. Chave mestra e segredos
 
 **Sem `PRAXIS_RH_MASTER_KEY` os dados cifrados não voltam**, mesmo com o backup íntegro. Hoje ela está no `.env.production` da VPS. A cópia de recuperação deve ficar **fora da VPS e fora do backup do banco** (o dump não contém a chave). Nunca no repositório, em chat ou em documento.
 
-DECISAO PENDENTE DO DONO: onde guardar a cópia da chave mestra (cofre do dono, fora da VPS). Recomendação: cofre de senhas com acesso só do dono.
+DECIDIDO (dono, 2026-12-19): a cópia da chave mestra fica no gerenciador de senhas do dono, fora da VPS.
 
 Inventário (só nomes):
 
@@ -94,10 +94,10 @@ Rotação, em alto nível (cadência: DECISAO PENDENTE DO DONO; sugestão: anual
 
 ## 8. Decisões pendentes do dono
 
-1. DECISAO PENDENTE DO DONO: destino da cópia fora da VPS (bucket externo, outro servidor, armazenamento de outro provedor)? Recomendação: destino com conta separada da VPS, ligado por `DESTINO_REMOTO_COMANDO`.
-2. DECISAO PENDENTE DO DONO: canal de alerta, e-mail (Resend) ou Telegram? Recomendação: Telegram, que já está implementado. E-mail ainda não tem código.
-3. DECISAO PENDENTE DO DONO: frequência do backup, 1 ou 2 por dia (seção 5)? Recomendação: 2 por dia.
-4. DECISAO PENDENTE DO DONO: onde guardar a cópia da chave mestra (seção 6).
+1. ADIADO (dono, 2026-12-19, "deixa na vps mesmo"; antes a recomendação era bucket): por ora o backup fica só na VPS. Opção futura recomendada: destino da cópia fora da VPS = armazenamento de objetos (bucket) com conta separada da VPS, ligado por `DESTINO_REMOTO_COMANDO` (ex.: `rclone`). Falta escolher o provedor e criar a conta e as credenciais (o dono, fora do repositório).
+2. DECIDIDO (dono, 2026-12-19): canal de alerta = Telegram (já implementado). Falta criar o bot e o chat e gravar `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` em `/etc/praxis-ops.env` (600) na VPS.
+3. DECIDIDO (dono, 2026-12-19): frequência = 1 backup por dia no início (perda máxima de 24 h); rever depois do piloto. Isto substitui a recomendação de 2 por dia da seção 5.
+4. DECIDIDO (dono, 2026-12-19): a cópia da chave mestra fica no gerenciador de senhas do dono, fora da VPS e fora do repositório. Falta o dono guardar a chave (seção 6).
 5. DECISAO PENDENTE DO DONO: horário combinado para derrubar o backend de propósito e testar o alerta de queda (critério "pronto quando" da frente 2).
 
 ## 9. Daemon do Docker (não aplicar agora)
@@ -138,3 +138,63 @@ Provas repetíveis: `bash ops/testes/rodar.sh` (Postgres descartável, ~45 s; 10
 - Alerta com `curl` de mentira: token não aparece no log; arquivo com permissão 644 é ignorado com aviso; falha do `curl` sai 1; sem canal sai 0.
 - Cron de testes vencidos com `docker` de mentira: código 0 e 3 registrados no log; alerta só no código 3.
 - Job `jobs`: `docker compose config` válido; o serviço só aparece com `--profile jobs`; `restart: no`; depende de `postgres`. Sem chave de envio: `vencidas=1 avisadas=0 falhas=1`, exit 1. Com servidor HTTP falso no lugar do Resend: `vencidas=1 avisadas=1`, exit 0; segunda execução `vencidas=0`, exit 0.
+
+## 12. Tabelas legais de cada ano
+
+A folha lê INSS, IRRF, salário mínimo e salário-família do banco (tabela `TabelaLegal`), nunca do código. Sem tabela da competência, o cálculo para com 422 (`A tabela legal desta competencia ainda nao foi carregada. Fale com o suporte.`). Tabela errada não se edita: carrega-se nova vigência por migration do dono.
+
+**Fontes oficiais por tipo** (nunca copiar de site secundário):
+
+| Tipo (`tipo`) | Fonte |
+|---|---|
+| `INSS` | portaria interministerial MPS/MF do ano |
+| `IRRF_MENSAL` | lei vigente (tabela progressiva e redutor) |
+| `MINIMO` | decreto do salário mínimo |
+| `SALARIO_FAMILIA` | portaria do ano |
+
+**Passos**
+
+1. Obter os valores na fonte oficial acima e anotar número da portaria/lei em `fonte`.
+2. Montar um JSON por tipo e vigência (uma tabela por arquivo). Exemplos FALSOS abaixo.
+3. Validar sem gravar: `npm run tabelas:carregar -- --arquivo <caminho.json> --dry-run`. Saída: tipo, datas, contagem de faixas e `gravaria`.
+4. Carregar na VPS pelo serviço `jobs` (`ops/jobs/docker-compose.jobs.yml`, papel dono). A imagem precisa ser a da release com estes comandos:
+
+   ```
+   docker compose -f docker-compose.prod.yml -f docker-compose.jobs.yml --env-file .env.production --profile jobs run --rm -v /root/tabelas:/tabelas:ro jobs npm run --silent tabelas:carregar -- --arquivo /tabelas/inss-2027.json
+   ```
+
+5. Conferir cobertura: o mesmo comando com `npm run --silent tabelas:conferir -- --dias 90`. Saída 1 = aviso: a cobertura de hoje acaba em até N dias sem sucessora (ou já acabou).
+Regras do comando: nunca UPDATE nem DELETE; repetir a mesma tabela dá `ja carregada` (saída 0); vigência sobreposta ou de mesmo início com conteúdo diferente é recusada (saída 1, nada gravado). Erro de uso = saída 2.
+
+**Exemplos FALSOS: EXEMPLO FALSO, NAO USAR** (valores ficticios, só para mostrar o formato)
+
+```json
+{
+  "tipo": "MINIMO",
+  "de": "2099-01-01",
+  "ate": "2099-12-31",
+  "parametros": { "valor": 100000 },
+  "faixas": [],
+  "fonte": "EXEMPLO FALSO, NAO USAR"
+}
+```
+
+```json
+{
+  "tipo": "INSS",
+  "de": "2099-01-01",
+  "ate": "2099-12-31",
+  "parametros": { "teto": 900000 },
+  "faixas": [
+    { "ordem": 1, "ateCentavos": 100000, "aliquotaBps": 100, "deducaoCentavos": 0 },
+    { "ordem": 2, "ateCentavos": null, "aliquotaBps": 200, "deducaoCentavos": 1000 }
+  ],
+  "fonte": "EXEMPLO FALSO, NAO USAR"
+}
+```
+
+**NAO verificado**
+
+- Valores de 2027: não existem em fonte oficial consultada. Não foram inventados. Carregar só com valores oficiais.
+- Em 2026-12-19, `tabelas:conferir` já acusa o seed 2026 (termina 2026-12-31) sem sucessora: é o aviso certo, falta a tabela de 2027.
+- Serviço `jobs` na VPS: não testado com a imagem nova; o teste foi a CLI contra Postgres descartável.

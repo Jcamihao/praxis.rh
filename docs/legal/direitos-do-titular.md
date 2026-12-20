@@ -7,7 +7,7 @@ Procedimento para atender pedidos de titulares (art. 18 da LGPD, NAO verificado:
 ## 1. Quem recebe o pedido
 
 - **Dados de candidato ou colaborador:** o titular pede à empresa cliente (controladora). A empresa pode pedir ajuda ao praxis.rh pelo canal de suporte.
-- **Dados da conta (usuário do cliente) e do site:** o titular pede ao praxis.rh pelo canal do encarregado (tech.praxis.hq@gmail.com; DECISAO PENDENTE: encarregado, ver politica-de-privacidade.md).
+- **Dados da conta (usuário do cliente) e do site:** o titular pede ao praxis.rh pelo canal do encarregado (tech.praxis.hq@gmail.com; encarregado: o dono, no piloto; nome a preencher, ver politica-de-privacidade.md).
 - **Pedido recebido pelo praxis.rh de um titular que não é dele:** encaminhar à empresa cliente em até [PROPOSTA: 2 dias úteis] e avisar o titular para quem ele deve falar.
 
 ## 2. Passos (quando o praxis.rh recebe o pedido da empresa)
@@ -77,6 +77,6 @@ Sem rota única de "todos os dados de uma pessoa". A localização é manual, co
 
 ## Decisões pendentes do dono
 
-- DECISAO PENDENTE DO DONO: quem é o encarregado e qual o canal (politica-de-privacidade.md).
+- DECIDIDO (dono, 2026-12-19): o encarregado é o próprio dono, no piloto, com o canal tech.praxis.hq@gmail.com. Nome no documento: João Marcos Cabral dos Santos.
 - DECISAO PENDENTE DO DONO: prazos de resposta (seção 4), com advogado.
 - DECISAO PENDENTE DO DONO: quem atende o pedido na equipe (quem é o responsável operacional).

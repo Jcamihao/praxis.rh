@@ -1,0 +1,65 @@
+<prax-cabecalho-folha
+  titulo="Desligamentos"
+  subtitulo="Processos de desligamento da empresa: prazo de pagamento, motivo e estado de cada um."
+/>
+
+<div class="pagina">
+  <prax-estado-tela-dp
+    [carregando]="servico.carregando()"
+    [erro]="servico.erro()"
+    rotulo="Carregando os desligamentos"
+    (tentar)="servico.iniciar()"
+  >
+    <div class="filtros">
+      <label class="campo">
+        <span>Empresa</span>
+        <select
+          (change)="escolherEmpresa($event)"
+          [disabled]="servico.semEmpresas()"
+        >
+          @for (empresa of servico.empresas(); track empresa.id) {
+            <option
+              [value]="empresa.id"
+              [selected]="empresa.id === servico.empresaId()"
+            >
+              {{ empresa.nome }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+
+    @if (servico.semEmpresas()) {
+      <prax-vazio-dp texto="Nenhuma empresa cadastrada." />
+    } @else if (servico.linhas().length === 0) {
+      <prax-vazio-dp texto="Nenhum desligamento nesta empresa." />
+    } @else {
+      <ul class="lista">
+        @for (linha of servico.linhas(); track linha.vinculoId) {
+          <li class="linha-item">
+            <a
+              class="rotulo"
+              [routerLink]="['/dp/desligamentos', linha.vinculoId]"
+            >
+              {{ rotuloDaLinha(linha) }}
+            </a>
+            <span class="detalhe">
+              Motivo: {{ linha.motivoRotulo }}. Prazo de pagamento:
+              {{ formatarData(linha.prazoPagamento) }}.
+            </span>
+            <prax-pilula-dp
+              [rotulo]="linha.pilula.rotulo"
+              [tom]="linha.pilula.tom"
+              [forma]="linha.pilula.forma"
+            />
+          </li>
+        }
+      </ul>
+      @if (servico.truncado()) {
+        <p class="aviso-parcial" role="status">
+          Mostramos os 200 desligamentos mais recentes.
+        </p>
+      }
+    }
+  </prax-estado-tela-dp>
+</div>

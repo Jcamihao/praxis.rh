@@ -1,5 +1,5 @@
 import {
-  SEM_TABELA_PARA_A_COMPETENCIA,
+  MENSAGEM_SEM_TABELA_PARA_A_COMPETENCIA,
   TABELA_LEGAL_MALFORMADA,
   TabelasFolhaService,
 } from './tabelas-folha.service';
@@ -202,7 +202,7 @@ describe('TabelasFolhaService.resolver', () => {
   it('competencia em ano sem tabela: erro explícito, nunca calculo silencioso', async () => {
     const { service, tx } = montar([]);
     await expect(service.resolver(tx, { ano: 2027, mes: 1 })).rejects.toThrow(
-      SEM_TABELA_PARA_A_COMPETENCIA,
+      MENSAGEM_SEM_TABELA_PARA_A_COMPETENCIA,
     );
   });
 
@@ -213,7 +213,7 @@ describe('TabelasFolhaService.resolver', () => {
       linhaSalarioFamilia(),
     ]);
     await expect(service.resolver(tx, ano2026)).rejects.toThrow(
-      SEM_TABELA_PARA_A_COMPETENCIA,
+      MENSAGEM_SEM_TABELA_PARA_A_COMPETENCIA,
     );
   });
 
@@ -229,7 +229,7 @@ describe('TabelasFolhaService.resolver', () => {
       linhaSalarioFamilia(),
     ]);
     await expect(service.resolver(tx, ano2026)).rejects.toThrow(
-      SEM_TABELA_PARA_A_COMPETENCIA,
+      MENSAGEM_SEM_TABELA_PARA_A_COMPETENCIA,
     );
   });
 

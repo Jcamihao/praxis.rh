@@ -1,0 +1,46 @@
+@use '../dp' as dp;
+
+@include dp.pagina-dp;
+@include dp.botao-linha-dp;
+@include dp.aviso-acao-dp;
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.campo,
+.responsavel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 220px;
+  font-size: 14px;
+
+  select,
+  input {
+    @include dp.controle-dp;
+  }
+}
+
+.linha {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid #2a2a2d;
+}
+
+.estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

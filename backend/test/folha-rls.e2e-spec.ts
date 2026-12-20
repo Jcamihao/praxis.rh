@@ -19,6 +19,7 @@ const TABELAS = [
   'FolhaLinha',
   'FolhaVerba',
   'AdiantamentoFolha',
+  'DescontoFolha',
   'EventoDecimoTerceiro',
   'RescisaoCalculo',
 ];
@@ -33,6 +34,7 @@ let vinculoB: string;
 let competenciaA: string;
 let verbaId: string;
 let adiantamentoId: string;
+let descontoId: string;
 let decimoId: string;
 
 const dia = (s: string) => new Date(`${s}T00:00:00Z`);
@@ -180,6 +182,21 @@ beforeAll(async () => {
           },
         })
       ).id;
+      descontoId = (
+        await tx.descontoFolha.create({
+          data: {
+            escritorioId: A,
+            empresaClienteId: empresaA,
+            competenciaId: competencia.id,
+            vinculoId: vinculoA,
+            tipo: 'UNIFORME',
+            valorCentavos: 2_000,
+            autorizacaoEm: dia('2026-03-01'),
+            autorizacaoRef: 'cifrado',
+            propostoPorId: usuarioA,
+          },
+        })
+      ).id;
       decimoId = (
         await tx.eventoDecimoTerceiro.create({
           data: {
@@ -247,6 +264,7 @@ describe('isolamento por escritorio', () => {
     expect(await prisma.folhaLinha.findMany()).toEqual([]);
     expect(await prisma.folhaVerba.findMany()).toEqual([]);
     expect(await prisma.adiantamentoFolha.findMany()).toEqual([]);
+    expect(await prisma.descontoFolha.findMany()).toEqual([]);
     expect(await prisma.eventoDecimoTerceiro.findMany()).toEqual([]);
     expect(await prisma.rescisaoCalculo.findMany()).toEqual([]);
   });
@@ -285,6 +303,43 @@ describe('isolamento por escritorio', () => {
       }),
     );
     expect(r.count).toBe(0);
+  });
+
+  it('desconto: B nao ve o do A; vinculo do B sob A e barrado pela FK composta; valor nao muda no papel app', async () => {
+    const doB = await tenant.run(B, (tx) =>
+      tx.descontoFolha.findMany({ select: { id: true } }),
+    );
+    expect(doB).toEqual([]);
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.descontoFolha.create({
+          data: {
+            escritorioId: A,
+            empresaClienteId: empresaA,
+            competenciaId: competenciaA,
+            vinculoId: vinculoB,
+            tipo: 'UNIFORME',
+            valorCentavos: 1_000,
+            autorizacaoEm: dia('2026-03-01'),
+            autorizacaoRef: 'cifrado',
+            propostoPorId: usuarioA,
+          },
+        }),
+      ),
+    ).rejects.toThrow(/foreign key/i);
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.descontoFolha.updateMany({
+          where: { id: descontoId },
+          data: { valorCentavos: 1 },
+        }),
+      ),
+    ).rejects.toThrow(/permission denied/);
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.descontoFolha.deleteMany({ where: { id: descontoId } }),
+      ),
+    ).rejects.toThrow(/permission denied/);
   });
 
   it('adiantamento com vinculo de outro escritorio e barrado pela FK composta', async () => {
@@ -406,6 +461,7 @@ describe('grants do papel praxis_rh_app', () => {
       FolhaLinha: [],
       FolhaVerba: [],
       AdiantamentoFolha: [],
+      DescontoFolha: ['aprovadoEm', 'aprovadoPorId', 'situacao'],
       EventoDecimoTerceiro: [],
       RescisaoCalculo: [],
     };

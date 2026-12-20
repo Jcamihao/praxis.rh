@@ -62,6 +62,14 @@ describe('RepositorioUsuariosHttp', () => {
     await pedido;
   });
 
+  it('responsáveis com GET em /usuarios/responsaveis', async () => {
+    const pedido = repositorio.listarResponsaveis();
+    const req = http.expectOne('/usuarios/responsaveis');
+    expect(req.request.method).toBe('GET');
+    req.flush([{ id: 'u1', nome: 'Ana' }]);
+    expect(await pedido).toEqual([{ id: 'u1', nome: 'Ana' }]);
+  });
+
   it('reenvia convite com POST em /convites/:id/reenviar', async () => {
     const pedido = repositorio.reenviarConvite('u1');
     const req = http.expectOne('/convites/u1/reenviar');

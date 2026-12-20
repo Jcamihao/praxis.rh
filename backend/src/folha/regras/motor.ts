@@ -24,6 +24,7 @@ import { diasDoIntervalo } from '../../ponto/regras/dias';
 import type { TabelasResolvidas } from './tabelas';
 import { arredondarFracao, inteiroNaFaixa, type Centavos } from './valores';
 import type { VerbaCalculada } from './verbas';
+import type { DescontoAprovado } from './descontos';
 import {
   contemDia,
   periodoDaCompetencia,
@@ -67,6 +68,7 @@ export type EntradaLinha = {
   tabelas: TabelasResolvidas;
   convenio: ConvencaoSnapshot | null;
   adiantamentosCentavos: Centavos;
+  descontosAprovados?: DescontoAprovado[];
   dependentes: { tipo: 'IRRF' | 'SALARIO_FAMILIA' }[];
 };
 

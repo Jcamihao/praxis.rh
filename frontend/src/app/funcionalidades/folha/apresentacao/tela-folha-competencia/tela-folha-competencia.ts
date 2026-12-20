@@ -14,10 +14,19 @@ import { PilulaDp } from '../../../../compartilhado/pilula-status/pilula-status'
 import { SeloRegraValidacao } from '../../../../compartilhado/selo-regra-validacao/selo-regra-validacao';
 import { CabecalhoFolha } from '../cabecalho-folha/cabecalho-folha';
 import { DialogoAdiantamento } from './dialogo-adiantamento/dialogo-adiantamento';
+import { DialogoDesconto } from './dialogo-desconto/dialogo-desconto';
 import { DialogoExportar } from './dialogo-exportar/dialogo-exportar';
 import { DialogoReabrir } from './dialogo-reabrir/dialogo-reabrir';
 import { TelaFolhaCompetenciaService } from './tela-folha-competencia.service';
 import type { FormatoExportacao } from '../../dominio/exportacao';
+import {
+  AVISO_AUTORIZACAO_DESCONTO,
+  reais,
+  ROTULO_SITUACAO_DESCONTO,
+  ROTULO_TIPO_DESCONTO,
+  type SituacaoDesconto,
+  type TipoDesconto,
+} from '../../dominio/folha';
 
 /** Folha F2 (Competência do mês): as quatro etapas e o botão da etapa atual. */
 @Component({
@@ -28,6 +37,7 @@ import type { FormatoExportacao } from '../../dominio/exportacao';
     AvisoErro,
     CabecalhoFolha,
     DialogoAdiantamento,
+    DialogoDesconto,
     DialogoExportar,
     DialogoReabrir,
     Icone,
@@ -68,6 +78,17 @@ export class TelaFolhaCompetencia {
           ?.scrollIntoView({ block: 'start' }),
       { injector: this.injetor },
     );
+  }
+
+  protected readonly aviso = AVISO_AUTORIZACAO_DESCONTO;
+  protected readonly reais = reais;
+
+  protected rotuloTipo(tipo: TipoDesconto): string {
+    return ROTULO_TIPO_DESCONTO[tipo];
+  }
+
+  protected rotuloSituacao(situacao: SituacaoDesconto): string {
+    return ROTULO_SITUACAO_DESCONTO[situacao];
   }
 
   protected consolidar(): void {

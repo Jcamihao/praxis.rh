@@ -17,10 +17,26 @@ export type PencaoFolha =
   | { tipo: 'PERCENTUAL'; percentualBps: number }
   | { tipo: 'FIXO'; valorCentavos: number };
 
+export const TIPOS_CHAVE_PIX_FOLHA = [
+  'CPF',
+  'CNPJ',
+  'EMAIL',
+  'TELEFONE',
+  'ALEATORIA',
+] as const;
+
+export type TipoChavePixFolha = (typeof TIPOS_CHAVE_PIX_FOLHA)[number];
+
+export type ChavePixFolha = {
+  tipo: TipoChavePixFolha;
+  valor: string;
+};
+
 export type DadosBancariosFolha = {
   banco: string;
   agencia: string;
   conta: string;
+  chavePix?: ChavePixFolha;
 };
 
 export type VigenciaSalarial = {
@@ -144,6 +160,8 @@ export type FormularioFolhaPessoa = {
   banco: string;
   agencia: string;
   conta: string;
+  chavePixTipo: string;
+  chavePixValor: string;
   convencaoFolhaId: string;
   vt: string;
   beneficio: string;
@@ -177,6 +195,8 @@ export const FORMULARIO_FOLHA_VAZIO: FormularioFolhaPessoa = {
   banco: '',
   agencia: '',
   conta: '',
+  chavePixTipo: '',
+  chavePixValor: '',
   convencaoFolhaId: '',
   vt: '',
   beneficio: '',
@@ -204,6 +224,8 @@ export function formularioDoMestre(mestre: MestreFolha): FormularioFolhaPessoa {
     banco: mestre.dadosBancarios?.banco ?? '',
     agencia: mestre.dadosBancarios?.agencia ?? '',
     conta: mestre.dadosBancarios?.conta ?? '',
+    chavePixTipo: mestre.dadosBancarios?.chavePix?.tipo ?? '',
+    chavePixValor: mestre.dadosBancarios?.chavePix?.valor ?? '',
     convencaoFolhaId: mestre.convencaoFolhaId ?? '',
     vt: textoOpcional(mestre.vtValorCentavos, textoDeCentavos),
     beneficio: textoOpcional(mestre.beneficioValorCentavos, textoDeCentavos),
@@ -333,10 +355,33 @@ function lerDadosBancarios(
   f: FormularioFolhaPessoa,
 ): Resultado<DadosBancariosFolha | null> {
   const campos = [f.banco.trim(), f.agencia.trim(), f.conta.trim()];
-  if (campos.every((c) => !c)) return ok(null);
+  const chave = lerChavePix(f);
+  if (!chave.ok) return chave;
+  if (campos.every((c) => !c) && !chave.valor) return ok(null);
   if (campos.some((c) => !c)) return falha('Preencha banco, agência e conta.');
   const [banco, agencia, conta] = campos;
-  return ok({ banco, agencia, conta });
+  return ok({
+    banco,
+    agencia,
+    conta,
+    ...(chave.valor && { chavePix: chave.valor }),
+  });
+}
+
+// Chave informativa e opcional: tipo e valor vêm juntos. O valor é conferido no servidor.
+function lerChavePix(
+  f: FormularioFolhaPessoa,
+): Resultado<ChavePixFolha | undefined> {
+  const tipo = f.chavePixTipo.trim();
+  const valor = f.chavePixValor.trim();
+  if (!tipo && !valor) return ok(undefined);
+  if (!ehTipoChavePixFolha(tipo)) return falha('Escolha o tipo da chave.');
+  if (!valor) return falha('Informe a chave.');
+  return ok({ tipo, valor });
+}
+
+function ehTipoChavePixFolha(tipo: string): tipo is TipoChavePixFolha {
+  return (TIPOS_CHAVE_PIX_FOLHA as readonly string[]).includes(tipo);
 }
 
 function lerValores(

@@ -1,6 +1,6 @@
 # Contrato de Folha de pagamento (backend)
 
-Design aprovado pelo dono em 2026-12-07 (`docs/superpowers/specs/2026-12-07-folha-backend-design.md`), executado pelo plano da fase A (`docs/superpowers/plans/2026-12-07-folha-fase-a.md`). **Só backend**: telas são projeto próprio do dono depois. Praxis.rh é um sistema de DP para empresas: **a folha nunca movimenta dinheiro** (sem PIX, boleto, banco nem ordem de pagamento) — o app calcula, fecha e exporta; quem paga é a empresa/contador, fora do app.
+Design aprovado pelo dono em 2026-12-07 (`docs/superpowers/specs/2026-12-07-folha-backend-design.md`), executado pelo plano da fase A (`docs/superpowers/plans/2026-12-07-folha-fase-a.md`). **Só backend**: telas são projeto próprio do dono depois. Praxis.rh é um sistema de DP para empresas: **a folha nunca movimenta dinheiro** (sem PIX, boleto, banco nem ordem de pagamento; única exceção: a chave informativa `dadosBancarios.chavePix`, da v0.6.3) — o app calcula, fecha e exporta; quem paga é a empresa/contador, fora do app.
 
 ## 1. Módulo
 
@@ -16,7 +16,7 @@ Toda verba na API e no domínio é **inteiro em centavos** (`valorCentavos`). Na
 
 ## 4. Mestre de folha (por vínculo)
 
-- **`MestreFolha`**: um por vínculo (`@@unique([vinculoId, escritorioId])`). Campo obrigatório: `cbo` (6 dígitos). Parâmetros de cálculo com defaults CLT: `minutosMensais` (13200), `adicionalHe50Bps` (5000), `adicionalHe100Bps` (10000), `adicionalNoturnoBps` (2000), `horaNoturnaMinutos` (53), `noturnoDas` (`22:00`), `noturnoAte` (`05:00`), opcionais `limiteHeMensalMinutos`, `insalubridadeBps`, `periculosidadeBps`, `sindicato`. Sensíveis **cifrados** (JSON, AAD `MestreFolha|<coluna>|<id>|<escritorioId>`): `pencao` (`{ tipo: 'PERCENTUAL', percentualBps }` xor `{ tipo: 'FIXO', valorCentavos }`, percentual 1..10000 bps) e `dadosBancarios` (informativo de destino do pagamento — quem paga é a empresa, fora do app). `vtValorCentavos` e `beneficioValorCentavos` (inteiro em centavos como texto, cifrado com AAD `MestreFolha|<coluna>|<id>|<escritorioId>`, nulo = sem valor). `criadoPorId` nunca muda.
+- **`MestreFolha`**: um por vínculo (`@@unique([vinculoId, escritorioId])`). Campo obrigatório: `cbo` (6 dígitos). Parâmetros de cálculo com defaults CLT: `minutosMensais` (13200), `adicionalHe50Bps` (5000), `adicionalHe100Bps` (10000), `adicionalNoturnoBps` (2000), `horaNoturnaMinutos` (53), `noturnoDas` (`22:00`), `noturnoAte` (`05:00`), opcionais `limiteHeMensalMinutos`, `insalubridadeBps`, `periculosidadeBps`, `sindicato`. Sensíveis **cifrados** (JSON, AAD `MestreFolha|<coluna>|<id>|<escritorioId>`): `pencao` (`{ tipo: 'PERCENTUAL', percentualBps }` xor `{ tipo: 'FIXO', valorCentavos }`, percentual 1..10000 bps) e `dadosBancarios` (informativo de destino do pagamento — quem paga é a empresa, fora do app). Dentro dele, `chavePix` é opcional: `{ tipo: CPF|CNPJ|EMAIL|TELEFONE|ALEATORIA, valor }`, validado por tipo (CPF e CNPJ com dígitos verificadores; telefone `+55` com 10 a 11 dígitos; aleatória em UUID). O valor nunca entra em log, auditoria ou mensagem de erro (400 não repete o valor). Fica cifrado junto com `dadosBancarios`; sem migration. `vtValorCentavos` e `beneficioValorCentavos` (inteiro em centavos como texto, cifrado com AAD `MestreFolha|<coluna>|<id>|<escritorioId>`, nulo = sem valor). `criadoPorId` nunca muda.
 - **`SalarioVigencia`**: histórico por vigência, **nunca sobrescreve** (`@@unique([mestreId, desde])`). `valorCifrado` (centavos como string, AAD `SalarioVigencia|valorCifrado|<id>|<escritorioId>`). PUT com `salario.desde` fecha a vigência aberta no dia anterior; PUT repetido com o mesmo `desde` **corrige o valor e reabre** (idempotência); retroagir antes da vigência aberta = 422; `desde` antes da `dataAdmissao` = 422.
 - **`DependenteFolha`**: `nomeCifrado`/`cpfCifrado` (AAD por linha), flags `paraIrrf` (padrão true) e `paraSalarioFamilia` (padrão false), vigência `desde`/`ate`. A lista do PUT **substitui o conjunto ativo**: quem sai ganha `ate = hoje` (dia civil, relógio injetável), nunca DELETE.
 
@@ -322,13 +322,36 @@ Papéis: ADMIN e ANALISTA. Só competência **FECHADA** sai. A leitura e a audit
 
 **Fora desta entrega:** adaptador de ERP. É a decisão aberta nº 1 do dono; o formato canônico versão 1 é o contrato estável que ele vai consumir.
 
+## 10-K. Descontos em folha por competência
+
+Tabela `DescontoFolha` (migration `20261228100000_desconto_folha`). Tipos: UNIFORME, PLANO_SAUDE, OUTROS (descrição obrigatória só em OUTROS). Situação: PROPOSTO → APROVADO ou CANCELADO. **Só APROVADO entra no cálculo.**
+
+| Rota | Papel | Resposta |
+| --- | --- | --- |
+| `POST /folha/descontos` | ADMIN, ANALISTA | 201 recibo `{ id, competenciaId, vinculoId, tipo, valorCentavos, situacao }`; audita PROPOS_DESCONTO_FOLHA |
+| `GET /folha/descontos?competenciaId=&vinculoId=` | ADMIN, ANALISTA | lista com descrição e referência decifradas; 404 se a competência não é do escritório |
+| `POST /folha/descontos/:id/aprovar` | ADMIN | 201 `{ id, situacao, aprovadoEm }`; 409 `desconto nao esta proposto`; audita APROVOU_DESCONTO_FOLHA |
+| `POST /folha/descontos/:id/cancelar` | ADMIN | 201 `{ id, situacao }`; 409 `desconto ja cancelado`; audita CANCELOU_DESCONTO_FOLHA |
+
+Regras: `autorizacaoEm` (data da autorização escrita do colaborador) não pode ser futura; `autorizacaoRef` diz onde está o documento assinado (texto curto, sem arquivo). Toda mutação passa pelo lock da competência: em FECHADA dá 409 `competencia fechada`. Descrição e referência são cifradas (AAD da tabela); valor fica em claro, como em `AdiantamentoFolha`. Os três descontos são SEM_INCIDENCIA: não mudam base de INSS, IRRF nem FGTS.
+
+**Teto (HIPÓTESE a validar com o advogado, CLT art. 462):** `LIMITE_DESCONTOS_BPS = 3000` sobre o bruto da linha = total de proventos **sem o salário-família** (benefício previdenciário, não salário: incluí-lo inflaria o teto; a base sem ele é a mais restritiva). Além do teto, o desconto nunca passa do líquido que sobra antes dele (proventos menos as demais deduções): o desconto sozinho não deixa o líquido negativo. Os aprovados entram na ordem UNIFORME, PLANO_SAUDE, OUTROS até esse limite. O excedente não entra no líquido e sai como aviso `descontos acima do limite do bruto: excedente nao aplicado`.
+
+**Fechamento:** compara os descontos gravados na linha com os aprovados de hoje; divergência dá 409 `descontos alterados. recalcule a competencia`.
+
+**Holerite e exportação:** o holerite mostra as linhas `DESC_UNIF`, `DESC_PLAN`, `DESC_OUTR`. A exportação canônica (JSON v1 e CSV) lista as verbas por código: passam a existir os códigos `DESCONTO_UNIFORME`, `DESCONTO_PLANO_SAUDE` e `DESCONTO_OUTROS`, evento `DEDUCAO`, sem categoria na coluna `base` (SEM_INCIDENCIA). O consumidor do contrato precisa aceitar esses códigos novos; o formato (colunas, versão) não muda.
+
+**"Hoje" da autorização:** dia civil de America/Sao_Paulo (não UTC).
+
+**Desvios:** (a) a tela é a da competência, com seção "Descontos" (não há tela por pessoa); (b) o ensaio de migração ganhou o passo opcional `semente-pos.sql` (depois do migrate do HEAD, FKs ligadas) para tabelas criadas pelo HEAD; `DescontoFolha` é a primeira.
+
 ## 10-G. Guardas da fase A (task 15)
 
 Três arquivos de teste permanente — quem mexer na folha não os quebra:
 
 - `backend/test/folha.e2e-spec.ts` — o portão. Com o módulo FOLHA desligado, as 20 rotas centrais respondem 403; outro escritório recebe 404 em todas elas; nenhuma resposta das rotas centrais tem chave de resposta que lembre pagamento (varredura recursiva); e `DINHEIRO` não existe no catalogo `MODULOS` (a rotacao de dinheiro nao pode ser ligada). O "nao-admin nao abre a rotacao" e provado pela ausencia de rota: abrir modulo so acontece pelo `ModulosService`, nunca por HTTP.
 - `backend/test/folha-rls.e2e-spec.ts` — suíte serial (registrada em `test/jest-e2e.json` e `test/jest-e2e-serial.json`), papel `praxis_rh_app` nas 11 tabelas da folha: RLS `tenant_isolation` com FORCE; sem UPDATE nas imutiveis (`FolhaLinha`, `FolhaVerba`, `AdiantamentoFolha`, `EventoDecimoTerceiro`, `RescisaoCalculo` — grant e provado tambem em execucao, com `permission denied`); sem DELETE fora de consolidacao/linha/verba; UPDATE coluna por coluna exatamente nas listas da migration; CHECKs vivos (`AdiantamentoFolha_valor_check`, `CompetenciaFolha_ano_mes_check`, checks do decimo e da rescisao) e o enum fechado — nao existe estado `PAGA`.
-- `backend/test/folha-sem-dinheiro.e2e-spec.ts` — a guarda que percorre os caminhos de codigo: rotas dos controllers lidas por metadata do Nest (nenhuma rota de pagamento, nenhuma rota `ligar`/`desligar`, nenhum `DELETE`), fontes de `src/folha` sem `PIX`/codigo de barras/digicode/QR code, `EstadoCompetencia` com os quatro valores conhecidos, e as tabelas da folha exatamente as 11 — **tabela nova na folha = auditar aqui e atualizar as listas**.
+- `backend/test/folha-sem-dinheiro.e2e-spec.ts` — a guarda que percorre os caminhos de codigo: rotas dos controllers lidas por metadata do Nest (nenhuma rota de pagamento, nenhuma rota `ligar`/`desligar`, nenhum `DELETE`), fontes de `src/folha` sem `PIX`/codigo de barras/digicode/QR code (única exceção: o identificador `chavePix`/`ChavePixDto`), `EstadoCompetencia` com os quatro valores conhecidos, e as tabelas da folha exatamente as 11 — **tabela nova na folha = auditar aqui e atualizar as listas**.
 
 Desvio da task 15: o plano nomeou a guarda `test/folha-sem-dinheiro.spec.ts`; ela virou `test/folha-sem-dinheiro.e2e-spec.ts` porque o jest unitario so percorre `src/` e o e2e so roda `*.e2e-spec.ts` — um `.spec.ts` solto em `test/` nunca executaria. O fluxo dourado completo do step 1 (batidas no Ponto → holerite PDF → soma do CSV) espera as rotas do holerite (task 12) e da exportacao (task 14); a parte de consolidacao a partir das batidas ja e coberta pelo `folha-consolidacao.e2e-spec.ts`.
 

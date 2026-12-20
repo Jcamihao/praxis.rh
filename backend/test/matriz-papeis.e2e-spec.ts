@@ -212,6 +212,11 @@ const MATRIZ: Record<string, Classe> = {
   'GET /folha/competencias/:id/linhas': 'AMBOS',
   'GET /folha/linhas/:id/holerite': 'AMBOS',
   'POST /folha/competencias/:id/adiantamentos': 'AMBOS',
+  // DescontosFolhaController: proposta AMBOS; aprovar e cancelar so ADMIN
+  'POST /folha/descontos': 'AMBOS',
+  'GET /folha/descontos': 'AMBOS',
+  'POST /folha/descontos/:id/aprovar': 'ADMIN',
+  'POST /folha/descontos/:id/cancelar': 'ADMIN',
   // DecimoController
   'GET /folha/decimo-terceiro/progressao': 'AMBOS',
   'GET /folha/decimo-terceiro/parcelas': 'AMBOS',

@@ -16,9 +16,9 @@ Data: 2026-12-19. **RASCUNHO. Não enviar a empresa alguma antes da revisão do 
 
 ## 3. Preço e cobrança
 
-- Preço do piloto: DECISAO PENDENTE DO DONO. Não há valor neste documento.
+- Preço do piloto: DECIDIDO (dono, 2026-12-19, "recomendação"): preço simbólico ou grátis nos primeiros meses, só para ganhar casos reais. Valor exato: DECISAO PENDENTE DO DONO. Não há valor neste documento.
 - Opção recomendada: valor fixo mensal por conta, com prazo fechado e o mesmo valor informado por escrito para a versão paga depois. Motivo: evita o cliente achar que o preço do piloto é o preço final, e evita cobrança surpresa.
-- Como cobrar sem gateway: DECISAO PENDENTE DO DONO (PIX ou boleto manual). Opção recomendada: PIX com recibo emitido pelo dono, mensal, com data de vencimento escrita no termo. Sem cartão recorrente no piloto.
+- Como cobrar sem gateway: DECIDIDO (dono, 2026-12-19, "recomendação"): cobrança manual por PIX ou boleto, sem gateway. Opção recomendada: PIX com recibo emitido pelo dono, mensal, com data de vencimento escrita no termo. Sem cartão recorrente no piloto.
 - Nota fiscal: DECISAO PENDENTE DO DONO. Confirmar com o contador se o piloto exige nota e em qual forma.
 - Inadimplência: o termo deve dizer o que acontece se atrasar. Sugestão para o advogado: aviso escrito e pausa de novas admissões. **Não** sugerir bloqueio do acesso aos dados como sanção; o dado do cliente deve ficar acessível para exportação.
 
@@ -88,7 +88,7 @@ Assinar o DPA **antes** do primeiro cadastro com dado pessoal.
 ## 11. Limitação de responsabilidade e foro
 
 - Limitação de responsabilidade: texto a definir pelo advogado (pergunta 8 de `docs/legal/README.md`).
-- Foro: DECISAO PENDENTE DO DONO (`docs/legal/termos-de-uso.md`).
+- Foro: DECIDIDO (dono, 2026-12-19, "recomendação"): sede do praxis.rh [CIDADE/UF: A PREENCHER]; a confirmar com o advogado (`docs/legal/termos-de-uso.md`).
 
 ## 12. Perguntas objetivas para o advogado
 

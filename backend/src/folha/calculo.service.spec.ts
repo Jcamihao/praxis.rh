@@ -1,4 +1,8 @@
-import { ConflictException } from '@nestjs/common';
+import { MENSAGEM_SEM_TABELA_PARA_A_COMPETENCIA } from './tabelas-folha.service';
+import {
+  ConflictException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CalculoService } from './calculo.service';
 import { snapshotZerado } from './regras/entrada';
@@ -114,7 +118,11 @@ function ambiente(
   const convencoes = { resolver: jest.fn(() => opcoes.convenio ?? null) };
   const tabelasSvc = {
     resolver: jest.fn(() => {
-      if (opcoes.semTabela) throw new Error('sem tabela para a competencia');
+      if (opcoes.semTabela) {
+        throw new UnprocessableEntityException(
+          MENSAGEM_SEM_TABELA_PARA_A_COMPETENCIA,
+        );
+      }
       return tabelas;
     }),
   };
@@ -154,6 +162,7 @@ function ambiente(
     adiantamentoFolha: {
       aggregate: jest.fn(() => ({ _sum: { valor: null } })),
     },
+    descontoFolha: { findMany: jest.fn(() => []) },
     folhaVerba: {
       deleteMany: jest.fn(() => ({ count: 0 })),
       createMany: jest.fn(({ data }: { data: object[] }) => {
@@ -231,7 +240,7 @@ describe('CalculoService.calcular', () => {
   it('sem tabela da competencia: 422 e nada gravado', async () => {
     const { servico, tx, txForte } = ambiente({ semTabela: true });
     await expect(servico.calcular(tx, ator, 'competencia')).rejects.toThrow(
-      'sem tabela para a competencia',
+      'A tabela legal desta competencia ainda nao foi carregada. Fale com o suporte.',
     );
     expect(txForte.folhaLinha.deleteMany).not.toHaveBeenCalled();
   });

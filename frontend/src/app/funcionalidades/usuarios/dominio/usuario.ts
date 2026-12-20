@@ -35,6 +35,9 @@ export type DadosNovoUsuario = {
 
 export type DadosEdicaoUsuario = { papel: Papel; modulos: Modulo[] };
 
+/** Usuário ativo do escritório para o seletor de responsável (só id e nome). */
+export type ResponsavelUsuario = { id: string; nome: string };
+
 /** Só o que muda vai no PATCH. ativo:false é a única forma de desativar. */
 export type AlteracaoUsuario = {
   papel?: Papel;

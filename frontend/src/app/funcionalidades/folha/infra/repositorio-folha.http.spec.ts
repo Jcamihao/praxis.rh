@@ -92,4 +92,41 @@ describe('RepositorioFolhaHttp', () => {
     req.flush({ id: 'a1' });
     await pendente;
   });
+
+  it('lista descontos da competência na query', async () => {
+    const pendente = repositorio.listarDescontos('c1');
+    const req = http.expectOne((r) => r.url === '/folha/descontos');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('competenciaId')).toBe('c1');
+    req.flush([{ id: 'd1' }]);
+    expect(await pendente).toEqual([{ id: 'd1' }]);
+  });
+
+  it('propor desconto manda o corpo como recebido', async () => {
+    const pendente = repositorio.proporDesconto({
+      competenciaId: 'c1',
+      vinculoId: 'v1',
+      tipo: 'UNIFORME',
+      valorCentavos: 2000,
+      autorizacaoEm: '2026-12-01',
+      autorizacaoRef: 'pasta',
+    });
+    const req = http.expectOne('/folha/descontos');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toMatchObject({
+      tipo: 'UNIFORME',
+      valorCentavos: 2000,
+    });
+    req.flush({ id: 'd1' });
+    await pendente;
+  });
+
+  it('aprovar e cancelar desconto usam a rota do id', async () => {
+    const aprovar = repositorio.aprovarDesconto('d1');
+    http.expectOne('/folha/descontos/d1/aprovar').flush({});
+    await aprovar;
+    const cancelar = repositorio.cancelarDesconto('d1');
+    http.expectOne('/folha/descontos/d1/cancelar').flush({});
+    await cancelar;
+  });
 });

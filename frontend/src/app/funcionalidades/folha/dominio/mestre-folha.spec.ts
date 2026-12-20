@@ -97,4 +97,63 @@ describe('montarGravacao', () => {
     const r = montarGravacao({ ...formularioDoMestre(mestre), conta: '' });
     expect(r).toEqual({ ok: false, erro: 'Preencha banco, agência e conta.' });
   });
+
+  it('chave PIX opcional entra junto com os dados bancários', () => {
+    const r = montarGravacao({
+      ...formularioDoMestre(mestre),
+      chavePixTipo: 'EMAIL',
+      chavePixValor: ' ana@empresa.com.br ',
+    });
+    expect(r.ok && r.valor.dadosBancarios).toEqual({
+      banco: '341 · Itaú',
+      agencia: '0482',
+      conta: '23817-4',
+      chavePix: { tipo: 'EMAIL', valor: 'ana@empresa.com.br' },
+    });
+  });
+
+  it('sem chave PIX o corpo não traz o campo', () => {
+    const r = montarGravacao(formularioDoMestre(mestre));
+    expect(r.ok && r.valor.dadosBancarios).not.toHaveProperty('chavePix');
+  });
+
+  it('chave PIX sem banco é recusada', () => {
+    const r = montarGravacao({
+      ...FORMULARIO_FOLHA_VAZIO,
+      cbo: '848305',
+      chavePixTipo: 'CPF',
+      chavePixValor: '52998224725',
+    });
+    expect(r).toEqual({ ok: false, erro: 'Preencha banco, agência e conta.' });
+  });
+
+  it('chave PIX com tipo sem valor, ou valor sem tipo, é recusada', () => {
+    const base = formularioDoMestre(mestre);
+    expect(
+      montarGravacao({ ...base, chavePixTipo: 'CPF', chavePixValor: '' }),
+    ).toEqual({
+      ok: false,
+      erro: 'Informe a chave.',
+    });
+    expect(
+      montarGravacao({ ...base, chavePixTipo: '', chavePixValor: '123' }),
+    ).toEqual({
+      ok: false,
+      erro: 'Escolha o tipo da chave.',
+    });
+  });
+
+  it('formularioDoMestre carrega a chave PIX gravada', () => {
+    const f = formularioDoMestre({
+      ...mestre,
+      dadosBancarios: {
+        banco: '001',
+        agencia: '1234',
+        conta: '56789-0',
+        chavePix: { tipo: 'TELEFONE', valor: '+5511999998888' },
+      },
+    });
+    expect(f.chavePixTipo).toBe('TELEFONE');
+    expect(f.chavePixValor).toBe('+5511999998888');
+  });
 });

@@ -67,6 +67,7 @@ export async function apagarEscritorios(ids: string[]): Promise<void> {
       await tx.folhaVerba.deleteMany({ where: { escritorioId: id } });
       await tx.folhaLinha.deleteMany({ where: { escritorioId: id } });
       await tx.adiantamentoFolha.deleteMany({ where: { escritorioId: id } });
+      await tx.descontoFolha.deleteMany({ where: { escritorioId: id } });
       // Decimo e rescisao (task 13): FK RESTRICT em Vinculo e Usuario; apagam antes dos dois.
       await tx.eventoDecimoTerceiro.deleteMany({ where: { escritorioId: id } });
       await tx.rescisaoCalculo.deleteMany({ where: { escritorioId: id } });

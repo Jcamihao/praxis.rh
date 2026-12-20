@@ -208,13 +208,14 @@ describe('PessoasCadastroService: escritorioId em toda consulta', () => {
 });
 
 describe('PessoasCadastroService.listar: teto de leitura', () => {
-  it('le no maximo 500 pessoas, as mais recentes primeiro', async () => {
+  it('le em lotes de 500, as mais recentes primeiro', async () => {
     const { servico, findMany } = montar(gerar(1));
     await servico.listar(ESC, {});
     const arg = findMany.mock.calls[0] as unknown as [
-      { take: number; orderBy: unknown },
+      { take: number; orderBy: unknown; cursor?: unknown },
     ];
     expect(arg[0].take).toBe(500);
     expect(arg[0].orderBy).toEqual([{ criadoEm: 'desc' }, { id: 'desc' }]);
+    expect(arg[0].cursor).toBeUndefined();
   });
 });

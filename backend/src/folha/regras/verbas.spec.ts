@@ -43,6 +43,14 @@ it('classifica salário-família conforme o contrato de folha', () => {
   expect(tratamentoDe('ADIANTAMENTO')).toEqual(semIncidencia);
 });
 
+it.each<CodigoVerba>([
+  'DESCONTO_UNIFORME',
+  'DESCONTO_PLANO_SAUDE',
+  'DESCONTO_OUTROS',
+])('%s nao tem incidencia em INSS, IRRF nem FGTS', (codigo) => {
+  expect(tratamentoDe(codigo)).toEqual(semIncidencia);
+});
+
 it.each<CodigoVerba>(['INDENIZADO', 'ESTORNO_FOLHA'])(
   'bloqueia tratamento ainda não definido para %s',
   (codigo) =>

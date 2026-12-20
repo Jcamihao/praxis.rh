@@ -23,6 +23,7 @@ import {
   PencaoDto,
 } from './mestre-dto';
 import { RELOGIO, type Relogio } from './relogio';
+import type { TipoChavePix } from './regras/chave-destino';
 
 // Mestre de folha: o cadastro que o motor le (design, secao 6). Regras deste service:
 // - PUT upserta o mestre do vinculo e AUDITA (CRIOU/ALTEROU); leitura de mestre alheio audita LEU.
@@ -75,7 +76,12 @@ export type MestrePublico = {
     percentualBps?: number;
     valorCentavos?: number;
   } | null;
-  dadosBancarios: { banco: string; agencia: string; conta: string } | null;
+  dadosBancarios: {
+    banco: string;
+    agencia: string;
+    conta: string;
+    chavePix?: { tipo: TipoChavePix; valor: string };
+  } | null;
   vtValorCentavos: number | null;
   beneficioValorCentavos: number | null;
   convencaoFolhaId: string | null;
