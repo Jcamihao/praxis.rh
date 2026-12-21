@@ -121,3 +121,74 @@ SELECT CASE WHEN (SELECT count(*) FROM pg_policies WHERE tablename = 'Fatura'
 SELECT CASE WHEN EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Fatura_paga_check')
   AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Fatura_valor_check')
   THEN 'OK:cobranca_checks_presentes' ELSE 'FALHA:cobranca_checks_presentes' END;
+
+-- FeriasColetivas (migration 20261230100000_ferias_coletivas): semente pos-HEAD com FKs ligadas, CHECKs, FORCE RLS e grants.
+SELECT CASE WHEN (SELECT count(*) FROM "FeriasColetivas") = 1
+  AND (SELECT count(*) FROM "Ausencia" WHERE "origem" = 'COLETIVA' AND "feriasColetivasId" = 'eeeeeeee-eeee-4eee-8eee-000000000001') = 1
+  THEN 'OK:ferias_coletivas_semeada' ELSE 'FALHA:ferias_coletivas_semeada' END;
+
+SELECT CASE WHEN relrowsecurity AND relforcerowsecurity THEN 'OK:ferias_coletivas_force_rls' ELSE 'FALHA:ferias_coletivas_force_rls' END
+FROM pg_class WHERE relkind = 'r' AND relname = 'FeriasColetivas';
+
+SELECT CASE WHEN has_table_privilege('praxis_rh_app', '"FeriasColetivas"', 'SELECT')
+  AND has_table_privilege('praxis_rh_app', '"FeriasColetivas"', 'INSERT')
+  AND NOT has_table_privilege('praxis_rh_app', '"FeriasColetivas"', 'DELETE')
+  AND NOT has_table_privilege('praxis_rh_app', '"FeriasColetivas"', 'UPDATE')
+  AND has_column_privilege('praxis_rh_app', '"FeriasColetivas"', 'situacao', 'UPDATE')
+  AND has_column_privilege('praxis_rh_app', '"FeriasColetivas"', 'avisoMinisterioEm', 'UPDATE')
+  AND has_column_privilege('praxis_rh_app', '"FeriasColetivas"', 'aplicadoEm', 'UPDATE')
+  AND NOT has_column_privilege('praxis_rh_app', '"FeriasColetivas"', 'inicio', 'UPDATE')
+  AND NOT has_column_privilege('praxis_rh_app', '"FeriasColetivas"', 'fim', 'UPDATE')
+  AND NOT has_column_privilege('praxis_rh_app', '"FeriasColetivas"', 'criadoPorId', 'UPDATE')
+  THEN 'OK:ferias_coletivas_grants_minimos' ELSE 'FALHA:ferias_coletivas_grants_minimos' END;
+
+SELECT CASE WHEN pg_get_constraintdef(oid) LIKE '%COLETIVA%'
+  THEN 'OK:ausencia_origem_coletiva' ELSE 'FALHA:ausencia_origem_coletiva' END
+FROM pg_constraint WHERE conname = 'Ausencia_origem_check';
+
+SELECT CASE WHEN EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Ausencia_feriasColetivasId_escritorioId_fkey' AND contype = 'f')
+  THEN 'OK:ausencia_fk_composta_ferias' ELSE 'FALHA:ausencia_fk_composta_ferias' END;
+
+CREATE TEMP TABLE _ferias_rejeitado (resultado text);
+
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO "FeriasColetivas" ("id", "escritorioId", "empresaClienteId", "inicio", "fim", "criadoPorId")
+      VALUES ('ffffffff-ffff-4fff-8fff-000000000001', '11111111-1111-4111-8111-111111111111', '33333333-3333-4333-8333-333333333333', '2027-03-01', '2027-03-09', '22222222-2222-4222-8222-222222222222');
+    INSERT INTO _ferias_rejeitado VALUES ('FALHA:ferias_menos_de_10_dias_rejeitada');
+  EXCEPTION WHEN check_violation THEN INSERT INTO _ferias_rejeitado VALUES ('OK:ferias_menos_de_10_dias_rejeitada');
+  END;
+  BEGIN
+    INSERT INTO "FeriasColetivas" ("id", "escritorioId", "empresaClienteId", "inicio", "fim", "criadoPorId")
+      VALUES ('ffffffff-ffff-4fff-8fff-000000000002', '11111111-1111-4111-8111-111111111111', '33333333-3333-4333-8333-333333333333', '2027-03-20', '2027-03-01', '22222222-2222-4222-8222-222222222222');
+    INSERT INTO _ferias_rejeitado VALUES ('FALHA:ferias_fim_antes_inicio_rejeitada');
+  EXCEPTION WHEN check_violation THEN INSERT INTO _ferias_rejeitado VALUES ('OK:ferias_fim_antes_inicio_rejeitada');
+  END;
+  BEGIN
+    INSERT INTO "FeriasColetivas" ("id", "escritorioId", "empresaClienteId", "inicio", "fim", "situacao", "criadoPorId")
+      VALUES ('ffffffff-ffff-4fff-8fff-000000000003', '11111111-1111-4111-8111-111111111111', '33333333-3333-4333-8333-333333333333', '2027-03-01', '2027-03-20', 'APLICADA', '22222222-2222-4222-8222-222222222222');
+    INSERT INTO _ferias_rejeitado VALUES ('FALHA:ferias_aplicada_sem_data_rejeitada');
+  EXCEPTION WHEN check_violation THEN INSERT INTO _ferias_rejeitado VALUES ('OK:ferias_aplicada_sem_data_rejeitada');
+  END;
+  BEGIN
+    INSERT INTO "Ausencia" ("id", "escritorioId", "vinculoId", "tipo", "inicio", "fim", "situacao", "criadoPorId", "origem")
+      VALUES ('dddddddd-dddd-4ddd-8ddd-000000000003', '11111111-1111-4111-8111-111111111111', '66666666-6666-4666-8666-666666666666', 'FERIAS', '2027-05-01', '2027-05-10', 'PREVISTA', '22222222-2222-4222-8222-222222222222', 'COLETIVA');
+    INSERT INTO _ferias_rejeitado VALUES ('FALHA:ausencia_coletiva_sem_campanha_rejeitada');
+  EXCEPTION WHEN check_violation THEN INSERT INTO _ferias_rejeitado VALUES ('OK:ausencia_coletiva_sem_campanha_rejeitada');
+  END;
+  BEGIN
+    INSERT INTO "Ausencia" ("id", "escritorioId", "vinculoId", "tipo", "inicio", "fim", "situacao", "criadoPorId", "origem", "feriasColetivasId")
+      VALUES ('dddddddd-dddd-4ddd-8ddd-000000000004', '11111111-1111-4111-8111-111111111111', '66666666-6666-4666-8666-666666666666', 'FERIAS', '2027-05-01', '2027-05-10', 'PREVISTA', '22222222-2222-4222-8222-222222222222', 'DIRETA', 'eeeeeeee-eeee-4eee-8eee-000000000001');
+    INSERT INTO _ferias_rejeitado VALUES ('FALHA:ausencia_direta_com_campanha_rejeitada');
+  EXCEPTION WHEN check_violation THEN INSERT INTO _ferias_rejeitado VALUES ('OK:ausencia_direta_com_campanha_rejeitada');
+  END;
+  BEGIN
+    INSERT INTO "Ausencia" ("id", "escritorioId", "vinculoId", "tipo", "inicio", "fim", "situacao", "criadoPorId", "origem", "feriasColetivasId")
+      VALUES ('dddddddd-dddd-4ddd-8ddd-000000000005', '11111111-1111-4111-8111-111111111111', '66666666-6666-4666-8666-666666666666', 'FERIAS', '2027-05-01', '2027-05-10', 'PREVISTA', '22222222-2222-4222-8222-222222222222', 'COLETIVA', 'ffffffff-ffff-4fff-8fff-999999999999');
+    INSERT INTO _ferias_rejeitado VALUES ('FALHA:ausencia_coletiva_campanha_inexistente_rejeitada');
+  EXCEPTION WHEN foreign_key_violation THEN INSERT INTO _ferias_rejeitado VALUES ('OK:ausencia_coletiva_campanha_inexistente_rejeitada');
+  END;
+END $$;
+
+SELECT resultado FROM _ferias_rejeitado ORDER BY resultado DESC;

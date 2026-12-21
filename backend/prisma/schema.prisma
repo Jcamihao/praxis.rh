@@ -15,6 +15,7 @@ enum Papel {
 
 // Escritorio de contabilidade: o tenant. Isolamento por RLS (ver migration base).
 model Escritorio {
+  feriasColetivas FeriasColetivas[]
   id                        String                    @id @default(uuid())
   nome                      String
   criadoEm                  DateTime                  @default(now())
@@ -75,6 +76,7 @@ model Escritorio {
 }
 
 model Usuario {
+  feriasColetivasCriadas FeriasColetivas[]
   id           String     @id @default(uuid())
   escritorioId String
   escritorio   Escritorio @relation(fields: [escritorioId], references: [id])
@@ -229,6 +231,7 @@ model UsuarioModulo {
 
 // Empresa-cliente do escritorio (R1, Task 2). CNPJ so digitos, unico por escritorio.
 model EmpresaCliente {
+  feriasColetivas FeriasColetivas[]
   id           String             @id @default(uuid())
   escritorioId String
   escritorio   Escritorio         @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -542,11 +545,38 @@ model Ausencia {
   canceladoEm           DateTime?
   abonoDias             Int?          @db.SmallInt
   especie               String?
+  feriasColetivasId     String?
+  feriasColetivas       FeriasColetivas? @relation(fields: [feriasColetivasId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
   afastamentosDerivados Afastamento[]
 
   @@unique([id, escritorioId])
   @@index([vinculoId, escritorioId])
   @@index([escritorioId, inicio, fim])
+  @@index([feriasColetivasId])
+}
+
+// Ferias coletivas: campanha da empresa cliente. Papel app le, insere e atualiza so situacao, avisos e datas.
+model FeriasColetivas {
+  id                String         @id @default(uuid())
+  escritorioId      String
+  escritorio        Escritorio     @relation(fields: [escritorioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  empresaClienteId  String
+  empresa           EmpresaCliente @relation(fields: [empresaClienteId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  inicio            DateTime       @db.Date
+  fim               DateTime       @db.Date
+  situacao          String         @default("PLANEJADA")
+  avisoMinisterioEm DateTime?      @db.Date
+  avisoSindicatoEm  DateTime?      @db.Date
+  avisoLocalEm      DateTime?      @db.Date
+  criadoPorId       String
+  criadoPor         Usuario        @relation(fields: [criadoPorId, escritorioId], references: [id, escritorioId], onDelete: Restrict, onUpdate: Cascade)
+  criadoEm          DateTime       @default(now())
+  aplicadoEm        DateTime?
+  canceladoEm       DateTime?
+  ausencias         Ausencia[]
+
+  @@unique([id, escritorioId])
+  @@index([escritorioId, empresaClienteId, inicio])
 }
 
 // Ponto (ponto e banco de horas). Registro interno e manual, nao e REP.

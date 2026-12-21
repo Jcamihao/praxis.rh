@@ -26,6 +26,10 @@ INSERT INTO "Admissao" ("id", "escritorioId", "empresaClienteId", "pessoaId", "c
 INSERT INTO "Vinculo" ("id", "escritorioId", "pessoaId", "empresaClienteId", "cargo", "dataAdmissao", "admissaoId", "criadoPorId", "area") VALUES
   ('66666666-6666-4666-8666-666666666666', '11111111-1111-4111-8111-111111111111', '44444444-4444-4444-8444-444444444444', '33333333-3333-4333-8333-333333333333', 'Auxiliar Administrativo', '2026-12-01', '55555555-5555-4555-8555-555555555555', '22222222-2222-4222-8222-222222222222', 'Administrativo');
 
+-- AUSENCIA: ferias previstas do vinculo (origem DIRETA; feriasColetivasId nulo).
+INSERT INTO "Ausencia" ("id", "escritorioId", "vinculoId", "tipo", "inicio", "fim", "situacao", "criadoPorId", "origem") VALUES
+  ('dddddddd-dddd-4ddd-8ddd-000000000001', '11111111-1111-4111-8111-111111111111', '66666666-6666-4666-8666-666666666666', 'FERIAS', '2027-02-01', '2027-02-15', 'PREVISTA', '22222222-2222-4222-8222-222222222222', 'DIRETA');
+
 -- ADMISSAO: eventoId = id da admissao (a migration do desligamento copia eventoId para admissaoId).
 -- Coluna admissaoId so existe a partir da migration do desligamento (v0.6.0+). Antes, a linha vai sem ela.
 DO $$
