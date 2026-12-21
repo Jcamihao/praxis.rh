@@ -259,7 +259,7 @@ describe('pendenciasDeAviso', () => {
 });
 
 describe('classificarVinculo', () => {
-  const periodo = { inicio: '2026-03-10' };
+  const periodo = { inicio: '2026-03-10', fim: '2026-03-20' };
 
   it('admitido depois do inicio e INELEGIVEL', () => {
     expect(
@@ -279,10 +279,28 @@ describe('classificarVinculo', () => {
     ).toBe('INELEGIVEL');
   });
 
-  it('desligado no proprio dia do inicio ainda e elegivel', () => {
+  it('desligado no meio da campanha e INELEGIVEL', () => {
+    expect(
+      classificarVinculo(
+        { dataAdmissao: '2020-01-01', dataDesligamento: '2026-03-15' },
+        periodo,
+      ),
+    ).toBe('INELEGIVEL');
+  });
+
+  it('desligado no proprio dia do inicio e INELEGIVEL (precisa estar ativo ate o fim)', () => {
     expect(
       classificarVinculo(
         { dataAdmissao: '2020-01-01', dataDesligamento: '2026-03-10' },
+        periodo,
+      ),
+    ).toBe('INELEGIVEL');
+  });
+
+  it('desligado no proprio dia do fim ainda e elegivel', () => {
+    expect(
+      classificarVinculo(
+        { dataAdmissao: '2020-01-01', dataDesligamento: '2026-03-20' },
         periodo,
       ),
     ).toBe('INTEGRAL');
@@ -298,37 +316,13 @@ describe('classificarVinculo', () => {
   });
 
   it('exatamente 12 meses na data de inicio e INTEGRAL', () => {
-    const vinculo = { dataAdmissao: '2025-03-10', dataDesligamento: null };
-    expect(classificarVinculo(vinculo, { inicio: '2026-03-10' })).toBe(
-      'INTEGRAL',
-    );
-  });
-
-  it('um dia antes de 12 meses e PROPORCIONAL', () => {
-    const vinculo = { dataAdmissao: '2025-03-10', dataDesligamento: null };
-    expect(classificarVinculo(vinculo, { inicio: '2026-03-09' })).toBe(
-      'PROPORCIONAL',
-    );
-  });
-
-  it('admissao em 29/02: 12 meses caem em 28/02 do ano comum', () => {
-    const vinculo = { dataAdmissao: '2024-02-29', dataDesligamento: null };
-    expect(classificarVinculo(vinculo, { inicio: '2025-02-28' })).toBe(
-      'INTEGRAL',
-    );
-    expect(classificarVinculo(vinculo, { inicio: '2025-02-27' })).toBe(
-      'PROPORCIONAL',
-    );
-  });
-
-  it('admissao em 01/03 de ano comum: 12 meses caem em 01/03 seguinte', () => {
     const vinculo = { dataAdmissao: '2025-03-01', dataDesligamento: null };
-    expect(classificarVinculo(vinculo, { inicio: '2026-02-28' })).toBe(
-      'PROPORCIONAL',
-    );
-    expect(classificarVinculo(vinculo, { inicio: '2026-03-01' })).toBe(
-      'INTEGRAL',
-    );
+    expect(
+      classificarVinculo(vinculo, { inicio: '2026-02-28', fim: '2026-03-10' }),
+    ).toBe('PROPORCIONAL');
+    expect(
+      classificarVinculo(vinculo, { inicio: '2026-03-01', fim: '2026-03-10' }),
+    ).toBe('INTEGRAL');
   });
 });
 

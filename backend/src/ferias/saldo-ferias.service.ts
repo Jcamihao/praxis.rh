@@ -3,7 +3,12 @@ import type { Prisma } from '@prisma/client';
 import { diaCivil, hojeEmSaoPaulo } from '../comum/datas';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { type Relogio, RELOGIO } from './relogio';
-import { type PeriodoSaldo, saldoFerias, SITUACOES_QUE_OCUPAM } from './regras';
+import {
+  type OrigemAusencia,
+  type PeriodoSaldo,
+  saldoFerias,
+  SITUACOES_QUE_OCUPAM,
+} from './regras';
 
 // Saldo de ferias do vinculo, por periodo aquisitivo. Sem observacao: nao audita leitura.
 @Injectable()
@@ -29,11 +34,22 @@ export class SaldoFeriasService {
         tipo: 'FERIAS',
         situacao: { in: SITUACOES_QUE_OCUPAM },
       },
-      select: { vinculoId: true, inicio: true, fim: true, situacao: true },
+      select: {
+        vinculoId: true,
+        inicio: true,
+        fim: true,
+        situacao: true,
+        origem: true,
+      },
     });
     const porVinculo = new Map<
       string,
-      { inicio: string; fim: string; situacao: 'PREVISTA' | 'REGISTRADA' }[]
+      {
+        inicio: string;
+        fim: string;
+        situacao: 'PREVISTA' | 'REGISTRADA';
+        origem: OrigemAusencia;
+      }[]
     >();
     for (const f of ferias) {
       const lista = porVinculo.get(f.vinculoId) ?? [];
@@ -41,6 +57,7 @@ export class SaldoFeriasService {
         inicio: diaCivil(f.inicio),
         fim: diaCivil(f.fim),
         situacao: f.situacao as 'PREVISTA' | 'REGISTRADA',
+        origem: f.origem as OrigemAusencia,
       });
       porVinculo.set(f.vinculoId, lista);
     }
@@ -76,7 +93,7 @@ export class SaldoFeriasService {
           tipo: 'FERIAS',
           situacao: { in: SITUACOES_QUE_OCUPAM },
         },
-        select: { inicio: true, fim: true, situacao: true },
+        select: { inicio: true, fim: true, situacao: true, origem: true },
       });
       return {
         periodos: saldoFerias(
@@ -86,6 +103,7 @@ export class SaldoFeriasService {
             inicio: diaCivil(f.inicio),
             fim: diaCivil(f.fim),
             situacao: f.situacao as 'PREVISTA' | 'REGISTRADA',
+            origem: f.origem as OrigemAusencia,
           })),
         ),
       };

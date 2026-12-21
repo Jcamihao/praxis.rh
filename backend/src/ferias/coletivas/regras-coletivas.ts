@@ -14,7 +14,12 @@ export const BLOQUEIA_APLICAR_SEM_AVISOS = false;
 
 export type PeriodoColetivo = { inicio: string; fim: string };
 
-export type DestinatarioAviso = 'MINISTERIO' | 'SINDICATO' | 'LOCAL';
+export const DESTINATARIOS_AVISO = [
+  'MINISTERIO',
+  'SINDICATO',
+  'LOCAL',
+] as const;
+export type DestinatarioAviso = (typeof DESTINATARIOS_AVISO)[number];
 export type SituacaoAviso = 'FALTA' | 'TARDIO' | 'EM_DIA';
 
 export type PendenciaAviso = {
@@ -127,13 +132,12 @@ export function pendenciasDeAviso(
 
 export function classificarVinculo(
   vinculo: VinculoParaColetiva,
-  periodo: { inicio: string },
+  periodo: PeriodoColetivo,
 ): ClassificacaoVinculo {
   const admitidoDepois = vinculo.dataAdmissao > periodo.inicio;
-  const desligadoAntes =
-    vinculo.dataDesligamento !== null &&
-    vinculo.dataDesligamento < periodo.inicio;
-  if (admitidoDepois || desligadoAntes) return 'INELEGIVEL';
+  const desligadoAteOFim =
+    vinculo.dataDesligamento !== null && vinculo.dataDesligamento < periodo.fim;
+  if (admitidoDepois || desligadoAteOFim) return 'INELEGIVEL';
   const direitoEm = somarMeses(vinculo.dataAdmissao, MESES_PARA_DIREITO);
   return direitoEm <= periodo.inicio ? 'INTEGRAL' : 'PROPORCIONAL';
 }

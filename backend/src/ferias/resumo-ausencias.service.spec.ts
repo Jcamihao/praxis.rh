@@ -90,7 +90,13 @@ describe('ResumoAusenciasService.saldos', () => {
         situacao: { in: ['PREVISTA', 'REGISTRADA'] },
         vinculo: { empresaClienteId: empresa },
       },
-      select: { vinculoId: true, inicio: true, fim: true, situacao: true },
+      select: {
+        vinculoId: true,
+        inicio: true,
+        fim: true,
+        situacao: true,
+        origem: true,
+      },
     });
   });
 
