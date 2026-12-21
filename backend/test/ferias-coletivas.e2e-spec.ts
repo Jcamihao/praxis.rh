@@ -32,6 +32,7 @@ let ESC: string;
 let ESC2: string;
 let ESC_SEM_FERIAS: string;
 let admin: string;
+let analista: string;
 let admin2: string;
 let adminSemFerias: string;
 let sessaoAdmin: Sessao;
@@ -174,6 +175,49 @@ async function ausenciaRegistrada(
           inicio: dia(inicio),
           fim: dia(fim),
           situacao: 'REGISTRADA',
+          criadoPorId: usuarioId,
+        },
+      }),
+    { usuarioId },
+  );
+}
+
+// A rota individual nao registra ausencia coletiva (409): o teste promove a REGISTRADA direto no banco.
+async function registrarPorFora(
+  escritorioId: string,
+  usuarioId: string,
+  ausenciaId: string,
+) {
+  await tenant.run(
+    escritorioId,
+    (tx) =>
+      tx.ausencia.update({
+        where: { id: ausenciaId },
+        data: { situacao: 'REGISTRADA' },
+      }),
+    { usuarioId },
+  );
+}
+
+async function afastamentoAberto(
+  escritorioId: string,
+  usuarioId: string,
+  empresaClienteId: string,
+  vinculoId: string,
+  inicio: string,
+) {
+  await tenant.run(
+    escritorioId,
+    (tx) =>
+      tx.afastamento.create({
+        data: {
+          id: randomUUID(),
+          escritorioId,
+          empresaClienteId,
+          vinculoId,
+          especieCifrada: 'semente-sem-cifra',
+          inicio: dia(inicio),
+          fim: null,
           criadoPorId: usuarioId,
         },
       }),
@@ -431,10 +475,7 @@ describe('fluxo completo: criar, avisar, aplicar, registrar, cancelar', () => {
 
   it('cancelar: cancela so as PREVISTA e deixa a REGISTRADA intacta', async () => {
     const [primeira] = await ausenciasDaCampanha(ESC, admin, campanha);
-    const registro = await http(sessaoAdmin).post(
-      `/ausencias/${primeira.id}/registrar`,
-    );
-    expect(registro.status).toBe(200);
+    await registrarPorFora(ESC, admin, primeira.id);
     const res = await http(sessaoAdmin).post(
       `/ferias-coletivas/${campanha}/cancelar`,
     );
@@ -481,6 +522,185 @@ describe('idempotencia e corrida do aplicar', () => {
     expect(a.body.criadas).toBe(2);
     expect(b.body.criadas).toBe(2);
     expect(await ausenciasDaCampanha(ESC, admin, id)).toHaveLength(2);
+  });
+});
+
+const TEXTO_COLETIVA = 'Ausência de férias coletivas: altere pela campanha.';
+
+describe('rota individual nao mexe em ausencia coletiva', () => {
+  it('PATCH, registrar e cancelar = 409 com texto fixo; nada muda', async () => {
+    const empresa = await novaEmpresa(ESC, admin);
+    await novoVinculo(ESC, admin, empresa, '2025-01-01');
+    const criada = await http(sessaoAdmin).post('/ferias-coletivas', {
+      empresaClienteId: empresa,
+      inicio: '2027-05-03',
+      fim: '2027-05-14',
+    });
+    const id = criada.body.id as string;
+    await http(sessaoAdmin).post(`/ferias-coletivas/${id}/aplicar`);
+    const [ausencia] = await ausenciasDaCampanha(ESC, admin, id);
+    const patch = await tipar(
+      request(app.getHttpServer())
+        .patch(`/ausencias/${ausencia.id}`)
+        .set('Cookie', sessaoAdmin.cookie)
+        .set('Origin', ORIGEM_TESTE)
+        .set('x-csrf-token', sessaoAdmin.csrf)
+        .send({ fim: '2027-05-20' }),
+    );
+    const registrar = await http(sessaoAdmin).post(
+      `/ausencias/${ausencia.id}/registrar`,
+    );
+    const cancelar = await http(sessaoAdmin).post(
+      `/ausencias/${ausencia.id}/cancelar`,
+    );
+    for (const r of [patch, registrar, cancelar]) {
+      expect(r.status).toBe(409);
+      expect(r.body.message).toBe(TEXTO_COLETIVA);
+    }
+    const [depois] = await ausenciasDaCampanha(ESC, admin, id);
+    expect(depois.situacao).toBe('PREVISTA');
+  });
+});
+
+describe('unicidade por vinculo e campanha (indice parcial)', () => {
+  it('o banco recusa a segunda ausencia ativa da mesma campanha para o vinculo; cancelada nao conta', async () => {
+    const empresa = await novaEmpresa(ESC, admin);
+    const vinculo = await novoVinculo(ESC, admin, empresa, '2025-01-01');
+    const criada = await http(sessaoAdmin).post('/ferias-coletivas', {
+      empresaClienteId: empresa,
+      inicio: '2027-07-05',
+      fim: '2027-07-16',
+    });
+    const id = criada.body.id as string;
+    await http(sessaoAdmin).post(`/ferias-coletivas/${id}/aplicar`);
+    const duplicar = (situacao: string) =>
+      tenant.run(
+        ESC,
+        (tx) =>
+          tx.ausencia.create({
+            data: {
+              id: randomUUID(),
+              escritorioId: ESC,
+              vinculoId: vinculo,
+              tipo: 'FERIAS',
+              inicio: dia('2027-07-05'),
+              fim: dia('2027-07-16'),
+              situacao,
+              canceladoEm: situacao === 'CANCELADA' ? HOJE : null,
+              origem: 'COLETIVA',
+              feriasColetivasId: id,
+              criadoPorId: admin,
+            },
+          }),
+        { usuarioId: admin },
+      );
+    await expect(duplicar('PREVISTA')).rejects.toThrow();
+    await expect(duplicar('CANCELADA')).resolves.toBeDefined();
+  });
+});
+
+describe('bloqueio do DP no aplicar', () => {
+  it('afastamento em aberto: vinculo vai para comConflito e nao recebe ferias; sem nome na resposta', async () => {
+    const empresa = await novaEmpresa(ESC2, admin2);
+    await tenant.run(
+      ESC2,
+      (tx) =>
+        modulos.ligar(tx, { escritorioId: ESC2, usuarioId: admin2 }, 'DP'),
+      { usuarioId: admin2 },
+    );
+    const livre = await novoVinculo(ESC2, admin2, empresa, '2025-01-01');
+    const afastado = await novoVinculo(ESC2, admin2, empresa, '2025-01-01');
+    await afastamentoAberto(ESC2, admin2, empresa, afastado, '2027-01-10');
+    const criada = await http(sessaoAdmin2).post('/ferias-coletivas', {
+      empresaClienteId: empresa,
+      inicio: '2027-06-01',
+      fim: '2027-06-12',
+    });
+    const id = criada.body.id as string;
+    const previa = await http(sessaoAdmin2).get(`/ferias-coletivas/${id}`);
+    expect(previa.body.contagens).toMatchObject({
+      integrais: 1,
+      comConflito: 1,
+    });
+    const res = await http(sessaoAdmin2).post(
+      `/ferias-coletivas/${id}/aplicar`,
+    );
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ criadas: 1, comConflito: 1 });
+    expect(JSON.stringify(res.body)).not.toContain('Pessoa Ferias');
+    const geradas = await ausenciasDaCampanha(ESC2, admin2, id);
+    expect(geradas.map((a) => a.vinculoId)).toEqual([livre]);
+  });
+});
+
+describe('concorrencia (5 rodadas por cenario)', () => {
+  const RODADAS = 5;
+
+  it('aplicar x cancelar: nunca PREVISTA de campanha CANCELADA, nunca duplicada', async () => {
+    for (let r = 0; r < RODADAS; r++) {
+      const empresa = await novaEmpresa(ESC, admin);
+      await novoVinculo(ESC, admin, empresa, '2025-01-01');
+      await novoVinculo(ESC, admin, empresa, '2025-01-01');
+      const criada = await http(sessaoAdmin).post('/ferias-coletivas', {
+        empresaClienteId: empresa,
+        inicio: '2027-08-02',
+        fim: '2027-08-13',
+      });
+      const id = criada.body.id as string;
+      const [a, c] = await Promise.all([
+        http(sessaoAdmin).post(`/ferias-coletivas/${id}/aplicar`),
+        http(sessaoAdmin).post(`/ferias-coletivas/${id}/cancelar`),
+      ]);
+      expect([200, 409]).toContain(a.status);
+      expect(c.status).toBe(200);
+      const campanha = await http(sessaoAdmin).get(`/ferias-coletivas/${id}`);
+      expect(campanha.body.situacao).toBe('CANCELADA');
+      const linhas = await ausenciasDaCampanha(ESC, admin, id);
+      expect(linhas.filter((l) => l.situacao === 'PREVISTA')).toHaveLength(0);
+      const porVinculo = new Set(
+        linhas
+          .filter((l) => l.situacao !== 'CANCELADA')
+          .map((l) => l.vinculoId),
+      );
+      expect(porVinculo.size).toBe(
+        linhas.filter((l) => l.situacao !== 'CANCELADA').length,
+      );
+    }
+  });
+
+  it('aplicar x ausencia individual no mesmo vinculo: nunca ocupa o periodo duas vezes', async () => {
+    for (let r = 0; r < RODADAS; r++) {
+      const empresa = await novaEmpresa(ESC, admin);
+      const vinculo = await novoVinculo(ESC, admin, empresa, '2025-01-01');
+      const criada = await http(sessaoAdmin).post('/ferias-coletivas', {
+        empresaClienteId: empresa,
+        inicio: '2027-10-04',
+        fim: '2027-10-15',
+      });
+      const id = criada.body.id as string;
+      await Promise.all([
+        http(sessaoAdmin).post(`/ferias-coletivas/${id}/aplicar`),
+        http(sessaoAdmin).post('/ausencias', {
+          vinculoId: vinculo,
+          tipo: 'FERIAS',
+          inicio: '2027-10-08',
+          fim: '2027-10-20',
+        }),
+      ]);
+      const ocupando = await tenant.run(
+        ESC,
+        (tx) =>
+          tx.ausencia.findMany({
+            where: {
+              vinculoId: vinculo,
+              situacao: { in: ['PREVISTA', 'REGISTRADA'] },
+            },
+            select: { id: true },
+          }),
+        { usuarioId: admin },
+      );
+      expect(ocupando).toHaveLength(1);
+    }
   });
 });
 

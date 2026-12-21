@@ -2,6 +2,7 @@ import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { AuditoriaService } from '../../auditoria/auditoria.service';
 import { hojeEmSaoPaulo } from '../../comum/datas';
+import { ModulosService } from '../../modulos/modulos.service';
 import { TenantPrismaService } from '../../prisma/tenant-prisma.service';
 import { type Tx } from '../ausencia-base';
 import { type Relogio, RELOGIO } from '../relogio';
@@ -37,6 +38,7 @@ export class AplicarFeriasColetivasService {
     private readonly tenant: TenantPrismaService,
     private readonly auditoria: AuditoriaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
+    private readonly modulos: ModulosService,
   ) {}
 
   aplicar(
@@ -69,6 +71,7 @@ export class AplicarFeriasColetivasService {
         );
         const plano = await planoDaColetiva(
           tx,
+          this.modulos,
           escritorioId,
           campanha,
           candidatos,
@@ -124,7 +127,13 @@ export class AplicarFeriasColetivasService {
     agora: Date,
   ): Promise<ReciboAplicacao> {
     const candidatos = await candidatosDaColetiva(tx, escritorioId, campanha);
-    const plano = await planoDaColetiva(tx, escritorioId, campanha, candidatos);
+    const plano = await planoDaColetiva(
+      tx,
+      this.modulos,
+      escritorioId,
+      campanha,
+      candidatos,
+    );
     return reciboDe(
       campanha.id,
       plano.contagens,

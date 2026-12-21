@@ -21,6 +21,8 @@ type Opcoes = {
   existentes?: { inicio: Date; fim: Date }[];
   vinculos?: unknown[];
   ocupadas?: unknown[];
+  dpAtivo?: boolean;
+  afastamentos?: { inicio: Date; fim: Date | null }[];
 };
 
 // tx falso: a campanha (com lock), os vinculos da empresa e as ausencias que ocupam. Grava em memoria.
@@ -64,7 +66,13 @@ function montar(opcoes: Opcoes = {}) {
       updateMany: jest.fn(() => Promise.resolve({ count: 2 })),
       count: jest.fn(() => Promise.resolve(1)),
     },
+    afastamento: {
+      findMany: jest.fn(() => Promise.resolve(opcoes.afastamentos ?? [])),
+    },
     auditoria: { create: jest.fn(() => Promise.resolve({})) },
+  };
+  const modulos = {
+    estaAtivo: jest.fn(() => Promise.resolve(opcoes.dpAtivo ?? false)),
   };
   const tenant = {
     run: jest.fn((_e: string, fn: (t: unknown) => unknown) => fn(tx)),
@@ -76,11 +84,13 @@ function montar(opcoes: Opcoes = {}) {
       tenant as never,
       auditoria,
       () => AGORA,
+      modulos as never,
     ),
     aplicacao: new AplicarFeriasColetivasService(
       tenant as never,
       auditoria,
       () => AGORA,
+      modulos as never,
     ),
   };
 }
@@ -261,9 +271,73 @@ describe('AplicarFeriasColetivasService.aplicar', () => {
     expect(tx.feriasColetivas.updateMany).not.toHaveBeenCalled();
     expect(recibo).toMatchObject({
       criadas: 1,
-      comConflito: 1,
+      comConflito: 2,
       inelegiveis: 1,
     });
+  });
+
+  it('recibo fecha a conta: criadas + comConflito + inelegiveis = candidatos da empresa', async () => {
+    const { aplicacao } = montar({
+      vinculos: vinculos.filter((v) => v.empresaClienteId === EMP),
+      ocupadas: [
+        {
+          vinculoId: 'com-conflito',
+          inicio: dia('2026-03-12'),
+          fim: dia('2026-03-13'),
+          feriasColetivasId: null,
+        },
+      ],
+    });
+    const r = await aplicacao.aplicar(ESC, USU, ID);
+    expect(r.criadas + r.comConflito + r.inelegiveis).toBe(4);
+  });
+
+  it('DP ligado: vinculo com afastamento no periodo vai para comConflito e nao recebe ferias', async () => {
+    const { aplicacao, tx } = montar({
+      vinculos,
+      dpAtivo: true,
+      afastamentos: [{ inicio: dia('2026-03-01'), fim: null }],
+    });
+    const recibo = await aplicacao.aplicar(ESC, USU, ID);
+    expect(tx.ausencia.createMany).not.toHaveBeenCalled();
+    expect(recibo).toMatchObject({
+      criadas: 0,
+      comConflito: 3,
+      inelegiveis: 1,
+    });
+  });
+
+  it('DP desligado: afastamento nao barra (comportamento das ausencias individuais)', async () => {
+    const { aplicacao, tx } = montar({
+      vinculos,
+      dpAtivo: false,
+      afastamentos: [{ inicio: dia('2026-03-01'), fim: null }],
+    });
+    const recibo = await aplicacao.aplicar(ESC, USU, ID);
+    expect(tx.ausencia.createMany).toHaveBeenCalled();
+    expect(recibo.criadas).toBe(3);
+  });
+
+  it('vinculo desligado no meio do periodo nunca entra, mesmo sem conflito', async () => {
+    const { aplicacao, tx } = montar({ vinculos });
+    await aplicacao.aplicar(ESC, USU, ID);
+    const ids = tx.ausencia.createMany.mock.calls[0][0].data.map(
+      (l) => l.vinculoId,
+    );
+    expect(ids).not.toContain('saiu-no-meio');
+  });
+
+  it('so busca vinculos da empresa da campanha, no escritorio do token', async () => {
+    const { aplicacao, tx } = montar({ vinculos });
+    await aplicacao.aplicar(ESC, USU, ID);
+    expect(tx.vinculo.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          escritorioId: ESC,
+          empresaClienteId: EMP,
+        }),
+      }),
+    );
   });
 
   it('campanha cancelada = 409', async () => {

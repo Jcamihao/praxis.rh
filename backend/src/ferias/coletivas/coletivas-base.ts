@@ -1,6 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
 import { diaCivil } from '../../comum/datas';
 import { type Tx } from '../ausencia-base';
+import { ModulosService } from '../../modulos/modulos.service';
+import { verificarBloqueioAusencia } from '../bloqueio-saude';
 import { SITUACOES_QUE_OCUPAM } from '../regras';
 import {
   LinhaFeriasColetivas,
@@ -12,7 +14,7 @@ import {
   PlanoColetiva,
   VinculoParaPlano,
 } from './planejamento';
-import { PeriodoColetivo } from './regras-coletivas';
+import { classificarVinculo, PeriodoColetivo } from './regras-coletivas';
 
 export const LIMITE_LISTA_COLETIVAS = 200;
 
@@ -115,9 +117,38 @@ export async function travarVinculos(
     FOR NO KEY UPDATE`;
 }
 
+// Vinculos elegiveis (ainda sem a ausencia desta campanha) que o DP barra: afastamento em andamento no periodo.
+// Mesma regra das ausencias individuais; sem o modulo DP no escritorio nada e barrado.
+async function bloqueadosPeloDp(
+  tx: Tx,
+  modulos: ModulosService,
+  escritorioId: string,
+  campanha: LinhaFeriasColetivas,
+  candidatos: VinculoParaPlano[],
+  jaAplicados: ReadonlySet<string>,
+): Promise<Set<string>> {
+  const periodo = periodoDaColetiva(campanha);
+  const bloqueados = new Set<string>();
+  for (const candidato of candidatos) {
+    if (jaAplicados.has(candidato.id)) continue;
+    if (classificarVinculo(candidato, periodo) === 'INELEGIVEL') continue;
+    const { bloqueio } = await verificarBloqueioAusencia(
+      tx,
+      modulos,
+      escritorioId,
+      candidato.id,
+      'FERIAS',
+      periodo,
+    );
+    if (bloqueio) bloqueados.add(candidato.id);
+  }
+  return bloqueados;
+}
+
 // Plano lido sob os locks: ausencias que ocupam cada candidato e quais ja foram geradas por esta campanha.
 export async function planoDaColetiva(
   tx: Tx,
+  modulos: ModulosService,
   escritorioId: string,
   campanha: LinhaFeriasColetivas,
   candidatos: VinculoParaPlano[],
@@ -163,5 +194,13 @@ export async function planoDaColetiva(
     ocupacoes,
     jaAplicados,
     campanha.situacao !== 'APLICADA',
+    await bloqueadosPeloDp(
+      tx,
+      modulos,
+      escritorioId,
+      campanha,
+      candidatos,
+      jaAplicados,
+    ),
   );
 }

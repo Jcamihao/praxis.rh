@@ -8,6 +8,7 @@ import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { AuditoriaService } from '../../auditoria/auditoria.service';
 import { diaCivil, hojeEmSaoPaulo } from '../../comum/datas';
+import { ModulosService } from '../../modulos/modulos.service';
 import { diaCivilValido, diaComoData } from '../../pessoas/regras';
 import { TenantPrismaService } from '../../prisma/tenant-prisma.service';
 import { type Relogio, RELOGIO } from '../relogio';
@@ -67,6 +68,7 @@ export class FeriasColetivasService {
     private readonly tenant: TenantPrismaService,
     private readonly auditoria: AuditoriaService,
     @Inject(RELOGIO) private readonly relogio: Relogio,
+    private readonly modulos: ModulosService,
   ) {}
 
   async criar(
@@ -170,6 +172,7 @@ export class FeriasColetivasService {
         );
         const plano = await planoDaColetiva(
           tx,
+          this.modulos,
           escritorioId,
           campanha,
           candidatos,
