@@ -189,6 +189,12 @@ BEGIN
     INSERT INTO _ferias_rejeitado VALUES ('FALHA:ausencia_coletiva_campanha_inexistente_rejeitada');
   EXCEPTION WHEN foreign_key_violation THEN INSERT INTO _ferias_rejeitado VALUES ('OK:ausencia_coletiva_campanha_inexistente_rejeitada');
   END;
+  BEGIN
+    INSERT INTO "Ausencia" ("id", "escritorioId", "vinculoId", "tipo", "inicio", "fim", "situacao", "criadoPorId", "origem", "feriasColetivasId")
+      VALUES ('dddddddd-dddd-4ddd-8ddd-000000000006', '11111111-1111-4111-8111-111111111111', '66666666-6666-4666-8666-666666666666', 'FERIAS', '2027-01-04', '2027-01-18', 'PREVISTA', '22222222-2222-4222-8222-222222222222', 'COLETIVA', 'eeeeeeee-eeee-4eee-8eee-000000000001');
+    INSERT INTO _ferias_rejeitado VALUES ('FALHA:ausencia_coletiva_duplicada_rejeitada');
+  EXCEPTION WHEN unique_violation THEN INSERT INTO _ferias_rejeitado VALUES ('OK:ausencia_coletiva_duplicada_rejeitada');
+  END;
 END $$;
 
 SELECT resultado FROM _ferias_rejeitado ORDER BY resultado DESC;
