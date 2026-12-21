@@ -1,8 +1,8 @@
 # Planos do praxis.rh (índice)
 
-Atualizado em 2026-12-17. Cada plano tem um arquivo em `docs/planos/`; este índice dá o resumo e o link. Estado de cada plano: **Pronto**, **Pronto na develop** (integrado, fora de produção), **Em andamento** e **Aberto** (nada feito). Fonte de verdade do estado geral: `docs/HANDOFF.md`. Quando o estado não foi conferido, está escrito no arquivo do módulo.
+Atualizado em 2026-12-21. Cada plano tem um arquivo em `docs/planos/`; este índice dá o resumo e o link. Estado de cada plano: **Pronto**, **Pronto na develop** (integrado, fora de produção), **Em andamento** e **Aberto** (nada feito). Fonte de verdade do estado geral: `docs/HANDOFF.md`. Quando o estado não foi conferido, está escrito no arquivo do módulo.
 
-Produção hoje: backend **v0.5.6**; frontend e landing **v0.5.9**. A `develop` está à frente da `master` e foi enviada ao remoto em 2026-12-17 (`56a297d`).
+Produção hoje (2026-12-20): backend **v0.6.3**; frontend **v0.6.3**. A `develop` está à frente da `master` com: billing (régua de atraso, cobrança manual), telas do DP (calendário, conferência, desligamento com dossiê), descontos em folha, tabelas legais por comando e **férias coletivas (backend)**. Tag de versão só na `master`, em release pedido pelo dono.
 
 Planos de execução concluídos foram apagados em 2026-12-16 (R0, R1, R2, MinIO, telas do analista e do candidato, Folha fase A, mensageria, DP fases 1 e 2, conectores ondas 0 a 2). Para ler um deles: `git show 0809424:docs/superpowers/plans/<arquivo>.md`. O histórico do plano de conectores está em `git show 9d3afdd:docs/planos/conectores.md`. Os arquivos por módulo foram reunidos em `docs/PLANOS.md` em 2026-12-17 de noite e voltaram a ser separados no mesmo dia (estado de 2026-12-17, conferido um a um; a versão única está no git antes deste índice).
 
@@ -20,6 +20,8 @@ Planos de execução concluídos foram apagados em 2026-12-16 (R0, R1, R2, MinIO
 | Plataforma e operação | Mensageria e deploy prontos; abertos itens de operação e segurança | [plataforma-e-operacao.md](planos/plataforma-e-operacao.md) |
 
 **Plano do billing (2026-12-19, proposta):** [superpowers/plans/2026-12-19-billing-gateway.md](superpowers/plans/2026-12-19-billing-gateway.md) (assinatura, fatura, webhook, régua de 2 e 5 dias, e-mails, CLI).
+
+**Plano de férias coletivas (2026-12-21):** [superpowers/plans/2026-12-21-ferias-coletivas.md](superpowers/plans/2026-12-21-ferias-coletivas.md) (backend pronto na develop: regra, dados, serviço e rotas; falta o front; regra da CLT em validação).
 
 **Plano v0.6.3 (2026-12-19, proposta):** [superpowers/plans/2026-12-19-v063-dados-sensiveis.md](superpowers/plans/2026-12-19-v063-dados-sensiveis.md) (e-mail do candidato cifrado, chave PIX informativa, busca de pessoas além de 500).
 
