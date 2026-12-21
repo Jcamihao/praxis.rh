@@ -47,6 +47,10 @@ O painel de admissões inclui uma página de início com indicadores, filtros, f
 
 As regras de lembretes são armazenadas, mas **o envio automático e o envio de teste ainda não foram implementados**. A tela informa essa limitação; ativar uma regra não envia mensagens. As imagens em `infra-vps` são identificadas por tags; a VPS de teste ainda precisa de acesso ao registro privado antes de poder atualizar dessa forma.
 
+## Versões
+
+A versão do produto é a **tag Git** (`vX.Y.Z`) criada na `master` a cada release, com pedido explícito do dono (ver `docs/RELEASE.md`). Os `package.json` ficam em `0.0.x` e não indicam a versão em produção. Versão em produção, hoje: `v0.6.3`.
+
 ## Comandos da raiz
 
 | Comando | O que faz |
@@ -58,6 +62,9 @@ As regras de lembretes são armazenadas, mas **o envio automático e o envio de 
 | `npm run db:migrate` | Aplica as migrations pendentes. |
 | `npm run db:reset` | **Apaga o banco local** (volume `praxis_rh_pgdata`) e recria. |
 | `npm run escritorio:criar -- --nome ... --email ... --nome-admin ... [--extras "FOLHA,DP"]` | Cria escritório e primeiro administrador. |
+| `npm run escritorio:assinatura -- <criar\|fatura\|paga\|cancelar-fatura\|cancelar-assinatura\|cortesia> --escritorio <uuid> ...` | Cobrança manual do piloto (aciona a régua de atraso). Ver `docs/OPERACAO.md`, seção 13. |
+| `npm run tabelas:carregar -- --arquivo <json> [--dry-run]` / `npm run tabelas:conferir` | Carrega e confere as tabelas legais da folha por ano. |
+| `npm run pessoas:cifrar-email -- --escritorio <uuid> [--dry-run]` | Cifra os e-mails antigos de candidatos (job de uma vez). |
 | `npm run escritorio:modulo -- --escritorio <uuid> --ligar FOLHA` (ou `--desligar`) | Liga ou desliga um módulo de escritório existente. |
 | `npm run semear -- --email admin@exemplo.com` | Enche o escritório com dados fictícios (12 pessoas, ponto de 30 dias, férias e pedidos). Pede a senha; precisa do `npm run dev` rodando e dos módulos Pessoas, Ponto e Férias ligados. Não repete se já houver pessoas. |
 | `npm run build` / `lint` / `format:check` | Gates do backend e do front. |
