@@ -39,7 +39,10 @@ const dia = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
 async function criarEscritorio(id: string) {
   await comoOwner(
-    (tx) => tx.escritorio.create({ data: { id, nome: `ferias-${sufixo}-${id.slice(0, 4)}` } }),
+    (tx) =>
+      tx.escritorio.create({
+        data: { id, nome: `ferias-${sufixo}-${id.slice(0, 4)}` },
+      }),
     id,
   );
 }
@@ -67,30 +70,39 @@ async function criarEmpresaEVinculo(
   empresaId: string,
   vinculoId: string,
 ) {
-  await comoOwner(
-    async (tx) => {
-      await tx.empresaCliente.create({
-        data: { id: empresaId, escritorioId, nome: 'Empresa Ferias', cnpj: '11222333000181' },
-      });
-      const pessoaId = randomUUID();
-      await tx.pessoa.create({ data: { id: pessoaId, escritorioId, nome: 'Pessoa Ferias' } });
-      await tx.vinculo.create({
-        data: {
-          id: vinculoId,
-          escritorioId,
-          pessoaId,
-          empresaClienteId: empresaId,
-          cargo: 'Analista',
-          dataAdmissao: dia('2026-11-01'),
-          criadoPorId: usuarioId,
-        },
-      });
-    },
-    escritorioId,
-  );
+  await comoOwner(async (tx) => {
+    await tx.empresaCliente.create({
+      data: {
+        id: empresaId,
+        escritorioId,
+        nome: 'Empresa Ferias',
+        cnpj: '11222333000181',
+      },
+    });
+    const pessoaId = randomUUID();
+    await tx.pessoa.create({
+      data: { id: pessoaId, escritorioId, nome: 'Pessoa Ferias' },
+    });
+    await tx.vinculo.create({
+      data: {
+        id: vinculoId,
+        escritorioId,
+        pessoaId,
+        empresaClienteId: empresaId,
+        cargo: 'Analista',
+        dataAdmissao: dia('2026-11-01'),
+        criadoPorId: usuarioId,
+      },
+    });
+  }, escritorioId);
 }
 
-async function criarCampanha(id: string, escritorioId: string, empresaId: string, usuarioId: string) {
+async function criarCampanha(
+  id: string,
+  escritorioId: string,
+  empresaId: string,
+  usuarioId: string,
+) {
   await comoOwner(
     (tx) =>
       tx.feriasColetivas.create({
@@ -165,19 +177,27 @@ describe('ferias coletivas: isolamento por escritorio (RLS FORCE)', () => {
 describe('ferias coletivas: o papel do app so muda o que a lista permite', () => {
   it('nao apaga campanha (sem DELETE)', async () => {
     await expect(
-      tenant.run(A, (tx) => tx.feriasColetivas.deleteMany({ where: { id: campanhaA } })),
+      tenant.run(A, (tx) =>
+        tx.feriasColetivas.deleteMany({ where: { id: campanhaA } }),
+      ),
     ).rejects.toThrow(/permission denied/);
   });
 
   it('nao altera inicio, fim nem criadoPorId', async () => {
     await expect(
       tenant.run(A, (tx) =>
-        tx.feriasColetivas.update({ where: { id: campanhaA }, data: { inicio: dia('2027-01-05') } }),
+        tx.feriasColetivas.update({
+          where: { id: campanhaA },
+          data: { inicio: dia('2027-01-05') },
+        }),
       ),
     ).rejects.toThrow(/permission denied/);
     await expect(
       tenant.run(A, (tx) =>
-        tx.feriasColetivas.update({ where: { id: campanhaA }, data: { fim: dia('2027-01-20') } }),
+        tx.feriasColetivas.update({
+          where: { id: campanhaA },
+          data: { fim: dia('2027-01-20') },
+        }),
       ),
     ).rejects.toThrow(/permission denied/);
   });
@@ -193,8 +213,10 @@ describe('ferias coletivas: o papel do app so muda o que a lista permite', () =>
   });
 
   it('has_column_privilege como papel app bate com a lista de colunas', async () => {
-    const [p] = await tenant.run(A, (tx) =>
-      tx.$queryRaw<{ ok: boolean }[]>`SELECT
+    const [p] = await tenant.run(
+      A,
+      (tx) =>
+        tx.$queryRaw<{ ok: boolean }[]>`SELECT
         has_column_privilege(current_user, '"FeriasColetivas"', 'situacao', 'UPDATE')
         AND has_column_privilege(current_user, '"FeriasColetivas"', 'aplicadoEm', 'UPDATE')
         AND NOT has_column_privilege(current_user, '"FeriasColetivas"', 'inicio', 'UPDATE')
@@ -360,5 +382,129 @@ describe('ferias coletivas: FK composta com o escritorio', () => {
       A,
     );
     expect(criada.feriasColetivasId).toBe(campanhaA);
+  });
+});
+
+describe('ferias coletivas: a coluna nova nao quebra o papel do app', () => {
+  it('INSERT de ausencia comum sem feriasColetivasId continua funcionando', async () => {
+    const criada = await tenant.run(A, (tx) =>
+      tx.ausencia.create({
+        data: {
+          escritorioId: A,
+          vinculoId: vinculoA,
+          tipo: 'FERIAS',
+          inicio: dia('2027-03-01'),
+          fim: dia('2027-03-15'),
+          situacao: 'PREVISTA',
+          criadoPorId: usuarioA,
+        },
+      }),
+    );
+    expect(criada.origem).toBe('DIRETA');
+    expect(criada.feriasColetivasId).toBeNull();
+  });
+
+  it('INSERT de ausencia COLETIVA com a campanha da propria empresa funciona como papel app', async () => {
+    const criada = await tenant.run(A, (tx) =>
+      tx.ausencia.create({
+        data: {
+          escritorioId: A,
+          vinculoId: vinculoA,
+          tipo: 'FERIAS',
+          inicio: dia('2027-05-03'),
+          fim: dia('2027-05-17'),
+          situacao: 'PREVISTA',
+          criadoPorId: usuarioA,
+          origem: 'COLETIVA',
+          feriasColetivasId: campanhaA,
+        },
+      }),
+    );
+    expect(criada.feriasColetivasId).toBe(campanhaA);
+  });
+
+  it('papel app nao altera feriasColetivasId da ausencia', async () => {
+    await expect(
+      tenant.run(A, (tx) =>
+        tx.ausencia.updateMany({
+          where: { escritorioId: A },
+          data: { feriasColetivasId: null },
+        }),
+      ),
+    ).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('ferias coletivas: o CHECK de origem recriado nao perde valores antigos', () => {
+  it('origem PEDIDO (pedido de ausencia) continua aceita', async () => {
+    const criada = await comoOwner(
+      (tx) =>
+        tx.ausencia.create({
+          data: {
+            escritorioId: A,
+            vinculoId: vinculoA,
+            tipo: 'FERIAS',
+            inicio: dia('2027-06-01'),
+            fim: dia('2027-06-15'),
+            situacao: 'PEDIDA',
+            criadoPorId: usuarioA,
+            origem: 'PEDIDO',
+          },
+        }),
+      A,
+    );
+    expect(criada.origem).toBe('PEDIDO');
+  });
+
+  it('origem fora da lista (DIRETA, PEDIDO, COLETIVA) e barrada', async () => {
+    await expect(
+      comoOwner(
+        (tx) =>
+          tx.ausencia.create({
+            data: {
+              escritorioId: A,
+              vinculoId: vinculoA,
+              tipo: 'FERIAS',
+              inicio: dia('2027-07-01'),
+              fim: dia('2027-07-15'),
+              situacao: 'PREVISTA',
+              criadoPorId: usuarioA,
+              origem: 'OUTRA',
+            },
+          }),
+        A,
+      ),
+    ).rejects.toThrow(/Ausencia_origem_check/);
+  });
+});
+
+describe('ferias coletivas: travas estruturais da tabela', () => {
+  it('FORCE ROW LEVEL SECURITY ligado (vale tambem para o dono da tabela)', async () => {
+    const linhas = await comoOwner(
+      (tx) =>
+        tx.$queryRaw<{ force: boolean; ativo: boolean }[]>`
+          SELECT relforcerowsecurity AS force, relrowsecurity AS ativo
+          FROM pg_class WHERE relname = 'FeriasColetivas'`,
+      A,
+    );
+    expect(linhas).toEqual([{ force: true, ativo: true }]);
+  });
+
+  it('campanha do B nao aponta empresa do A (FK composta com o escritorio)', async () => {
+    await expect(
+      comoOwner(
+        (tx) =>
+          tx.feriasColetivas.create({
+            data: {
+              escritorioId: B,
+              empresaClienteId: empresaA,
+              inicio: dia('2027-08-02'),
+              fim: dia('2027-08-16'),
+              criadoPorId: usuarioB,
+            },
+          }),
+        B,
+      ),
+    ).rejects.toThrow(/Foreign key constraint violated/);
   });
 });
