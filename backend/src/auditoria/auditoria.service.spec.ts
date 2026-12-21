@@ -58,6 +58,7 @@ describe('listas de auditoria', () => {
       'Lembrete',
       'Vinculo',
       'Ausencia',
+      'FeriasColetivas',
       'JornadaVinculo',
       'MarcacaoPonto',
       'AjusteBancoHoras',

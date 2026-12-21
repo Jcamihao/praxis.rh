@@ -68,7 +68,7 @@ echo "PASSO 0: cobertura da semente"
 "$DIR/checar-cobertura.sh" "$TAG" || falha "cobertura-da-semente"
 
 echo "PASSO 1: sobe Postgres descartavel na porta $PORTA"
-docker run -d --rm --name "$CONT" --memory 512m --cpus 0.5 -p "127.0.0.1:$PORTA:5432" \
+docker run -d --rm --name "$CONT" --memory 384m --cpus 0.5 -p "127.0.0.1:$PORTA:5432" \
   -e POSTGRES_PASSWORD=x -v "$RAIZ/docker/initdb:/docker-entrypoint-initdb.d:ro" \
   postgres:16-alpine >/dev/null
 for _ in $(seq 1 90); do

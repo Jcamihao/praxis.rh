@@ -101,6 +101,13 @@ const MATRIZ: Record<string, Classe> = {
   'GET /ausencias/saldos': 'AMBOS',
   // SaldoFeriasController
   'GET /vinculos/:id/saldo-ferias': 'AMBOS',
+  // FeriasColetivasController
+  'POST /ferias-coletivas': 'AMBOS',
+  'GET /ferias-coletivas': 'AMBOS',
+  'GET /ferias-coletivas/:id': 'AMBOS',
+  'POST /ferias-coletivas/:id/avisos': 'AMBOS',
+  'POST /ferias-coletivas/:id/aplicar': 'AMBOS',
+  'POST /ferias-coletivas/:id/cancelar': 'AMBOS',
   // DpController
   'GET /dp/health': 'AMBOS',
   // AfastamentosController

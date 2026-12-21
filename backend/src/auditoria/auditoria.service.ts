@@ -49,6 +49,7 @@ export const RECURSOS = [
   'Lembrete',
   'Vinculo',
   'Ausencia',
+  'FeriasColetivas',
   'JornadaVinculo',
   'MarcacaoPonto',
   'AjusteBancoHoras',

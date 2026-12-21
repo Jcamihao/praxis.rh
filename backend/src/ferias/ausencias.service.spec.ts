@@ -23,6 +23,7 @@ type Linha = {
   situacao: string;
   observacao: string | null;
   criadoEm: Date;
+  origem?: string;
 };
 
 // tx falso: o vinculo (com lock) e as ausencias do vinculo; grava e audita em memoria.
@@ -172,6 +173,35 @@ describe('AusenciasService.atualizar', () => {
       service.atualizar(ESC, USU, randomUUID(), { observacao: 'x' }),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('AusenciasService: ausencia de ferias coletivas so muda pela campanha', () => {
+  const TEXTO = 'Ausência de férias coletivas: altere pela campanha.';
+  const coletiva = { origem: 'COLETIVA', tipo: 'FERIAS', situacao: 'PREVISTA' };
+
+  it('atualizar, registrar e cancelar: 409 com texto fixo e sem gravar', async () => {
+    const { service, tx } = montar({ linha: coletiva });
+    const id = randomUUID();
+    await expect(
+      service.atualizar(ESC, USU, id, { observacao: 'x' }),
+    ).rejects.toThrow(new ConflictException(TEXTO));
+    await expect(service.registrar(ESC, USU, id)).rejects.toThrow(
+      new ConflictException(TEXTO),
+    );
+    await expect(service.cancelar(ESC, USU, id)).rejects.toThrow(
+      new ConflictException(TEXTO),
+    );
+    expect(tx.ausencia.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('coletiva ja cancelada tambem responde 409 (nao e idempotente por aqui)', async () => {
+    const { service } = montar({
+      linha: { ...coletiva, situacao: 'CANCELADA' },
+    });
+    await expect(service.cancelar(ESC, USU, randomUUID())).rejects.toThrow(
+      new ConflictException(TEXTO),
+    );
   });
 });
 

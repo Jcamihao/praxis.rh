@@ -184,6 +184,15 @@ export function paraDtoPedido(
   );
 }
 
+// Ausencia de ferias coletivas so muda pela campanha: a rota individual responde 409 com texto fixo.
+export function exigirNaoColetiva(linha: { origem: string }): void {
+  if (linha.origem === 'COLETIVA') {
+    throw new ConflictException(
+      'Ausência de férias coletivas: altere pela campanha.',
+    );
+  }
+}
+
 // Pedido ja decidido de forma oposta ou cancelado nao recebe a acao (409). Ausencia lancada direto nao e pedido.
 export function exigirPedido(linha: LinhaAusencia): void {
   if (linha.origem !== 'PEDIDO') {

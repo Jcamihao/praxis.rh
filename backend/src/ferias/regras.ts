@@ -35,7 +35,7 @@ export const SITUACOES_QUE_OCUPAM: SituacaoAusencia[] = [
   'REGISTRADA',
 ];
 // Pedido vem de quem lanca no escritorio (DIRETA) ou de um pedido que passa por aceite (PEDIDO).
-export const ORIGENS_AUSENCIA = ['DIRETA', 'PEDIDO'] as const;
+export const ORIGENS_AUSENCIA = ['DIRETA', 'PEDIDO', 'COLETIVA'] as const;
 export type OrigemAusencia = (typeof ORIGENS_AUSENCIA)[number];
 
 export const TAMANHO_OBSERVACAO = 500;
@@ -308,6 +308,7 @@ export function modoDoCalendario(consulta: {
 
 export type FeriasDoVinculo = PeriodoDeAusencia & {
   situacao: SituacaoAusencia;
+  origem?: OrigemAusencia;
 };
 
 export type PeriodoSaldo = {
@@ -322,17 +323,24 @@ export type PeriodoSaldo = {
 
 // Saldo por periodo aquisitivo, do 1o ate o ultimo que importa (completo ou com ferias marcadas).
 // `ferias` = ferias NAO canceladas do vinculo. Usado = REGISTRADA; previsto = PREVISTA.
+// Ferias coletivas de vinculo com menos de 12 meses (proporcionais) nao debitam saldo: a ausencia existe, o saldo nao muda.
+function ehProporcionalColetiva(admissao: string, f: FeriasDoVinculo): boolean {
+  return f.origem === 'COLETIVA' && indicePeriodo(admissao, f.inicio) < 1;
+}
+
 export function saldoFerias(
   admissao: string,
   hoje: string,
   ferias: FeriasDoVinculo[],
 ): PeriodoSaldo[] {
   const completos = indicePeriodo(admissao, hoje) - 1;
-  const atribuidas = ferias.map((f) => ({
-    periodo: periodoDasFerias(admissao, f.inicio),
-    dias: diasCorridos(f.inicio, f.fim),
-    situacao: f.situacao,
-  }));
+  const atribuidas = ferias
+    .filter((f) => !ehProporcionalColetiva(admissao, f))
+    .map((f) => ({
+      periodo: periodoDasFerias(admissao, f.inicio),
+      dias: diasCorridos(f.inicio, f.fim),
+      situacao: f.situacao,
+    }));
   const ultimo = Math.max(completos, ...atribuidas.map((a) => a.periodo));
   const periodos: PeriodoSaldo[] = [];
   for (let k = 0; k <= ultimo; k++) {

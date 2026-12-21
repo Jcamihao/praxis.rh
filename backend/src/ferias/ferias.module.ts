@@ -3,6 +3,9 @@ import { AuditoriaModule } from '../auditoria/auditoria.module';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
 import { AusenciasController } from './ausencias.controller';
 import { AusenciasService } from './ausencias.service';
+import { AplicarFeriasColetivasService } from './coletivas/aplicar-ferias-coletivas.service';
+import { FeriasColetivasController } from './coletivas/ferias-coletivas.controller';
+import { FeriasColetivasService } from './coletivas/ferias-coletivas.service';
 import { PedidosAusenciaController } from './pedidos-ausencia.controller';
 import { PedidosAusenciaService } from './pedidos-ausencia.service';
 import { ResumoAusenciasController } from './resumo-ausencias.controller';
@@ -16,12 +19,15 @@ import { relogioDoSistema, RELOGIO } from './relogio';
   imports: [AuditoriaModule, CriptografiaModule],
   controllers: [
     AusenciasController,
+    FeriasColetivasController,
     PedidosAusenciaController,
     ResumoAusenciasController,
     SaldoFeriasController,
   ],
   providers: [
     AusenciasService,
+    AplicarFeriasColetivasService,
+    FeriasColetivasService,
     PedidosAusenciaService,
     ResumoAusenciasService,
     SaldoFeriasService,

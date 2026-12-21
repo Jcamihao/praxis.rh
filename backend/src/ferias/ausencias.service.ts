@@ -24,6 +24,7 @@ import {
   cifrarEspecie,
   cifrarObservacao,
   exigirAusencia,
+  exigirNaoColetiva,
   paraDtoAusencia,
   travarVinculo,
   Tx,
@@ -330,6 +331,7 @@ export class AusenciasService {
         const vinculo = await travarVinculo(tx, escritorioId, previa.vinculoId);
         // Relida depois do lock: outra transacao pode ter cancelado ou alterado enquanto esperava.
         const atual = await exigirAusencia(tx, escritorioId, id);
+        exigirNaoColetiva(atual);
         if (atual.situacao === 'CANCELADA') {
           throw new ConflictException(
             'ausencia cancelada nao pode ser alterada',
@@ -433,6 +435,7 @@ export class AusenciasService {
       escritorioId,
       async (tx) => {
         const atual = await exigirAusencia(tx, escritorioId, id);
+        exigirNaoColetiva(atual);
         if (atual.situacao === 'CANCELADA') {
           throw new ConflictException(
             'ausencia cancelada nao pode ser registrada',
@@ -470,6 +473,7 @@ export class AusenciasService {
       escritorioId,
       async (tx) => {
         const atual = await exigirAusencia(tx, escritorioId, id);
+        exigirNaoColetiva(atual);
         if (atual.situacao !== 'CANCELADA') {
           const { count } = await tx.ausencia.updateMany({
             where: { id, escritorioId, situacao: { not: 'CANCELADA' } },

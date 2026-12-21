@@ -89,7 +89,13 @@ export class ResumoAusenciasService {
           situacao: { in: SITUACOES_QUE_OCUPAM },
           ...(empresa !== undefined ? { vinculo: empresa } : {}),
         },
-        select: { vinculoId: true, inicio: true, fim: true, situacao: true },
+        select: {
+          vinculoId: true,
+          inicio: true,
+          fim: true,
+          situacao: true,
+          origem: true,
+        },
       });
       const porVinculo = new Map<string, FeriasDoVinculo[]>();
       for (const f of ferias) {
@@ -98,6 +104,7 @@ export class ResumoAusenciasService {
           inicio: diaCivil(f.inicio),
           fim: diaCivil(f.fim),
           situacao: f.situacao as FeriasDoVinculo['situacao'],
+          origem: f.origem as FeriasDoVinculo['origem'],
         });
         porVinculo.set(f.vinculoId, lista);
       }
