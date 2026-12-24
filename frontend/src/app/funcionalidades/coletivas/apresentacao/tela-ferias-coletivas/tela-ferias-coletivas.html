@@ -1,0 +1,117 @@
+<section class="hero" aria-labelledby="titulo-coletivas">
+  <div class="texto">
+    <h1 id="titulo-coletivas">
+      Férias coletivas<span class="ponto" aria-hidden="true">.</span>
+    </h1>
+    <p class="subtitulo">
+      Períodos que paralisam a empresa, aplicados de uma vez.
+    </p>
+  </div>
+</section>
+
+@if (servico.erro(); as texto) {
+  <section class="estado">
+    <prax-aviso-erro [texto]="texto" />
+    <button type="button" class="secundario" (click)="servico.recarregar()">
+      Tentar de novo
+    </button>
+  </section>
+} @else if (servico.carregando() && !servico.empresas().length) {
+  <prax-esqueleto-lista rotulo="Carregando as férias coletivas" />
+} @else {
+  <div class="filtros">
+    <label class="campo">
+      <span>Empresa</span>
+      <select
+        aria-label="Empresa"
+        [disabled]="servico.semEmpresas()"
+        (change)="escolherEmpresa($event)"
+      >
+        @for (empresa of servico.empresas(); track empresa.id) {
+          <option
+            [value]="empresa.id"
+            [selected]="empresa.id === servico.empresaId()"
+          >
+            {{ empresa.nome }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="campo">
+      <span>Ano</span>
+      <input
+        aria-label="Ano"
+        inputmode="numeric"
+        maxlength="4"
+        [value]="servico.ano()"
+        (change)="escolherAno($event)"
+      />
+    </label>
+  </div>
+
+  @if (servico.carregando()) {
+    <prax-esqueleto-lista rotulo="Carregando as férias coletivas" />
+  } @else if (servico.semEmpresas()) {
+    <p class="vazio">
+      Nenhuma empresa cadastrada. Cadastre a empresa antes de criar o primeiro
+      período coletivo.
+    </p>
+  } @else if (servico.linhas().length === 0) {
+    <p class="vazio">
+      Nenhum período coletivo em {{ servico.ano() }}. Crie um com o botão "Nova
+      férias coletivas".
+    </p>
+  } @else {
+    <ul class="lista">
+      @for (linha of servico.linhas(); track linha.id) {
+        <li>
+          <button
+            type="button"
+            class="campanha"
+            [attr.aria-label]="
+              'Abrir período de ' + formatarPeriodoIso(linha.inicio, linha.fim)
+            "
+            (click)="servico.abrirDetalhe(linha)"
+          >
+            <span class="periodo">{{
+              formatarPeriodoIso(linha.inicio, linha.fim)
+            }}</span>
+            <span class="situacao">
+              <prax-pilula-dp
+                [rotulo]="linha.pilula.rotulo"
+                [tom]="linha.pilula.tom"
+                [forma]="linha.pilula.forma"
+              />
+            </span>
+            <span class="avisos" aria-label="Avisos registrados">
+              @for (marca of linha.avisos; track marca.destinatario) {
+                <span
+                  class="marca"
+                  [class.feito]="marca.em"
+                  [attr.title]="servico.rotuloAviso(marca)"
+                  [attr.aria-label]="servico.rotuloAviso(marca)"
+                >
+                  <prax-icone [nome]="marca.em ? 'check' : 'alerta'" />{{
+                    marca.curto
+                  }}
+                </span>
+              }
+            </span>
+            <span class="criado">Criada em {{ linha.criadoBr }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+}
+
+<div class="acoes-da-pagina">
+  <button
+    type="button"
+    class="nova-coletiva"
+    [disabled]="servico.semEmpresas()"
+    (click)="servico.abrirDialogo()"
+  >
+    <prax-icone nome="mais" />Nova férias coletivas
+  </button>
+</div>
