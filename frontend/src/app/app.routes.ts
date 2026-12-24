@@ -240,15 +240,6 @@ export const routes: Routes = [
         canActivate: [exigeModulo('FERIAS')],
         loadComponent: carregarTelaAusencias,
       },
-      // Férias coletivas carrega sob demanda com os próprios providers (orçamento do bundle).
-      {
-        path: 'ferias-coletivas',
-        canActivate: [exigeModulo('FERIAS')],
-        loadChildren: () =>
-          import('./funcionalidades/coletivas/rotas-coletivas').then(
-            (modulo) => modulo.ROTAS_FERIAS_COLETIVAS,
-          ),
-      },
       {
         path: 'configuracoes',
         canActivate: [exigeModulo('ADMISSAO'), exigeAdmin],
