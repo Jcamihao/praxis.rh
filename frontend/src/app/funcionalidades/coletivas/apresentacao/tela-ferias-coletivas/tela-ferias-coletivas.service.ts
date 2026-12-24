@@ -47,7 +47,7 @@ export type LinhaColetiva = {
   criadoBr: string;
 };
 
-const PILULA_DA_SITUACAO: Record<SituacaoColetiva, PilulaSituacao> = {
+export const PILULA_DA_SITUACAO: Record<SituacaoColetiva, PilulaSituacao> = {
   PLANEJADA: { rotulo: ROTULO_SITUACAO.PLANEJADA, tom: 'azul', forma: 'anel' },
   APLICADA: { rotulo: ROTULO_SITUACAO.APLICADA, tom: 'oliva', forma: 'cheio' },
   CANCELADA: {

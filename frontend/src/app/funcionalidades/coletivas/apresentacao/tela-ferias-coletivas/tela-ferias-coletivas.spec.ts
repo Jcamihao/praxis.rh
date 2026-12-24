@@ -3,7 +3,10 @@ import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { hojeSaoPaulo } from '../../../ausencias/dominio/ausencias';
 import { ListarTodasEmpresasUseCase } from '../../../empresas/aplicacao/listar-todas-empresas.use-case';
-import { ListarFeriasColetivasUseCase } from '../../aplicacao/ferias-coletivas.use-cases';
+import {
+  CriarFeriasColetivasUseCase,
+  ListarFeriasColetivasUseCase,
+} from '../../aplicacao/ferias-coletivas.use-cases';
 import type { FeriasColetivaDto } from '../../dominio/ferias-coletivas';
 import { TelaFeriasColetivas } from './tela-ferias-coletivas';
 
@@ -61,6 +64,10 @@ describe('TelaFeriasColetivas', () => {
         {
           provide: ListarFeriasColetivasUseCase,
           useValue: { executar: listar },
+        },
+        {
+          provide: CriarFeriasColetivasUseCase,
+          useValue: { executar: vi.fn() },
         },
       ],
     });
