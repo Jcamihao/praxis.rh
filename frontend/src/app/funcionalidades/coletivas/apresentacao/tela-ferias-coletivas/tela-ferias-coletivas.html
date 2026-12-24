@@ -115,3 +115,14 @@
     <prax-icone nome="mais" />Nova férias coletivas
   </button>
 </div>
+
+@if (servico.dialogoAberto()) {
+  <prax-dialogo-nova-coletiva
+    [empresas]="servico.empresas()"
+    [empresaInicial]="servico.empresaId() ?? ''"
+    [ocupado]="servico.salvandoNovo()"
+    [erro]="servico.erroNovo()"
+    (salvar)="salvarNova($event)"
+    (fechar)="servico.fecharDialogo()"
+  />
+}

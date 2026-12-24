@@ -8,14 +8,21 @@ import type {
   TomPilulaDp,
 } from '../../../../compartilhado/pilula-status/pilula-status';
 import { ListarTodasEmpresasUseCase } from '../../../empresas/aplicacao/listar-todas-empresas.use-case';
-import { ListarFeriasColetivasUseCase } from '../../aplicacao/ferias-coletivas.use-cases';
+import {
+  CriarFeriasColetivasUseCase,
+  ListarFeriasColetivasUseCase,
+} from '../../aplicacao/ferias-coletivas.use-cases';
 import {
   DESTINATARIOS_AVISO,
+  FALHA_CRIACAO,
+  MENSAGENS_ERRO_CRIACAO,
   ROTULO_DESTINATARIO,
   ROTULO_SITUACAO,
   avisoRegistradoEm,
+  mensagemDeErroColetivas,
   type DestinatarioAviso,
   type FeriasColetivaDto,
+  type NovaColetiva,
   type SituacaoColetiva,
 } from '../../dominio/ferias-coletivas';
 
@@ -65,6 +72,7 @@ const ANO = /^\d{4}$/;
 export class TelaFeriasColetivasService {
   private readonly listarEmpresas = inject(ListarTodasEmpresasUseCase);
   private readonly listar = inject(ListarFeriasColetivasUseCase);
+  private readonly criar = inject(CriarFeriasColetivasUseCase);
   private readonly router = inject(Router);
   private ultima = 0;
 
@@ -75,6 +83,8 @@ export class TelaFeriasColetivasService {
   readonly ano = signal(hojeSaoPaulo(new Date()).slice(0, 4));
   readonly itens = signal<FeriasColetivaDto[]>([]);
   readonly dialogoAberto = signal(false);
+  readonly salvandoNovo = signal(false);
+  readonly erroNovo = signal<string | null>(null);
 
   readonly nomeEmpresa = computed(
     () =>
@@ -141,11 +151,32 @@ export class TelaFeriasColetivasService {
   }
 
   abrirDialogo(): void {
+    this.erroNovo.set(null);
     this.dialogoAberto.set(true);
   }
 
   fecharDialogo(): void {
+    if (this.salvandoNovo()) return;
     this.dialogoAberto.set(false);
+  }
+
+  /** Sucesso: fecha, recarrega a lista e abre o detalhe da criada. */
+  async criarColetiva(nova: NovaColetiva): Promise<void> {
+    if (this.salvandoNovo()) return;
+    this.salvandoNovo.set(true);
+    this.erroNovo.set(null);
+    try {
+      const criada = await this.criar.executar(nova);
+      this.dialogoAberto.set(false);
+      await this.carregarLista();
+      await this.router.navigate(['/ferias-coletivas', criada.id]);
+    } catch (falha) {
+      this.erroNovo.set(
+        mensagemDeErroColetivas(falha, MENSAGENS_ERRO_CRIACAO, FALHA_CRIACAO),
+      );
+    } finally {
+      this.salvandoNovo.set(false);
+    }
   }
 
   /** Rótulo completo do marcador, para leitor de tela. */
