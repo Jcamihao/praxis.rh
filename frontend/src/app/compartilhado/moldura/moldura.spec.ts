@@ -63,7 +63,7 @@ describe('Moldura', () => {
       a.getAttribute('href'),
     ]);
 
-  it('barra do celular mostra Início, Pessoas, Ponto e Ausências com os módulos', () => {
+  it('barra do celular mostra Início, Pessoas, Ponto, Ausências e Férias coletivas com os módulos', () => {
     const painel = montar({
       ...base,
       modulos: ['PESSOAS', 'ADMISSAO', 'PONTO', 'FERIAS'],
@@ -74,6 +74,7 @@ describe('Moldura', () => {
       'Pessoas',
       'Ponto',
       'Ausências',
+      'Férias coletivas',
     ]);
     expect(painel.querySelector('.nome')?.textContent?.trim()).toBe('Ana');
     expect(painel.querySelector('.papel')?.textContent?.trim()).toBe(
@@ -88,7 +89,7 @@ describe('Moldura', () => {
     }).nativeElement as HTMLElement;
 
     const abas = [...painel.querySelectorAll('.barra a')];
-    expect(abas).toHaveLength(4);
+    expect(abas).toHaveLength(5);
     expect(
       abas.every(
         (a) => a.querySelector('prax-icone') && a.querySelector('span'),
@@ -260,13 +261,14 @@ describe('Moldura', () => {
     ]);
   });
 
-  it('Tempo tem Ponto e Ausências', () => {
+  it('Tempo tem Ponto, Ausências e Férias coletivas', () => {
     const painel = montar({ ...base, modulos: ['PONTO', 'FERIAS'] })
       .nativeElement as HTMLElement;
 
     expect(linksDoGrupo(painel, 'grupo-tempo')).toEqual([
       ['Ponto', '/ponto'],
       ['Ausências', '/ausencias'],
+      ['Férias coletivas', '/ferias-coletivas'],
     ]);
   });
 
