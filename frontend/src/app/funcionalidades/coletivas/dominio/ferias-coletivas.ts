@@ -145,7 +145,7 @@ export const MENSAGENS_ERRO_CRIACAO: ReadonlyMap<string, string> = new Map([
     'O período coletivo precisa ter ao menos 10 dias.',
   ],
   [
-    'periodos coletivos nao podem se sobrepor',
+    'periodo coletivo sobrepoe outro periodo coletivo',
     'Este período se sobrepõe a outro período coletivo desta empresa.',
   ],
   [
