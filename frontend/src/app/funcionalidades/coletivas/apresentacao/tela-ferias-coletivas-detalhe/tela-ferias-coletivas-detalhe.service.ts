@@ -84,7 +84,13 @@ export class TelaFeriasColetivasDetalheService {
     () => this.previa()?.situacao === 'PLANEJADA' || false,
   );
   readonly recarregavel = computed(() => this.previa() !== null);
-  readonly destinatarios = DESTINATARIOS_AVISO;
+  /**
+   * Cópia defensiva do const compartilhado do domínio: no bundle de testes do
+   * builder unit-test experimental, um field de classe que referencia direto um
+   * import de chunk compartilhado chega `undefined` na instância (medido em
+   * 2026-12-24; ver .superpowers/sdd/ferias-coletivas-front/revisao.md).
+   */
+  readonly destinatarios = [...DESTINATARIOS_AVISO];
 
   rotuloDestinatario(destinatario: DestinatarioAviso): string {
     return ROTULO_DESTINATARIO[destinatario];

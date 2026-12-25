@@ -37,7 +37,12 @@ export class TelaFeriasColetivasDetalhe {
   protected readonly formatarDataIso = formatarDataIso;
   protected readonly formatarPeriodoIso = formatarPeriodoIso;
   protected readonly contar = contar;
-  protected readonly rotuloPendencia = ROTULO_PENDENCIA;
+  /**
+   * Cópia defensiva: field de classe que aponta direto para um const do domínio
+   * chega `undefined` no bundle de testes do builder unit-test experimental
+   * (mesmo defeito medido em `destinatarios`; ver revisao da F4).
+   */
+  protected readonly rotuloPendencia = { ...ROTULO_PENDENCIA };
 
   constructor() {
     void this.servico.iniciar();
