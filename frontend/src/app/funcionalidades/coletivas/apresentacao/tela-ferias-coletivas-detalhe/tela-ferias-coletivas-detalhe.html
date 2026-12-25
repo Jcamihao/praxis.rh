@@ -60,10 +60,10 @@
           {{ contar(recibo.comConflito, 'vínculo', 'vínculos') }} com conflito
           ficaram sem ausência
         </li>
-        @if (recibo.pendencias > 0) {
+        @if (recibo.pendencias.length > 0) {
           <li>
-            {{ contar(recibo.pendencias, 'pendência', 'pendências') }} de aviso
-            restantes
+            {{ contar(recibo.pendencias.length, 'pendência', 'pendências') }}
+            de aviso restantes
           </li>
         }
       </ul>

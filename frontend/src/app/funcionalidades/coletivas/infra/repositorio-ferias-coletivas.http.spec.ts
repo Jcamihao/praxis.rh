@@ -121,9 +121,14 @@ describe('RepositorioFeriasColetivasHttp', () => {
       proporcionais: 3,
       comConflito: 1,
       inelegiveis: 2,
-      pendencias: 0,
+      pendencias: [
+        { destinatario: 'LOCAL', situacao: 'FALTA', prazo: '2026-12-20' },
+      ],
     });
-    expect(await pendente).toMatchObject({ criadas: 12, pendencias: 0 });
+    expect(await pendente).toMatchObject({
+      criadas: 12,
+      pendencias: [{ destinatario: 'LOCAL', situacao: 'FALTA' }],
+    });
   });
 
   it('cancelar é POST sem corpo e devolve os contadores do cancelamento', async () => {

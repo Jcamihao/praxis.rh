@@ -57,7 +57,8 @@ export type ReciboAplicacao = {
   proporcionais: number;
   comConflito: number;
   inelegiveis: number;
-  pendencias: number;
+  /** As pendências de aviso que sobraram (backend devolve os objetos, não um número). */
+  pendencias: PendenciaAviso[];
 };
 
 /** POST /ferias-coletivas/:id/cancelar: ausenciasRegistradas > 0 fica registrado (não desfaz). */

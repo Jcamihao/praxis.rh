@@ -207,7 +207,9 @@ describe('TelaFeriasColetivasDetalhe', () => {
       proporcionais: 3,
       comConflito: 1,
       inelegiveis: 2,
-      pendencias: 0,
+      pendencias: [
+        { destinatario: 'LOCAL', situacao: 'FALTA', prazo: '2026-12-20' },
+      ],
     });
     const { elemento, clicar } = await montar();
     await clicar('Aplicar férias coletivas');
@@ -216,6 +218,7 @@ describe('TelaFeriasColetivasDetalhe', () => {
     expect(aplicar).toHaveBeenCalledWith('c1');
     expect(elemento.textContent).toContain('Período aplicado.');
     expect(elemento.textContent).toContain('12 ausências criadas');
+    expect(elemento.textContent).toContain('1 pendência');
     // recarga silenciosa depois do sucesso
     expect(obter).toHaveBeenCalledTimes(2);
   });
