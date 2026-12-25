@@ -1,0 +1,91 @@
+<prax-dialogo-modal
+  titulo="Nova férias coletivas"
+  largura="min(560px, calc(100% - 32px))"
+  [bloqueado]="ocupado()"
+  (fechar)="fechar.emit()"
+>
+  <form
+    class="formulario"
+    novalidate
+    (submit)="$event.preventDefault(); enviar()"
+  >
+    <label class="campo">
+      <span class="rotulo">Empresa</span>
+      <select
+        id="coletiva-empresa"
+        aria-label="Empresa"
+        [disabled]="empresas().length === 0 || ocupado()"
+        (change)="escolherEmpresa($event)"
+      >
+        @for (empresa of empresas(); track empresa.id) {
+          <option
+            [value]="empresa.id"
+            [selected]="empresa.id === escolhidaId()"
+          >
+            {{ empresa.nome }}
+          </option>
+        }
+      </select>
+    </label>
+
+    <div class="datas">
+      <label class="campo">
+        <span class="rotulo">Início</span>
+        <input
+          id="coletiva-inicio"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="dd/mm/aaaa"
+          [class.com-erro]="erros().inicio"
+          [value]="inicioBr()"
+          (input)="digitarData($event, 'inicio')"
+        />
+      </label>
+      <label class="campo">
+        <span class="rotulo">Fim</span>
+        <input
+          id="coletiva-fim"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="dd/mm/aaaa"
+          [class.com-erro]="erros().fim"
+          [value]="fimBr()"
+          (input)="digitarData($event, 'fim')"
+        />
+      </label>
+    </div>
+    @if (erros().inicio; as texto) {
+      <span class="erro" role="alert"
+        ><prax-icone nome="alerta" />{{ texto }}</span
+      >
+    }
+    @if (erros().fim; as texto) {
+      <span class="erro" role="alert"
+        ><prax-icone nome="alerta" />{{ texto }}</span
+      >
+    }
+
+    @if (erro(); as texto) {
+      <prax-aviso-erro [texto]="texto" />
+    }
+
+    <p class="regra">
+      O período precisa ter ao menos 10 dias. A API confere o calendário, as
+      sobreposições e o limite do ano.
+    </p>
+
+    <div class="acoes">
+      <button
+        type="button"
+        class="secundario"
+        [disabled]="ocupado()"
+        (click)="fechar.emit()"
+      >
+        Cancelar
+      </button>
+      <button type="submit" class="primario" [disabled]="ocupado()">
+        {{ ocupado() ? 'Criando…' : 'Criar período' }}
+      </button>
+    </div>
+  </form>
+</prax-dialogo-modal>

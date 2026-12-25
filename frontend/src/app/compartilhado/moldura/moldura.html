@@ -124,6 +124,12 @@
               (click)="fecharGrupo()"
               ><prax-icone nome="ausencias" />Ausências</a
             >
+            <a
+              routerLink="/ferias-coletivas"
+              routerLinkActive="ativa"
+              (click)="fecharGrupo()"
+              ><prax-icone nome="calendar-range" />Férias coletivas</a
+            >
           }
         </div>
       </div>
@@ -233,6 +239,9 @@
     @if (sessao.temModulo('FERIAS')) {
       <a routerLink="/ausencias" routerLinkActive="ativa">
         <prax-icone nome="ausencias" /><span>Ausências</span>
+      </a>
+      <a routerLink="/ferias-coletivas" routerLinkActive="ativa">
+        <prax-icone nome="calendar-range" /><span>Férias coletivas</span>
       </a>
     }
   </nav>

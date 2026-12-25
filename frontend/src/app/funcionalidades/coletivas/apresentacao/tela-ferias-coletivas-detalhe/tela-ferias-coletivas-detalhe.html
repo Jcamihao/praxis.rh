@@ -1,0 +1,296 @@
+<a class="voltar" routerLink="/ferias-coletivas">
+  <prax-icone nome="seta-esquerda" />Férias coletivas
+</a>
+
+@if (servico.erro(); as texto) {
+  <section class="estado">
+    <prax-aviso-erro [texto]="texto" />
+    <button type="button" class="secundario" (click)="servico.recarregar()">
+      Tentar de novo
+    </button>
+  </section>
+} @else if (servico.carregando() && !servico.recarregavel()) {
+  <prax-esqueleto-lista rotulo="Carregando o período coletivo" />
+} @else if (servico.previa(); as previa) {
+  <header class="cabecalho">
+    <div class="titulo">
+      <h1>{{ empresa() }}</h1>
+      <p class="periodo">{{ periodo() }}</p>
+    </div>
+    @if (servico.pilula(); as pilula) {
+      <prax-pilula-dp
+        [rotulo]="pilula.rotulo"
+        [tom]="pilula.tom"
+        [forma]="pilula.forma"
+      />
+    }
+  </header>
+  @if (previa.aplicadoEm; as em) {
+    <p class="carimbo">Aplicada em {{ formatarDataIso(em.slice(0, 10)) }}.</p>
+  }
+  @if (previa.canceladoEm; as em) {
+    <p class="carimbo">Cancelada em {{ formatarDataIso(em.slice(0, 10)) }}.</p>
+  }
+
+  @if (servico.aviso(); as aviso) {
+    @if (aviso.desconhecido) {
+      <div class="aviso-acao" role="status">
+        {{ aviso.texto }}
+        <button type="button" class="acao-linha" (click)="servico.recarregar()">
+          Reler a tela
+        </button>
+      </div>
+    } @else {
+      <prax-aviso-erro [texto]="aviso.texto" />
+    }
+  }
+
+  @if (servico.recibo(); as recibo) {
+    <section class="resultado" aria-label="Resultado da aplicação">
+      <h2>Período aplicado.</h2>
+      <ul>
+        <li>
+          {{ contar(recibo.criadas, 'ausência criada', 'ausências criadas') }}
+        </li>
+        <li>
+          {{ contar(recibo.proporcionais, 'proporcional', 'proporcionais') }}
+        </li>
+        <li>{{ contar(recibo.inelegiveis, 'inelegível', 'inelegíveis') }}</li>
+        <li>
+          {{ contar(recibo.comConflito, 'vínculo', 'vínculos') }} com conflito
+          ficaram sem ausência
+        </li>
+        @if (recibo.pendencias.length > 0) {
+          <li>
+            {{ contar(recibo.pendencias.length, 'pendência', 'pendências') }}
+            de aviso restantes
+          </li>
+        }
+      </ul>
+    </section>
+  } @else if (servico.aplicadaSemRecibo()) {
+    <section class="resultado" aria-label="Resultado da aplicação">
+      <h2>Período aplicado.</h2>
+      <p>
+        A campanha aparece como Aplicada: a confirmação chegou depois da falha
+        de rede, então não repetimos a aplicação.
+      </p>
+    </section>
+  }
+  @if (servico.cancelamento(); as c) {
+    <section class="resultado" aria-label="Resultado do cancelamento">
+      <h2>Campanha cancelada.</h2>
+      <ul>
+        <li>
+          {{
+            contar(
+              c.ausenciasCanceladas,
+              'ausência cancelada',
+              'ausências canceladas'
+            )
+          }}.
+        </li>
+      </ul>
+      @if (c.ausenciasRegistradas > 0) {
+        <p class="alerta" role="alert">
+          Saídas de férias que continuam registradas:
+          {{ c.ausenciasRegistradas }}. Essas já tinham saído e não foram
+          desfeitas — apague-as em Ausências, se preciso.
+        </p>
+      }
+    </section>
+  }
+
+  <section class="secao" aria-labelledby="titulo-avisos">
+    <h2 id="titulo-avisos">
+      Avisos<span class="ponto" aria-hidden="true">.</span>
+    </h2>
+    <ul class="lista-avisos">
+      @for (d of servico.destinatarios; track d) {
+        <li class="aviso-item">
+          <span class="rotulo">{{ servico.rotuloDestinatario(d) }}</span>
+          @if (servico.pendencia(d); as pend) {
+            <span
+              class="situacao"
+              [class.falta]="pend.situacao === 'FALTA'"
+              [class.tardio]="pend.situacao === 'TARDIO'"
+              [class.em-dia]="pend.situacao === 'EM_DIA'"
+              [class.atrasado]="pend.atrasado === true"
+            >
+              {{ rotuloPendencia[pend.situacao] }} · prazo
+              {{ formatarDataIso(pend.prazo) }}
+              @if (pend.atrasado === true) {
+                · atrasado
+              }
+            </span>
+          }
+          @if (servico.registradoEm(d); as em) {
+            <span class="registrado">
+              <prax-icone nome="check" />Registrado em
+              {{ formatarDataIso(em) }}
+            </span>
+          } @else if (servico.planejada()) {
+            <span class="form-aviso">
+              <input
+                [id]="'aviso-' + d.toLowerCase()"
+                [attr.aria-label]="
+                  'Data do aviso para ' + servico.rotuloDestinatario(d)
+                "
+                inputmode="numeric"
+                autocomplete="off"
+                placeholder="dd/mm/aaaa"
+                [value]="servico.datasAviso()[d] ?? ''"
+                (input)="digitarDataAviso($event, d)"
+              />
+              <button
+                type="button"
+                class="secundario"
+                [disabled]="servico.ocupado() !== null"
+                (click)="servico.registrarAviso(d)"
+              >
+                {{
+                  servico.ocupado() === d ? 'Registrando…' : 'Registrar aviso'
+                }}
+              </button>
+            </span>
+          }
+          @if (servico.erroAviso()[d]; as texto) {
+            <span class="erro" role="alert"
+              ><prax-icone nome="alerta" />{{ texto }}</span
+            >
+          }
+        </li>
+      }
+    </ul>
+  </section>
+
+  @if (servico.planejada()) {
+    <section class="secao" aria-labelledby="titulo-previa">
+      <h2 id="titulo-previa">
+        Pré-visualização<span class="ponto" aria-hidden="true">.</span>
+      </h2>
+      <dl class="contagens">
+        <div>
+          <dt>Integrais</dt>
+          <dd>{{ previa.contagens.integrais }}</dd>
+        </div>
+        <div>
+          <dt>Proporcionais</dt>
+          <dd>{{ previa.contagens.proporcionais }}</dd>
+        </div>
+        <div>
+          <dt>Inelegíveis</dt>
+          <dd>{{ previa.contagens.inelegiveis }}</dd>
+        </div>
+        <div>
+          <dt>Com conflito</dt>
+          <dd>{{ previa.contagens.comConflito }}</dd>
+        </div>
+      </dl>
+      <p class="prazo">
+        <prax-icone nome="info" />Prazo para os avisos:
+        {{ formatarDataIso(previa.prazoAviso) }}.
+      </p>
+      <p class="nota">
+        Vínculos com conflito não recebem ausência: você resolve cada um em
+        Ausências.
+      </p>
+    </section>
+
+    <div class="acoes-da-pagina">
+      <button
+        type="button"
+        class="secundario"
+        [disabled]="servico.ocupado() !== null"
+        (click)="servico.abrirConfirmacaoCancelar()"
+      >
+        Cancelar período
+      </button>
+      <button
+        type="button"
+        class="primario"
+        [disabled]="servico.ocupado() !== null"
+        (click)="servico.abrirConfirmacaoAplicar()"
+      >
+        Aplicar férias coletivas
+      </button>
+    </div>
+  }
+
+  @if (servico.confirmarAplicar()) {
+    <prax-dialogo-modal
+      titulo="Aplicar férias coletivas"
+      largura="min(520px, calc(100% - 32px))"
+      [bloqueado]="servico.ocupado() === 'aplicar'"
+      (fechar)="servico.fecharConfirmacaoAplicar()"
+    >
+      <div class="confirmacao">
+        <p class="alvo">{{ empresa() }} · {{ periodo() }}</p>
+        <p>
+          Isso cria as férias de quem tem direito neste período. Se precisar,
+          você cancela a campanha depois — mas as férias que já tiverem saído
+          ficam registradas.
+        </p>
+        <div class="acoes">
+          <button
+            type="button"
+            class="secundario"
+            [disabled]="servico.ocupado() === 'aplicar'"
+            (click)="servico.fecharConfirmacaoAplicar()"
+          >
+            Voltar
+          </button>
+          <button
+            type="button"
+            class="primario"
+            [disabled]="servico.ocupado() === 'aplicar'"
+            (click)="servico.aplicar()"
+          >
+            {{
+              servico.ocupado() === 'aplicar' ? 'Aplicando…' : 'Aplicar agora'
+            }}
+          </button>
+        </div>
+      </div>
+    </prax-dialogo-modal>
+  }
+
+  @if (servico.confirmarCancelar()) {
+    <prax-dialogo-modal
+      titulo="Cancelar período coletivo"
+      largura="min(520px, calc(100% - 32px))"
+      [bloqueado]="servico.ocupado() === 'cancelar'"
+      (fechar)="servico.fecharConfirmacaoCancelar()"
+    >
+      <div class="confirmacao">
+        <p class="alvo">{{ empresa() }} · {{ periodo() }}</p>
+        <p>
+          A campanha e as férias ainda não registradas serão canceladas. As
+          férias que já tiverem saído continuam registradas.
+        </p>
+        <div class="acoes">
+          <button
+            type="button"
+            class="secundario"
+            [disabled]="servico.ocupado() === 'cancelar'"
+            (click)="servico.fecharConfirmacaoCancelar()"
+          >
+            Voltar
+          </button>
+          <button
+            type="button"
+            class="primario"
+            [disabled]="servico.ocupado() === 'cancelar'"
+            (click)="servico.cancelar()"
+          >
+            {{
+              servico.ocupado() === 'cancelar'
+                ? 'Cancelando…'
+                : 'Cancelar período'
+            }}
+          </button>
+        </div>
+      </div>
+    </prax-dialogo-modal>
+  }
+}
