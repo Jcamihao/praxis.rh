@@ -198,10 +198,10 @@
 
   input {
     width: 120px;
-    height: var(--prax-alvo-toque);
+    height: 42px;
     padding: 0 12px;
-    border: 1.5px solid var(--prax-cinza);
-    border-radius: var(--prax-raio-campo);
+    border: 1.5px solid #d6d6d2;
+    border-radius: var(--prax-raio-campo, 10px);
     font: inherit;
     font-size: 15px;
     font-variant-numeric: tabular-nums;

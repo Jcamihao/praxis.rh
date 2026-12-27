@@ -29,6 +29,10 @@ export class TelaFeriasColetivas {
     this.servico.escolherEmpresa((evento.target as HTMLSelectElement).value);
   }
 
+  protected escolherAno(evento: Event): void {
+    this.servico.escolherAno((evento.target as HTMLInputElement).value);
+  }
+
   protected salvarNova(nova: NovaColetiva): void {
     void this.servico.criarColetiva(nova);
   }

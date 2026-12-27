@@ -43,62 +43,31 @@
   color: #c9c9cc;
 }
 
-.seletores {
+.filtros {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 24px;
-  align-items: center;
+  gap: 16px;
   margin-bottom: 24px;
-}
 
-/* Pílula escura da empresa: o mesmo padrão da tela de competências de Folha. */
-.empresa {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 6px 0 16px;
-  border-radius: var(--prax-raio-pill);
-  background: var(--prax-pill);
-  color: var(--prax-texto-2);
-  font-size: 14px;
+  .campo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #55555a;
 
-  prax-icone {
-    font-size: 12.8px;
-  }
-
-  select {
-    height: 40px;
-    padding-right: 8px;
-    border: 0;
-    background: transparent;
-    color: var(--prax-branco);
-    font: inherit;
-    font-size: 15px;
-    font-weight: 500;
-    cursor: pointer;
-  }
-}
-
-.anos {
-  display: flex;
-  gap: 24px;
-
-  button {
-    border: 0;
-    background: transparent;
-    padding: 10px 0;
-    cursor: pointer;
-    font-family: var(--prax-fonte-titulo);
-    font-weight: 700;
-    font-size: 19px;
-    color: var(--prax-cinza);
-    box-shadow: inset 0 3px 0 transparent;
-  }
-
-  .ativo {
-    color: var(--prax-preto);
-    box-shadow: inset 0 var(--prax-barrativa-ativa) 0 var(--prax-azul);
+    select,
+    input {
+      font: inherit;
+      font-weight: 500;
+      color: #0b0b0c;
+      background: #fff;
+      border: 1px solid #dededa;
+      border-radius: 10px;
+      padding: 10px 12px;
+      min-width: 180px;
+    }
   }
 }
 
