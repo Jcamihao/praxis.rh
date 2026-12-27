@@ -81,11 +81,6 @@ export class TelaFeriasColetivasService {
   readonly empresas = signal<OpcaoEmpresa[]>([]);
   readonly empresaId = signal<string | null>(null);
   readonly ano = signal(hojeSaoPaulo(new Date()).slice(0, 4));
-  /** Anos nas abas do filtro: o atual (campanhas em curso) e o próximo (planejamento). */
-  readonly anos = [
-    this.ano(),
-    String(Number(this.ano()) + 1),
-  ] as readonly string[];
   readonly itens = signal<FeriasColetivaDto[]>([]);
   readonly dialogoAberto = signal(false);
   readonly salvandoNovo = signal(false);
