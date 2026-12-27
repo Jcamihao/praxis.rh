@@ -117,18 +117,16 @@ describe('TelaFeriasColetivas', () => {
     expect(listar).toHaveBeenLastCalledWith('e2', anoAtual);
   });
 
-  it('trocar de ano recarrega com o ano digitado; ano inválido é ignorado', async () => {
+  it('trocar de ano recarrega com o ano da aba escolhida', async () => {
     const { fixture, elemento } = await montar();
-    const campo = elemento.querySelector<HTMLInputElement>('input');
-    if (!campo) throw new Error('sem campo de ano');
-    campo.value = '2025';
-    campo.dispatchEvent(new Event('change'));
+    const proximoAno = String(Number(anoAtual) + 1);
+    const aba = [
+      ...elemento.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+    ].find((b) => b.textContent?.trim() === proximoAno);
+    if (!aba) throw new Error(`sem aba do ano ${proximoAno}`);
+    aba.click();
     await fixture.whenStable();
-    expect(listar).toHaveBeenLastCalledWith('e1', '2025');
-    campo.value = 'xx';
-    campo.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-    expect(listar).toHaveBeenLastCalledWith('e1', '2025');
+    expect(listar).toHaveBeenLastCalledWith('e1', proximoAno);
   });
 
   it('erro ao listar mostra o aviso e o tentar de novo recarrega', async () => {

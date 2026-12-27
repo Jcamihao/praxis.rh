@@ -19,34 +19,39 @@
 } @else if (servico.carregando() && !servico.empresas().length) {
   <prax-esqueleto-lista rotulo="Carregando as férias coletivas" />
 } @else {
-  <div class="filtros">
-    <label class="campo">
-      <span>Empresa</span>
-      <select
-        aria-label="Empresa"
-        [disabled]="servico.semEmpresas()"
-        (change)="escolherEmpresa($event)"
-      >
-        @for (empresa of servico.empresas(); track empresa.id) {
-          <option
-            [value]="empresa.id"
-            [selected]="empresa.id === servico.empresaId()"
-          >
-            {{ empresa.nome }}
-          </option>
-        }
-      </select>
-    </label>
-    <label class="campo">
-      <span>Ano</span>
-      <input
-        aria-label="Ano"
-        inputmode="numeric"
-        maxlength="4"
-        [value]="servico.ano()"
-        (change)="escolherAno($event)"
-      />
-    </label>
+  <div class="seletores">
+    @if (servico.empresas().length) {
+      <label class="empresa">
+        <prax-icone nome="empresas" />
+        <select
+          aria-label="Empresa"
+          [disabled]="servico.semEmpresas()"
+          (change)="escolherEmpresa($event)"
+        >
+          @for (empresa of servico.empresas(); track empresa.id) {
+            <option
+              [value]="empresa.id"
+              [selected]="empresa.id === servico.empresaId()"
+            >
+              {{ empresa.nome }}
+            </option>
+          }
+        </select>
+      </label>
+    }
+    <div class="anos" role="tablist" aria-label="Ano">
+      @for (ano of servico.anos; track ano) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="ano === servico.ano()"
+          [class.ativo]="ano === servico.ano()"
+          (click)="servico.escolherAno(ano)"
+        >
+          {{ ano }}
+        </button>
+      }
+    </div>
   </div>
 
   @if (servico.carregando()) {
