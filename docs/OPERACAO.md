@@ -195,8 +195,8 @@ Regras do comando: nunca UPDATE nem DELETE; repetir a mesma tabela dá `ja carre
 
 **NAO verificado**
 
-- Valores de 2027: não existem em fonte oficial consultada. Não foram inventados. Carregar só com valores oficiais.
-- Em 2026-12-19, `tabelas:conferir` já acusa o seed 2026 (termina 2026-12-31) sem sucessora: é o aviso certo, falta a tabela de 2027.
+- Valores de 2027 (estado em 27/12/2026): `MINIMO` e `IRRF_MENSAL` já têm fonte oficial e estão montados em `tabelas/2027/minimo.json` e `tabelas/2027/irrf-mensal.json` (Decreto 13.219/2026, de 23/12/2026, mínimo R$ 1.743,00; IRRF: tabela da Lei 11.482/2007 + redutor da Lei 15.270/2025 seguem valendo, sem lei nova). Os dois passaram no `--dry-run` contra banco real (27/12/2026). `INSS` e `SALARIO_FAMILIA` de 2027 AINDA SEM ATO PUBLICO (previsao: portaria interministerial em janeiro/2027); montar os JSONs so com a portaria publicada, nunca com previsao de INPC.
+- Em 2026-12-19, `tabelas:conferir` já acusa o seed 2026 (termina 2026-12-31) sem sucessora: é o aviso certo, falta fechar INSS e salario-familia de 2027 e carregar os quatro no produção.
 - Serviço `jobs` na VPS: não testado com a imagem nova; o teste foi a CLI contra Postgres descartável.
 
 ## 13. Cobranca manual do piloto
