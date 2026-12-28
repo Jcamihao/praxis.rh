@@ -46,6 +46,7 @@ function ambiente(
     ]),
     ajustes: new Map([['a', -5]]),
     ausencias: new Map(),
+    avisos: new Map(),
     empresasExcecao: new Set(),
   };
   const ponto = {

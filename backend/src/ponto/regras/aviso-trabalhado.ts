@@ -1,4 +1,5 @@
-import { somarDias } from '../../ponto/regras/dias';
+import { somarDias } from './dias';
+import type { AjusteDeJornada } from './banco';
 
 // Aviso trabalhado: reducao de jornada (2 h por dia) ou os 7 ultimos dias corridos abonados.
 // Datas AAAA-MM-DD (dia civil, America/Sao_Paulo); fim inclusivo.
@@ -39,4 +40,11 @@ export function efeitoDoAviso(
     };
   }
   return semEfeito();
+}
+
+// Ajuste por dia do aviso para o banco, as pendencias e o saldo do mes (undefined sem aviso: jornada normal).
+export function ajusteDoAviso(
+  aviso: AvisoDoPeriodo | null,
+): AjusteDeJornada | undefined {
+  return aviso ? (dia) => efeitoDoAviso(aviso, dia) : undefined;
 }

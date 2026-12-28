@@ -10,6 +10,7 @@ import { MarcacoesService } from './marcacoes.service';
 import { PainelHojeService } from './painel-hoje.service';
 import { PendenciasService } from './pendencias.service';
 import { LIMITE_VINCULOS, PontoLeitura } from './ponto-leitura';
+import { AvisoPrevioRepositorio } from '../pessoas/aviso-previo.repositorio';
 
 // Servicos do ponto contra um tx falso que registra cada consulta. Cobre o que a RLS esconde nos
 // testes de banco: escritorioId em todo where (defesa em profundidade), AAD dos campos cifrados,
@@ -36,7 +37,13 @@ function vinculoLinha(i: number) {
 }
 
 function montar(
-  opcoes: { vinculos?: number; marcacaoExistente?: boolean } = {},
+  opcoes: {
+    vinculos?: number;
+    marcacaoExistente?: boolean;
+    agora?: Date;
+    marcacoes?: unknown[];
+    avisos?: unknown[];
+  } = {},
 ) {
   const chamadas: Chamada[] = [];
   const brutas: unknown[][] = [];
@@ -63,6 +70,15 @@ function montar(
   ) => {
     if (modelo === 'vinculo' && metodo === 'findMany') {
       return todos.slice(0, (args.take as number) ?? todos.length);
+    }
+    if (modelo === 'marcacaoPonto' && metodo === 'findMany') {
+      return opcoes.marcacoes ?? [];
+    }
+    if (modelo === 'avisoPrevio' && metodo === 'findMany') {
+      return opcoes.avisos ?? [];
+    }
+    if (modelo === 'avisoPrevio' && metodo === 'findFirst') {
+      return opcoes.avisos?.[0] ?? null;
     }
     if (metodo === 'findMany' || metodo === 'groupBy') return [];
     if (metodo === 'deleteMany') return { count: 1 };
@@ -127,8 +143,8 @@ function montar(
   const modulos = {
     estaAtivo: () => Promise.resolve(true),
   } as unknown as ModulosService;
-  const relogio = () => AGORA;
-  const leitura = new PontoLeitura(modulos);
+  const relogio = () => opcoes.agora ?? AGORA;
+  const leitura = new PontoLeitura(modulos, new AvisoPrevioRepositorio());
   return {
     chamadas,
     brutas,
@@ -159,6 +175,7 @@ const MODELOS = [
   'jornadaVinculo',
   'lembretePonto',
   'ausencia',
+  'avisoPrevio',
 ];
 
 describe('escritorioId em toda consulta (defesa em profundidade alem da RLS)', () => {
@@ -349,5 +366,118 @@ describe('consultas em lote e teto', () => {
     expect((trava?.args.where as { tipo: unknown }).tipo).toEqual({
       in: ['FERIAS', 'LICENCA', 'ATESTADO'],
     });
+  });
+});
+
+describe('aviso trabalhado no mes e no painel', () => {
+  const aviso = (reducao: string, fim: string) => ({
+    id: 'a1',
+    vinculoId: VIN,
+    tipo: 'TRABALHADO',
+    inicio: new Date('2026-11-01T00:00:00Z'),
+    fim: new Date(fim),
+    reducao,
+    criadoPorId: USR,
+    criadoEm: AGORA,
+  });
+  // Quarta 2026-12-02: entrada 540, saida 960, intervalo 60 = 6 h trabalhadas.
+  const seisHoras = {
+    id: 'm1',
+    vinculoId: VIN,
+    dia: new Date('2026-12-02T00:00:00Z'),
+    entrada: 540,
+    saidaIntervalo: 720,
+    retornoIntervalo: 780,
+    saida: 960,
+    observacao: null,
+    origem: 'MANUAL',
+    atualizadoEm: AGORA,
+    criadoEm: AGORA,
+  };
+
+  it('mes: aviso DUAS_HORAS zera o saldo das 6 h; sem aviso o saldo e -120', async () => {
+    const comAviso = montar({
+      marcacoes: [seisHoras],
+      avisos: [aviso('DUAS_HORAS_POR_DIA', '2026-12-31T00:00:00Z')],
+    });
+    expect(
+      (await comAviso.marcacoes.mes(ESC, VIN, '2026-12')).saldoMesMin,
+    ).toBe(0);
+    const sem = montar({ marcacoes: [seisHoras] });
+    expect((await sem.marcacoes.mes(ESC, VIN, '2026-12')).saldoMesMin).toBe(
+      -120,
+    );
+  });
+
+  // Aviso que abona os dias 2026-12-01 a 2026-12-07; batida as 10:00 (1 h depois da entrada prevista).
+  const abono = () => aviso('SETE_DIAS_CORRIDOS', '2026-12-07T00:00:00Z');
+  const chegadaTarde = {
+    ...seisHoras,
+    dia: new Date('2026-12-07T00:00:00Z'),
+    entrada: 600,
+  };
+
+  it('painel: batida em dia abonado nao conta atraso; sem aviso conta', async () => {
+    const agora = new Date('2026-12-07T15:00:00Z');
+    const com = await montar({
+      agora,
+      marcacoes: [chegadaTarde],
+      avisos: [abono()],
+    }).painel.hoje(ESC);
+    expect(com.itens[0]).toMatchObject({ situacao: 'PRESENTE', atrasoMin: 0 });
+    expect(com.atrasos).toBe(0);
+    const sem = await montar({
+      agora,
+      marcacoes: [chegadaTarde],
+    }).painel.hoje(ESC);
+    expect(sem.itens[0]).toMatchObject({
+      situacao: 'ATRASADO',
+      atrasoMin: 60,
+    });
+  });
+
+  it('mes: dia abonado com batida tem atrasoMin 0', async () => {
+    const opcoes = {
+      agora: new Date('2026-12-07T15:00:00Z'),
+      marcacoes: [chegadaTarde],
+    };
+    const com = montar({ ...opcoes, avisos: [abono()] });
+    expect(
+      (await com.marcacoes.mes(ESC, VIN, '2026-12')).dias[0].atrasoMin,
+    ).toBe(0);
+    const sem = montar(opcoes);
+    expect(
+      (await sem.marcacoes.mes(ESC, VIN, '2026-12')).dias[0].atrasoMin,
+    ).toBe(60);
+  });
+
+  it('recibo da gravacao: dia abonado tem atrasoMin 0', async () => {
+    const gravar = (avisos: unknown[]) =>
+      montar({ avisos }).marcacoes.gravar(ESC, USR, VIN, '2026-12-03', {
+        entrada: '10:00',
+      });
+    expect((await gravar([abono()])).atrasoMin).toBe(0);
+    expect((await gravar([])).atrasoMin).toBe(60);
+  });
+
+  it('mes: dia abonado sem batida nao vira pendencia', async () => {
+    const agora = new Date('2026-12-09T15:00:00Z');
+    const pendencias = async (avisos: unknown[]) =>
+      (await montar({ agora, avisos }).marcacoes.mes(ESC, VIN, '2026-12'))
+        .pendencias;
+    expect(await pendencias([abono()])).toEqual(['2026-12-08']);
+    expect(await pendencias([])).toContain('2026-12-01');
+  });
+
+  it('painel: dia abonado sem batida e NAO_UTIL; sem aviso continua AUSENTE', async () => {
+    const segunda = new Date('2026-12-07T15:00:00Z');
+    const abonado = montar({
+      agora: segunda,
+      avisos: [aviso('SETE_DIAS_CORRIDOS', '2026-12-07T00:00:00Z')],
+    });
+    const comAviso = await abonado.painel.hoje(ESC);
+    expect(comAviso.itens[0].situacao).toBe('NAO_UTIL');
+    const sem = await montar({ agora: segunda }).painel.hoje(ESC);
+    expect(sem.itens[0].situacao).toBe('AUSENTE');
   });
 });

@@ -60,7 +60,13 @@ export function trabalhadoMin(b: Batidas, agoraMin?: number): number | null {
 }
 
 // Atraso = entrada depois da prevista. Sem tolerancia nesta fatia.
-export function atrasoMin(entrada: number, entradaPrevistaMin: number): number {
+// Dia abonado (aviso trabalhado) nao tem atraso, como na folha.
+export function atrasoMin(
+  entrada: number,
+  entradaPrevistaMin: number,
+  diaAbonado = false,
+): number {
+  if (diaAbonado) return 0;
   return Math.max(0, entrada - entradaPrevistaMin);
 }
 

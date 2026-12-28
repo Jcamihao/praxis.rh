@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuditoriaModule } from '../auditoria/auditoria.module';
 import { CriptografiaModule } from '../criptografia/criptografia.module';
+import { AvisoPrevioRepositorio } from '../pessoas/aviso-previo.repositorio';
 import { BancoHorasService } from './banco-horas.service';
 import { ExcecaoService } from './excecao.service';
 import { FeriadosService } from './feriados.service';
@@ -18,6 +19,7 @@ import { relogioDoSistema, RELOGIO } from './relogio';
   controllers: [PontoController],
   providers: [
     PontoLeitura,
+    AvisoPrevioRepositorio,
     PainelHojeService,
     PendenciasService,
     BancoHorasService,
