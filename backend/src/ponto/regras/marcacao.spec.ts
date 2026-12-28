@@ -83,3 +83,30 @@ describe('marcacao', () => {
     );
   });
 });
+
+describe('atraso com reducao do aviso (efeito do dia)', () => {
+  const SEM_EFEITO = { reducaoJornadaMin: 0, diaAbonado: false };
+  const DUAS_HORAS = { reducaoJornadaMin: 120, diaAbonado: false };
+  const ABONADO = { reducaoJornadaMin: 0, diaAbonado: true };
+
+  it('2 h de reducao: atraso de exatamente 120 min vira 0', () => {
+    expect(atrasoMin(660, 540, DUAS_HORAS)).toBe(0);
+  });
+
+  it('2 h de reducao: atraso de 121 min vira 1', () => {
+    expect(atrasoMin(661, 540, DUAS_HORAS)).toBe(1);
+  });
+
+  it('2 h de reducao: atraso menor que a reducao continua 0', () => {
+    expect(atrasoMin(600, 540, DUAS_HORAS)).toBe(0);
+  });
+
+  it('sem reducao (dia fora do aviso ou SETE_DIAS nao abonado) o atraso segue igual', () => {
+    expect(atrasoMin(600, 540, SEM_EFEITO)).toBe(60);
+    expect(atrasoMin(600, 540)).toBe(60);
+  });
+
+  it('dia abonado tem atraso 0 mesmo com atraso grande', () => {
+    expect(atrasoMin(700, 540, ABONADO)).toBe(0);
+  });
+});

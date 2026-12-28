@@ -24,7 +24,7 @@ import {
   PontoLeitura,
   pendenciasDo,
   deltaDoDiaDo,
-  diaAbonadoDo,
+  efeitoDoDiaDo,
   saldoBancoDo,
   visaoDoVinculo,
 } from './ponto-leitura';
@@ -97,7 +97,7 @@ export class MarcacoesService {
           m,
           vis.jornada,
           this.observacaoDe(escritorioId, m.id, m.observacao),
-          diaAbonadoDo(vis, m.dia),
+          efeitoDoDiaDo(vis, m.dia),
         ),
       );
       return {
@@ -214,19 +214,15 @@ export class MarcacoesService {
             'ALTEROU',
           );
         }
-        const abonado = await this.leitura.diaAbonadoNoVinculo(
+        const efeito = await this.leitura.efeitoNoVinculo(
           tx,
           escritorioId,
           vinculoId,
           dia,
+          jornada,
         );
         return {
-          ...marcacaoDto(
-            paraLinhaMarcacao(linha),
-            jornada,
-            observacao,
-            abonado,
-          ),
+          ...marcacaoDto(paraLinhaMarcacao(linha), jornada, observacao, efeito),
           tardia,
         };
       },

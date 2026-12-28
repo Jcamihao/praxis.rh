@@ -2,6 +2,7 @@ import { MarcacaoLinha } from './ponto-leitura';
 import { atrasoMin, trabalhadoMin } from './regras/marcacao';
 import { minutosParaHora } from './regras/hora';
 import { Jornada } from './regras/jornada';
+import { EfeitoDoAviso } from './regras/aviso-trabalhado';
 
 export type MarcacaoDto = {
   vinculoId: string;
@@ -25,7 +26,7 @@ export function marcacaoDto(
   linha: MarcacaoLinha,
   jornada: Jornada,
   observacao: string | null,
-  diaAbonado: boolean,
+  efeito: EfeitoDoAviso,
 ): MarcacaoDto {
   return {
     vinculoId: linha.vinculoId,
@@ -34,7 +35,7 @@ export function marcacaoDto(
     saidaIntervalo: horaOuNula(linha.saidaIntervalo),
     retornoIntervalo: horaOuNula(linha.retornoIntervalo),
     saida: horaOuNula(linha.saida),
-    atrasoMin: atrasoMin(linha.entrada, jornada.entradaPrevistaMin, diaAbonado),
+    atrasoMin: atrasoMin(linha.entrada, jornada.entradaPrevistaMin, efeito),
     trabalhadoMin: trabalhadoMin(linha),
     origem: linha.origem,
     observacao,
