@@ -1,7 +1,10 @@
 import { ModulosService } from '../modulos/modulos.service';
+import { AvisoPrevioRepositorio } from '../pessoas/aviso-previo.repositorio';
 import {
   PontoLeitura,
   LIMITE_VINCULOS,
+  saldoBancoDo,
+  visaoDoVinculo,
   vinculosAtivosEm,
 } from './ponto-leitura';
 
@@ -28,6 +31,7 @@ function txFalso(n: number) {
     marcacaoPonto: { findMany: conta('marcacao', []) },
     ajusteBancoHoras: { groupBy: conta('ajuste', []) },
     ausencia: { findMany: conta('ausencia', []) },
+    avisoPrevio: { findMany: conta('aviso', []) },
     configPontoExcecao: { findMany: conta('excecao', []) },
   };
   return { tx, contagem };
@@ -39,7 +43,10 @@ const modulosLigados = {
 
 describe('PontoLeitura: leitura em lote', () => {
   it('numero de consultas nao cresce com o numero de vinculos', async () => {
-    const leitura = new PontoLeitura(modulosLigados);
+    const leitura = new PontoLeitura(
+      modulosLigados,
+      new AvisoPrevioRepositorio(),
+    );
     const pequeno = txFalso(1);
     const grande = txFalso(300);
     await leitura.carregar(pequeno.tx as never, 'esc', {}, '2026-12-04');
@@ -53,11 +60,14 @@ describe('PontoLeitura: leitura em lote', () => {
       0,
     );
     expect(totalGrande).toBe(totalPequeno);
-    expect(totalGrande).toBeLessThanOrEqual(7);
+    expect(totalGrande).toBeLessThanOrEqual(8);
   });
 
   it('sem vinculo, nao consulta marcacoes nem ausencias', async () => {
-    const leitura = new PontoLeitura(modulosLigados);
+    const leitura = new PontoLeitura(
+      modulosLigados,
+      new AvisoPrevioRepositorio(),
+    );
     const { tx, contagem } = txFalso(0);
     await leitura.carregar(tx as never, 'esc', {}, '2026-12-04');
     expect(contagem.marcacao).toBeUndefined();
@@ -65,7 +75,10 @@ describe('PontoLeitura: leitura em lote', () => {
   });
 
   it('acima do teto de vinculos: 422 com mensagem para filtrar por empresa', async () => {
-    const leitura = new PontoLeitura(modulosLigados);
+    const leitura = new PontoLeitura(
+      modulosLigados,
+      new AvisoPrevioRepositorio(),
+    );
     const { tx } = txFalso(LIMITE_VINCULOS + 1);
     await expect(
       leitura.carregar(tx as never, 'esc', {}, '2026-12-04'),
@@ -73,9 +86,12 @@ describe('PontoLeitura: leitura em lote', () => {
   });
 
   it('com FERIAS desligado, nao consulta ausencias', async () => {
-    const leitura = new PontoLeitura({
-      estaAtivo: () => Promise.resolve(false),
-    } as unknown as ModulosService);
+    const leitura = new PontoLeitura(
+      {
+        estaAtivo: () => Promise.resolve(false),
+      } as unknown as ModulosService,
+      new AvisoPrevioRepositorio(),
+    );
     const { tx, contagem } = txFalso(2);
     await leitura.carregar(tx as never, 'esc', {}, '2026-12-04');
     expect(contagem.ausencia).toBeUndefined();
@@ -100,14 +116,20 @@ describe('PontoLeitura: corte dos ajustes', () => {
   };
 
   it('sem corte pedido, o groupBy de ajustes nao limita por data (como antes)', async () => {
-    const leitura = new PontoLeitura(modulosLigados);
+    const leitura = new PontoLeitura(
+      modulosLigados,
+      new AvisoPrevioRepositorio(),
+    );
     const { tx, groupBy } = comGroupBy();
     await leitura.carregar(tx as never, 'esc', {}, '2026-12-04');
     expect(whereDoGroupBy(groupBy).dia).toBeUndefined();
   });
 
   it('com corte pedido, o groupBy de ajustes limita ate hoje', async () => {
-    const leitura = new PontoLeitura(modulosLigados);
+    const leitura = new PontoLeitura(
+      modulosLigados,
+      new AvisoPrevioRepositorio(),
+    );
     const { tx, groupBy } = comGroupBy();
     await leitura.carregar(
       tx as never,
@@ -123,12 +145,77 @@ describe('PontoLeitura: corte dos ajustes', () => {
   });
 
   it('com periodo (de), o limite de ajustes e o mesmo de sempre', async () => {
-    const leitura = new PontoLeitura(modulosLigados);
+    const leitura = new PontoLeitura(
+      modulosLigados,
+      new AvisoPrevioRepositorio(),
+    );
     const { tx, groupBy } = comGroupBy();
     await leitura.carregar(tx as never, 'esc', {}, '2026-12-04', '2026-12-01');
     expect(whereDoGroupBy(groupBy).dia).toEqual({
       gte: new Date('2026-12-01T00:00:00Z'),
       lte: new Date('2026-12-04T00:00:00Z'),
     });
+  });
+});
+
+describe('PontoLeitura: aviso trabalhado no saldo do banco', () => {
+  const avisoLinha = (reducao: string) => ({
+    id: 'a1',
+    escritorioId: 'esc',
+    vinculoId: '00000000-0000-4000-8000-000000000000',
+    tipo: 'TRABALHADO',
+    inicio: new Date('2026-11-01T00:00:00Z'),
+    fim: new Date('2026-12-31T00:00:00Z'),
+    reducao,
+    criadoPorId: 'u1',
+    criadoEm: new Date('2026-11-01T00:00:00Z'),
+  });
+  // Segunda 2026-12-07: entrada 540, saida 960, intervalo 60 = 6 h trabalhadas.
+  const marcacaoSeisHoras = {
+    id: 'm1',
+    vinculoId: '00000000-0000-4000-8000-000000000000',
+    dia: new Date('2026-12-07T00:00:00Z'),
+    entrada: 540,
+    saidaIntervalo: 720,
+    retornoIntervalo: 780,
+    saida: 960,
+    observacao: null,
+    origem: 'MANUAL',
+    atualizadoEm: new Date('2026-12-07T00:00:00Z'),
+  };
+  const saldoCom = async (avisos: unknown[]) => {
+    const { tx } = txFalso(1);
+    tx.marcacaoPonto.findMany = () => Promise.resolve([marcacaoSeisHoras]);
+    tx.avisoPrevio.findMany = () => Promise.resolve(avisos);
+    const leitura = new PontoLeitura(
+      modulosLigados,
+      new AvisoPrevioRepositorio(),
+    );
+    const l = await leitura.carregar(tx as never, 'esc', {}, '2026-12-08');
+    return saldoBancoDo(visaoDoVinculo(l, l.vinculos[0]), '2026-12-08');
+  };
+
+  it('aviso DUAS_HORAS_POR_DIA reduz a jornada exigida: 6 h zera o saldo', async () => {
+    expect(await saldoCom([avisoLinha('DUAS_HORAS_POR_DIA')])).toBe(0);
+  });
+
+  it('busca os avisos do escritorio que comecam ate hoje', async () => {
+    const { tx } = txFalso(1);
+    const findMany = jest.fn().mockResolvedValue([]);
+    tx.avisoPrevio.findMany = findMany;
+    const leitura = new PontoLeitura(
+      modulosLigados,
+      new AvisoPrevioRepositorio(),
+    );
+    await leitura.carregar(tx as never, 'esc', {}, '2026-12-08');
+    const [[{ where }]] = findMany.mock.calls as [[{ where: unknown }]];
+    expect(where).toMatchObject({
+      escritorioId: 'esc',
+      inicio: { lte: new Date('2026-12-08T00:00:00Z') },
+    });
+  });
+
+  it('sem aviso, as mesmas 6 h geram -120', async () => {
+    expect(await saldoCom([])).toBe(-120);
   });
 });

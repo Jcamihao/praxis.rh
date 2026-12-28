@@ -12,4 +12,4 @@ Detalhe: `docs/CONTRATO-PESSOAS.md`, `CONTRATO-FERIAS.md`, `CONTRATO-PEDIDOS-AUS
 
 **Aberto:** ponto batido pelo colaborador (caminhos A/B da pesquisa 671), **bloqueado até validação jurídica** da Portaria MTP 671/2021. Texto conferido em 2026-12-16 (`docs/pesquisas/2026-12-16-portaria-671-2021-ponto-colaborador.md`): REP-P completo (INPI, atestado técnico, certificado ICP-Brasil A1 por estabelecimento, livro-razão imutável) e REP-A (condicionado a CCT vigente) seguem sendo produto novo; a escolha, e se a Praxis assume o Atestado do art. 89, é do dono com o advogado. Portal do colaborador (ver [usuarios-e-acesso.md](usuarios-e-acesso.md) e [backlog-produto.md](backlog-produto.md)).
 
-**Decisão do dono em aberto:** saldo do Ponto refletir o aviso prévio.
+**Decidido (2026-12-28):** o saldo do Ponto passa a refletir o aviso prévio trabalhado (em `fix/ponto-saldo-aviso-previo`). Só vínculo CLT por enquanto, sem campo CLT/PJ.

@@ -23,6 +23,8 @@ import {
   paraLinhaMarcacao,
   PontoLeitura,
   pendenciasDo,
+  deltaDoDiaDo,
+  diaAbonadoDo,
   saldoBancoDo,
   visaoDoVinculo,
 } from './ponto-leitura';
@@ -35,7 +37,6 @@ import {
   observacaoPontoValida,
   trabalhadoMin,
 } from './regras/marcacao';
-import { deltaDoDia } from './regras/banco';
 import { TIPOS_QUE_IMPEDEM_MARCACAO } from './regras/calendario';
 
 type Tx = Prisma.TransactionClient;
@@ -89,13 +90,14 @@ export class MarcacoesService {
         const t = trabalhadoMin(m);
         if (t === null) continue;
         trabalhadoTotal += t;
-        saldoMes += deltaDoDia(m.dia, t, vis.jornada, vis.ctx);
+        saldoMes += deltaDoDiaDo(vis, m.dia, t);
       }
       const dias = noMes.map((m) =>
         marcacaoDto(
           m,
           vis.jornada,
           this.observacaoDe(escritorioId, m.id, m.observacao),
+          diaAbonadoDo(vis, m.dia),
         ),
       );
       return {
@@ -212,8 +214,19 @@ export class MarcacoesService {
             'ALTEROU',
           );
         }
+        const abonado = await this.leitura.diaAbonadoNoVinculo(
+          tx,
+          escritorioId,
+          vinculoId,
+          dia,
+        );
         return {
-          ...marcacaoDto(paraLinhaMarcacao(linha), jornada, observacao),
+          ...marcacaoDto(
+            paraLinhaMarcacao(linha),
+            jornada,
+            observacao,
+            abonado,
+          ),
           tardia,
         };
       },

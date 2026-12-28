@@ -14,7 +14,7 @@ Detalhe: `docs/superpowers/specs/2026-12-07-folha-backend-design.md`, plano `202
 - Decidido (agente principal, 2026-12-19): a leitura do mestre devolve a chave inteira, sem máscara, porque a tela precisa do valor para editar (os dados bancários já saem inteiros). O passo de dados da folha do candidato não recebe a chave PIX agora.
 - **Descontos por competência:** tipos fixos (uniforme, plano de saúde, outros com descrição obrigatória); informativo e entra no cálculo; gestor propõe, DP aprova; VT continua calculado (menor entre custo e 6%); adiantamento e pensão já existem. Uniforme e plano de saúde: validar com advogado (CLT art. 462) e exigir autorização do colaborador. **Status:** implementado no branch `feat/folha-descontos` (backend e front mínimo, CONTRATO-FOLHA 10-K); teto de 30% é hipótese pendente do advogado; pendente revisão sonnet.
 - Formato final de exportação para a contabilidade (Onvio/Domínio): não definido.
-- Decisão do dono: custo parcial no Início.
+- **Decidido (2026-12-28):** custo no Início fica parcial, com o aviso de quantas empresas fecharam (como já está).
 - O contador valida: 5º dia útil, datas de FGTS, DCTFWeb e aviso de férias, art. 488 e compensação do banco de horas.
 
 **NÃO verificado:** fórmula de DSR sobre HE (pendente no contrato); fluxos reais das telas de Folha no navegador.

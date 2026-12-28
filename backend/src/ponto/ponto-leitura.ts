@@ -6,8 +6,11 @@ import { ModulosService } from '../modulos/modulos.service';
 import { diaParaData } from './regras/datas-banco';
 import { Ausencia, ContextoDias } from './regras/calendario';
 import { jornadaDaLinha, Jornada } from './regras/jornada';
+import { AvisoDoPeriodo, ajusteDoAviso } from './regras/aviso-trabalhado';
+import { AvisoPrevioRepositorio } from '../pessoas/aviso-previo.repositorio';
 import { dentroDoLimiteDeExcecao } from './regras/excecao';
 import {
+  deltaDoDia,
   MarcacaoDoDia,
   pendenciasDoVinculo,
   saldoDoVinculo,
@@ -42,6 +45,8 @@ export type Leitura = {
   marcacoes: Map<string, Map<string, MarcacaoLinha>>;
   ajustes: Map<string, number>;
   ausencias: Map<string, AusenciaComId[]>;
+  // Aviso prévio que comeca ate hoje, por vinculo (um por vinculo). Reduz ou abona dias do banco.
+  avisos: Map<string, AvisoDoPeriodo>;
   diasNaoUteis: Set<string>;
   // Empresas com registro por excecao vigente: config ativa E <= 20 vinculos ativos hoje (CLT 74 par. 4o).
   // Acima do limiar o regime nao vale (a lei exige marcacao) e a empresa fica fora deste conjunto.
@@ -57,6 +62,7 @@ export type VisaoVinculo = {
   ctx: ContextoDias;
   marcacoes: ReadonlyMap<string, MarcacaoLinha>;
   ajustesMin: number;
+  aviso: AvisoDoPeriodo | null;
   // Empresa desta visao esta sob registro por excecao vigente (config ativa e <= 20 hoje).
   presume: boolean;
 };
@@ -102,8 +108,29 @@ export function visaoDoVinculo(l: Leitura, v: VinculoLinha): VisaoVinculo {
     },
     marcacoes: l.marcacoes.get(v.id) ?? new Map(),
     ajustesMin: l.ajustes.get(v.id) ?? 0,
+    aviso: l.avisos.get(v.id) ?? null,
     presume: l.empresasExcecao.has(v.empresaClienteId),
   };
+}
+
+// Saldo de um dia trabalhado do vinculo, com o aviso aplicado. Unico calculo de saldo por dia do ponto.
+export function deltaDoDiaDo(
+  vis: VisaoVinculo,
+  dia: string,
+  trabalhado: number,
+): number {
+  return deltaDoDia(
+    dia,
+    trabalhado,
+    vis.jornada,
+    vis.ctx,
+    ajusteDoAviso(vis.aviso)?.(dia),
+  );
+}
+
+// Dia abonado pelo aviso trabalhado (SETE_DIAS_CORRIDOS): sem batida nao e ausencia.
+export function diaAbonadoDo(vis: VisaoVinculo, dia: string): boolean {
+  return ajusteDoAviso(vis.aviso)?.(dia).diaAbonado === true;
 }
 
 export function saldoBancoDo(vis: VisaoVinculo, hoje: string): number {
@@ -115,6 +142,7 @@ export function saldoBancoDo(vis: VisaoVinculo, hoje: string): number {
     ctx: vis.ctx,
     marcacoes: vis.marcacoes.values(),
     ajustesMin: vis.ajustesMin,
+    ajusteDoDia: ajusteDoAviso(vis.aviso),
   });
 }
 
@@ -132,6 +160,7 @@ export function pendenciasDo(
     ctx: vis.ctx,
     marcacoes: vis.marcacoes,
     presumeSemRegistro: vis.presume,
+    ajusteDoDia: ajusteDoAviso(vis.aviso),
   });
 }
 
@@ -180,7 +209,7 @@ export function paraLinhaMarcacao(row: {
 }
 
 // Leitura em lote sob o escritorio do contexto (a transacao ja tem o tenant). Consultas fixas: vinculos,
-// modulo FERIAS, feriados, jornadas, marcacoes, ajustes e (so com FERIAS ligado) ausencias.
+// modulo FERIAS, feriados, jornadas, marcacoes, ajustes, avisos e (so com FERIAS ligado) ausencias.
 // Ajustes sem "de" (historico ate um dia) so ganham corte superior quando o chamador pede.
 function filtroDeAjustes(
   hoje: string,
@@ -195,7 +224,21 @@ function filtroDeAjustes(
 
 @Injectable()
 export class PontoLeitura {
-  constructor(private readonly modulos: ModulosService) {}
+  constructor(
+    private readonly modulos: ModulosService,
+    private readonly avisos: AvisoPrevioRepositorio,
+  ) {}
+
+  // Para o recibo de uma gravacao, que nao carrega a visao do vinculo.
+  async diaAbonadoNoVinculo(
+    tx: Tx,
+    escritorioId: string,
+    vinculoId: string,
+    dia: string,
+  ): Promise<boolean> {
+    const aviso = await this.avisos.doVinculo(tx, escritorioId, vinculoId);
+    return ajusteDoAviso(aviso)?.(dia).diaAbonado === true;
+  }
 
   async carregarVinculos(
     tx: Tx,
@@ -296,6 +339,7 @@ export class PontoLeitura {
       marcacoes: new Map(),
       ajustes: new Map(),
       ausencias: new Map(),
+      avisos: new Map(),
       diasNaoUteis: new Set(feriados.map((f) => diaCivil(f.dia))),
       empresasExcecao: await this.empresasComExcecaoVigente(
         tx,
@@ -367,6 +411,12 @@ export class PontoLeitura {
       escritorioId,
       ids,
       de === undefined ? undefined : { de, ate: hoje },
+    );
+    leitura.avisos = await this.avisos.doVinculosAtePeriodo(
+      tx,
+      escritorioId,
+      ids,
+      { ate: hoje },
     );
     return leitura;
   }

@@ -3,6 +3,7 @@ import { hojeEmSaoPaulo } from '../comum/datas';
 import { TenantPrismaService } from '../prisma/tenant-prisma.service';
 import { type Relogio, RELOGIO } from './relogio';
 import {
+  diaAbonadoDo,
   pendenciasDo,
   PontoLeitura,
   saldoBancoDo,
@@ -75,8 +76,9 @@ export class PainelHojeService {
       for (const v of l.vinculos) {
         const vis = visaoDoVinculo(l, v);
         const m = vis.marcacoes.get(hoje) ?? null;
+        const abonado = diaAbonadoDo(vis, hoje);
         const atraso = m
-          ? atrasoMin(m.entrada, vis.jornada.entradaPrevistaMin)
+          ? atrasoMin(m.entrada, vis.jornada.entradaPrevistaMin, abonado)
           : 0;
         const situacao = situacaoDoDia(
           m ? m.entrada : null,
@@ -84,6 +86,7 @@ export class PainelHojeService {
           hoje,
           vis.jornada,
           vis.ctx,
+          abonado,
         );
         const item: ItemHoje = {
           vinculoId: v.id,

@@ -10,7 +10,7 @@ Origem: feedback de uma profissional de RH e decisões do dono de 2026-12-15 (sp
 - **Onboarding** sobre o motor de checklist do DP: prazo relativo à admissão (D-3 a D33), responsável por pessoa e papel, ferramenta, observação; template parametrizável.
 - **Portal do colaborador ("Meu RH"):** férias (reusa pedido de ausência), atestado com upload cifrado (sem CID), contracheque de competência fechada, meus dados (alteração aprovada pelo DP), solicitações. Depois: banco de horas, declarações, onboarding próprio, ciência de comunicados, pedido de acesso LGPD.
 - **WhatsApp** como canal de lembretes: hoje só protótipo (backend devolve 422); exige conta comercial verificada, modelos aprovados, celular e consentimento; fora até o e-mail e o convite estarem em produção.
-- **Em aberto:** ex-colaborador com vínculo desligado (proposta: leitura do histórico por 90 dias); campo `tipo` do vínculo (CLT, PJ); o que o PJ vê.
+- **Adiado / decidido:** acesso do ex-colaborador se decide quando o portal for feito (proposta registrada: leitura do histórico por 90 dias). Só CLT por enquanto, sem campo `tipo` no vínculo (2026-12-28).
 - **Validação jurídica:** desconto de uniforme e plano de saúde; ponto batido pelo colaborador.
 
 **NÃO verificado:** texto oficial da CLT e da Portaria 671.

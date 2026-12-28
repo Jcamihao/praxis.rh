@@ -30,10 +30,11 @@ import {
 } from './convencao';
 import { ordenarAfastamentos, prorrogacaoSuspeita } from './afastamentos';
 import {
+  ajusteDoAviso,
   efeitoDoAviso,
   type AvisoDoPeriodo,
   type EfeitoDoAviso,
-} from './aviso-trabalhado';
+} from '../../ponto/regras/aviso-trabalhado';
 import { destinoDasHoras } from './destino-horas';
 
 export type ParametrosConsolidacao = {
@@ -303,7 +304,7 @@ export function consolidarPonto(
     ctx,
     marcacoes: marcacoes.values(),
     ajustesMin: visao.ajustesMin,
-    ajusteDoDia: aviso ? (dia) => efeitoDoAviso(aviso, dia) : undefined,
+    ajusteDoDia: ajusteDoAviso(aviso),
   });
   aplicarDestinoDasHoras(snapshot, extras, saldoAnteriorMin, parametros);
   return registrarPendencias(snapshot, [...alvo.pendencias]);
@@ -358,7 +359,7 @@ export function saldoAnteriorDoPeriodo(
     ctx,
     marcacoes: marcacoes.values(),
     ajustesMin: visao.ajustesMin,
-    ajusteDoDia: aviso ? (dia) => efeitoDoAviso(aviso, dia) : undefined,
+    ajusteDoDia: ajusteDoAviso(aviso),
   });
 }
 

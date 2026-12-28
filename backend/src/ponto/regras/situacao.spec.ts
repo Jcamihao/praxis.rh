@@ -38,4 +38,20 @@ describe('situacaoDoDia', () => {
       'AUSENTE',
     );
   });
+
+  it('dia abonado (aviso trabalhado) sem batida nao e AUSENTE: vira NAO_UTIL', () => {
+    expect(situacaoDoDia(null, 0, seg, JORNADA_PADRAO, vazio, true)).toBe(
+      'NAO_UTIL',
+    );
+    expect(situacaoDoDia(540, 0, seg, JORNADA_PADRAO, vazio, true)).toBe(
+      'PRESENTE',
+    );
+    const ferias = {
+      diasNaoUteis: new Set<string>(),
+      ausencias: [{ tipo: 'FERIAS', inicio: '2026-12-01', fim: '2026-12-10' }],
+    };
+    expect(situacaoDoDia(null, 0, seg, JORNADA_PADRAO, ferias, true)).toBe(
+      'EM_FERIAS',
+    );
+  });
 });

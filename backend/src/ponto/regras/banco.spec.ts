@@ -193,3 +193,62 @@ describe('deltaDoDia com ajuste de jornada', () => {
     expect(delta).toBe(60);
   });
 });
+
+describe('saldoDoVinculo com ajusteDoDia (aviso trabalhado)', () => {
+  const duasHoras = () => ({ reducaoJornadaMin: 120, diaAbonado: false });
+  const abonado = () => ({ reducaoJornadaMin: 0, diaAbonado: true });
+  // Segunda 12-07: entrada 540, saida 960, intervalo 60 = 360 min trabalhados.
+  const seisHoras = (dia: string) => cheio(dia, 960);
+
+  it('DUAS_HORAS: 6 h na jornada reduzida (360) zera o dia; sem ajuste da -120', () => {
+    expect(
+      saldoDoVinculo({
+        ...base,
+        marcacoes: [seisHoras('2026-12-07')],
+        ajustesMin: 0,
+        ajusteDoDia: duasHoras,
+      }),
+    ).toBe(0);
+    expect(
+      saldoDoVinculo({
+        ...base,
+        marcacoes: [seisHoras('2026-12-07')],
+        ajustesMin: 0,
+      }),
+    ).toBe(-120);
+  });
+
+  it('SETE_DIAS abonado com batida credita o trabalhado (480) sem desconto', () => {
+    expect(
+      saldoDoVinculo({
+        ...base,
+        marcacoes: [cheio('2026-12-07')],
+        ajustesMin: 0,
+        ajusteDoDia: abonado,
+      }),
+    ).toBe(480);
+  });
+
+  it('dia abonado sem batida nao gera debito nem pendencia', () => {
+    expect(
+      saldoDoVinculo({
+        ...base,
+        marcacoes: [],
+        ajustesMin: 0,
+        ajusteDoDia: abonado,
+      }),
+    ).toBe(0);
+    expect(
+      pendenciasDoVinculo({
+        de: '2026-12-07',
+        ate: '2026-12-09',
+        admissao: '2026-12-01',
+        desligamento: null,
+        jornada: JORNADA_PADRAO,
+        ctx: vazio,
+        marcacoes: new Map(),
+        ajusteDoDia: (dia) => (dia <= '2026-12-08' ? abonado() : duasHoras()),
+      }),
+    ).toEqual(['2026-12-09']);
+  });
+});

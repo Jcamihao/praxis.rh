@@ -64,7 +64,7 @@ import {
   resumirAjustesTardios,
   type AjustesTardios,
 } from './regras/ajustes-tardios';
-import { type AvisoDoPeriodo } from './regras/aviso-trabalhado';
+import { type AvisoDoPeriodo } from '../ponto/regras/aviso-trabalhado';
 import { RELOGIO, type Relogio } from './relogio';
 import { ConvencoesService } from './convencoes.service';
 import { descontosAprovadosDaCompetencia } from './descontos-aprovados';
