@@ -1,6 +1,16 @@
 import { BadRequestException } from '@nestjs/common';
 import { horaParaMinutos } from './hora';
-import type { EfeitoDoAviso } from './aviso-trabalhado';
+import {
+  AvisoDoPeriodo,
+  EfeitoDoAviso,
+  efeitoDoAvisoOuNada,
+} from './aviso-trabalhado';
+import {
+  cobertoPorAusenciaSemAtraso,
+  ContextoDias,
+  ehDiaDeTrabalho,
+} from './calendario';
+import { Jornada } from './jornada';
 
 // As quatro batidas de um dia, em minutos. Saida nula = dia em aberto. Intervalo: as duas pontas ou nenhuma.
 export type Batidas = {
@@ -63,14 +73,35 @@ export function trabalhadoMin(b: Batidas, agoraMin?: number): number | null {
 const SEM_EFEITO: EfeitoDoAviso = { reducaoJornadaMin: 0, diaAbonado: false };
 
 // Atraso = entrada depois da prevista, menos a reducao de jornada do aviso (so o excedente conta).
-// Sem tolerancia nesta fatia. Dia abonado (aviso trabalhado) nao tem atraso, como na folha.
+// Sem tolerancia nesta fatia. Folga e feriado (dia que nao e de trabalho) nao tem atraso, como na folha.
+// Dia abonado (aviso trabalhado) tambem nao tem atraso.
 export function atrasoMin(
   entrada: number,
   entradaPrevistaMin: number,
+  diaDeTrabalho: boolean,
   efeito: EfeitoDoAviso = SEM_EFEITO,
 ): number {
-  if (efeito.diaAbonado) return 0;
+  if (!diaDeTrabalho || efeito.diaAbonado) return 0;
   return Math.max(0, entrada - entradaPrevistaMin - efeito.reducaoJornadaMin);
+}
+
+// Atraso de uma entrada num dia do vinculo: so dia de trabalho sem ausencia conta; o aviso reduz ou abona.
+export function atrasoNoDia(
+  entrada: number,
+  dia: string,
+  jornada: Jornada,
+  ctx: ContextoDias,
+  aviso: AvisoDoPeriodo | null,
+): number {
+  const exigeHorario =
+    ehDiaDeTrabalho(dia, jornada, ctx) &&
+    !cobertoPorAusenciaSemAtraso(dia, ctx.ausencias);
+  return atrasoMin(
+    entrada,
+    jornada.entradaPrevistaMin,
+    exigeHorario,
+    efeitoDoAvisoOuNada(aviso, dia),
+  );
 }
 
 // Observacao: opcional, ate 300. Vazia vira null. Nunca ecoa o texto na mensagem.
