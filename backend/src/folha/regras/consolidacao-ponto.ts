@@ -279,6 +279,7 @@ export function consolidarPonto(
       snapshot.atrasosMinutos += atrasoMin(
         batidas.entrada,
         jornada.entradaPrevistaMin,
+        diaUtil,
         efeito ?? undefined,
       );
     }

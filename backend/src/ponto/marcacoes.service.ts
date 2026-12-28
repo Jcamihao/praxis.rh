@@ -20,11 +20,11 @@ import { competenciaFechadaDoDia } from './regras/competencia-fechada';
 import { diaParaData } from './regras/datas-banco';
 import { type Relogio, RELOGIO } from './relogio';
 import {
+  atrasoDoDiaDo,
   paraLinhaMarcacao,
   PontoLeitura,
   pendenciasDo,
   deltaDoDiaDo,
-  efeitoDoDiaDo,
   saldoBancoDo,
   visaoDoVinculo,
 } from './ponto-leitura';
@@ -95,9 +95,8 @@ export class MarcacoesService {
       const dias = noMes.map((m) =>
         marcacaoDto(
           m,
-          vis.jornada,
+          atrasoDoDiaDo(vis, m.dia, m.entrada),
           this.observacaoDe(escritorioId, m.id, m.observacao),
-          efeitoDoDiaDo(vis, m.dia),
         ),
       );
       return {
@@ -214,15 +213,16 @@ export class MarcacoesService {
             'ALTEROU',
           );
         }
-        const efeito = await this.leitura.efeitoNoVinculo(
+        const atraso = await this.leitura.atrasoNoVinculo(
           tx,
           escritorioId,
           vinculoId,
           dia,
           jornada,
+          linha.entrada,
         );
         return {
-          ...marcacaoDto(paraLinhaMarcacao(linha), jornada, observacao, efeito),
+          ...marcacaoDto(paraLinhaMarcacao(linha), atraso, observacao),
           tardia,
         };
       },

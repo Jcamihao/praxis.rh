@@ -7,6 +7,8 @@ export type Ausencia = {
   inicio: string;
   fim: string;
   abonoDias?: number | null;
+  // Situacao lida do banco. Sem ela, quem monta o contexto ja filtrou as que nao ocupam o vinculo.
+  situacao?: string;
   // Categoria de pagamento (folha). O ponto nao interpreta; a especie clinica nunca chega aqui.
   categoria?: string | null;
 };
@@ -19,6 +21,21 @@ export type ContextoDias = {
 
 // Tipos que impedem lancar marcacao no dia (409). FALTA e OUTRO nao bloqueiam.
 export const TIPOS_QUE_IMPEDEM_MARCACAO = ['FERIAS', 'LICENCA', 'ATESTADO'];
+
+// Ausencias que a folha nao desconta como atraso: as que impedem marcacao e a falta.
+const TIPOS_SEM_ATRASO = [...TIPOS_QUE_IMPEDEM_MARCACAO, 'FALTA'];
+// Pedido pendente, recusado ou cancelado nao chega a folha.
+const SITUACOES_SEM_EFEITO = ['PEDIDA', 'RECUSADA', 'CANCELADA'];
+
+export function cobertoPorAusenciaSemAtraso(
+  dia: string,
+  ausencias: readonly Ausencia[],
+): boolean {
+  const efetivas = ausencias.filter(
+    (a) => !SITUACOES_SEM_EFEITO.includes(a.situacao ?? ''),
+  );
+  return cobertoPorAusencia(dia, efetivas, TIPOS_SEM_ATRASO);
+}
 
 export function cobertoPorAusencia(
   dia: string,

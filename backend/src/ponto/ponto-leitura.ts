@@ -4,14 +4,14 @@ import { diaCivil } from '../comum/datas';
 import { SITUACOES_QUE_OCUPAM } from '../ferias/regras';
 import { ModulosService } from '../modulos/modulos.service';
 import { diaParaData } from './regras/datas-banco';
-import { Ausencia, ContextoDias, ehDiaDeTrabalho } from './regras/calendario';
+import { Ausencia, ContextoDias } from './regras/calendario';
 import { jornadaDaLinha, Jornada } from './regras/jornada';
+import { atrasoNoDia } from './regras/marcacao';
 import {
   AvisoDoPeriodo,
   EfeitoDoAviso,
   ajusteDoAviso,
   efeitoDoAvisoOuNada,
-  efeitoNoDia,
 } from './regras/aviso-trabalhado';
 import { AvisoPrevioRepositorio } from '../pessoas/aviso-previo.repositorio';
 import { dentroDoLimiteDeExcecao } from './regras/excecao';
@@ -136,10 +136,22 @@ export function deltaDoDiaDo(
 
 // Efeito do aviso trabalhado no dia (abono e reducao de 2 h). Usado no atraso e na situacao.
 export function efeitoDoDiaDo(vis: VisaoVinculo, dia: string): EfeitoDoAviso {
-  return efeitoNoDia(
-    efeitoDoAvisoOuNada(vis.aviso, dia),
-    ehDiaDeTrabalho(dia, vis.jornada, vis.ctx),
-  );
+  return efeitoDoAvisoOuNada(vis.aviso, dia);
+}
+
+// Atraso de uma entrada no dia do vinculo. Batida fora do vinculo nao conta, como na folha.
+export function atrasoDoDiaDo(
+  vis: VisaoVinculo,
+  dia: string,
+  entrada: number,
+): number {
+  const { dataAdmissao, dataDesligamento } = vis.vinculo;
+  if (
+    dia < dataAdmissao ||
+    (dataDesligamento !== null && dia > dataDesligamento)
+  )
+    return 0;
+  return atrasoNoDia(entrada, dia, vis.jornada, vis.ctx, vis.aviso);
 }
 
 export function saldoBancoDo(vis: VisaoVinculo, hoje: string): number {
@@ -238,27 +250,28 @@ export class PontoLeitura {
     private readonly avisos: AvisoPrevioRepositorio,
   ) {}
 
-  // Para o recibo de uma gravacao, que nao carrega a visao do vinculo.
-  // O feriado so e consultado quando ha reducao a aplicar.
-  async efeitoNoVinculo(
+  // Atraso do recibo de uma gravacao, que nao carrega a visao do vinculo.
+  async atrasoNoVinculo(
     tx: Tx,
     escritorioId: string,
     vinculoId: string,
     dia: string,
     jornada: Jornada,
-  ): Promise<EfeitoDoAviso> {
+    entrada: number,
+  ): Promise<number> {
     const aviso = await this.avisos.doVinculo(tx, escritorioId, vinculoId);
-    const efeito = efeitoDoAvisoOuNada(aviso, dia);
-    if (efeito.reducaoJornadaMin === 0) return efeito;
     const feriado = await tx.diaNaoUtil.findFirst({
       where: { escritorioId, dia: diaParaData(dia) },
       select: { dia: true },
     });
+    const ausencias = await this.carregarAusencias(tx, escritorioId, [
+      vinculoId,
+    ]);
     const ctx = {
       diasNaoUteis: new Set(feriado ? [dia] : []),
-      ausencias: [],
+      ausencias: ausencias.get(vinculoId) ?? [],
     };
-    return efeitoNoDia(efeito, ehDiaDeTrabalho(dia, jornada, ctx));
+    return atrasoNoDia(entrada, dia, jornada, ctx, aviso);
   }
 
   async carregarVinculos(
@@ -507,6 +520,7 @@ export class PontoLeitura {
         inicio: true,
         fim: true,
         abonoDias: true,
+        situacao: true,
       },
       orderBy: [{ inicio: 'asc' }, { id: 'asc' }],
     });
@@ -518,6 +532,7 @@ export class PontoLeitura {
         inicio: diaCivil(ausencia.inicio),
         fim: diaCivil(ausencia.fim),
         abonoDias: ausencia.abonoDias,
+        situacao: ausencia.situacao,
       });
       porVinculo.set(ausencia.vinculoId, lista);
     }

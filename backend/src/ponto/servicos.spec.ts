@@ -43,7 +43,14 @@ function montar(
     agora?: Date;
     marcacoes?: unknown[];
     avisos?: unknown[];
+    ausencias?: { situacao: string }[];
+    dataDesligamento?: Date;
     feriados?: string[];
+    jornada?: {
+      entradaPrevistaMin: number;
+      jornadaDiariaMin: number;
+      diasUteis: number;
+    };
   } = {},
 ) {
   const chamadas: Chamada[] = [];
@@ -70,13 +77,33 @@ function montar(
     args: Record<string, unknown>,
   ) => {
     if (modelo === 'vinculo' && metodo === 'findMany') {
-      return todos.slice(0, (args.take as number) ?? todos.length);
+      const lidos = todos.slice(0, (args.take as number) ?? todos.length);
+      const { dataDesligamento } = opcoes;
+      return dataDesligamento
+        ? lidos.map((v) => ({ ...v, dataDesligamento }))
+        : lidos;
     }
     if (modelo === 'marcacaoPonto' && metodo === 'findMany') {
       return opcoes.marcacoes ?? [];
     }
     if (modelo === 'avisoPrevio' && metodo === 'findMany') {
       return opcoes.avisos ?? [];
+    }
+    if (modelo === 'ausencia' && metodo === 'findMany') {
+      const { situacao } = args.where as {
+        situacao: { in?: string[]; not?: string };
+      };
+      return (opcoes.ausencias ?? []).filter((a) =>
+        situacao.in
+          ? situacao.in.includes(a.situacao)
+          : a.situacao !== situacao.not,
+      );
+    }
+    if (modelo === 'jornadaVinculo' && metodo === 'findMany') {
+      return opcoes.jornada ? [{ vinculoId: VIN, ...opcoes.jornada }] : [];
+    }
+    if (modelo === 'jornadaVinculo' && metodo === 'findUnique') {
+      return opcoes.jornada ?? null;
     }
     if (modelo === 'avisoPrevio' && metodo === 'findFirst') {
       return opcoes.avisos?.[0] ?? null;
@@ -364,7 +391,12 @@ describe('consultas em lote e teto', () => {
     await m.painel.hoje(ESC);
     await m.marcacoes.gravar(ESC, USR, VIN, '2026-12-03', { entrada: '09:00' });
     const aus = m.chamadas.filter((c) => c.modelo === 'ausencia');
-    expect(aus.map((c) => c.metodo).sort()).toEqual(['findFirst', 'findMany']);
+    // Painel le em lote; a gravacao trava (findFirst) e le de novo para o atraso do recibo.
+    expect(aus.map((c) => c.metodo).sort()).toEqual([
+      'findFirst',
+      'findMany',
+      'findMany',
+    ]);
     for (const c of aus) {
       expect((c.args.where as { situacao: unknown }).situacao).toEqual({
         not: 'CANCELADA',
@@ -498,12 +530,12 @@ describe('aviso trabalhado no mes e no painel', () => {
     ).toBe(1);
   });
 
-  // Sabado 2026-12-05 (folga) e segunda 2026-12-07 cadastrada como feriado: a reducao nao vale.
+  // Sabado 2026-12-05 (folga) e segunda 2026-12-07 cadastrada como feriado: batida atrasada nao atrasa.
   it.each([
     ['folga', '2026-12-05', []],
     ['feriado', '2026-12-07', ['2026-12-07']],
   ])(
-    'DUAS_HORAS em %s: atraso segue integral (painel, mes e recibo)',
+    'DUAS_HORAS em %s: sem atraso (painel, mes e recibo)',
     async (_nome, dia, feriados) => {
       const m = montar({
         agora: new Date(`${dia}T15:00:00Z`),
@@ -513,16 +545,179 @@ describe('aviso trabalhado no mes e no painel', () => {
         avisos: [aviso('DUAS_HORAS_POR_DIA', '2026-12-31T00:00:00Z')],
         feriados,
       });
-      expect((await m.painel.hoje(ESC)).itens[0].atrasoMin).toBe(60);
+      expect((await m.painel.hoje(ESC)).itens[0].atrasoMin).toBe(0);
       expect(
         (await m.marcacoes.mes(ESC, VIN, '2026-12')).dias[0].atrasoMin,
-      ).toBe(60);
+      ).toBe(0);
       const recibo = await m.marcacoes.gravar(ESC, USR, VIN, dia, {
         entrada: '10:00',
       });
-      expect(recibo.atrasoMin).toBe(60);
+      expect(recibo.atrasoMin).toBe(0);
     },
   );
+
+  it.each([
+    ['folga', '2026-12-05', []],
+    ['feriado', '2026-12-07', ['2026-12-07']],
+  ])(
+    '%s sem aviso: batida atrasada nao conta atraso nem vira ATRASADO',
+    async (_nome, dia, feriados) => {
+      const m = montar({
+        agora: new Date(`${dia}T15:00:00Z`),
+        marcacoes: [
+          { ...seisHoras, dia: new Date(`${dia}T00:00:00Z`), entrada: 600 },
+        ],
+        feriados,
+      });
+      const painel = await m.painel.hoje(ESC);
+      expect(painel.itens[0]).toMatchObject({
+        situacao: 'PRESENTE',
+        atrasoMin: 0,
+      });
+      expect(painel.atrasos).toBe(0);
+      expect(
+        (await m.marcacoes.mes(ESC, VIN, '2026-12')).dias[0].atrasoMin,
+      ).toBe(0);
+      expect(
+        (await m.marcacoes.gravar(ESC, USR, VIN, dia, { entrada: '10:00' }))
+          .atrasoMin,
+      ).toBe(0);
+    },
+  );
+
+  // Quinta 2026-12-03, entrada 10:00 (60 min depois). A folha nao desconta atraso em dia com ausencia.
+  const ausenciaEm = (tipo: string, situacao: string) => ({
+    id: 'au1',
+    vinculoId: VIN,
+    tipo,
+    situacao,
+    inicio: new Date('2026-12-03T00:00:00Z'),
+    fim: new Date('2026-12-03T00:00:00Z'),
+    abonoDias: null,
+  });
+  const comAusencia = (tipo: string, situacao: string) =>
+    montar({
+      agora: new Date('2026-12-03T15:00:00Z'),
+      marcacoes: [
+        { ...seisHoras, dia: new Date('2026-12-03T00:00:00Z'), entrada: 600 },
+      ],
+      ausencias: [ausenciaEm(tipo, situacao)],
+    });
+
+  it.each(['FALTA', 'ATESTADO', 'LICENCA', 'FERIAS'])(
+    'dia com %s registrada: sem atraso no painel e no mes, como na folha',
+    async (tipo) => {
+      const m = comAusencia(tipo, 'REGISTRADA');
+      const painel = await m.painel.hoje(ESC);
+      expect(painel.itens[0]).toMatchObject({
+        situacao: 'PRESENTE',
+        atrasoMin: 0,
+      });
+      expect(
+        (await m.marcacoes.mes(ESC, VIN, '2026-12')).dias[0].atrasoMin,
+      ).toBe(0);
+    },
+  );
+
+  it('recibo: dia com FALTA registrada nao conta atraso e consulta com o escritorio', async () => {
+    const m = comAusencia('FALTA', 'PREVISTA');
+    const recibo = await m.marcacoes.gravar(ESC, USR, VIN, '2026-12-03', {
+      entrada: '10:00',
+    });
+    expect(recibo.atrasoMin).toBe(0);
+    const consulta = m.chamadas.find(
+      (c) => c.modelo === 'ausencia' && c.metodo === 'findMany',
+    );
+    expect(consulta?.args.where).toMatchObject({ escritorioId: ESC });
+  });
+
+  it.each([
+    ['OUTRO', 'REGISTRADA'],
+    ['ATESTADO', 'PEDIDA'],
+    ['ATESTADO', 'RECUSADA'],
+  ])('%s %s nao tira o atraso', async (tipo, situacao) => {
+    const m = comAusencia(tipo, situacao);
+    expect((await m.painel.hoje(ESC)).itens[0].atrasoMin).toBe(60);
+    expect((await m.marcacoes.mes(ESC, VIN, '2026-12')).dias[0].atrasoMin).toBe(
+      60,
+    );
+  });
+
+  it('mes: batida fora do vinculo nao conta atraso, como na folha', async () => {
+    // Antes da admissao (vinculo comeca em 2026-01-01).
+    const m = montar({
+      agora: new Date('2026-12-03T15:00:00Z'),
+      marcacoes: [
+        { ...seisHoras, dia: new Date('2025-12-04T00:00:00Z'), entrada: 600 },
+      ],
+    });
+    expect((await m.marcacoes.mes(ESC, VIN, '2025-12')).dias[0].atrasoMin).toBe(
+      0,
+    );
+  });
+
+  it('mes: desligamento retroativo tira o atraso so dos dias depois dele', async () => {
+    const batida = (dia: string) => ({
+      ...seisHoras,
+      dia: new Date(`${dia}T00:00:00Z`),
+      entrada: 600,
+    });
+    const m = montar({
+      agora: new Date('2026-12-03T15:00:00Z'),
+      marcacoes: [batida('2026-12-02'), batida('2026-12-03')],
+      dataDesligamento: new Date('2026-12-02T00:00:00Z'),
+    });
+    const { dias } = await m.marcacoes.mes(ESC, VIN, '2026-12');
+    expect(dias.map((d) => d.atrasoMin)).toEqual([60, 0]);
+  });
+
+  // Jornada so de sabado: sabado e dia de trabalho, segunda nao (mascara 64 = bit do sabado).
+  describe('jornada com dias uteis proprios', () => {
+    const SO_SABADO = {
+      entradaPrevistaMin: 540,
+      jornadaDiariaMin: 480,
+      diasUteis: 64,
+    };
+
+    it('sabado e dia de trabalho: atraso de 60 min conta no painel e no recibo', async () => {
+      const m = montar({
+        agora: new Date('2026-12-05T15:00:00Z'),
+        jornada: SO_SABADO,
+        marcacoes: [
+          { ...seisHoras, dia: new Date('2026-12-05T00:00:00Z'), entrada: 600 },
+        ],
+      });
+      expect(await m.painel.hoje(ESC)).toMatchObject({ atrasos: 1 });
+      expect((await m.painel.hoje(ESC)).itens[0]).toMatchObject({
+        situacao: 'ATRASADO',
+        atrasoMin: 60,
+      });
+      const recibo = await montar({
+        agora: new Date('2026-12-08T15:00:00Z'),
+        jornada: SO_SABADO,
+      }).marcacoes.gravar(ESC, USR, VIN, '2026-12-05', { entrada: '10:00' });
+      expect(recibo.atrasoMin).toBe(60);
+    });
+
+    it('segunda nao e dia de trabalho: batida atrasada nao conta atraso', async () => {
+      const m = montar({
+        agora: new Date('2026-12-07T15:00:00Z'),
+        jornada: SO_SABADO,
+        marcacoes: [
+          { ...seisHoras, dia: new Date('2026-12-07T00:00:00Z'), entrada: 600 },
+        ],
+      });
+      expect((await m.painel.hoje(ESC)).itens[0]).toMatchObject({
+        situacao: 'PRESENTE',
+        atrasoMin: 0,
+      });
+      const recibo = await montar({
+        agora: new Date('2026-12-08T15:00:00Z'),
+        jornada: SO_SABADO,
+      }).marcacoes.gravar(ESC, USR, VIN, '2026-12-07', { entrada: '10:00' });
+      expect(recibo.atrasoMin).toBe(0);
+    });
+  });
 
   it('recibo: DUAS_HORAS em dia de trabalho desconta a reducao; feriado consultado com o escritorio', async () => {
     const m = montar({
