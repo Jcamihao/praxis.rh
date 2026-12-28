@@ -24,6 +24,7 @@ Atualizado em 2026-12-19. Uma linha por decisão; o detalhe fica no documento ci
 | 18 | Acesso do ex-colaborador | Adiado até o portal existir (2026-12-28) | `docs/planos/backlog-produto.md` |
 | 19 | Vínculo CLT ou PJ | Só CLT por enquanto (2026-12-28) | `docs/planos/backlog-produto.md` |
 | 20 | Ponto batido pelo colaborador | Ponto fica como está até ouvir 2 ou 3 empresas (2026-12-28) | `docs/planos/pessoas-ferias-ponto.md` |
+| 21 | Atraso com redução de 2 h do aviso | Só conta o que passar de 2 h (2026-12-28) | `docs/planos/pessoas-ferias-ponto.md` |
 
 **EM ESPERA (dono, 2026-12-19): toda a parte legal** (`docs/legal/`, `docs/validacoes/`, cidade e UF, razão social, CNPJ ou CPF, nota fiscal, tabelas legais de 2027, preço de contrato) fica parada até o dono ter advogado e contador. Nada disso será cobrado do dono nem publicado antes disso. Não é bloqueio técnico: o piloto com dado real continua dependendo desses documentos.
 
