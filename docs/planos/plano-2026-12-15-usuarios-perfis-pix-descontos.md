@@ -23,7 +23,7 @@ Tudo de segurança (itens 2 a 4) passa por revisor. Branches `feat/` a partir da
 
 ## Bloqueado ou em aberto
 - Validação jurídica: ponto batido pelo colaborador (Portaria MTP 671/2021) e desconto de uniforme e plano de saúde (CLT art. 462).
-- Ex-colaborador com vínculo desligado (proposta: leitura do histórico por 90 dias); campo `tipo` do vínculo (CLT, PJ); o que o PJ vê.
+- Adiado / decidido: acesso do ex-colaborador se decide quando o portal for feito (proposta registrada: leitura do histórico por 90 dias). Só CLT por enquanto, sem campo `tipo` no vínculo (2026-12-28).
 - WhatsApp como canal: fora até o e-mail e o convite estarem em produção.
 
 ## Não verificado
