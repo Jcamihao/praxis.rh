@@ -221,3 +221,46 @@ describe('banco de horas com aviso trabalhado', () => {
     ).toBe(480);
   });
 });
+
+describe('atraso no snapshot com reducao do aviso', () => {
+  const atrasos = (entrada: number, dia: string, a: AvisoDoPeriodo | null) =>
+    consolidarPonto(
+      visao([], [batida(dia, 1080, entrada)]),
+      NOVEMBRO,
+      undefined,
+      0,
+      [],
+      0,
+      a,
+    ).atrasosMinutos;
+
+  it('DUAS_HORAS: atraso de exatamente 120 min nao conta', () => {
+    expect(atrasos(660, '2026-11-10', aviso('DUAS_HORAS_POR_DIA'))).toBe(0);
+  });
+
+  it('DUAS_HORAS: atraso de 121 min conta 1', () => {
+    expect(atrasos(661, '2026-11-10', aviso('DUAS_HORAS_POR_DIA'))).toBe(1);
+  });
+
+  it('SETE_DIAS: dia fora dos 7 ultimos dias mantem o atraso integral', () => {
+    expect(atrasos(600, '2026-11-10', aviso('SETE_DIAS_CORRIDOS'))).toBe(60);
+  });
+
+  it('INDENIZADO nao muda o atraso', () => {
+    expect(
+      atrasos(
+        600,
+        '2026-11-10',
+        aviso('DUAS_HORAS_POR_DIA', '2026-11-01', '2026-11-30', 'INDENIZADO'),
+      ),
+    ).toBe(60);
+  });
+
+  it('folga (sabado) nao conta atraso na folha', () => {
+    expect(atrasos(600, '2026-11-14', null)).toBe(0);
+  });
+
+  it('SETE_DIAS: dia abonado tem atraso 0', () => {
+    expect(atrasos(600, '2026-11-24', aviso('SETE_DIAS_CORRIDOS'))).toBe(0);
+  });
+});

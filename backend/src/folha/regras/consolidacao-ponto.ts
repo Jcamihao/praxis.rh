@@ -276,12 +276,11 @@ export function consolidarPonto(
     if (extrasDoDia > 0) snapshot.diasComHe.push(dia);
     if (diaUtil) {
       snapshot.diasUteisTrabalhados++;
-      if (!abonado) {
-        snapshot.atrasosMinutos += atrasoMin(
-          batidas.entrada,
-          jornada.entradaPrevistaMin,
-        );
-      }
+      snapshot.atrasosMinutos += atrasoMin(
+        batidas.entrada,
+        jornada.entradaPrevistaMin,
+        efeito ?? undefined,
+      );
     }
   }
 

@@ -42,6 +42,22 @@ export function efeitoDoAviso(
   return semEfeito();
 }
 
+// Efeito do aviso num dia, ou zeros quando nao ha aviso.
+export function efeitoDoAvisoOuNada(
+  aviso: AvisoDoPeriodo | null,
+  dia: string,
+): EfeitoDoAviso {
+  return aviso ? efeitoDoAviso(aviso, dia) : semEfeito();
+}
+
+// Folga e feriado nao tem jornada a reduzir: a reducao so vale em dia de trabalho (o abono nao muda).
+export function efeitoNoDia(
+  efeito: EfeitoDoAviso,
+  diaDeTrabalho: boolean,
+): EfeitoDoAviso {
+  return diaDeTrabalho ? efeito : { ...efeito, reducaoJornadaMin: 0 };
+}
+
 // Ajuste por dia do aviso para o banco, as pendencias e o saldo do mes (undefined sem aviso: jornada normal).
 export function ajusteDoAviso(
   aviso: AvisoDoPeriodo | null,

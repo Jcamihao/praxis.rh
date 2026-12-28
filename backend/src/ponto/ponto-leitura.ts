@@ -4,9 +4,15 @@ import { diaCivil } from '../comum/datas';
 import { SITUACOES_QUE_OCUPAM } from '../ferias/regras';
 import { ModulosService } from '../modulos/modulos.service';
 import { diaParaData } from './regras/datas-banco';
-import { Ausencia, ContextoDias } from './regras/calendario';
+import { Ausencia, ContextoDias, ehDiaDeTrabalho } from './regras/calendario';
 import { jornadaDaLinha, Jornada } from './regras/jornada';
-import { AvisoDoPeriodo, ajusteDoAviso } from './regras/aviso-trabalhado';
+import {
+  AvisoDoPeriodo,
+  EfeitoDoAviso,
+  ajusteDoAviso,
+  efeitoDoAvisoOuNada,
+  efeitoNoDia,
+} from './regras/aviso-trabalhado';
 import { AvisoPrevioRepositorio } from '../pessoas/aviso-previo.repositorio';
 import { dentroDoLimiteDeExcecao } from './regras/excecao';
 import {
@@ -128,9 +134,12 @@ export function deltaDoDiaDo(
   );
 }
 
-// Dia abonado pelo aviso trabalhado (SETE_DIAS_CORRIDOS): sem batida nao e ausencia.
-export function diaAbonadoDo(vis: VisaoVinculo, dia: string): boolean {
-  return ajusteDoAviso(vis.aviso)?.(dia).diaAbonado === true;
+// Efeito do aviso trabalhado no dia (abono e reducao de 2 h). Usado no atraso e na situacao.
+export function efeitoDoDiaDo(vis: VisaoVinculo, dia: string): EfeitoDoAviso {
+  return efeitoNoDia(
+    efeitoDoAvisoOuNada(vis.aviso, dia),
+    ehDiaDeTrabalho(dia, vis.jornada, vis.ctx),
+  );
 }
 
 export function saldoBancoDo(vis: VisaoVinculo, hoje: string): number {
@@ -230,14 +239,26 @@ export class PontoLeitura {
   ) {}
 
   // Para o recibo de uma gravacao, que nao carrega a visao do vinculo.
-  async diaAbonadoNoVinculo(
+  // O feriado so e consultado quando ha reducao a aplicar.
+  async efeitoNoVinculo(
     tx: Tx,
     escritorioId: string,
     vinculoId: string,
     dia: string,
-  ): Promise<boolean> {
+    jornada: Jornada,
+  ): Promise<EfeitoDoAviso> {
     const aviso = await this.avisos.doVinculo(tx, escritorioId, vinculoId);
-    return ajusteDoAviso(aviso)?.(dia).diaAbonado === true;
+    const efeito = efeitoDoAvisoOuNada(aviso, dia);
+    if (efeito.reducaoJornadaMin === 0) return efeito;
+    const feriado = await tx.diaNaoUtil.findFirst({
+      where: { escritorioId, dia: diaParaData(dia) },
+      select: { dia: true },
+    });
+    const ctx = {
+      diasNaoUteis: new Set(feriado ? [dia] : []),
+      ausencias: [],
+    };
+    return efeitoNoDia(efeito, ehDiaDeTrabalho(dia, jornada, ctx));
   }
 
   async carregarVinculos(

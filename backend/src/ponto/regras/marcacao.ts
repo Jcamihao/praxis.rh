@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { horaParaMinutos } from './hora';
+import type { EfeitoDoAviso } from './aviso-trabalhado';
 
 // As quatro batidas de um dia, em minutos. Saida nula = dia em aberto. Intervalo: as duas pontas ou nenhuma.
 export type Batidas = {
@@ -59,15 +60,17 @@ export function trabalhadoMin(b: Batidas, agoraMin?: number): number | null {
   return Math.max(0, saida - b.entrada - intervalo);
 }
 
-// Atraso = entrada depois da prevista. Sem tolerancia nesta fatia.
-// Dia abonado (aviso trabalhado) nao tem atraso, como na folha.
+const SEM_EFEITO: EfeitoDoAviso = { reducaoJornadaMin: 0, diaAbonado: false };
+
+// Atraso = entrada depois da prevista, menos a reducao de jornada do aviso (so o excedente conta).
+// Sem tolerancia nesta fatia. Dia abonado (aviso trabalhado) nao tem atraso, como na folha.
 export function atrasoMin(
   entrada: number,
   entradaPrevistaMin: number,
-  diaAbonado = false,
+  efeito: EfeitoDoAviso = SEM_EFEITO,
 ): number {
-  if (diaAbonado) return 0;
-  return Math.max(0, entrada - entradaPrevistaMin);
+  if (efeito.diaAbonado) return 0;
+  return Math.max(0, entrada - entradaPrevistaMin - efeito.reducaoJornadaMin);
 }
 
 // Observacao: opcional, ate 300. Vazia vira null. Nunca ecoa o texto na mensagem.
